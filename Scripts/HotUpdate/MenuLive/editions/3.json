@@ -1,0 +1,59 @@
+{
+  "id": 3,
+  "portrait": "ally",
+  "accent": "FFD7DA",
+  "ink": "542342",
+  "panel": "49243D",
+  "text": "FFE7CE",
+  "radius": 32,
+  "x": 0.77,
+  "y": 0.66,
+  "gold": 14,
+  "seconds": 35,
+  "level": 3,
+  "cards": [
+    [
+      "Elysia",
+      3
+    ],
+    [
+      "Sakura",
+      2
+    ],
+    [
+      "Mobius",
+      3
+    ],
+    [
+      "Pardofelis",
+      2
+    ]
+  ],
+  "formation": [
+    [
+      1,
+      4,
+      0
+    ],
+    [
+      3,
+      4,
+      0
+    ],
+    [
+      5,
+      4,
+      0
+    ],
+    [
+      2,
+      6,
+      3
+    ],
+    [
+      4,
+      6,
+      3
+    ]
+  ]
+}

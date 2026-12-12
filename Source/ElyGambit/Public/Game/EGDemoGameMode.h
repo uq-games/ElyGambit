@@ -88,6 +88,7 @@ public:
     UFUNCTION(BlueprintPure,Category="Opening") bool IsOpeningStartupFailure() const {return !OpeningStartupError.IsEmpty();}
     UFUNCTION(BlueprintCallable,Category="Opening") bool RetryOpeningPreload();
     UFUNCTION(BlueprintCallable,Category="Opening") bool RequestOpeningStart();
+    bool StartMenuEdition(const struct FEGMenuEdition& Edition);
     UFUNCTION(BlueprintPure,Category="Opening") bool IsStageEntranceRetryNeeded() const {return bStageEntrancePending&&!StageEntranceError.IsEmpty();}
     UFUNCTION(BlueprintPure,Category="Opening") FString GetStageEntranceError() const {return StageEntranceError;}
     UFUNCTION(BlueprintCallable,Category="Opening") bool RetryStageEntrance();

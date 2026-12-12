@@ -232,7 +232,7 @@ bool EGBuildPearlWidgetAssets(bool bRebuild,bool bPersist)
         auto* Identity=Dock(HUD,TEXT("IdentityDock"));
         Place(C,Identity,FAnchors(0,0),FMargin(28,24,290,82),FVector2D::ZeroVector,5);
         auto* IdentityC=Make<UCanvasPanel>(HUD,TEXT("IdentityContent"));Identity->SetContent(IdentityC);
-        auto* Brand=Text(HUD,TEXT("Text_Brand"),TEXT("往世弈局"),22,Pearl);Brand->SetJustification(ETextJustify::Left);
+        auto* Brand=Text(HUD,TEXT("Text_Brand"),TEXT("往世之弈"),22,Pearl);Brand->SetJustification(ETextJustify::Left);
         Place(IdentityC,Brand,FAnchors(0,0),FMargin(86,13,188,30));
         auto* Chapter=Text(HUD,TEXT("Text_Location"),TEXT("绘世者的梦境"),13,Muted);Chapter->SetJustification(ETextJustify::Left);
         Place(IdentityC,Chapter,FAnchors(0,0),FMargin(87,48,188,22));

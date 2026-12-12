@@ -1,0 +1,69 @@
+{
+  "platform": "Win64 Shipping",
+  "source": "1.0.0-rc1",
+  "gameZipCompressedBytes": 967305991,
+  "installation": {
+    "bytesIncludingManifest": 109799306,
+    "interrupted": {
+      "compressed": 108210446,
+      "installed": 1105020899,
+      "manifest": 1588860,
+      "payload": 31376678,
+      "raw": 228409049,
+      "requests": 34,
+      "resumed": 0
+    },
+    "resume": {
+      "compressed": 108210446,
+      "installed": 1105020899,
+      "manifest": 1588860,
+      "payload": 85772530,
+      "raw": 228409049,
+      "requests": 175,
+      "resumed": 22437916
+    },
+    "rollback": true,
+    "secondCheck": {
+      "installed": 1105020899,
+      "manifest": 1588860,
+      "payload": 0,
+      "raw": 0,
+      "requests": 0,
+      "resumed": 0
+    },
+    "target": "1.0.0-rc2",
+    "update": {
+      "compressed": 108210446,
+      "cpu_seconds": 5.266,
+      "installed": 1105020899,
+      "manifest": 1588860,
+      "payload": 108210446,
+      "peak_rss": 789073920,
+      "raw": 228409049,
+      "read_bytes": 2203089533,
+      "requests": 200,
+      "resumed": 0,
+      "seconds": 8.913,
+      "write_bytes": 1214820386
+    },
+    "verifiedFiles": 47
+  },
+  "content": {
+    "processId": 2952,
+    "versions": [
+      1,
+      2,
+      3
+    ],
+    "manifestBytes": [
+      287,
+      290,
+      290
+    ],
+    "downloadBytes": [
+      0,
+      120096,
+      117145
+    ]
+  }
+}

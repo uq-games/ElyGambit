@@ -10,6 +10,9 @@
 #include "Game/EGCardManager.h"
 #include "Game/EGMatchManager.h"
 #include "Game/EGRunAssembly.h"
+#include "Game/EGHotUpdateSubsystem.h"
+#include "Misc/FileHelper.h"
+#include "Engine/GameInstance.h"
 #include "Game/EGStigmataOfferPolicy.h"
 #include "Data/EGStigmataBalance.h"
 #include "Game/EGHeroRoster.h"
@@ -235,8 +238,28 @@ bool AEGDemoGameMode::StartGame(bool bResetRoster)
     if(!Super::StartGame(true))return false;
     if(BattleRules&&BattleRules->GetStigmata())BattleRules->GetStigmata()->ClearContributions();
     Cards->SetPreparationEnabled(CanPrepare());
+    // Only mutate the private seven-stage copy, never a shared authored seed.
+    UEGHotUpdateSubsystem* Live = nullptr;
+    if (HasAuthority() && GetNetMode() == NM_Standalone && RunDefinition->GetOuter() == this &&
+        RunDefinition->bSevenStageRules && RunDefinition->bRoundShopRules && GetGameInstance())
+    {
+        Live = GetGameInstance()->GetSubsystem<UEGHotUpdateSubsystem>();
+        if (Live) Live->SnapshotForRun(RunDefinition->StartingGold);
+    }
     if(RunDefinition->bRoundShopRules)Cards->ConfigureRoundShop(RunDefinition);
     else Cards->ResetCards(RunDefinition->StartingGold,RunDefinition->StartingCards,RunDefinition->StartingCard);
+    if (Live) Live->RecordOpening(Cards->GetGold());
+    if (FParse::Param(FCommandLine::Get(),TEXT("EGMenuLive")) && Board && !RunDefinition->Stages.IsEmpty())
+    {
+        FString Hand;
+        for (const auto& Card:Cards->GetHand()) Hand+=FString::Printf(TEXT(" %s@%d"),*Card.CardId.ToString(),Card.InitialLevel);
+        int32 Count=0;
+        for (const auto& Enemy:RunDefinition->Stages[0].Enemies) if (Board->GetOccupant(Enemy.Cell)) ++Count;
+        const FString Line=FString::Printf(TEXT("pid=%u gold=%lld enemies=%d seconds=%.0f hand=%s\n"),
+            FPlatformProcess::GetCurrentProcessId(),Cards->GetGold(),Count,RunDefinition->Stages[0].StageBattleTimeLimit,*Hand);
+        FFileHelper::SaveStringToFile(Line,*(FPaths::ProjectSavedDir()/TEXT("MenuLive/applied.log")),
+            FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,&IFileManager::Get(),FILEWRITE_Append);
+    }
     Cards->SetPreparationEnabled(CanPrepare());
     if(bStageReady)SetHint(TEXT("拖动新英雄到我方棋盘部署；同名卡拖入棋盘任意位置合成，发光格指示目标。"));
     return true; // The run has started; bStageReady separately reports preparation failure.

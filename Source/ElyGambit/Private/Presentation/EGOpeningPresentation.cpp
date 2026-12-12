@@ -128,6 +128,8 @@ UEGOpeningPresentation::UEGOpeningPresentation()
  PrimaryComponentTick.bStartWithTickEnabled=true;
  ElysiaDefinitionAsset=FSoftObjectPath(TEXT("/Game/Blueprints/Characters/Elysia/Data/Combat20261025/DA_Elysia.DA_Elysia"));
  ElysiaIdleAsset=FSoftObjectPath(TEXT("/Game/Assets/Characters/Elysia/Combat20261101/Animations/A_C1_Standby_BoardInPlace.A_C1_Standby_BoardInPlace"));
+ SoloElysia=FSoftObjectPath(TEXT("/Game/Assets/Characters/Elysia/Combat20261101/Animations/A_C1_Idle_BoardInPlace.A_C1_Idle_BoardInPlace"));
+ SoloCorruption=FSoftObjectPath(TEXT("/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/A_Corruption_Standby_BoardInPlace.A_Corruption_Standby_BoardInPlace"));
  ElysiaWalkAsset=FSoftObjectPath(TEXT("/Game/Assets/Characters/Elysia/Opening20261108/Animations/A_C1_Walk_InPlace.A_C1_Walk_InPlace"));
  CorruptionSitAsset=FSoftObjectPath(TEXT("/Game/Assets/Characters/ElysiaCorruption/Opening20261108/LocalMocap20261109/ReferencePose/A_Corruption_Local_SitIdleLoop.A_Corruption_Local_SitIdleLoop"));
  CorruptionRiseAsset=FSoftObjectPath(TEXT("/Game/Assets/Characters/ElysiaCorruption/Opening20261108/Animations/A_Corruption_UncrossStand_NativeBase.A_Corruption_UncrossStand_NativeBase"));
@@ -193,6 +195,11 @@ bool UEGOpeningPresentation::InitializeScene(bool bSynchronous)
  if(!SceneLoad.IsValid())
  {
   TArray<FSoftObjectPath> Paths={ElysiaDefinitionAsset.ToSoftObjectPath(),ElysiaIdleAsset.ToSoftObjectPath(),CorruptionWalkAsset.ToSoftObjectPath(),CorruptionWalkLoopAsset.ToSoftObjectPath(),CorruptionStandAsset.ToSoftObjectPath()};
+  if(FParse::Param(FCommandLine::Get(),TEXT("EGMenuLive")))
+  {
+   Paths.Add(SoloElysia.ToSoftObjectPath());
+   Paths.Add(SoloCorruption.ToSoftObjectPath());
+  }
   SceneLoad=bSynchronous?UAssetManager::GetStreamableManager().RequestSyncLoad(Paths):
                          UAssetManager::GetStreamableManager().RequestAsyncLoad(Paths);
   if(!SceneLoad.IsValid()){Error=TEXT("无法请求开场资源。" );State=EEGOpeningPresentationState::Failed;}
@@ -327,6 +334,8 @@ bool UEGOpeningPresentation::InitializeScene(bool bSynchronous)
  State=bStartWasRequested?EEGOpeningPresentationState::LoadingPreparing:EEGOpeningPresentationState::AwaitingStart;
  Elapsed=0.f;
 
+ MenuLocation=Compose;MenuFocus=Focus;PortraitEdition=1;
+ MenuElysia=Elysia->GetActorTransform();MenuCorruption=Corruption->GetActorTransform();
  MoveCamera(Compose,Focus);
  return true;
 }
@@ -408,10 +417,52 @@ void UEGOpeningPresentation::MoveCamera(const FVector& Location,const FVector& F
   if(PC->IsLocalController()&&PC->GetViewTarget()!=Camera)PC->SetViewTarget(Camera);
 }
 
+bool UEGOpeningPresentation::SetMenuPortrait(int32 Edition)
+{
+ if(!IsAwaitingStart() || !IsValid(Camera) || !IsValid(Elysia) || !IsValid(Corruption) || Edition<1 || Edition>3) return false;
+ if(PortraitEdition==Edition) return true;
+ const bool bDark=Edition==2;
+ AEGArtPiece* Lead=bDark?Corruption.Get():Elysia.Get();
+ UAnimSequence* Clip=bDark?SoloCorruption.Get():SoloElysia.Get();
+ if(Edition!=1 && (!Clip || !Clip->GetSkeleton() || !Lead->Body ||
+    !Lead->Body->GetSkeletalMeshAsset() || !Clip->GetSkeleton()->IsCompatibleMesh(Lead->Body->GetSkeletalMeshAsset()))) return false;
+ PortraitEdition=Edition;
+ Elysia->SetActorTransform(MenuElysia);
+ Corruption->SetActorTransform(MenuCorruption);
+ Elysia->SetActorHiddenInGame(bDark);
+ Corruption->SetActorHiddenInGame(Edition==3);
+ auto* Lens=Camera->GetCameraComponent();
+ if(Edition==1)
+ {
+  PlayClip(Elysia,ElysiaIdle,true);Elysia->Body->SetPlayRate(ElysiaIdlePlayRate);
+  PlayClip(Corruption,CorruptionStand,true);Corruption->Body->SetPlayRate(CorruptionIdlePlayRate);
+  Lens->SetFieldOfView(OpeningCameraFOV);
+  Lens->PostProcessSettings.bOverride_SceneColorTint=false;
+  MoveCamera(MenuLocation,MenuFocus);
+  return true;
+ }
+ // Stage one actor on the landing and leave negative space opposite the gaze for the title.
+ const FVector Out=(MenuLocation-SeatGround).GetSafeNormal2D();
+ const FVector Right=FVector::CrossProduct(FVector::UpVector,-Out);
+ const float Side=bDark?1.f:-1.f;
+ const FVector Eye=SeatGround+Out*230.f+Right*(Side*35.f)+FVector(0,0,142);
+ const FVector Aim=SeatGround-Right*(Side*31.f)+FVector(0,0,124);
+ Lead->SetActorLocationAndRotation(SeatGround,(Eye-SeatGround).GetSafeNormal2D().Rotation()+
+     Lead->HeroVisualDefinition->GetPresentationRotation()+FRotator(0,Side*14.f,0));
+ PlayClip(Lead,Clip,true);
+ Lead->Body->SetPlayRate(bDark?.72f:.68f);
+ Lens->SetFieldOfView(47.f);
+ Lens->PostProcessSettings.bOverride_SceneColorTint=true;
+ Lens->PostProcessSettings.SceneColorTint=bDark?FLinearColor(.69f,.78f,1.12f):FLinearColor(1.08f,.94f,1.01f);
+ MoveCamera(Eye,Aim);
+ return true;
+}
+
 bool UEGOpeningPresentation::RequestBegin()
 {
  auto* Mode=Cast<AEGDemoGameMode>(GetOwner());
  if(!IsAwaitingStart()||!Mode||!GetWorld()||GetWorld()->bIsTearingDown)return false;
+ if(PortraitEdition!=1 && !SetMenuPortrait(1))return false;
  bStartWasRequested=true;bWaitingForSitBoundary=false;
  State=EEGOpeningPresentationState::LoadingPreparing;Elapsed=0.f;
  return true;

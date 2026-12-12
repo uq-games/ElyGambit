@@ -22,9 +22,6 @@ public class ElyGambit : ModuleRules
 		PrivateDependencyModuleNames.AddRange(new string[] { "LevelSequence", "MovieScene", "MediaAssets", "MoviePlayer", "AudioMixer" });
 		PrivateDependencyModuleNames.Add("Niagara"); // Runtime combat effects and source presentation.
 		if (Target.Platform == UnrealTargetPlatform.Win64) PublicSystemLibraries.Add("dxgi.lib");
-		if (Target.bBuildEditor)
-		{
-            PrivateDependencyModuleNames.AddRange(new string[] { "Json" });
-		}
+		PrivateDependencyModuleNames.AddRange(new string[] { "HTTP", "Json" });
 	}
 }

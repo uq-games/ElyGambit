@@ -12,6 +12,7 @@ class UTextBlock;
 class UEGMainHUD;
 class UEGDemoPanel;
 class UEGMainMenuSettingsWidget;
+class UEGMenuLiveWidget;
 class AEGHUD;
 
 /** Local display for the opening. Gameplay readiness and transactions remain on the GameMode. */
@@ -26,6 +27,8 @@ public:
     virtual void NativeDestruct() override;
 
 private:
+    friend class UEGMenuLiveWidget;
+    UPROPERTY(Transient) TObjectPtr<UEGMenuLiveWidget> LiveMenu;
     void BuildLayout();
     void HideGameHUD();
     void RestoreHUD();

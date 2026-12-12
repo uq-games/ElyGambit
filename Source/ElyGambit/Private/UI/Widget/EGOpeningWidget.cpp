@@ -1,4 +1,6 @@
 #include "UI/Widget/EGOpeningWidget.h"
+#include "UI/Widget/EGMenuLiveWidget.h"
+#include "Misc/CommandLine.h"
 
 #include "Blueprint/WidgetTree.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
@@ -187,6 +189,19 @@ void UEGOpeningWidget::BuildLayout()
     RetryButton->SetVisibility(ESlateVisibility::Collapsed);
     SettingsButton->SetVisibility(ESlateVisibility::Collapsed);
     ReturnMenuButton->SetVisibility(ESlateVisibility::Collapsed);
+    if (FParse::Param(FCommandLine::Get(), TEXT("EGMenuLive")) && GetOwningPlayer())
+    {
+        LiveMenu = CreateWidget<UEGMenuLiveWidget>(GetOwningPlayer());
+        if (LiveMenu)
+        {
+            auto* SlotLive = Root->AddChildToCanvas(LiveMenu);
+            SlotLive->SetAnchors(FAnchors(0.f,0.f,1.f,1.f));
+            SlotLive->SetOffsets(FMargin(0.f));
+            SlotLive->SetZOrder(2);
+            LiveMenu->Attach(this);
+            LiveMenu->SetVisibility(ESlateVisibility::Collapsed);
+        }
+    }
     QuitButton->SetVisibility(ESlateVisibility::Collapsed);
 }
 
@@ -266,6 +281,12 @@ void UEGOpeningWidget::NativeTick(const FGeometry& Geometry, float DeltaSeconds)
     const bool bMustRestart = GameMode->IsOpeningStartupFailure();
     const bool bSettingsOpen = IsValid(Settings) && Settings->GetVisibility() == ESlateVisibility::Visible;
     const bool bAwaiting = !bStarting && !bError && bStartupSceneRevealed && IsValid(Presentation) && Presentation->IsAwaitingStart();
+    const bool bLive = LiveMenu && bAwaiting && (LiveMenu->UsesArt() || LiveMenu->ShowingNotes());
+    if (LiveMenu)
+    {
+        LiveMenu->SetVisibility(bAwaiting ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+        LiveMenu->SetIsEnabled(!bSettingsOpen);
+    }
     const bool bPreparing = !bError && IsValid(Presentation) && Presentation->IsPreparingAfterStart();
     const bool bDeparting = !bError && IsValid(Presentation) && Presentation->IsDeparturePlaying();
     const bool bWaiting = !bError && IsValid(Presentation) && Presentation->IsWaitingForRunResources();
@@ -289,7 +310,7 @@ void UEGOpeningWidget::NativeTick(const FGeometry& Geometry, float DeltaSeconds)
         SetRenderOpacity(1.f);
     }
     for(UWidget* Decoration:MenuDecoration)if(Decoration)
-        Decoration->SetRenderOpacity(bArriving ? 0.f : 1.f-FMath::SmoothStep(0.f,.4f,FadeElapsed));
+        Decoration->SetRenderOpacity(bArriving || bLive ? 0.f : 1.f-FMath::SmoothStep(0.f,.4f,FadeElapsed));
     if(StartupCover&&bStartupSceneRevealed)
     {
         // Do not flash a full-screen cover for a wait that may end next frame.
@@ -320,7 +341,7 @@ void UEGOpeningWidget::NativeTick(const FGeometry& Geometry, float DeltaSeconds)
         StatusLine->SetVisibility(bLoading ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
         StatusLine->SetRenderOpacity(LoadingOpacity);
     }
-    if (StartButton) StartButton->SetVisibility(bAwaiting && !bSettingsOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+    if (StartButton) StartButton->SetVisibility(!bLive && bAwaiting && !bSettingsOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
     if (RetryButton)
     {
         RetryButton->SetVisibility(!bStarting && bError && !bSettingsOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
@@ -328,9 +349,9 @@ void UEGOpeningWidget::NativeTick(const FGeometry& Geometry, float DeltaSeconds)
             RetryLabel->SetText(FText::FromString(bEndgameRetry ? TEXT("重试") : bStageRetry ? TEXT("重试入场") :
                 (bMustRestart ? TEXT("重新进入") : TEXT("重试加载"))));
     }
-    if (SettingsButton) SettingsButton->SetVisibility(!bStarting && !bSettingsOpen && (bAwaiting || bError) ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+    if (SettingsButton) SettingsButton->SetVisibility(!bLive && !bStarting && !bSettingsOpen && (bAwaiting || bError) ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
     if (ReturnMenuButton) ReturnMenuButton->SetVisibility(!bStarting && bError && !bSettingsOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
-    if (QuitButton) QuitButton->SetVisibility(!bStarting && !bSettingsOpen && (bAwaiting || bError) ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+    if (QuitButton) QuitButton->SetVisibility(!bLive && !bStarting && !bSettingsOpen && (bAwaiting || bError) ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 }
 
 void UEGOpeningWidget::StartClicked()
@@ -338,7 +359,7 @@ void UEGOpeningWidget::StartClicked()
     if (bStarting) return;
     if (AEGDemoGameMode* GameMode = GetWorld() ? GetWorld()->GetAuthGameMode<AEGDemoGameMode>() : nullptr)
     {
-        if (GameMode->RequestOpeningStart())
+        if (LiveMenu ? LiveMenu->BeginEdition(GameMode) : GameMode->RequestOpeningStart())
         {
             bStarting = true;
             FadeElapsed = 0.f;

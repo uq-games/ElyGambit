@@ -29,3 +29,20 @@
 **/__pycache__/
 .env
 .env.*
+
+# Local signing material, update caches and distribution outputs
+*.key
+*.pem
+*.pfx
+*.p12
+*.partial
+*.log
+.venv/
+/Scripts/HotUpdate/MenuLive/public.bin
+/Scripts/HotUpdate/MenuLive/channel.json
+/Scripts/HotUpdate/MenuLive/objects/
+/Scripts/HotUpdate/MenuLive/releases/
+/Scripts/HotUpdate/MenuLive/dist/
+/Scripts/HotUpdate/MenuLive/build/
+/Scripts/HotUpdate/MenuLive/*.spec
+/.vsconfig

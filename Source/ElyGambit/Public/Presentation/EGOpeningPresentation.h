@@ -40,6 +40,7 @@ public:
  UEGOpeningPresentation();
  static UEGOpeningPresentation* Install(AEGDemoGameMode* Mode);
  bool RequestBegin();
+ bool SetMenuPortrait(int32 Edition);
  bool HasCompletedDeparture() const {return bDepartureCompleted;}
  bool AreEntranceUnitsRevealed() const {return State==EEGOpeningPresentationState::StageEntrance&&bUnitsRevealed;}
 #if WITH_DEV_AUTOMATION_TESTS
@@ -122,6 +123,11 @@ private:
  UPROPERTY(Transient) TObjectPtr<AEGArtPiece> Corruption;
  UPROPERTY(Transient) TObjectPtr<AEGArtPiece> PendingCorruption;
  UPROPERTY(Transient) TObjectPtr<UAnimSequence> ElysiaIdle;
+ UPROPERTY() TSoftObjectPtr<UAnimSequence> SoloElysia;
+ UPROPERTY() TSoftObjectPtr<UAnimSequence> SoloCorruption;
+ FTransform MenuElysia, MenuCorruption;
+ FVector MenuLocation=FVector::ZeroVector,MenuFocus=FVector::ZeroVector;
+ int32 PortraitEdition=1;
  UPROPERTY(Transient) TObjectPtr<UAnimSequence> ElysiaWalk;
  UPROPERTY(Transient) TObjectPtr<UAnimSequence> CorruptionSit;
  UPROPERTY(Transient) TObjectPtr<UAnimSequence> CorruptionRise;
