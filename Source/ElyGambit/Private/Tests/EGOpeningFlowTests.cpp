@@ -2,6 +2,8 @@
 #include "Misc/AutomationTest.h"
 #include "UObject/StrongObjectPtr.h"
 #include "EGProductionTestAssets.h"
+#include "Data/EGCardDefinition.h"
+#include "Data/EGHeroDefinition.h"
 #include "Data/EGSevenStageDefinition.h"
 #include "Game/EGDemoGameMode.h"
 #include "Game/EGCardManager.h"
@@ -77,6 +79,48 @@ struct FOpeningFlowWorld
   Instance->Shutdown();World->DestroyWorld(false);GEngine->DestroyWorldContext(World);
  }
 };
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGShopResidencyTest,"ElyGambit.Resources.ShopOfferResidency",
+ EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FEGShopResidencyTest::RunTest(const FString&)
+{
+ FOpeningFlowWorld F;
+ if(!F.Initialize(*this,false))return false;
+ auto* Loader=F.Mode->FindComponentByClass<UEGRunResourceComponent>();
+ if(!TestNotNull(TEXT("Direct entry has a world resource owner"),Loader))return false;
+ // Finish the initial requests before testing the idle preparation path.
+ F.Tick(.2f);
+ const auto FinishRequests=[Loader]()
+ {
+  for(int32 I=0;I<16&&!Loader->IsBackgroundReady();++I){FlushAsyncLoading();Loader->Poll();}
+  return Loader->IsBackgroundReady()&&Loader->GetError().IsEmpty();
+ };
+ if(!TestTrue(TEXT("Starting hand and enemies finish loading"),FinishRequests()))return false;
+ const auto Initial=Loader->GetRequiredHeroPaths();
+ for(const auto& Card:F.Cards->GetHand())
+  if(Card.Definition&&Card.Definition->HeroDefinition)
+   TestTrue(TEXT("Hand combat graph is requested"),Initial.Contains(Card.Definition->HeroDefinition->GetPathName()));
+ F.Cards->AwardGold(100);
+ int32 Slot=INDEX_NONE;
+ FString HeroPath;
+ for(int32 I=0;I<12&&Slot==INDEX_NONE;++I)
+ {
+  if(!F.Cards->RefreshShop())return false;
+  const auto Shop=F.Cards->GetShop();
+  for(int32 J=0;J<Shop.Num();++J)
+   if(Shop[J]&&Shop[J]->HeroDefinition&&!Initial.Contains(Shop[J]->HeroDefinition->GetPathName()))
+   {Slot=J;HeroPath=Shop[J]->HeroDefinition->GetPathName();break;}
+ }
+ if(!TestTrue(TEXT("Shop offers a hero outside the starting lineup"),Slot!=INDEX_NONE))return false;
+ F.Tick(.4f);
+ TestTrue(TEXT("An idle shop does not pin unbought combat graphs"),Loader->GetRequiredHeroPaths()==Initial);
+ if(!TestTrue(TEXT("Purchase succeeds without combat assets pinned"),F.Cards->BuyShopSlot(Slot)))return false;
+ F.Tick(.2f);
+ const auto Purchased=Loader->GetRequiredHeroPaths();
+ TestTrue(TEXT("Only the purchased hero is added"),Purchased.Num()==Initial.Num()+1&&Purchased.Contains(HeroPath));
+ TestTrue(TEXT("Purchased hero finishes loading"),FinishRequests());
+ return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGOpeningFlowTransactionTest,"ElyGambit.Opening.TransactionGate",

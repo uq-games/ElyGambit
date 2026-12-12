@@ -2,12 +2,15 @@
 #include "Components/EGHeroSkillComponent.h"
 #include "Components/EGCorruptionCombatComponent.h"
 #include "Components/EGBattleContextComponent.h"
+#include "Components/EGHitFeedbackComponent.h"
 #include "Components/EGStigmataBattleComponent.h"
 #include "Data/EGHeroDefinition.h"
 #include "Data/EGHeroGrowthSettings.h"
 #include "AbilitySystem/EGAttributeSet.h"
 #include "Game/EGCardManager.h"
 #include "Game/EGMatchManager.h"
+#include "Game/EGRunAssembly.h"
+#include "Game/EGStigmataOfferPolicy.h"
 #include "Data/EGStigmataBalance.h"
 #include "Game/EGHeroRoster.h"
 #include "Character/EGDemoCombatUnit.h"
@@ -35,6 +38,10 @@
 #include "Presentation/EGSettlementPresentation.h"
 #include "Presentation/EGBoardMasterPresentation.h"
 #include "Presentation/EGOpeningPresentation.h"
+#include "Presentation/EGCorruptionManifestation.h"
+#include "Presentation/EGCorruptionMarkVisual.h"
+#include "Presentation/EGCorruptionBarrierVisual.h"
+#include "Presentation/EGCorruptionPhantomVisual.h"
 #include "Presentation/EGKillBeamVisual.h"
 #include "Presentation/EGTeleportVisual.h"
 #include "Data/EGSevenStageDefinition.h"
@@ -44,6 +51,20 @@
 #include "UObject/StrongObjectPtr.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "ProfilingDebugging/CsvProfiler.h"
+#if WITH_EDITOR
+#include "Data/EGElysiaSkillDefinition.h"
+#include "Data/EGFlameChaserSkillDefinition.h"
+#include "Data/EGHeroConfig.h"
+#include "Data/EGMonsterAttackDefinition.h"
+#include "NiagaraSystem.h"
+#include "Presentation/EGMonsterSkillVisual.h"
+#include "Presentation/EGPresentationBurst.h"
+#include "Presentation/EGSourceSummonDefinition.h"
+#include "Skills/EGMonsterSkillBehavior.h"
+#endif
+
+CSV_DEFINE_CATEGORY(EGStage,true);
 
 AEGDemoGameMode::AEGDemoGameMode()
 {
@@ -68,15 +89,18 @@ void AEGDemoGameMode::StartPlay()
      if(auto* Cap=IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS")))
      {
       PreviousFrameCap=Cap->GetFloat();bAppliedFrameCap=true;
-      const bool bUncapped=FParse::Param(FCommandLine::Get(),TEXT("EGUncapped"))||FParse::Param(FCommandLine::Get(),TEXT("EGProfile"));
+      const bool bUncapped=FParse::Param(FCommandLine::Get(),TEXT("EGUncapped"))||
+       (FParse::Param(FCommandLine::Get(),TEXT("EGProfile"))&&!FParse::Param(FCommandLine::Get(),TEXT("EGProfileKeepFrameLimit")));
       Cap->SetWithCurrentPriority(bUncapped?0.f:60.f);
      }
     }
     Cards=Scene?Scene->Manager.Get():nullptr;
-    if(RunDefinition&&RunDefinition->GetPathName()==TEXT("/Game/Blueprints/Game/Board7x7/MonsterSkills20261026/DA_TwoStageRun_Monsters.DA_TwoStageRun_Monsters")&&
-       UGameplayStatics::GetCurrentLevelName(this,true)==TEXT("L_ElysianBoard_7x7"))
-        RunDefinition=EGSevenStage::Build(this,RunDefinition);
     FString Error;
+    UEGRunDefinition* ResolvedRun=nullptr;
+    const FString LevelName=RunAssemblyMode==EEGRunAssemblyMode::LegacyAuto?
+        UGameplayStatics::GetCurrentLevelName(this,true):FString();
+    EGRunAssembly::Resolve(RunAssemblyMode,this,RunDefinition,LevelName,ResolvedRun,Error);
+    RunDefinition=ResolvedRun;
     if(Count!=1||!Cards||!Scene->Board||!Board||!GetRoster()||!RunDefinition||!RunDefinition->ValidateConfiguration(Scene->Board,Error))
     {
         if(bPresentationFlowActive)
@@ -148,6 +172,12 @@ void AEGDemoGameMode::StartPlay()
     else
     {
         Resources->SetRunHeroes(ModelHeroes,RunDefinition);
+        if(GetWorld()->GetGameViewport()&&GetNetMode()!=NM_DedicatedServer)
+        {
+            if(RunDefinition->bSevenStageRules)
+                for(const auto& Path:AEGSettlementPresentation::GetDuelPreloadPaths())Resources->RequestRuntimeAsset(Path);
+            for(const auto& Path:UEGHitFeedbackComponent::GetShieldPreloadPaths())Resources->RequestRuntimeAsset(Path);
+        }
         bResourcesReady=true;StartGame();
         if(RunDefinition->bSevenStageRules)UEGBoardMasterPresentation::Install(this);
     }
@@ -190,6 +220,7 @@ bool AEGDemoGameMode::StartGame(bool bResetRoster)
     bChoosingEndgameRoute=false;
     bEndgameCheckpointValid=false;bEndgameCheckpointRetryNeeded=false;bFinalBossCombatEntered=false;
     EndgameCardsCheckpoint=FEGCardRunCheckpoint();EndgameRosterCheckpoint=FEGHeroRosterRunSnapshot();
+    EndgameMatchCheckpoint=FEGMatchEndgameCheckpoint();
     EndgameEncounterHistory.Reset();EndgameCombatStatistics.Reset();EndgameContributions.Reset();
     ++StigmaSkipRevision;
     BossCorruptionTicks=0;BossDeathFrame=MAX_uint64;
@@ -199,7 +230,7 @@ bool AEGDemoGameMode::StartGame(bool bResetRoster)
     StageSnapshot.Reset();
     
     CombatStatistics.Reset();OnCombatStatisticsChanged.Broadcast();
-    bLastVictory=false;bDuskStreetSettlementEligible=false;BattleSeconds=0;LastClockSecond=INDEX_NONE;
+    bLastVictory=false;bDuskStreetSettlementEligible=false;PhaseClock.ResetBattle();
     bStageReady=false;
     if(!Super::StartGame(true))return false;
     if(BattleRules&&BattleRules->GetStigmata())BattleRules->GetStigmata()->ClearContributions();
@@ -245,7 +276,12 @@ void AEGDemoGameMode::StartOpeningPreload()
  Resources->RequestRuntimeAsset(HumanFusionCard.ToSoftObjectPath());
  for(const auto& Path:AEGSettlementPresentation::GetPreloadPaths())Resources->RequestRuntimeAsset(Path);
  Resources->RequestRuntimeAsset(AEGKillBeamVisual::GetPreloadPath());
- Resources->RequestRuntimeAsset(AEGTeleportVisual::GetPreloadPath());
+ for(const auto& Path:AEGTeleportVisual::GetPreloadPaths())Resources->RequestRuntimeAsset(Path);
+ for(const auto& Path:FEGCorruptionManifestation::GetPreloadPaths())Resources->RequestRuntimeAsset(Path);
+ for(const auto& Path:AEGCorruptionMarkVisual::GetPreloadPaths())Resources->RequestRuntimeAsset(Path);
+ for(const auto& Path:UEGHitFeedbackComponent::GetShieldPreloadPaths())Resources->RequestRuntimeAsset(Path);
+ for(const auto& Path:AEGCorruptionBarrierVisual::GetCuePreloadPaths())Resources->RequestRuntimeAsset(Path);
+ for(const auto& Path:AEGCorruptionPhantomVisual::GetImpactPreloadPaths())Resources->RequestRuntimeAsset(Path);
  bOpeningPreloadStarted=true;
 }
 bool AEGDemoGameMode::RequestOpeningStart()
@@ -334,7 +370,7 @@ void AEGDemoGameMode::CompleteStageEntrance(FGuid Token)
     !OpeningPresentation->HasCompletedStageEntrance(Token)||!GetWorld()||GetWorld()->bIsTearingDown)return;
  EntranceToken.Invalidate();bStageEntrancePending=false;bResourcesReady=true;StageEntranceError.Reset();
  // Do not charge the player for time spent in the cinematic.
- LastAudioClockSeconds=GetWorld()->GetAudioTimeSeconds();PreparationRealSeconds=0.f;
+ PhaseClock.RestartPreparationTime(GetWorld()->GetAudioTimeSeconds());
  if(Cards)Cards->SetPreparationEnabled(CanPrepare());
  // NextStage's normal synchronization ran while placement was deliberately
  // disabled; finish it now so deployed presentation and combat units agree.
@@ -342,20 +378,197 @@ void AEGDemoGameMode::CompleteStageEntrance(FGuid Token)
      SetHint(TEXT("部署同步未完成，请检查棋盘配置。"));
  OnRunViewChanged.Broadcast();OnPhaseClockChanged.Broadcast();
 }
+#if WITH_EDITOR
+namespace
+{
+// These soft cues live outside ChessFX. Keep the early request list and
+// incremental compilation list in sync, without forcing a synchronous load.
+void VisitCombatCues(const UEGHeroSkillDefinition* Skill,TFunctionRef<void(const TSoftObjectPtr<UNiagaraSystem>&)> Visit)
+{
+ if(const auto* Bow=Cast<UEGElysiaSkillDefinition>(Skill))
+ {
+  Visit(Bow->ArrowCue.System);
+  Visit(Bow->ImpactCue.System);
+  Visit(Bow->ChargeCue.System);
+  Visit(Bow->ChargedArrowCue.System);
+  if(Bow->bArrowRainUltimate)
+  {
+   Visit(Bow->RainAreaCue.System);
+   Visit(Bow->RainCue.System);
+   Visit(Bow->RainPetalCue.System);
+   Visit(Bow->RainImpactCue.System);
+  }
+ }
+ else if(const auto* Serpent=Cast<UEGMobiusSkillDefinition>(Skill);Serpent&&Serpent->bUseNiagaraPresentation)
+ {
+  Visit(Serpent->NiagaraCast);
+  Visit(Serpent->NiagaraUltimateStorm);
+  Visit(Serpent->NiagaraStormImpact);
+ }
+}
+}
+
+// Uncooked direct-to-board games may still be streaming hundreds of packages
+// after rapid purchases. Use the world's local loading budget only while
+// preparing. Never change the replicated flag or a pre-existing local boost.
+void AEGDemoGameMode::SetPreparationLoadingPriority(bool bEnable)
+{
+ if(!bEnable)
+ {
+  if(auto* Settings=BoostedPreparationWorld.Get())Settings->bHighPriorityLoadingLocal=false;
+  BoostedPreparationWorld.Reset();
+  return;
+ }
+ auto* World=GetWorld();
+ if(!World||World->WorldType!=EWorldType::Game||World->bIsTearingDown||
+    !World->GetGameViewport()||!FApp::CanEverRender()||GetNetMode()!=NM_Standalone)return;
+ auto* Settings=World->GetWorldSettings(false,false);
+ if(IsValid(Settings)&&!Settings->bHighPriorityLoadingLocal&&!Settings->bHighPriorityLoading)
+ {
+  Settings->bHighPriorityLoadingLocal=true;
+  BoostedPreparationWorld=Settings;
+ }
+}
+
+// Uncooked Niagara assets defer compilation until first use. Spread requests
+// across preparation ticks, without waiting on a shader or spawning a system.
+void AEGDemoGameMode::PrepareNextCombatEffect()
+{
+ // Let the portal and enemy meshes finish their reveal before requesting
+ // resident cues from the actual starting hand. No input or gameplay change.
+ const bool bFirstReveal=bStageEntrancePending&&bStageReady&&StageEntranceError.IsEmpty()&&
+  IsValid(OpeningPresentation)&&OpeningPresentation->HasCompletedDeparture()&&
+  OpeningPresentation->AreEntranceUnitsRevealed()&&Cards&&Cards->IsInitialized()&&
+  GetMatch()&&GetMatch()->GetStageNumber()==1;
+ if((!bFirstReveal&&!CanPrepare())||!GetWorld()->GetGameViewport()||!FApp::CanEverRender()||GetNetMode()==NM_DedicatedServer)return;
+ UNiagaraSystem* Next=nullptr;
+ const auto Consider=[&](UNiagaraSystem* System)
+ {
+  if(!Next&&IsValid(System)&&!System->HasAnyFlags(RF_NeedLoad|RF_NeedPostLoad)&&!PreparedEffects.Contains(System))
+   Next=System;
+ };
+ const auto RequestNext=[&]()
+ {
+  if(!Next)return;
+  PreparedEffects.Add(Next);
+  Next->EnsureFullyLoaded();
+  if(Next->NeedsRequestCompile())Next->RequestCompile(false);
+ };
+ if(bFirstReveal)
+ {
+  // Leave shared kill, settlement and monster systems in normal preparation.
+  // Compiling them alongside the portal caused several >50 ms entrance frames.
+  for(const auto& Card:Cards->GetHand())
+  {
+   if(Next)break;
+   const UEGHeroDefinition* Hero=Card.Definition?Card.Definition->HeroDefinition.Get():nullptr;
+   if(!IsValid(Hero))continue;
+   const auto* Skill=Hero->SkillDefinition.Get();
+   if(IsValid(Skill)&&!Skill->HasAnyFlags(RF_NeedLoad|RF_NeedPostLoad))
+    VisitCombatCues(Skill,[&](const auto& Ref){Consider(Ref.Get());});
+  }
+  RequestNext();
+  return;
+ }
+ const auto ConsiderMonster=[&](const UEGHeroDefinition* Hero)
+ {
+  if(const auto* Attack=Hero->MonsterAttack.Get();
+     IsValid(Attack)&&!Attack->HasAnyFlags(RF_NeedLoad|RF_NeedPostLoad))
+  {
+   Consider(Attack->ProjectileEffect);
+   Consider(Attack->ProjectileImpactEffect);
+   Consider(Attack->EnhancedProjectileEffect);
+   Consider(Attack->SeedImpactEffect);
+   // Support cues are held by the visual class, outside the attack asset graph.
+   const auto* Cues=GetDefault<AEGMonsterEffectCueVisual>();
+   if(Attack->AttackType==EEGMonsterAttackType::Heal)Consider(Cues->GetCueSystem(EEGMonsterEffectCue::Heal));
+   if(Attack->Ultimate==EEGMonsterUltimate::Shield)Consider(Cues->GetCueSystem(EEGMonsterEffectCue::Shield));
+   if(Attack->Ultimate==EEGMonsterUltimate::TeamSpeed)Consider(Cues->GetCueSystem(EEGMonsterEffectCue::TeamSpeed));
+  }
+ };
+ // First contact and first death can occur before any hero-specific cast.
+ // These systems are owned by presentation defaults, not by a hero graph.
+ static const FSoftObjectPath KillPath=AEGKillBeamVisual::GetPreloadPath();
+ Consider(Cast<UNiagaraSystem>(KillPath.ResolveObject()));
+ Consider(GetDefault<AEGPresentationBurst>()->GetContactSystem());
+ // A full roster may occupy the whole preparation window. Cover the shared
+ // settlement effects as soon as their existing background request resolves.
+ if(!Next&&RunDefinition&&RunDefinition->bSevenStageRules)
+ {
+  static const auto DuelPaths=AEGSettlementPresentation::GetDuelPreloadPaths();
+  for(const auto& Path:DuelPaths)Consider(Cast<UNiagaraSystem>(Path.ResolveObject()));
+ }
+ for(const auto& Entry:GetManagedUnits())
+ {
+  if(Next)break;
+  const auto* Unit=Entry.Get();
+  const auto* Hero=Unit?Unit->GetDefinition():nullptr;
+  if(!IsValid(Hero))continue;
+  ConsiderMonster(Hero);
+  if(const auto* Skill=Hero->SkillDefinition.Get())
+  {
+   for(const auto& Cue:Skill->BasicSwingFX)Consider(Cue.System);
+   for(const auto& Pair:Skill->ChessFX)Consider(Pair.Value.System);
+   for(const auto& System:Skill->ResidentChessSystems)Consider(System);
+   if(!Next)VisitCombatCues(Skill,[&](const auto& Ref){Consider(Ref.Get());});
+  }
+  if(!Next&&Hero->SummonDefinition)
+   if(const auto* Motion=Hero->SummonDefinition->SummonPresentation.Get();
+      IsValid(Motion)&&!Motion->HasAnyFlags(RF_NeedLoad|RF_NeedPostLoad))
+    Consider(Motion->LandingImpactEffect);
+ }
+ if(!Next)
+ {
+  static const auto ShieldPaths=UEGHitFeedbackComponent::GetShieldPreloadPaths();
+  for(const auto& Path:ShieldPaths)Consider(Cast<UNiagaraSystem>(Path.ResolveObject()));
+ }
+ // Once this round is covered, use spare preparation ticks for the next
+ // encounter's resident effects. GetStageNumber is one-based. Never request
+ // another hero graph or spawn the next wave ahead of the stage transaction.
+ if(!Next&&RunDefinition&&GetMatch())
+ {
+  const int32 NextIndex=GetMatch()->GetStageNumber();
+  if(NextIndex>0&&RunDefinition->Stages.IsValidIndex(NextIndex))
+   for(const auto& Spawn:RunDefinition->Stages[NextIndex].Enemies)
+   {
+    const auto* Hero=Spawn.Definition.Get();
+    if(IsValid(Hero)&&!Hero->HasAnyFlags(RF_NeedLoad|RF_NeedPostLoad))ConsiderMonster(Hero);
+    if(Next)break;
+   }
+ }
+ RequestNext();
+}
+#endif
+
 void AEGDemoGameMode::RefreshBackgroundResourceRequests()
 {
  // Only heroes currently visible/used request their full presentation graphs. No whole-run barrier.
  if(!Cards||!RunDefinition||!GetMatch())return;
- for(auto* Card:Cards->GetShop())if(Card)Resources->RequestHeroResources(Card->HeroDefinition);
  for(const auto& Card:Cards->GetHand())if(Card.Definition)Resources->RequestHeroResources(Card.Definition->HeroDefinition);
  if(GetRoster())for(const auto& Hero:GetRoster()->GetHeroes())if(Hero.bDeployed)Resources->RequestHeroResources(Hero.Definition);
  const int32 Stage=GetMatch()->GetStageNumber()-1;
  if(RunDefinition->Stages.IsValidIndex(Stage))
   for(const auto& Enemy:RunDefinition->Stages[Stage].Enemies)Resources->RequestHeroResources(Enemy.Definition);
+ // A shop refresh alone should not pin the full combat graph of every offer
+ // for the rest of the run. Drag and direct placement call EnsureHeroResources;
+ // click purchases join the hand above. Formal opening has its own full preload.
 }
 bool AEGDemoGameMode::EnsureHeroResources(UEGHeroDefinition* Definition)
 {
  if(!bConfigured||!IsValid(Definition)||!GetMatch()||GetMatch()->GetPhase()!=EEGMatchPhase::Preparation)return false;
+#if WITH_EDITOR
+ // A large team can keep the general graph busy past the opening cast.
+ // Schedule only the time-sensitive references of the selected hero now.
+ if(GetWorld()->GetGameViewport()&&FApp::CanEverRender()&&GetNetMode()!=NM_DedicatedServer)
+ {
+  if(Definition->SummonDefinition)
+   Resources->RequestRuntimeAsset(Definition->SummonDefinition->SummonPresentation.ToSoftObjectPath());
+  VisitCombatCues(Definition->SkillDefinition.Get(),[this](const auto& Ref)
+  {
+   if(!Ref.IsNull())Resources->RequestRuntimeAsset(Ref.ToSoftObjectPath());
+  });
+ }
+#endif
  Resources->RequestHeroResources(Definition);
  return true; // Cosmetic resource readiness must never reject a valid purchase/deployment.
 }
@@ -364,18 +577,20 @@ void AEGDemoGameMode::SetHint(const FString& Message)
 void AEGDemoGameMode::CardFeedback(){if(Cards)SetHint(Cards->GetLastMessage().ToString());}
 void AEGDemoGameMode::RunPhaseChanged(EEGMatchPhase Phase)
 {
+#if WITH_EDITOR
+    if(Phase!=EEGMatchPhase::Preparation)SetPreparationLoadingPriority(false);
+#endif
     if(Phase==EEGMatchPhase::Combat&&RunDefinition&&RunDefinition->bSevenStageRules&&GetMatch()&&GetMatch()->GetStageNumber()==7)
         bFinalBossCombatEntered=true;
     if(Phase!=EEGMatchPhase::Combat)ClearBossWave();
-    LastAudioClockSeconds=GetWorld()?GetWorld()->GetAudioTimeSeconds():-1.0;
+    const double Now=GetWorld()?GetWorld()->GetAudioTimeSeconds():-1.0;
+    PhaseClock.RebaseAudioTime(Now);
     if(Phase==EEGMatchPhase::Settlement&&RunDefinition&&RunDefinition->bSevenStageRules)
     {
-        if(!bSettlementClockActive&&GetWorld())
+        if(GetWorld()&&PhaseClock.StartSettlement(Now))
         {
             // Audio time is undilated and freezes when the world is paused.
             // Start before BattleResolved spawns the optional presentation.
-            bSettlementClockActive=true;
-            SettlementStartAudioSeconds=GetWorld()->GetAudioTimeSeconds();
             PreviousSettlementTickInterval=GetActorTickInterval();
             PrimaryActorTick.UpdateTickIntervalAndCoolDown(0.f);
         }
@@ -383,9 +598,7 @@ void AEGDemoGameMode::RunPhaseChanged(EEGMatchPhase Phase)
     else ResetSettlementClock();
     if(Phase==EEGMatchPhase::Preparation)
     {
-        ClockStageNumber=GetMatch()?GetMatch()->GetStageNumber():INDEX_NONE;
-        PreparationRealSeconds=0.f;
-        bPreparationAutoStartAttempted=false;
+        PhaseClock.StartPreparation(GetMatch()?GetMatch()->GetStageNumber():INDEX_NONE,Now);
     }
     if(Phase!=EEGMatchPhase::Combat)
     {
@@ -407,6 +620,7 @@ void AEGDemoGameMode::PrepareStageEnemies()
 }
 void AEGDemoGameMode::SpawnPreparedStageEnemies()
 {
+    CSV_SCOPED_TIMING_STAT(EGStage,PrepareEnemies);
     if(!RunDefinition||!GetMatch()||!RunDefinition->Stages.IsValidIndex(GetMatch()->GetStageNumber()-1))return;
     const auto& Stage=RunDefinition->Stages[GetMatch()->GetStageNumber()-1];
     TArray<TWeakObjectPtr<AEGChessUnit>> CreatedEnemies;
@@ -442,18 +656,24 @@ void AEGDemoGameMode::SpawnPreparedStageEnemies()
     }
     else
     {
-        LastAudioClockSeconds=GetWorld()?GetWorld()->GetAudioTimeSeconds():-1.0;
-        ClockStageNumber=GetMatch()->GetStageNumber();
-        PreparationRealSeconds=0.f;
-        bPreparationAutoStartAttempted=false;
+        // The profile is a Blueprint component override, not a soft edge of
+        // the hero definition. Pin it and its layers before the first hit.
+        if(Resources&&GetWorld()&&GetWorld()->GetGameViewport()&&FApp::CanEverRender()&&GetNetMode()!=NM_DedicatedServer)
+        {
+            for(const auto& Entry:CreatedEnemies)
+                if(const auto* Feedback=Entry->GetHitFeedback();IsValid(Feedback)&&!Feedback->Profile.IsNull())
+                    Resources->RequestRuntimeAsset(Feedback->Profile.ToSoftObjectPath());
+        }
+        PhaseClock.StartPreparation(GetMatch()->GetStageNumber(),GetWorld()?GetWorld()->GetAudioTimeSeconds():-1.0);
         OnPhaseClockChanged.Broadcast();
     }
 }
-void AEGDemoGameMode::PrepareUnitForCombat(AEGChessUnit* Unit,const FEGHeroInstance& Hero)
+bool AEGDemoGameMode::PrepareUnitForCombat(AEGChessUnit* Unit,const FEGHeroInstance& Hero)
 {
-    Super::PrepareUnitForCombat(Unit,Hero);
+    if(!Super::PrepareUnitForCombat(Unit,Hero))return false;
     Unit->OnCombatResolved.AddUniqueDynamic(this,&ThisClass::TrackCombatResolution);
     Deployment->AttachPresentation(Unit);
+    return IsValid(Unit)&&!Unit->IsActorBeingDestroyed();
 }
 void AEGDemoGameMode::PrepareSummonForCombat(AEGChessUnit* Unit)
 {if(Unit)Unit->OnCombatResolved.AddUniqueDynamic(this,&ThisClass::TrackCombatResolution);}
@@ -487,9 +707,7 @@ bool AEGDemoGameMode::EnterCombat()
         BossDeathFrame=MAX_uint64;
         EncounterBoss->OnDied.AddUniqueDynamic(this,&ThisClass::RecordBossDeath);
     }
-    CombatRealSeconds=0.f;CorruptionPeriodStartRealSeconds=0.f;BattleSeconds=0.f;LastClockSecond=INDEX_NONE;BossCorruptionTicks=0;
-    LastAudioClockSeconds=GetWorld()->GetAudioTimeSeconds();
-    RunningRoundId.Invalidate();
+    PhaseClock.StartCombat(GetWorld()->GetAudioTimeSeconds());BossCorruptionTicks=0;
     if(!Super::EnterCombat())
     {if(EncounterBoss.IsValid())EncounterBoss->OnDied.RemoveDynamic(this,&ThisClass::RecordBossDeath);if(RunDefinition->bRoundShopRules)Cards->EndHandSettlement(false);RestoreEncounterAfterFailedStart();Deployment->RestorePresentations();Cards->SetPreparationEnabled(true);SetHint(TEXT("双方阵容尚未准备完成。"));return false;}
     if(GetMatch()->HasStigmata(TEXT("DuskStreet")))
@@ -508,10 +726,8 @@ void AEGDemoGameMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if(!GetWorld()||GetWorld()->IsPaused())return;
-    const float EffectiveDilation=GetWorld()->GetWorldSettings()?GetWorld()->GetWorldSettings()->GetEffectiveTimeDilation():1.f;
     const double Now=GetWorld()->GetAudioTimeSeconds();
-    const float RealDelta=LastAudioClockSeconds>=0.0?static_cast<float>(FMath::Max(0.0,Now-LastAudioClockSeconds)):0.f;
-    LastAudioClockSeconds=Now;
+    PhaseClock.SampleAudioTime(Now);
     TryInstallOpeningErrorWidget();
     if(bConfigured)
     {
@@ -527,39 +743,33 @@ void AEGDemoGameMode::Tick(float DeltaSeconds)
      if(bOpeningPending&&bOpeningLoadRequested&&!bOpeningPreloadStarted&&OpeningStartupError.IsEmpty()&&
         IsValid(OpeningPresentation)&&OpeningPresentation->IsPreparingAfterStart())StartOpeningPreload();
      RefreshBackgroundResourceRequests();Resources->Poll();
+#if WITH_EDITOR
+     SetPreparationLoadingPriority(CanPrepare()&&!Resources->IsBackgroundReady()&&IsAsyncLoading());
+     PrepareNextCombatEffect();
+#endif
      SyncStigmaPanel();
     }
     if(RunDefinition&&RunDefinition->bSevenStageRules&&GetMatch()&&GetMatch()->GetPhase()==EEGMatchPhase::Settlement)
     {
         OnPhaseClockChanged.Broadcast();
-        if(bSettlementClockActive&&!bCoordinating&&GetSettlementElapsedSeconds()>=SettlementDurationSeconds)SettlementFinished();
+        if(PhaseClock.CanFinishSettlement(GetWorld()?GetWorld()->GetAudioTimeSeconds():-1.0,SettlementDurationSeconds,bCoordinating))SettlementFinished();
         return;
     }
     if(RunDefinition&&RunDefinition->bRoundShopRules&&GetMatch()&&GetMatch()->GetPhase()==EEGMatchPhase::Resolution&&!bCoordinating)
     {AdvanceDemo();return;}
     if(RunDefinition&&RunDefinition->bSevenStageRules&&GetMatch()&&GetMatch()->GetPhase()==EEGMatchPhase::Preparation)
     {
-        const int32 Stage=GetMatch()->GetStageNumber();
-        if(ClockStageNumber!=Stage)
-        {
-            ClockStageNumber=Stage;
-            PreparationRealSeconds=0.f;
-            bPreparationAutoStartAttempted=false;
-        }
-        if(bStageReady&&Cards&&Cards->IsInitialized()&&!bCoordinating&&!IsPresentationInputBlocked())
-        {
-            PreparationRealSeconds+=RealDelta;
-            const float Limit=FMath::Max(.01f,GetDefault<UEGSevenStageDefinition>()->PreparationRealSeconds);
-            OnPhaseClockChanged.Broadcast();
-            if(PreparationRealSeconds>=Limit&&!bPreparationAutoStartAttempted)
-            {
-                bPreparationAutoStartAttempted=true;
-                EnterCombat();
-            }
-        }
+        const bool bReady=bStageReady&&Cards&&Cards->IsInitialized()&&!bCoordinating&&!IsPresentationInputBlocked();
+        const float PreparationLimit=GetDefault<UEGSevenStageDefinition>()->PreparationRealSeconds;
+        const auto Step=PhaseClock.AdvancePreparation(GetMatch()->GetStageNumber(),bReady);
+        if(Step.bNotifyPhaseClock)OnPhaseClockChanged.Broadcast();
+        if(Step.bNotifyPhaseClock&&PhaseClock.ConsumePreparationAutoStart(PreparationLimit))EnterCombat();
         return;
     }
     if(!GetMatch()||GetMatch()->GetPhase()!=EEGMatchPhase::Combat)return;
+    // A delayed opening failure queues same-round rollback. Do not award a
+    // victory/defeat while that rollback waits for the timer manager to tick.
+    if(BattleRules&&BattleRules->IsOpeningFailurePending())return;
     const bool bCampaign=RunDefinition&&RunDefinition->bSevenStageRules;
     const bool bBossStage=bCampaign&&GetMatch()->GetStageNumber()==7;
     if(bBossStage&&(BossDeathFrame!=MAX_uint64||!EncounterBoss.IsValid()||!IEGCombatant::Execute_IsAlive(EncounterBoss.Get())))
@@ -568,46 +778,31 @@ void AEGDemoGameMode::Tick(float DeltaSeconds)
         // Wait until every damage callback in the death frame has completed.
         if(BossDeathFrame>=GFrameCounter)return;
     }
-    bool bOvertimeExpired=false;
-    if(bCampaign)
+    const auto* Config=GetDefault<UEGSevenStageDefinition>();
+    const int32 Index=GetMatch()->GetStageNumber()-1;
+    const float Normal=bBossStage?Config->BossNormalRealSeconds:
+        RunDefinition&&RunDefinition->Stages.IsValidIndex(Index)?RunDefinition->Stages[Index].StageBattleTimeLimit:25.f;
+    const auto Step=PhaseClock.AdvanceCombat(bCampaign,bBossStage,BattleRules&&BattleRules->IsCombatRunning(),
+        bOwnsOvertimeDilation,Normal,Config->OvertimeRealSeconds);
+    if(Step.bEnterOvertime)
     {
-        if(!BattleRules||!BattleRules->IsCombatRunning())
-        {
-            OnPhaseClockChanged.Broadcast();
-            return;
-        }
-        CombatRealSeconds+=RealDelta;
-        const auto* Config=GetDefault<UEGSevenStageDefinition>();
-        const int32 Index=GetMatch()->GetStageNumber()-1;
-        const float Normal=bBossStage?FMath::Max(.01f,Config->BossNormalRealSeconds):
-            RunDefinition->Stages.IsValidIndex(Index)?FMath::Max(.01f,RunDefinition->Stages[Index].StageBattleTimeLimit):25.f;
-        if(!bBossStage&&CombatRealSeconds>=Normal&&!bOwnsOvertimeDilation)
-        {
-            OriginalGlobalTimeDilation=UGameplayStatics::GetGlobalTimeDilation(GetWorld());
-            UGameplayStatics::SetGlobalTimeDilation(GetWorld(),OriginalGlobalTimeDilation*FMath::Max(.01f,Config->OvertimeSpeed));
-            AppliedGlobalTimeDilation=UGameplayStatics::GetGlobalTimeDilation(GetWorld());
-            bOwnsOvertimeDilation=true;
-        }
-        bOvertimeExpired=!bBossStage&&CombatRealSeconds>=Normal+FMath::Max(.01f,Config->OvertimeRealSeconds);
-        if(!BattleRules||!BattleRules->IsCombatRunning())
-        {
-            OnPhaseClockChanged.Broadcast();
-            if(bOvertimeExpired)ResolveCombat(false);
-            return;
-        }
-        if(RealDelta<=0.f)
-        {
-            OnPhaseClockChanged.Broadcast();
-            if(bOvertimeExpired)ResolveCombat(false);
-            return;
-        }
+        OriginalGlobalTimeDilation=UGameplayStatics::GetGlobalTimeDilation(GetWorld());
+        UGameplayStatics::SetGlobalTimeDilation(GetWorld(),OriginalGlobalTimeDilation*FMath::Max(.01f,Config->OvertimeSpeed));
+        AppliedGlobalTimeDilation=UGameplayStatics::GetGlobalTimeDilation(GetWorld());
+        bOwnsOvertimeDilation=true;
     }
-    BattleSeconds+=DeltaSeconds;
+    if(Step.bStopCombatTick||(bCampaign&&(!BattleRules||!BattleRules->IsCombatRunning())))
+    {
+        if(Step.bNotifyPhaseClock)OnPhaseClockChanged.Broadcast();
+        if(Step.bOvertimeExpired)ResolveCombat(false);
+        return;
+    }
+    PhaseClock.AdvanceBattleTime(DeltaSeconds);
     if(bBossStage)
     {
         if(EncounterBoss.IsValid())
             if(auto* Boss=EncounterBoss->FindComponentByClass<UEGCorruptionCombatComponent>())
-                Boss->SetEffectiveBattleSeconds(BattleSeconds);
+                Boss->SetEffectiveBattleSeconds(PhaseClock.GetBattleSeconds());
     }
     if(bCampaign)OnPhaseClockChanged.Broadcast();
     int32 Players=0,Enemies=0;
@@ -620,10 +815,9 @@ void AEGDemoGameMode::Tick(float DeltaSeconds)
     // Deferred from damage callbacks; destruction is also detected. Simultaneous wipe is a loss.
     const int32 StageIndex=GetMatch()->GetStageNumber()-1;
     const float TimeLimit=bCampaign&&RunDefinition->Stages.IsValidIndex(StageIndex)?RunDefinition->Stages[StageIndex].StageBattleTimeLimit:RunDefinition->BattleTimeLimit;
-    if(Players==0||Enemies==0||bOvertimeExpired||(!bCampaign&&TimeLimit>0.f&&BattleSeconds>=TimeLimit))
+    if(Players==0||Enemies==0||Step.bOvertimeExpired||(!bCampaign&&TimeLimit>0.f&&PhaseClock.GetBattleSeconds()>=TimeLimit))
     {ResolveCombat(Players>0&&Enemies==0);return;}
-    const int32 Second=FMath::FloorToInt(BattleSeconds);
-    if(Second!=LastClockSecond){LastClockSecond=Second;OnBattleClockChanged.Broadcast();}
+    if(PhaseClock.ConsumeBattleSecondChange())OnBattleClockChanged.Broadcast();
 }
 void AEGDemoGameMode::BattleResolved(bool bVictory,int32 Corruption)
 {
@@ -649,7 +843,7 @@ void AEGDemoGameMode::BattleResolved(bool bVictory,int32 Corruption)
     }
     const int32 Index=GetMatch()->GetStageNumber()-1;
     if(bVictory&&RunDefinition->Stages.IsValidIndex(Index))Cards->AwardGold(RunDefinition->Stages[Index].VictoryGold);
-    if(!bVictory)SetHint(BattleSeconds>=RunDefinition->BattleTimeLimit?TEXT("作战超时，可重试本关。"):TEXT("战斗失败，可重新布阵、合成后重试本关。"));
+    if(!bVictory)SetHint(PhaseClock.GetBattleSeconds()>=RunDefinition->BattleTimeLimit?TEXT("作战超时，可重试本关。"):TEXT("战斗失败，可重新布阵、合成后重试本关。"));
     else if(Index==RunDefinition->Stages.Num()-1)SetHint(TEXT("两关已完成，可以重新开始。"));
     else SetHint(TEXT("本关胜利，奖励已发放。继续进入下一关。"));
 }
@@ -675,12 +869,18 @@ bool AEGDemoGameMode::NextStage()
 }
 bool AEGDemoGameMode::CommitNextStage()
 {
+    CSV_SCOPED_TIMING_STAT(EGStage,Commit);
     if(GetMatch()->GetStageNumber()==RunDefinition->Stages.Num())
     {const bool bCompleted=GetMatch()->CompleteRun();if(bCompleted)SetHint(TEXT("两关已完成，可以重新开始。"));return bCompleted;}
     ResetPhaseClock();
     bStageReady=false;
     if(!Super::NextStage())return false;
-    if(RunDefinition->bRoundShopRules)Cards->BeginRoundShopRound(GetMatch()->GetStageNumber());
+    if(RunDefinition->bRoundShopRules)
+    {
+        CSV_SCOPED_TIMING_STAT(EGStage,RoundShop);
+        Cards->BeginRoundShopRound(GetMatch()->GetStageNumber());
+    }
+    CSV_SCOPED_TIMING_STAT(EGStage,FinishPreparation);
     Cards->SetPreparationEnabled(CanPrepare());
     Deployment->Synchronize();if(bStageReady)SetHint(TEXT("下一关已准备好，可布阵、合成或购买卡牌。"));return true;
 }
@@ -702,7 +902,7 @@ bool AEGDemoGameMode::RetryCurrentStage()
         Deployment->RestorePresentations();ClearUnits();ClearStageTraps();
         GetRoster()->RestoreSnapshot(StageSnapshot);bStageReady=false;
         for(const auto& Hero:GetRoster()->GetHeroes())if(Hero.bDeployed)SpawnRosterHero(Hero.InstanceId);
-        PrepareStageEnemies();BattleSeconds=0.f;LastClockSecond=INDEX_NONE;
+        PrepareStageEnemies();PhaseClock.ResetBattle();
         CombatStatistics.Reset();OnCombatStatisticsChanged.Broadcast();
     }
     Cards->SetPreparationEnabled(CanPrepare());
@@ -718,12 +918,11 @@ bool AEGDemoGameMode::CaptureEndgameCheckpoint()
     if(!HasAuthority()||!Cards||!GetRoster()||!GetMatch()||!BattleRules||
        GetMatch()->GetStageNumber()!=6||GetMatch()->GetPhase()!=EEGMatchPhase::Resolution||BattleRules->IsBattleActive())return false;
     FEGCardRunCheckpoint CardState;
-    if(!Cards->CaptureRunCheckpoint(CardState))return false;
+    FEGMatchEndgameCheckpoint MatchState;
+    if(!GetMatch()->CaptureEndgameCheckpoint(MatchState)||!Cards->CaptureRunCheckpoint(CardState))return false;
     EndgameCardsCheckpoint=MoveTemp(CardState);EndgameRosterCheckpoint=GetRoster()->CaptureRunState();
+    EndgameMatchCheckpoint=MoveTemp(MatchState);
     EndgameEncounterHistory=EncounterHistory;EndgameCombatStatistics=CombatStatistics;
-    EndgameOrdinaryStigmata=GetMatch()->StigmataOwned;
-    EndgameStigmataGold=GetMatch()->StigmataGoldEarned;EndgameStigmataSavings=GetMatch()->StigmataRefreshSavings;
-    EndgameCorruption=GetMatch()->Corruption;
     EndgameContributions=BattleRules->GetStigmata()?BattleRules->GetStigmata()->GetContributions():TArray<FEGStigmataContribution>();
     EndgameEncounterRandom=EncounterRandom;EndgameStigmataRandom=StigmataRandom;
     bEndgameLastVictory=bLastVictory;bEndgameCheckpointValid=true;return true;
@@ -743,10 +942,16 @@ bool AEGDemoGameMode::RestoreEndgameCheckpoint()
     if(!CanRestoreEndgameCheckpoint())return false;
     {
     TGuardValue<bool> Guard(bCoordinating,true);
+    FGuid MatchRestoreToken;
+    if(!GetMatch()->BeginEndgameCheckpointRestore(EndgameMatchCheckpoint,MatchRestoreToken))return false;
     // Move attached visuals back before staging replacement pieces; gameplay state remains
     // unchanged if staging or occupancy validation rejects the checkpoint.
     Deployment->RestorePresentations();
-    if(!Cards->RestoreRunCheckpoint(EndgameCardsCheckpoint))return false;
+    if(!Cards->RestoreRunCheckpoint(EndgameCardsCheckpoint))
+    {
+        GetMatch()->AbortEndgameCheckpointRestore(MatchRestoreToken);
+        return false;
+    }
     ClearSettlementPresentation();ClearBossWave();RestoreOvertimeDilation();ResetPhaseClock();
     ClearEncounterDisguises();ClearStageTraps();ClearUnits();
     if(EncounterBoss.IsValid())EncounterBoss->OnDied.RemoveDynamic(this,&ThisClass::RecordBossDeath);
@@ -754,11 +959,6 @@ bool AEGDemoGameMode::RestoreEndgameCheckpoint()
     FEGScopedRosterMutation Mutation(GetRoster());
     GetRoster()->RestoreRunState(EndgameRosterCheckpoint);
     Cards->RefreshHeroPresentations();
-    GetMatch()->StageIndex=5;GetMatch()->Corruption=EndgameCorruption;GetMatch()->bWonRun=false;
-    GetMatch()->PendingCorruptionDelta=0;GetMatch()->bSettlementImpactApplied=false;
-    GetMatch()->StigmataOwned=EndgameOrdinaryStigmata;GetMatch()->EndgameRoute=NAME_None;
-    GetMatch()->StigmataGoldEarned=EndgameStigmataGold;GetMatch()->StigmataRefreshSavings=EndgameStigmataSavings;
-    GetMatch()->PendingStigmataId=NAME_None;GetMatch()->bStigmataCommitting=false;
     if(UEGStigmataBattleComponent* Stigmata=BattleRules->GetStigmata())
     {
         const bool bStatisticsRestored=Stigmata->RestoreContributions(EndgameContributions);
@@ -767,27 +967,44 @@ bool AEGDemoGameMode::RestoreEndgameCheckpoint()
     EncounterHistory=EndgameEncounterHistory;CombatStatistics=EndgameCombatStatistics;
     EncounterRandom=EndgameEncounterRandom;StigmataRandom=EndgameStigmataRandom;
     StageSnapshot.Reset();bStageReady=false;bLastVictory=bEndgameLastVictory;bDuskStreetSettlementEligible=false;
-    BattleSeconds=0.f;LastClockSecond=INDEX_NONE;bFinalBossCombatEntered=false;
+    PhaseClock.ResetBattle();bFinalBossCombatEntered=false;
     bChoosingEndgameRoute=true;StigmataOffer.Reset();PresentedStigmaRevision=INDEX_NONE;
     StigmaSkipRevision=StigmaSkipRevision==MAX_int32?1:StigmaSkipRevision+1;
     // Publish the route and all restored state before observers see the phase.
-    GetMatch()->SetPhase(EEGMatchPhase::Reward);
+    if(!GetMatch()->CommitEndgameCheckpointRestore(MatchRestoreToken))
+    {
+        UE_LOG(LogTemp,Error,TEXT("Endgame match checkpoint transaction was interrupted during restore"));
+        return false;
+    }
     }
     Cards->NotifyRunCheckpointRestored();OnCombatStatisticsChanged.Broadcast();OnRunViewChanged.Broadcast();
     return true;
 }
-void AEGDemoGameMode::RequestEncounterRecovery(FGuid ExpectedRound)
+void AEGDemoGameMode::HandleOpeningFailure(FGuid ExpectedRound)
+{
+ RequestEncounterRecovery(ExpectedRound,true);
+}
+void AEGDemoGameMode::RequestEncounterRecovery(FGuid ExpectedRound,bool bOpeningFailure)
 {
     if(!HasAuthority()||!GetWorld()||!ExpectedRound.IsValid())return;
-    GetWorld()->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this,[this,ExpectedRound]()
+    GetWorld()->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this,[this,ExpectedRound,bOpeningFailure]()
     {
-        if(bCoordinating||!BattleRules||BattleRules->GetRoundId()!=ExpectedRound||!GetMatch()||
-           GetMatch()->GetPhase()!=EEGMatchPhase::Combat||!Cards||!Cards->HasEncounterHandSnapshot()||StageSnapshot.IsEmpty())return;
+        if(!BattleRules||BattleRules->GetRoundId()!=ExpectedRound||!GetMatch()||GetMatch()->GetPhase()!=EEGMatchPhase::Combat)return;
+        if(bCoordinating){RequestEncounterRecovery(ExpectedRound,bOpeningFailure);return;}
+        if(!Cards||!Cards->HasEncounterHandSnapshot()||StageSnapshot.IsEmpty())
+        {
+            if(bOpeningFailure){UE_LOG(LogTemp,Error,TEXT("Opening recovery has no encounter snapshot; using base preparation recovery"));AEGChessGameMode::HandleOpeningFailure(ExpectedRound);}
+            return;
+        }
         {
             TGuardValue<bool> Guard(bCoordinating,true);
             const int32 SkillGold=BattleRules->ConsumeAwardedGold();
             Cards->RollbackSkillGold(SkillGold);Cards->EndHandSettlement(false);Cards->SetPreparationEnabled(false);
-            GetMatch()->SetPhase(EEGMatchPhase::Preparation);
+            if(!GetMatch()->RecoverFailedCombatSetup())
+            {
+                UE_LOG(LogTemp,Error,TEXT("Encounter recovery could not restore the preparation phase"));
+                return;
+            }
             Deployment->RestorePresentations();ClearUnits();ClearStageTraps();ClearBossWave();ClearEncounterDisguises();
             EncounterCopies.Reset();EncounterBoss.Reset();BossDeathFrame=MAX_uint64;
             {
@@ -796,11 +1013,12 @@ void AEGDemoGameMode::RequestEncounterRecovery(FGuid ExpectedRound)
             }
             bStageReady=false;ResetPhaseClock();
             for(const auto& Hero:GetRoster()->GetHeroes())if(Hero.bDeployed)SpawnRosterHero(Hero.InstanceId);
-            PrepareStageEnemies();BattleSeconds=0.f;LastClockSecond=INDEX_NONE;
+            PrepareStageEnemies();PhaseClock.ResetBattle();
             CombatStatistics.Reset();OnCombatStatisticsChanged.Broadcast();
         }
         Cards->SetPreparationEnabled(CanPrepare());Deployment->TrySynchronize();
-        SetHint(TEXT("壁垒部署空间不足，本场已返回准备阶段。未结算胜败或侵蚀，请重新布阵后再试。"));
+        SetHint(bOpeningFailure?TEXT("战斗开场准备失败，本场已返回准备阶段。未结算胜败或侵蚀，请重试。"):
+          TEXT("壁垒部署空间不足，本场已返回准备阶段。未结算胜败或侵蚀，请重新布阵后再试。"));
         OnRunViewChanged.Broadcast();
     }));
 }
@@ -834,12 +1052,10 @@ void AEGDemoGameMode::RecordBossDeath(AEGChessUnit* Unit)
 
 void AEGDemoGameMode::EncounterCombatRunning(FGuid RoundId)
 {
-    if(!RoundId.IsValid()||RunningRoundId==RoundId||!BattleRules||!BattleRules->IsCombatRunning()||
+    if(!RoundId.IsValid()||!BattleRules||!BattleRules->IsCombatRunning()||
        BattleRules->GetRoundId()!=RoundId||!GetMatch()||GetMatch()->GetPhase()!=EEGMatchPhase::Combat)return;
     const double Now=GetWorld()?GetWorld()->GetAudioTimeSeconds():-1.0;
-    LastAudioClockSeconds=Now;
-    RunningRoundId=RoundId;
-    CorruptionPeriodStartRealSeconds=CombatRealSeconds;
+    if(!PhaseClock.ConfirmCombatRunning(RoundId,Now))return;
     ClearEncounterDisguises();
     if(RunDefinition&&RunDefinition->bSevenStageRules)ActivateEncounterCombat();
     for(const auto& Trap:StageTraps)if(IsValid(Trap.Get()))Trap->Arm(BattleRules);
@@ -972,8 +1188,8 @@ void AEGDemoGameMode::SettlementFinished()
     // A stale presentation callback or other premature caller cannot bypass
     // the authoritative phase deadline. FinishSettlement remains the one
     // transaction that applies any outstanding impact and moves the run on.
-    if(bCoordinating||!bSettlementClockActive||!GetMatch()||
-       GetMatch()->GetPhase()!=EEGMatchPhase::Settlement||GetSettlementElapsedSeconds()<SettlementDurationSeconds)return;
+    if(!GetMatch()||GetMatch()->GetPhase()!=EEGMatchPhase::Settlement||
+       !PhaseClock.CanFinishSettlement(GetWorld()?GetWorld()->GetAudioTimeSeconds():-1.0,SettlementDurationSeconds,bCoordinating))return;
     // Keep phase-change observers from advancing before the reward/checkpoint transaction is ready.
     TGuardValue<bool> Guard(bCoordinating,true);
     const int32 Stage=GetMatch()?GetMatch()->GetStageNumber():0;
@@ -997,6 +1213,9 @@ void AEGDemoGameMode::ClearSettlementPresentation()
 
 void AEGDemoGameMode::EndPlay(const EEndPlayReason::Type Reason)
 {
+#if WITH_EDITOR
+    SetPreparationLoadingPriority(false);
+#endif
     // Invalidate queued presentation callbacks before destroying run state.
     bOpeningPending=false;bStageTransitionPending=false;bStageEntrancePending=false;bEndgameCheckpointRetryNeeded=false;
     OpeningToken.Invalidate();TransitionToken.Invalidate();EntranceToken.Invalidate();
@@ -1032,56 +1251,21 @@ void AEGDemoGameMode::GenerateStigmataOffer(int32 Stage)
 {
     StigmataOffer.Reset();
     if(!GetMatch()||!GetRoster()||!Cards||(Stage!=2&&Stage!=4&&Stage!=6))return;
-    TSet<EEGHeroKind> Held,Deployed;
+    FEGStigmataOfferContext Context;
+    Context.Stage=Stage;
+    for(const auto& Entry:UEGStigmataCatalog::GetDefinitions())Context.CatalogIds.Add(Entry.Id);
+    for(const FName Id:GetMatch()->GetStigmataOwned())Context.OwnedIds.Add(Id);
     for(const auto& Hero:GetRoster()->GetHeroes())if(Hero.Definition)
     {
-        Held.Add(Hero.Definition->HeroKind);
-        if(Hero.bDeployed)Deployed.Add(Hero.Definition->HeroKind);
+        Context.Held.Add(Hero.Definition->HeroKind);
+        if(Hero.bDeployed)Context.Deployed.Add(Hero.Definition->HeroKind);
     }
     for(const auto& Card:Cards->GetHand())if(Card.Definition&&Card.Definition->HeroDefinition)
-        Held.Add(Card.Definition->HeroDefinition->HeroKind);
-    auto CountHeld=[&](std::initializer_list<EEGHeroKind> Kinds)
-    {int32 Count=0;for(auto Kind:Kinds)if(Held.Contains(Kind))++Count;return Count;};
-    auto HasForm=[&](EEGHeroKind Kind)
-    {return RunDefinition&&RunDefinition->CardPool.ContainsByPredicate([&](const TObjectPtr<UEGCardDefinition>& Card)
-       {return Card&&Card->HeroDefinition&&Card->HeroDefinition->HeroKind==Kind&&Card->HeroDefinition->EnhancedDefinition;});};
-    auto Effective=[&](FName Id)
-    {
-        if(Id==TEXT("Reverie"))return true;
-        if(Id==TEXT("Stars"))return Deployed.Contains(EEGHeroKind::Griseo);
-        if(Id==TEXT("Vicissitude"))return Deployed.Contains(EEGHeroKind::Hua);
-        if(Id==TEXT("DuskStreet"))return Deployed.Contains(EEGHeroKind::Pardofelis)&&Deployed.Contains(EEGHeroKind::Sakura)&&Deployed.Contains(EEGHeroKind::Aponia);
-        if(Id==TEXT("Kindred"))return Deployed.Contains(EEGHeroKind::VillV)&&Deployed.Contains(EEGHeroKind::Mobius);
-        if(Id==TEXT("LastBanquet"))return Deployed.Contains(EEGHeroKind::Aponia)&&Deployed.Contains(EEGHeroKind::Eden)&&Deployed.Contains(EEGHeroKind::Elysia);
-        // Team-wide effects remain useful for the next battle even after an empty-board defeat.
-        return true;
-    };
-    TArray<FName> Pool,EffectivePool;
-    for(const auto& Entry:UEGStigmataCatalog::GetDefinitions())
-    {
-        const FName Id=Entry.Id;
-        if(Id==TEXT("OriginFlower")||Id==TEXT("Story")||Id==TEXT("Unity")||GetMatch()->HasStigmata(Id))continue;
-        if(Id==TEXT("Reverie")&&Stage!=2)continue;
-        if(Id==TEXT("Stars")&&(!Held.Contains(EEGHeroKind::Griseo)||!HasForm(EEGHeroKind::Griseo)))continue;
-        if(Id==TEXT("Vicissitude")&&(!Held.Contains(EEGHeroKind::Hua)||!HasForm(EEGHeroKind::Hua)))continue;
-        if(Id==TEXT("DuskStreet")&&CountHeld({EEGHeroKind::Pardofelis,EEGHeroKind::Sakura,EEGHeroKind::Aponia})<2)continue;
-        if(Id==TEXT("Kindred")&&CountHeld({EEGHeroKind::VillV,EEGHeroKind::Mobius})<2)continue;
-        if(Id==TEXT("LastBanquet")&&CountHeld({EEGHeroKind::Aponia,EEGHeroKind::Eden,EEGHeroKind::Elysia})<2)continue;
-        Pool.Add(Id);if(Effective(Id))EffectivePool.Add(Id);
-    }
-    const int32 Required=Stage==6?3:2;
-    while(StigmataOffer.Num()<Required&&!EffectivePool.IsEmpty())
-    {
-        const int32 Index=StigmataRandom.RandRange(0,EffectivePool.Num()-1);
-        const FName Id=EffectivePool[Index];EffectivePool.RemoveAt(Index);Pool.RemoveSingle(Id);StigmataOffer.Add(Id);
-    }
-    while(StigmataOffer.Num()<3&&!Pool.IsEmpty()&&Stage!=6)
-    {
-        const int32 Index=StigmataRandom.RandRange(0,Pool.Num()-1);
-        StigmataOffer.Add(Pool[Index]);Pool.RemoveAt(Index);
-    }
-    // Shuffle so the guaranteed slots do not disclose which candidates were forced.
-    for(int32 I=StigmataOffer.Num()-1;I>0;--I)StigmataOffer.Swap(I,StigmataRandom.RandRange(0,I));
+        Context.Held.Add(Card.Definition->HeroDefinition->HeroKind);
+    if(RunDefinition)for(const auto& Card:RunDefinition->CardPool)
+        if(Card&&Card->HeroDefinition&&Card->HeroDefinition->EnhancedDefinition)
+            Context.AvailableForms.Add(Card->HeroDefinition->HeroKind);
+    StigmataOffer=EGStigmataOfferPolicy::Generate(Context,StigmataRandom);
 }
 
 bool AEGDemoGameMode::ChooseStigmata(FName Id,int32 ExpectedRevision)
@@ -1266,27 +1450,13 @@ bool AEGDemoGameMode::ChooseEndgameRoute(FName Id,int32 ExpectedRevision)
 void AEGDemoGameMode::ResetPhaseClock()
 {
     ResetSettlementClock();
-    PreparationRealSeconds=0.f;
-    CombatRealSeconds=0.f;
-    CorruptionPeriodStartRealSeconds=0.f;
-    LastAudioClockSeconds=GetWorld()?GetWorld()->GetAudioTimeSeconds():-1.0;
-    ClockStageNumber=INDEX_NONE;
-    bPreparationAutoStartAttempted=false;
-    RunningRoundId.Invalidate();
-}
-
-float AEGDemoGameMode::GetSettlementElapsedSeconds() const
-{
-    if(!bSettlementClockActive||SettlementStartAudioSeconds<0.0||!GetWorld())return 0.f;
-    return static_cast<float>(FMath::Max(0.0,GetWorld()->GetAudioTimeSeconds()-SettlementStartAudioSeconds));
+    PhaseClock.ResetPhases(GetWorld()?GetWorld()->GetAudioTimeSeconds():-1.0);
 }
 
 void AEGDemoGameMode::ResetSettlementClock()
 {
-    if(bSettlementClockActive&&FMath::IsNearlyZero(GetActorTickInterval()))
+    if(PhaseClock.StopSettlement()&&FMath::IsNearlyZero(GetActorTickInterval()))
         PrimaryActorTick.UpdateTickIntervalAndCoolDown(PreviousSettlementTickInterval);
-    bSettlementClockActive=false;
-    SettlementStartAudioSeconds=-1.0;
     PreviousSettlementTickInterval=0.f;
 }
 
@@ -1304,69 +1474,12 @@ void AEGDemoGameMode::RestoreOvertimeDilation()
 
 FEGPhaseClockView AEGDemoGameMode::GetPhaseClock() const
 {
-    FEGPhaseClockView View;
-    if(!GetMatch()||!RunDefinition||!RunDefinition->bSevenStageRules)return View;
-    View.Phase=GetMatch()->GetPhase();
+    if(!GetMatch()||!RunDefinition||!RunDefinition->bSevenStageRules)return FEGPhaseClockView();
     const auto* Config=GetDefault<UEGSevenStageDefinition>();
     const int32 Stage=GetMatch()->GetStageNumber();
     const int32 Index=Stage-1;
-    if(View.Phase==EEGMatchPhase::Preparation)
-    {
-        const float Duration=FMath::Max(.01f,Config->PreparationRealSeconds);
-        View.bHasCountdown=bStageReady&&!IsPresentationInputBlocked();
-        View.RemainingRealSeconds=FMath::Max(0.f,Duration-(ClockStageNumber==Stage?PreparationRealSeconds:0.f));
-        View.Normalized=View.RemainingRealSeconds/Duration;
-    }
-    else if(View.Phase==EEGMatchPhase::Combat)
-    {
-        const bool bBoss=Stage==7;
-        if(bBoss)
-        {
-            View.Speed=1.f;View.bOvertime=BattleSeconds>=60.f;
-            View.bHasCountdown=!View.bOvertime;
-            View.RemainingRealSeconds=FMath::Max(0.f,60.f-BattleSeconds);
-            View.Normalized=View.bOvertime?1.f:View.RemainingRealSeconds/60.f;
-            return View;
-        }
-        const float Normal=bBoss?FMath::Max(.01f,Config->BossNormalRealSeconds):
-            RunDefinition->Stages.IsValidIndex(Index)?FMath::Max(.01f,RunDefinition->Stages[Index].StageBattleTimeLimit):25.f;
-        View.bOvertime=CombatRealSeconds>=Normal;
-        View.Speed=View.bOvertime?FMath::Max(.01f,Config->OvertimeSpeed):1.f;
-        if(bBoss&&BattleRules&&BattleRules->IsCombatRunning())
-        {
-            const float GameRemaining=FMath::Max(0.f,105.f+15.f*BossCorruptionTicks-BattleSeconds);
-            const float Effective=GetWorld()&&GetWorld()->GetWorldSettings()?
-                FMath::Max(.0001f,GetWorld()->GetWorldSettings()->GetEffectiveTimeDilation()):1.f;
-            const float BeforeOvertime=FMath::Max(0.f,Normal-CombatRealSeconds);
-            const float GameBeforeOvertime=BeforeOvertime*Effective;
-            View.bHasCorruptionCountdown=true;
-            View.NextCorruptionRemaining=GameRemaining<=GameBeforeOvertime?GameRemaining/Effective:
-                BeforeOvertime+(GameRemaining-GameBeforeOvertime)/
-                    (Effective*(View.bOvertime?1.f:FMath::Max(.01f,Config->OvertimeSpeed)));
-            const float PeriodElapsed=FMath::Max(0.f,CombatRealSeconds-CorruptionPeriodStartRealSeconds);
-            const float PeriodDuration=PeriodElapsed+View.NextCorruptionRemaining;
-            View.CorruptionNormalized=PeriodDuration>SMALL_NUMBER?
-                FMath::Clamp(View.NextCorruptionRemaining/PeriodDuration,0.f,1.f):0.f;
-        }
-        if(View.bOvertime&&bBoss)
-        {
-            View.bHasCountdown=false;
-            View.Normalized=1.f;
-        }
-        else
-        {
-            const float Duration=View.bOvertime?FMath::Max(.01f,Config->OvertimeRealSeconds):Normal;
-            const float Elapsed=View.bOvertime?CombatRealSeconds-Normal:CombatRealSeconds;
-            View.bHasCountdown=true;
-            View.RemainingRealSeconds=FMath::Max(0.f,Duration-Elapsed);
-            View.Normalized=FMath::Clamp(View.RemainingRealSeconds/Duration,0.f,1.f);
-        }
-    }
-    else if(View.Phase==EEGMatchPhase::Settlement)
-    {
-        View.bHasCountdown=bSettlementClockActive;
-        View.RemainingRealSeconds=FMath::Max(0.f,SettlementDurationSeconds-GetSettlementElapsedSeconds());
-        View.Normalized=FMath::Clamp(View.RemainingRealSeconds/SettlementDurationSeconds,0.f,1.f);
-    }
-    return View;
+    const float Normal=RunDefinition->Stages.IsValidIndex(Index)?RunDefinition->Stages[Index].StageBattleTimeLimit:25.f;
+    return PhaseClock.MakeView(GetMatch()->GetPhase(),Stage,true,bStageReady&&!IsPresentationInputBlocked(),
+        Config->PreparationRealSeconds,Normal,Config->OvertimeRealSeconds,Config->OvertimeSpeed,
+        SettlementDurationSeconds,GetWorld()?GetWorld()->GetAudioTimeSeconds():-1.0);
 }

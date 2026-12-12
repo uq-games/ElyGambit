@@ -67,6 +67,13 @@ bool FEGElysiaNativeBooleanCurveTest::RunTest(const FString&)
  auto Index=ElysiaNativeVisibility::Read(TEXT("Reports/unity-skin-prefab-probes.json"));
  if(!TestTrue(TEXT("Source and native Unity evidence available"),Manifest.IsValid()&&Index.IsValid()))return false;
  FString ProbePath=Index->AsArray()[0]->AsObject()->GetStringField(TEXT("file")),Text;
+ // The provenance index records the machine's original absolute path. Its
+ // sibling PrefabProbes payload moves with this project, so resolve it from
+ // the same evidence directory as the index without rewriting source records.
+ FPaths::NormalizeFilename(ProbePath);
+ const FString EvidenceMarker=TEXT("/ElysiaNative20261025/PrefabProbes/");
+ if(!TestTrue(TEXT("Probe is part of the indexed native evidence set"),ProbePath.Contains(EvidenceMarker)))return false;
+ ProbePath=FPaths::ProjectSavedDir()/TEXT("ElysiaNative20261025/PrefabProbes")/FPaths::GetCleanFilename(ProbePath);
  if(!TestTrue(TEXT("Read native result"),FFileHelper::LoadFileToString(Text,*ProbePath)))return false;
  TSharedPtr<FJsonObject> Probe;
  if(!TestTrue(TEXT("Parse native result"),FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Probe)))return false;

@@ -729,7 +729,7 @@ bool AEGCardManager::CommitDefinitionPlacement(UEGCardDefinition* Definition,FGu
         auto* Hero=Roster.IsValid()?Roster->FindMutable(Result.TargetHeroId):nullptr;
         if(!OwnsPiece(Target)||Target->RosterId!=Result.TargetHeroId||!Hero||PaidCost<0||Hero->PaidCost>MAX_int64-PaidCost||!Roster->ApplySameNameCard(Result.TargetHeroId))return false;
         Hero->PaidCost+=PaidCost;
-        AEGPresentationBurst::Spawn(GetWorld(),Target->GetActorLocation(),Definition->HeroDefinition?Definition->HeroDefinition->GetSkillMaterial().LoadSynchronous():nullptr,1.4f);
+        AEGPresentationBurst::SpawnMerge(GetWorld(),Target->GetActorLocation());
         return true;
     }
     const auto SpawnClass=Definition?Definition->PieceClass:PieceClass;
@@ -760,7 +760,7 @@ bool AEGCardManager::CommitDefinitionPlacement(UEGCardDefinition* Definition,FGu
     }
     RefreshHeroPresentations();
     if(!PlayDeploymentEntrance(Piece))
-        AEGPresentationBurst::Spawn(GetWorld(),Piece->GetActorLocation(),Definition&&Definition->HeroDefinition?Definition->HeroDefinition->GetSkillMaterial().LoadSynchronous():nullptr);
+        AEGPresentationBurst::SpawnPlacement(GetWorld(),Piece->GetActorLocation());
     return true;
 }
 bool AEGCardManager::TryMovePlacedPiece(AEGDeployedPiece* Piece,FIntPoint Cell)
@@ -818,8 +818,7 @@ bool AEGCardManager::TryMovePlacedPiece(AEGDeployedPiece* Piece,FIntPoint Cell)
     if(!bRosterMoved)
     {Board->ReleaseCell(Cell,Piece);Board->TryOccupyCell(Previous,Piece);return false;}
     Piece->AssignPlacement(Board,Cell,Piece->InstanceId);Piece->SetActorLocation(Board->CellToWorld(Cell));
-    const auto* Definition=Piece->CardDefinition.Get();
-    AEGPresentationBurst::Spawn(GetWorld(),Piece->GetActorLocation(),Definition&&Definition->HeroDefinition?Definition->HeroDefinition->GetSkillMaterial().LoadSynchronous():nullptr,.7f);
+    AEGPresentationBurst::SpawnPlacement(GetWorld(),Piece->GetActorLocation(),.7f);
     OnBoardChanged.Broadcast();return true;
 }
 int64 AEGCardManager::GetSaleValue(FGuid Id) const
@@ -992,6 +991,11 @@ bool AEGCardManager::TryMergeIntoHero(FGuid CardId,FGuid HeroId)
  auto* Hero=Roster->FindMutable(HeroId);const int64 Paid=Hand[Index].PaidCost;
  if(!Hero||Paid<0||Hero->PaidCost>MAX_int64-Paid||!Roster->ApplySameNameCard(HeroId))return false;
  Hero->PaidCost+=Paid;
+ if(H.bDeployed&&IsValid(Board))
+ {
+  const auto* Piece=Cast<AEGDeployedPiece>(Board->GetOccupant(H.DeploymentCell));
+  if(OwnsPiece(Piece)&&Piece->RosterId==HeroId)AEGPresentationBurst::SpawnMerge(GetWorld(),Piece->GetActorLocation());
+ }
  Hand.RemoveAt(Index);NotifyHandChanged();OnBoardChanged.Broadcast();return true;
 }
 bool AEGCardManager::SelectShopCard(int32 Index)

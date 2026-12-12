@@ -82,11 +82,23 @@ struct ELYGAMBIT_API FEGMatchView
     UPROPERTY(BlueprintReadOnly,Category="UI") bool bLastVictory=false;
 };
 
+/** Immutable presentation copy of one hero or signet statistic. */
+USTRUCT(BlueprintType)
+struct ELYGAMBIT_API FEGBattleStatisticsRowView
+{
+    GENERATED_BODY()
+    UPROPERTY(BlueprintReadOnly, Category="UI") FGuid HeroId;
+    UPROPERTY(BlueprintReadOnly, Category="UI") FName StigmataId;
+    UPROPERTY(BlueprintReadOnly, Category="UI") FText Name;
+    UPROPERTY(BlueprintReadOnly, Category="UI") float Value=0.f;
+};
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEGHandViewChanged, const TArray<FEGHandCardView>&, Hand);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEGMatchViewChanged, const FEGMatchView&, Match);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEGPlacementHintChanged, const FText&, Hint);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEGBattleClockViewChanged, const FText&, Hint);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FEGCorruptionViewChanged, int32, Current, int32, Delta);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FEGBattleStatisticsViewChanged);
 
 UCLASS(Blueprintable)
 class ELYGAMBIT_API UEGOverlayWidgetController : public UEGWidgetController
@@ -102,11 +114,14 @@ public:
     UPROPERTY(BlueprintAssignable, Category="UI") FEGPlacementHintChanged OnPlacementHintChanged;
     UPROPERTY(BlueprintAssignable, Category="UI") FEGBattleClockViewChanged OnBattleClockViewChanged;
     UPROPERTY(BlueprintAssignable, Category="UI") FEGCorruptionViewChanged OnCorruptionViewChanged;
+    UPROPERTY(BlueprintAssignable, Category="UI") FEGBattleStatisticsViewChanged OnBattleStatisticsViewChanged;
     UPROPERTY(Transient,BlueprintReadOnly,Category="UI|Diagnostics") int32 HandBroadcastCount=0;
     UPROPERTY(Transient,BlueprintReadOnly,Category="UI|Diagnostics") int32 ClockBroadcastCount=0;
     UFUNCTION(BlueprintCallable,Category="UI") bool RequestNextShopCard();
     UFUNCTION(BlueprintPure, Category="UI") TArray<FEGHandCardView> GetHandView() const;
     UFUNCTION(BlueprintPure, Category="UI") FEGMatchView GetMatchView() const;
+    UFUNCTION(BlueprintPure, Category="UI") TArray<FEGBattleStatisticsRowView> GetBattleStatisticsView(int32 Metric) const;
+    bool HasBattleStatisticsSource() const { return RunSource.IsValid(); }
     UFUNCTION(BlueprintPure,Category="UI") TArray<FEGStagePreviewView> GetStagePreviews() const;
     UTexture2D* GetHeroArtwork(const UEGHeroDefinition* Definition) const;
     FEGUnitInspectionView GetInspectionView(const AEGChessUnit* Unit,const UEGHeroRoster* Roster,FGuid HeroId) const;
@@ -137,6 +152,7 @@ private:
     void PublishHand(bool bForce=false);
     UFUNCTION() void EconomyChanged();
     UFUNCTION() void ClockChanged();
+    UFUNCTION() void BattleStatisticsChanged();
     UPROPERTY(Transient) TWeakObjectPtr<AEGDemoGameMode> RunSource;
     UFUNCTION() void RunChanged();
     UFUNCTION() void RosterChanged(FGuid Id);

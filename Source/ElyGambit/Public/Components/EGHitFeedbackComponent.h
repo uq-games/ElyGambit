@@ -2,12 +2,15 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "Engine/DataAsset.h"
+#include "UObject/SoftObjectPath.h"
 #include "Types/EGChessTypes.h"
 #include "EGHitFeedbackComponent.generated.h"
 class AEGChessUnit;
 class UMaterialInterface;
 class UStaticMeshComponent;
 class UMaterialInstanceDynamic;
+class UNiagaraComponent;
+class UNiagaraSystem;
 
 UCLASS(BlueprintType)
 class ELYGAMBIT_API UEGHitFeedbackProfile : public UDataAsset
@@ -29,6 +32,7 @@ class ELYGAMBIT_API UEGHitFeedbackComponent : public UActorComponent
  GENERATED_BODY()
 public:
  UEGHitFeedbackComponent();
+ static TArray<FSoftObjectPath> GetShieldPreloadPaths();
  virtual void BeginPlay() override;
  virtual void EndPlay(const EEndPlayReason::Type Reason) override;
  virtual void TickComponent(float Delta,ELevelTick Tick,FActorComponentTickFunction* Function) override;
@@ -44,14 +48,16 @@ private:
  UPROPERTY(Transient) TObjectPtr<UEGHitFeedbackProfile> Data;
  UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Parts;
  UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Materials;
+ UPROPERTY(Transient) TArray<TObjectPtr<UNiagaraComponent>> ShieldParts;
  TArray<float> Ages;
  TArray<FVector> Points;
  TArray<FVector> Directions;
  TArray<int32> Variants;
- TArray<float> ImpactScales,ImpactDurations;
+ TArray<float> ImpactScales,ImpactDurations,ShieldDurations;
  TArray<FLinearColor> ImpactTints;
  int32 Cursor=0;
  UFUNCTION() void OnResolved(const FEGCombatResolution& Receipt);
  UFUNCTION() void OnState(EEGUnitState State);
  bool BuildPool();
+ bool PlayShieldEffect(int32 Slot,FVector Point,float Scale,const FEGCombatResolution& Receipt);
 };

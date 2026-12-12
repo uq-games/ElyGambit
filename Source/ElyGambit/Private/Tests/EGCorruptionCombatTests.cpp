@@ -30,6 +30,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "NiagaraComponent.h"
+#include "NiagaraSystem.h"
 #include "UObject/StrongObjectPtr.h"
 
 // One controlled production-chain regression covers warning/impact, the real
@@ -133,18 +134,19 @@ bool FEGCorruptionBossSpecialTimingTest::RunTest(const FString&)
     for(TActorIterator<AEGCorruptionPhantomVisual> It(World);It;++It)if(It->GetOwner()==Boss&&!It->IsActorBeingDestroyed()){RealPhantom=*It;bPhantomExistedAtStart=true;break;}
     if(TestTrue(TEXT("Real active mimic creates its phantom after Started"),RealPhantom.IsValid()))
     {
-     auto* Phantom=RealPhantom.Get();auto* Beam=FindObject<UStaticMeshComponent>(Phantom,TEXT("PhantomCastBeam"));
-     if(TestNotNull(TEXT("Phantom cast visual"),Beam))
-     {
-      Phantom->Tick(3.f);
-      TestTrue(TEXT("Long windup holds phantom without an automatic cast"),IsValid(Phantom)&&!Phantom->IsActorBeingDestroyed()&&!Beam->IsVisible());
-      TestEqual(TEXT("Phantom cast visual never blocks"),Beam->GetCollisionEnabled(),ECollisionEnabled::NoCollision);
-     }
+     auto* Phantom=RealPhantom.Get();
+     Phantom->Tick(3.f);
+     TestTrue(TEXT("Long windup retains the phantom"),IsValid(Phantom)&&!Phantom->IsActorBeingDestroyed());
      TArray<AEGCombatVisual*> Rigs;
      for(TActorIterator<AEGCombatVisual> It(World);It;++It)if(It->GetOwner()==Phantom&&!It->IsActorBeingDestroyed())Rigs.Add(*It);
      TestTrue(TEXT("At most one owned appearance rig"),Rigs.Num()<=1);
      for(auto* Rig:Rigs){TArray<USkeletalMeshComponent*> Parts;Rig->GetComponents<USkeletalMeshComponent>(Parts);TestTrue(TEXT("Assembly builds source parts"),Parts.Num()>0);for(auto* Part:Parts)TestEqual(TEXT("Phantom parts never block"),Part->GetCollisionEnabled(),ECollisionEnabled::NoCollision);}
      TArray<UNiagaraComponent*> Accents;Phantom->GetComponents<UNiagaraComponent>(Accents);
+     for(const auto* Accent:Accents)
+     {
+      TestEqual(TEXT("Phantom particles never block"),Accent->GetCollisionEnabled(),ECollisionEnabled::NoCollision);
+      TestTrue(TEXT("Windup emits only the reveal"),Accent->GetAsset()&&Accent->GetAsset()->GetFName()==TEXT("NS_CorruptionManifest"));
+     }
      const FGuid Hold=FGuid::NewGuid();Battle->SetPresentationHold(Hold,true);Phantom->Tick(.1f);
      for(auto* Accent:Accents)TestTrue(TEXT("Phantom particles pause with presentation"),Accent->IsPaused());
      Battle->SetPresentationHold(Hold,false);Phantom->Tick(.1f);

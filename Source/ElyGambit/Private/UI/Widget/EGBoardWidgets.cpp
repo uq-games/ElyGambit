@@ -1,5 +1,6 @@
 #include "UI/Widget/EGHeroInfoWidget.h"
 #include "UI/Widget/EGWidgets.h"
+#include "UI/EGInspectionSelection.h"
 #include "UI/Widget/EGShopCard.h"
 #include "UI/Widget/EGDragFeedback.h"
 #include "UI/Widget/EGDemoPanel.h"
@@ -32,12 +33,9 @@
 #include "Game/EGCardManager.h"
 #include "Game/EGMatchManager.h"
 #include "Components/EGGameAudioComponent.h"
-#include "Components/EGBattleContextComponent.h"
-#include "Components/EGStigmataBattleComponent.h"
 #include "Data/EGRunDefinition.h"
 #include "Data/EGCardDefinition.h"
 #include "Data/EGHeroDefinition.h"
-#include "Data/EGStigmataDefinition.h"
 #include "Placement/EGPlacementVisuals.h"
 #include "Placement/EGBoardScene.h"
 
@@ -94,7 +92,7 @@ UWidget* MakeRightFunctionContent(UWidgetTree* Tree,const TCHAR* Text,const TCHA
 void FindStatisticsMetricRow(UWidget* Widget,UHorizontalBox*& OutRow,UEGBoardButton*& OutSignet)
 {
     if(!Widget)return;
-    if(auto* Button=Cast<UEGBoardButton>(Widget);Button&&Button->Action==23)
+    if(auto* Button=Cast<UEGBoardButton>(Widget);Button&&Button->Action==EGBoardAction::SelectStatisticsMetric)
     {
         if(auto* Row=Cast<UHorizontalBox>(Button->GetParent()))
         {
@@ -168,8 +166,8 @@ void UEGMainHUD::SetupBoardView()
         auto* Body=WidgetTree->ConstructWidget<UEGRichTextBlock>(UEGRichTextBlock::StaticClass(),TEXT("BoardInfoBody"));Body->ApplyTextStyle(FEGVisualStyle::BodyFont(17),EGPearlGold::Plum);Body->SetAutoWrapText(true);Body->SetWrapTextAt(300);Body->SetClipping(EWidgetClipping::ClipToBounds);Scroll->SetClipping(EWidgetClipping::ClipToBounds);Scroll->SetScrollBarVisibility(ESlateVisibility::Collapsed);Scroll->AddChild(Body);
     }
 
-    BoardRun=GetWorld()?GetWorld()->GetAuthGameMode<AEGDemoGameMode>():nullptr;
-    if(DrawPanel&&BoardRun.IsValid())for(int32 I=0;I<4;++I)
+    auto* BoardRun=GetWorld()?GetWorld()->GetAuthGameMode<AEGDemoGameMode>():nullptr;
+    if(DrawPanel&&IsValid(BoardRun))for(int32 I=0;I<4;++I)
     {
         auto* Host=Cast<UPanelWidget>(DrawPanel->GetWidgetFromName(FName(*FString::Printf(TEXT("ShopSlot_%d"),I))));
         if(!Host||Host->GetChildrenCount()>0)continue;
@@ -180,12 +178,11 @@ void UEGMainHUD::SetupBoardView()
         if(auto* OfferSlot=Cast<UCanvasPanelSlot>(Card->Slot)){OfferSlot->SetAnchors(FAnchors(0,0,1,1));OfferSlot->SetOffsets(FMargin(0));}
         Card->Configure(I,BoardRun->GetCards(),this);
     }
-    if(BoardRun.IsValid())BoardRun->OnCombatStatisticsChanged.AddUniqueDynamic(this,&ThisClass::MarkBattleStatisticsDirty);
     auto AddStatisticsMetric=[this](UHorizontalBox* Metrics,int32 Index,const TCHAR* Caption)
     {
         auto* B=Index==3?WidgetTree->ConstructWidget<UEGBoardButton>(UEGBoardButton::StaticClass(),TEXT("StatisticsMetric_SignetDamage")):
             WidgetTree->ConstructWidget<UEGBoardButton>();
-        B->Action=23;B->Index=Index;B->SetStyle(FEGVisualStyle::PearlButton());
+        B->Action=EGBoardAction::SelectStatisticsMetric;B->Index=Index;B->SetStyle(FEGVisualStyle::PearlButton());
         if(Index==3)B->SetToolTipText(FText::FromString(TEXT("按刻印统计可确认的实际伤害，包含护盾损失")));
         auto* L=WidgetTree->ConstructWidget<UTextBlock>();L->SetFont(FEGVisualStyle::PearlFont(15));L->SetText(FText::FromString(Caption));L->SetColorAndOpacity(FSlateColor(EGPearlGold::Plum));B->SetContent(L);
         B->OnClicked.AddUniqueDynamic(B,&UEGBoardButton::Invoke);B->OnRequested.AddUniqueDynamic(this,&ThisClass::OnBoardAction);
@@ -217,7 +214,7 @@ void UEGMainHUD::SetupBoardView()
         if(Metrics&&!Signet)AddStatisticsMetric(Metrics,3,TEXT("刻印伤害"));
         if(Metrics)
             for(int32 I=0;I<Metrics->GetChildrenCount();++I)
-                if(auto* Button=Cast<UEGBoardButton>(Metrics->GetChildAt(I));Button&&Button->Action==23)
+                if(auto* Button=Cast<UEGBoardButton>(Metrics->GetChildAt(I));Button&&Button->Action==EGBoardAction::SelectStatisticsMetric)
                     if(auto* Label=Cast<UTextBlock>(Button->GetContent()))Label->SetFont(FEGVisualStyle::PearlFont(15));
     }
     RefreshBoardView();
@@ -246,7 +243,7 @@ void UEGMainHUD::SetupRightSideControls()
         Menu->SetStyle(FEGVisualStyle::PearlButton());Menu->SetContent(MakeRightFunctionContent(WidgetTree,TEXT("菜单"),TEXT("Menu")));
         auto* MenuSlot=Root->AddChildToCanvas(Menu);MenuSlot->SetAnchors(FAnchors(1.f,0.f));MenuSlot->SetPosition(FVector2D(-350.f,24.f));MenuSlot->SetSize(FVector2D(98.f,40.f));MenuSlot->SetZOrder(30);
     }
-    Menu->Action=90;Menu->SetToolTipText(FText::FromString(TEXT("暂停游戏")));
+    Menu->Action=EGBoardAction::Pause;Menu->SetToolTipText(FText::FromString(TEXT("暂停游戏")));
     Menu->OnClicked.AddUniqueDynamic(Menu,&UEGBoardButton::Invoke);Menu->OnRequested.AddUniqueDynamic(this,&ThisClass::OnBoardAction);
     // Also hide a legacy instance if an existing widget tree contains one.
     if(auto* Signet=GetWidgetFromName(TEXT("Button_SignetSidebar")))Signet->SetVisibility(ESlateVisibility::Collapsed);
@@ -353,22 +350,22 @@ void UEGMainHUD::HandleOutsideClick(FVector2D Position)
 }
 void UEGMainHUD::OnBoardAction(int32 Action,int32 Index)
 {
-    if(Action==90){if(auto* PC=Cast<AEGBoardPlayerController>(GetOwningPlayer()))PC->OpenPauseMenu();return;}
+    if(Action==EGBoardAction::Pause){if(auto* PC=Cast<AEGBoardPlayerController>(GetOwningPlayer()))PC->OpenPauseMenu();return;}
     auto* GM=GetWorld()?GetWorld()->GetAuthGameMode<AEGDemoGameMode>():nullptr;
     auto* Manager=GM?GM->GetCards():nullptr;if(!Manager)return;
-    if(Action==10){if(Manager->BuyShopSlot(Index))UEGGameAudioComponent::PlayUI(this,EEGGameAudioCue::Purchase);}
-    else if(Action==11){if(Manager->RefreshShop())UEGGameAudioComponent::PlayUI(this,EEGGameAudioCue::Refresh);}
-    else if(Action==12){if(Manager->ToggleShopLock())UEGGameAudioComponent::PlayUI(this,Manager->IsShopLocked()?EEGGameAudioCue::Lock:EEGGameAudioCue::Unlock);}
+    if(Action==EGBoardAction::BuyShopSlot){if(Manager->BuyShopSlot(Index))UEGGameAudioComponent::PlayUI(this,EEGGameAudioCue::Purchase);}
+    else if(Action==EGBoardAction::RefreshShop){if(Manager->RefreshShop())UEGGameAudioComponent::PlayUI(this,EEGGameAudioCue::Refresh);}
+    else if(Action==EGBoardAction::ToggleShopLock){if(Manager->ToggleShopLock())UEGGameAudioComponent::PlayUI(this,Manager->IsShopLocked()?EEGGameAudioCue::Lock:EEGGameAudioCue::Unlock);}
 
-    else if(Action==20)
+    else if(Action==EGBoardAction::ToggleStatistics)
     {
         if(AudioPanel)AudioPanel->SetVisibility(ESlateVisibility::Collapsed);
         bStatisticsSidebarOpen=!bStatisticsSidebarOpen;
         UpdateSidebarMotion(0.f);
         if(bStatisticsSidebarOpen)bBattleStatisticsDirty=true;
     }
-    else if(Action==23){StatisticsMetric=FMath::Clamp(Index,0,3);RefreshBattleStatistics();}
-    else if(Action==40)
+    else if(Action==EGBoardAction::SelectStatisticsMetric){StatisticsMetric=FMath::Clamp(Index,0,3);RefreshBattleStatistics();}
+    else if(Action==EGBoardAction::ToggleCatalogue)
     {
         if(bDragActive)return;
         if(auto* Catalogue=GetWidgetFromName(TEXT("CompanionCatalogue")))
@@ -378,7 +375,7 @@ void UEGMainHUD::OnBoardAction(int32 Action,int32 Index)
             Catalogue->SetVisibility(bOpen?ESlateVisibility::SelfHitTestInvisible:ESlateVisibility::Collapsed);
         }
     }
-    else if(Action==41&&InspectableCompanions.IsValidIndex(Index))
+    else if(Action==EGBoardAction::InspectCatalogueHero&&InspectableCompanions.IsValidIndex(Index))
     {
         auto* Definition=InspectableCompanions[Index].Get();
         auto* Artwork=FEGCardPresentation::ArtworkForHero(Definition);
@@ -389,12 +386,12 @@ void UEGMainHUD::OnBoardAction(int32 Action,int32 Index)
         Body.ReplaceInline(*Definition->DisplayName.ToString(),*Name.ToString());
         ShowHeroInformation(Definition,true);
     }
-    else if(Action==42)
+    else if(Action==EGBoardAction::CloseCatalogue)
     {if(auto* Catalogue=GetWidgetFromName(TEXT("CompanionCatalogue")))Catalogue->SetVisibility(ESlateVisibility::Collapsed);}
 
-    else if(Action==30&&InspectedHero.IsValid())
+    else if(Action==EGBoardAction::WithdrawInspected&&InspectionSelection&&InspectionSelection->GetHeroId().IsValid())
         if(auto* Controller=Cast<UEGOverlayWidgetController>(GetWidgetController()))
-        {if(Controller->CanWithdrawInspectedHero(InspectedHero))Controller->RequestWithdrawInspectedHero(InspectedHero);}
+        {const FGuid HeroId=InspectionSelection->GetHeroId();if(Controller->CanWithdrawInspectedHero(HeroId))Controller->RequestWithdrawInspectedHero(HeroId);}
     RefreshBoardView();
 }
 void UEGMainHUD::ShowHandInformation(FGuid Id,bool bPin)
@@ -558,7 +555,7 @@ void UEGMainHUD::HideCardInformation(bool bForce,FName Owner)
     if(auto* Dock=GetWidgetFromName(TEXT("BoardInfoDock")))Dock->SetVisibility(ESlateVisibility::Collapsed);
 }
 void UEGMainHUD::CloseInformationViews(){HideCardInformation(true);}
-void UEGMainHUD::SellInspectedInformation(){OnBoardAction(30,0);}
+void UEGMainHUD::SellInspectedInformation(){OnBoardAction(EGBoardAction::WithdrawInspected,0);}
 void UEGMainHUD::LayoutInformationViews()
 {
     const FVector2D View=GetCachedGeometry().GetLocalSize();if(View.X<=0||View.Y<=0)return;
@@ -602,43 +599,18 @@ void UEGMainHUD::UpdateSidebarMotion(float DeltaSeconds)
 void UEGMainHUD::RefreshBattleStatistics()
 {
     bBattleStatisticsDirty=false;
-    auto* Dock=GetWidgetFromName(TEXT("BoardStatistics"));if(!Dock||!Dock->IsVisible()||!BoardRun.IsValid())return;
-    if(StatisticsMetric==3)
-    {
-        auto* Battle=BoardRun->BattleRules.Get();
-        auto* Stigmata=Battle?Battle->GetStigmata():nullptr;
-        TArray<FEGStigmataContribution> Rows=Stigmata?Stigmata->GetContributions():TArray<FEGStigmataContribution>();
-        Rows.RemoveAll([](const FEGStigmataContribution& R){return R.AdditionalDamage<=0.f;});
-        Rows.Sort([](const FEGStigmataContribution& A,const FEGStigmataContribution& B)
-        {return A.AdditionalDamage==B.AdditionalDamage?A.Id.LexicalLess(B.Id):A.AdditionalDamage>B.AdditionalDamage;});
-        float Maximum=1.f;for(const auto& R:Rows)Maximum=FMath::Max(Maximum,R.AdditionalDamage);
-        for(int32 I=0;I<9;++I)
-        {
-            const bool bValid=Rows.IsValidIndex(I);
-            if(auto* T=Cast<UTextBlock>(GetWidgetFromName(FName(*FString::Printf(TEXT("StatisticsLabel_%d"),I)))))
-            {
-                const auto* Definition=bValid?UEGStigmataCatalog::Find(Rows[I].Id):nullptr;
-                const FString Name=bValid?(Definition?Definition->Name.ToString():Rows[I].Id.ToString()):FString();
-                T->SetText(FText::FromString(bValid?Name+FString::Printf(TEXT("   %.0f"),Rows[I].AdditionalDamage):I==0?TEXT("本回合暂无刻印伤害"):TEXT("")));
-                T->SetVisibility(bValid||I==0?ESlateVisibility::Visible:ESlateVisibility::Collapsed);
-            }
-            if(auto* B=Cast<UProgressBar>(GetWidgetFromName(FName(*FString::Printf(TEXT("StatisticsBar_%d"),I)))))
-            {B->SetVisibility(bValid?ESlateVisibility::Visible:ESlateVisibility::Collapsed);B->SetPercent(bValid?Rows[I].AdditionalDamage/Maximum:0.f);}
-        }
-        return;
-    }
-    auto Rows=BoardRun->GetCombatStatistics();
-    auto Value=[this](const FEGHeroCombatStatistics& R){return StatisticsMetric==1?R.Taken:StatisticsMetric==2?R.Healing:R.Damage;};
-    // GetCombatStatistics already sorts by damage; only other metrics need a second sort.
-    if(StatisticsMetric!=0)Rows.Sort([&](const FEGHeroCombatStatistics& A,const FEGHeroCombatStatistics& B){return Value(A)>Value(B);});
-    float Maximum=1;for(const auto& R:Rows)Maximum=FMath::Max(Maximum,Value(R));
+    const auto* Controller=Cast<UEGOverlayWidgetController>(GetWidgetController());
+    auto* Dock=GetWidgetFromName(TEXT("BoardStatistics"));
+    if(!Dock||!Dock->IsVisible()||!Controller||!Controller->HasBattleStatisticsSource())return;
+    const auto Rows=Controller->GetBattleStatisticsView(StatisticsMetric);
+    float Maximum=1.f;for(const auto& Row:Rows)Maximum=FMath::Max(Maximum,Row.Value);
     for(int32 I=0;I<9;++I)
     {
         const bool Valid=Rows.IsValidIndex(I);
         if(auto* T=Cast<UTextBlock>(GetWidgetFromName(FName(*FString::Printf(TEXT("StatisticsLabel_%d"),I)))))
-        {T->SetText(FText::FromString(Valid?Rows[I].Name.ToString()+FString::Printf(TEXT("   %.0f"),Value(Rows[I])):I==0?TEXT("本回合暂无战斗记录"):TEXT("")));T->SetVisibility(Valid||I==0?ESlateVisibility::Visible:ESlateVisibility::Collapsed);}
+        {T->SetText(FText::FromString(Valid?Rows[I].Name.ToString()+FString::Printf(TEXT("   %.0f"),Rows[I].Value):I==0?(StatisticsMetric==3?TEXT("本回合暂无刻印伤害"):TEXT("本回合暂无战斗记录")):TEXT("")));T->SetVisibility(Valid||I==0?ESlateVisibility::Visible:ESlateVisibility::Collapsed);}
         if(auto* B=Cast<UProgressBar>(GetWidgetFromName(FName(*FString::Printf(TEXT("StatisticsBar_%d"),I)))))
-        {B->SetVisibility(Valid?ESlateVisibility::Visible:ESlateVisibility::Collapsed);B->SetPercent(Valid?Value(Rows[I])/Maximum:0);}
+        {B->SetVisibility(Valid?ESlateVisibility::Visible:ESlateVisibility::Collapsed);B->SetPercent(Valid?Rows[I].Value/Maximum:0.f);}
     }
 }
 void UEGMainHUD::MarkBattleStatisticsDirty(){bBattleStatisticsDirty=true;}
@@ -683,7 +655,7 @@ void UEGMainHUD::RefreshBoardView()
     if(auto* B=Cast<UEGBoardButton>(GetWidgetFromName(TEXT("Button_SellInspected"))))
     {
         const auto* Controller=Cast<UEGOverlayWidgetController>(GetWidgetController());
-        B->SetIsEnabled(Controller&&Controller->CanWithdrawInspectedHero(InspectedHero));
+        B->SetIsEnabled(Controller&&InspectionSelection&&Controller->CanWithdrawInspectedHero(InspectionSelection->GetHeroId()));
         B->SetToolTipText(FText::FromString(TEXT("准备阶段可将上阵角色返回备战席。")));
     }
     if(Text_Round&&GM->GetMatch())Text_Round->SetText(FText::FromString(FString::Printf(TEXT("第 %d 关"),GM->GetMatch()->GetStageNumber())));

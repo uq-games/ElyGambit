@@ -648,6 +648,13 @@ public:
                 }
             }
             if (!Capture(World, TEXT("Entrance"), Player, Presentation)) return false;
+            if (Widget)
+            {
+                const auto* Title = Widget->GetWidgetFromName(TEXT("OpeningBrand"));
+                const auto* Status = Widget->GetWidgetFromName(TEXT("LoadingStatus"));
+                Test->TestTrue(TEXT("Title remains faded during enemy arrival"), Title && Title->GetRenderOpacity() < .01f);
+                Test->TestTrue(TEXT("No false loading status over enemy arrival"), Status && !Status->IsVisible());
+            }
             if (bCaptureFailed) return true;
             Step = 4;
             return false;

@@ -69,7 +69,11 @@ bool UEGBoardMasterActionComponent::Play(AActor* Requester,UAnimSequence* Clip,b
  auto* Body=GetBody();auto* Instance=Body?Cast<UEGCombatAnimInstance>(Body->GetAnimInstance()):nullptr;
  if(!IsValid(Requester)||!Instance||!Clip||(ActiveMontage&&ActionRequester.IsValid()))return false;
  // Private transient montage leaves source clips and gameplay montages untouched.
- auto* Montage=UAnimMontage::CreateSlotAnimationAsDynamicMontage(Clip,TEXT("FullBody"),bForAttack?.18f:.10f,.25f,1.f,1,-1.f);
+ // Give the shoulders time to leave idle and let the follow-through blend
+ // back into the continuing idle graph. Keep the reaction quick on contact.
+ const float BlendIn = bForAttack ? .28f : (bForPresentation ? .10f : .13f);
+ const float BlendOut = bForAttack ? .42f : (bForPresentation ? .25f : .37f);
+ auto* Montage=UAnimMontage::CreateSlotAnimationAsDynamicMontage(Clip,TEXT("FullBody"),BlendIn,BlendOut,1.f,1,-1.f);
  if(!Montage)return false;
  if(bForAttack)
  {

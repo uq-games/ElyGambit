@@ -63,8 +63,20 @@ bool FEGTargetingValidityAndTaunt::RunTest(const FString&)
 {
  FTargetingReleaseWorld E;if(!TestTrue(TEXT("Two valid opponents"),E.Ready()))return false;
  auto* C=E.Attacker->GetCombat();auto* Skill=E.Attacker->GetHeroSkill();
+ E.Attacker->GetAbilitySystemComponent()->SetNumericAttributeBase(UEGAttributeSet::GetAttackRangeAttribute(),0.f);
  E.Decide();TestEqual(TEXT("Initial target is nearest valid enemy"),C->GetTarget(),E.First);
- E.Second->SetActorLocation(FVector(350,0,88));E.Decide();
+ // Both targets remain outside reach and separated while the second becomes
+ // slightly closer. An in-range target has its own immediate-priority rule.
+ E.Second->SetActorLocation(FVector(300,460,88));
+ TestFalse(TEXT("Current target remains outside reach"),C->IsInAttackRange(E.First));
+ TestFalse(TEXT("Slightly closer target remains outside reach"),C->IsInAttackRange(E.Second));
+ TestTrue(TEXT("The two target bodies do not overlap"),
+  FVector::Dist2D(E.First->GetActorLocation(),E.Second->GetActorLocation())>=
+  UEGCombatComponent::BlockingRadius(E.First)+UEGCombatComponent::BlockingRadius(E.Second)-.1f);
+ TestTrue(TEXT("The second target is slightly nearer"),
+  FVector::Dist2D(E.Attacker->GetActorLocation(),E.Second->GetActorLocation())<
+  FVector::Dist2D(E.Attacker->GetActorLocation(),E.First->GetActorLocation()));
+ E.Decide();
  TestEqual(TEXT("Currently valid target is retained"),C->GetTarget(),E.First);
  Skill->SetTaunt(E.Second,.2f);E.Decide();
  TestTrue(TEXT("Valid taunt is active"),Skill->IsTauntActive());

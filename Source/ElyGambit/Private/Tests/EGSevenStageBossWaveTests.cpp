@@ -86,6 +86,11 @@ bool FEGSevenStageBossWaveRetryTest::RunTest(const FString&)
   if(Case==0)
   {
    Rules->CompleteBarrierIntroForTests();
+   TestTrue(TEXT("Partial damage is absorbed by the phase barrier"),FEGCombatExecution::Damage(Player,Boss,100.f));
+   const auto& BarrierReceipt=Boss->LastCombatResolution;
+   TestTrue(TEXT("The actual phase barrier receipt cannot deplete a personal shield"),
+    BarrierReceipt.PhaseShieldAbsorbed>0.f&&BarrierReceipt.PhaseShieldAbsorbed==BarrierReceipt.ShieldAbsorbed&&
+    !BarrierReceipt.bPersonalShieldDepleted);
    TestTrue(TEXT("Wall break hit accepted"),FEGCombatExecution::Damage(Player,Boss,1.e8f));
    TestEqual(TEXT("Wall break enters second phase"),int32(Rules->GetBossPhase()),int32(EEGCorruptionBossPhase::Second));
    TestEqual(TEXT("Second phase adds no reinforcement units"),Mode->GetCombatUnits().Num(),InitialUnits);

@@ -13,6 +13,7 @@ class UEGHeroSkillComponent;
 class UEGStigmataBattleComponent;
 class APlayerController;
 class USkeletalMeshComponent;
+class UNiagaraSystem;
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FEGStigmataTriggered, FName, Id, AEGChessUnit*, Source);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEGCombatRunning, FGuid, RoundId);
 
@@ -23,7 +24,7 @@ class ELYGAMBIT_API UEGBattleContextComponent : public UActorComponent
  GENERATED_BODY()
 public:
  UEGBattleContextComponent();
- void Start(const TArray<FEGHeroInstance>& Heroes);
+ bool Start(const TArray<FEGHeroInstance>& Heroes);
  void Stop();
  /** Set once before the opening starts; Stop clears the combat-only snapshot. */
  bool SetEnemyDamageCorruptionSnapshot(int32 Corruption,bool bEnabled);
@@ -32,6 +33,8 @@ public:
  virtual void EndPlay(const EEndPlayReason::Type Reason) override;
  UFUNCTION(BlueprintPure,Category="AutoChess|Battle") bool IsBattleActive() const {return bActive;}
  UFUNCTION(BlueprintPure,Category="AutoChess|Battle") bool IsCombatRunning() const {return bActive&&bRunning&&PresentationHolds.IsEmpty();}
+ /** The failed round stays identifiable until its queued preparation rollback. */
+ bool IsOpeningFailurePending() const {return bActive&&bOpeningFailed;}
  /** Cosmetic phase transitions may advance during our own story pause, never an independent pause. */
  bool CanAdvancePresentationVisuals() const;
  /** A staged visual may advance only while its own hold is the sole hold. */
@@ -73,7 +76,8 @@ public:
  void Heal(AEGChessUnit* Target,float Amount);
  void Heal(AEGChessUnit* Source,AEGChessUnit* Target,float Amount);
  void Visual(AEGChessUnit* Source,FVector Point,float Size,bool Area=false);
- void Area(AEGChessUnit* Source,FVector Point,float Radius,float Raw,bool Cone=false,bool Taunt=false,FGuid ActionId=FGuid());
+ void Area(AEGChessUnit* Source,FVector Point,float Radius,float Raw,bool Cone=false,bool Taunt=false,FGuid ActionId=FGuid(),
+  UNiagaraSystem* ImpactEffect=nullptr);
  AEGChessUnit* SpawnSummon(UEGHeroDefinition* Definition,FGuid OwnerId,int32 OwnerLevel,FVector Point,bool InFlight=false);
  /** One successful summon per owner/round. Death spends the summon; failed placement rolls back. */
  AEGChessUnit* SpawnKnight(AEGChessUnit* Summoner,float HealthRatio,float AttackRatio);
@@ -123,6 +127,8 @@ private:
  int32 SummonBonus=0,AttackCount=0;
  float EnemyDamageMultiplier=1.f;
  bool bActive=false,bRefreshing=false;
+ bool bStarting=false,bStopping=false,bOpeningFailed=false;
+ void FailOpening(FGuid ExpectedRound);
  TSet<FGuid> PresentationHolds;
  TWeakObjectPtr<APlayerController> PresentationPauseController;
  FDelegateHandle PresentationPauseRequestHandle;

@@ -8,6 +8,7 @@
 #include "ShaderCompiler.h"
 #include "Materials/MaterialInterface.h"
 #include "Tests/AutomationEditorCommon.h"
+#include "EGPIECueCapture.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -35,10 +36,13 @@
 #include "Data/EGRunDefinition.h"
 #include "Data/EGSakuraVillVSkillDefinition.h"
 #include "Actor/EGBoard.h"
+#include "Placement/EGDeploymentBoard.h"
 #include "Character/EGChessUnit.h"
 #include "Components/EGBattleContextComponent.h"
 #include "Components/EGHeroSkillComponent.h"
+#include "Components/EGVillVMechanismComponent.h"
 #include "Components/EGCombatComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "AbilitySystem/EGAttributeSet.h"
 #include "AbilitySystemComponent.h"
 #include "Presentation/EGFiveHeroPresentation.h"
@@ -907,21 +911,79 @@ class FVillVSetCapture final : public IAutomationLatentCommand
 {
  FAutomationTestBase* Test;
  TWeakObjectPtr<AEGChessUnit> Hero;
- TWeakObjectPtr<UGameViewportClient> Client;
- FDelegateHandle Draw;
  TSet<FString> Captured;
- FString Pending,Directory;
+ FString Directory;
  double Deadline=0.;
- bool bConfigured=false,bUltimateRequested=false;
- double ObservationStart=0.;
+ float CannonRadius=0.f;
+ bool bConfigured=false;
+ int32 UltimatesRequested=0;
+
+ bool Capture(UWorld& World,FViewport& View)
+ {
+  for(TActorIterator<AEGVillVShotVisual> Shot(&World);Shot;++Shot)
+  {
+   if(Shot->GetOwner()!=Hero.Get())continue;
+   const float Age=Shot->GetGameTimeSinceCreation();
+   if(Age<.055f||Age>.58f)continue;
+   TInlineComponentArray<UNiagaraComponent*> Systems;
+   Shot->GetComponents(Systems);
+   for(const auto* FX:Systems)
+   {
+    if(!FX->GetAsset()||!FX->ComponentHasTag(TEXT("VillVShotImpact")))continue;
+    FString Variant=FX->GetAsset()->GetName();
+    if(!Variant.RemoveFromStart(TEXT("NS_VillV_"))||!Variant.RemoveFromEnd(TEXT("_Impact")))continue;
+    const bool bCannon=Variant.StartsWith(TEXT("Cannon"));
+    if(Shot->ActorHasTag(TEXT("VillVAutomaticShot")))Variant=TEXT("Auto_")+Variant;
+    if(Variant==TEXT("CannonEX"))
+    {
+     if(Captured.Contains(Variant))
+     {
+      if(Age<.34f)continue;
+      Variant=TEXT("CannonEX_Smoke");
+     }
+    }
+    else if(Age>.30f)continue;
+    if(Captured.Contains(Variant))continue;
+    if(bCannon)
+    {
+     const FNiagaraVariableBase Scale(FNiagaraTypeDefinition::GetFloatDef(),TEXT("User.BoardScale"));
+     const float RenderedRadius=FX->GetOverrideParameters().GetParameterValue<float>(Scale)*100.f;
+     if(!Test->TestTrue(FString::Printf(TEXT("%s impact receives the board damage radius %.2f cm (Niagara %.2f cm)"),
+       *Variant,CannonRadius,RenderedRadius),FMath::IsNearlyEqual(RenderedRadius,CannonRadius,.05f)))return false;
+    }
+    if(!EGPIECueCapture::SaveCueViewport(*Test,View,Directory/(Variant+TEXT(".png"))))return false;
+    Captured.Add(Variant);
+    return true;
+   }
+  }
+  for(TActorIterator<AEGChessNiagaraBurst> Cue(&World);Cue;++Cue)
+  {
+   if(Cue->GetOwner()!=Hero.Get()||Cue->GetGameTimeSinceCreation()<.08f||Cue->GetGameTimeSinceCreation()>.45f)continue;
+   const auto* Component=Cue->FindComponentByClass<UNiagaraComponent>();
+   if(!Component||!Component->GetAsset())continue;
+   FString Variant=Component->GetAsset()->GetName();
+   if(!Variant.RemoveFromStart(TEXT("NS_VillV_"))||Captured.Contains(Variant))continue;
+   if(Variant==TEXT("DeviceDeploy")||Variant==TEXT("Dock")||Variant==TEXT("Transfer")||Variant==TEXT("UltimateIgnition"))
+   {
+    if(!EGPIECueCapture::SaveCueViewport(*Test,View,Directory/(Variant+TEXT(".png"))))return false;
+    Captured.Add(Variant);
+    return true;
+   }
+  }
+  return true;
+ }
+
 public:
  explicit FVillVSetCapture(FAutomationTestBase* In):Test(In)
- {Directory=FPaths::ProjectSavedDir()/TEXT("SevenHeroImplementation20261108/VillVGraphics")/FGuid::NewGuid().ToString(EGuidFormats::Digits);}
- virtual ~FVillVSetCapture(){if(Client.IsValid()&&Draw.IsValid())Client->OnDrawn().Remove(Draw);}
+ {Directory=FPaths::ProjectSavedDir()/TEXT("VFXRework20261210/VillVCannonPIE")/FGuid::NewGuid().ToString(EGuidFormats::Digits);}
  virtual bool Update() override
  {
   if(Deadline==0.)Deadline=FPlatformTime::Seconds()+150.;
-  if(FPlatformTime::Seconds()>Deadline){Test->AddError(TEXT("VillV whole-set capture timed out"));return true;}
+  if(FPlatformTime::Seconds()>Deadline)
+  {
+   Test->AddError(TEXT("VillV whole-set capture timed out. Captured: ")+FString::Join(Captured.Array(),TEXT(", ")));
+   return true;
+  }
   UWorld* W=GEditor?GEditor->PlayWorld:nullptr;auto* Mode=W?W->GetAuthGameMode<AEGDemoGameMode>():nullptr;
   if(!Mode||!Mode->GetCards()||!Mode->GetMatch()||!Mode->BattleRules)return false;
   if(!Hero.IsValid())
@@ -938,57 +1000,57 @@ public:
    return false;
   }
   if(!Mode->BattleRules->IsCombatRunning())return false;
-  // New source material usages can compile only when their first component
-  // appears. Finish those jobs before selecting any frame of the short cue.
+  // Finish delayed material compilation before sampling the short shot cues.
   FAssetCompilingManager::Get().FinishAllCompilation();
   if(GShaderCompilingManager&&GShaderCompilingManager->IsCompiling())GShaderCompilingManager->FinishAllCompilation();
+  auto* View=W->GetGameViewport()?W->GetGameViewport()->Viewport:nullptr;
+  if(!View||View->GetSizeXY()!=FIntPoint(1920,1080))return false;
   if(!bConfigured)
   {
-   const FVector Origin=Hero->GetActorLocation();int32 Index=0;
+   const auto* Board=Mode->GetBoard();
+   const auto* Layout=Board?Board->LayoutSource.Get():nullptr;
+   const auto* Definition=Cast<UEGVillVSkillDefinition>(Hero->GetDefinition()->SkillDefinition);
+   if(!Test->TestTrue(TEXT("Formal board and cannon rules resolve"),Layout&&Definition))return true;
+   const FVector Scale=Layout->GetActorScale3D();
+   CannonRadius=(Definition->CannonRadius/500.f)*FMath::Min(Layout->CellWidth*FMath::Abs(Scale.X),Layout->CellDepth*FMath::Abs(Scale.Y));
+   if(!Test->TestTrue(TEXT("Formal board has a positive finite cannon radius"),FMath::IsFinite(CannonRadius)&&CannonRadius>0.f))return true;
+   const FVector Origin=Hero->GetActorLocation();
+   int32 Index=0;
    for(auto* U:Mode->GetCombatUnits())if(U&&U->GetAbilitySystemComponent())
    {
     auto* ASC=U->GetAbilitySystemComponent();ASC->SetNumericAttributeBase(UEGAttributeSet::GetMaxHealthAttribute(),100000.f);ASC->SetNumericAttributeBase(UEGAttributeSet::GetHealthAttribute(),100000.f);
-    if(U->GetFaction_Implementation()==EEGFaction::Enemy){U->GetCombat()->SetComponentTickEnabled(false);U->SetActorLocation(Origin+FVector(Index++*130-130,1000,0));}
-   }
-   Hero->GetAbilitySystemComponent()->SetNumericAttributeBase(UEGAttributeSet::GetManaAttribute(),0.f);
-   Hero->GetAbilitySystemComponent()->SetNumericAttributeBase(UEGAttributeSet::GetAttackRangeAttribute(),1800.f);
-   ObservationStart=W->GetTimeSeconds();
-   Client=W->GetGameViewport();if(!Client.IsValid()){Test->AddError(TEXT("Missing game viewport"));return true;}
-   IFileManager::Get().MakeDirectory(*Directory,true);
-   Draw=Client->OnDrawn().AddLambda([this]()
-   {
-    UWorld* World=GEditor?GEditor->PlayWorld:nullptr;if(!World||!Hero.IsValid()||!Pending.IsEmpty()||FScreenshotRequest::IsScreenshotRequested())return;
-    FString Phase;
-    for(TActorIterator<AEGVillVShotVisual> Shot(World);Shot&&Phase.IsEmpty();++Shot)
-     if(Shot->GetGameTimeSinceCreation()>.06f&&World->GetTimeSeconds()-ObservationStart>2.f)
-     {
-      if(!Captured.Contains(TEXT("basic")))Phase=TEXT("basic");
-      else if(bUltimateRequested&&World->GetTimeSeconds()-ObservationStart>8.f&&!Captured.Contains(TEXT("ultimate")))Phase=TEXT("ultimate");
-     }
-    for(TActorIterator<AEGChessNiagaraBurst> It(World);It&&Phase.IsEmpty();++It)
+    if(U->GetFaction_Implementation()==EEGFaction::Enemy)
     {
-     auto* FX=It->FindComponentByClass<UNiagaraComponent>();
-     if(It->GetOwner()!=Hero.Get()||!FX||!FX->GetAsset())continue;
-     const FString Name=FX->GetAsset()->GetName();
-     if(Name==TEXT("")&&!Captured.Contains(TEXT("ultimate"))&&It->GetGameTimeSinceCreation()>.18f)Phase=TEXT("ultimate");
+     U->GetCombat()->SetComponentTickEnabled(false);
+     U->SetActorLocation(Origin+FVector(Index++*130-130,1000,0));
     }
-
-    if(Phase.IsEmpty())return;
-    Pending=Phase;FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(Directory/(Phase+TEXT(".png"))),true,false,false,FIntRect(),true);
-   });
-   Test->AddInfo(TEXT("Controlled distant-target observation: static enemies 1000cm away, caster range raised to 1800cm only in PIE to prevent approach; ordinary attacks for 5 seconds then fill mana. No production stats changed."));bConfigured=true;
+   }
+   Hero->GetHeroSkill()->ApplyPersistentLevel(11);
+   Hero->GetAbilitySystemComponent()->SetNumericAttributeBase(UEGAttributeSet::GetManaAttribute(),0.f);
+   Hero->GetAbilitySystemComponent()->SetNumericAttributeBase(UEGAttributeSet::GetManaOnHitAttribute(),0.f);
+   Hero->GetAbilitySystemComponent()->SetNumericAttributeBase(UEGAttributeSet::GetManaOnDamageAttribute(),0.f);
+   Hero->GetAbilitySystemComponent()->SetNumericAttributeBase(UEGAttributeSet::GetAttackRangeAttribute(),1800.f);
+   Hero->GetVisiblePresentationMesh()->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+   Test->AddInfo(TEXT("Production board camera. Controlled level eleven, static enemies, timed ultimates and forced automatic-fire windows. The guns use their runtime firing events."));bConfigured=true;
   }
-  if(!bUltimateRequested&&W->GetTimeSeconds()-ObservationStart>=5.f)
+  if(!Capture(*W,*View))return true;
+  auto* Mechanism=Hero->FindComponentByClass<UEGVillVMechanismComponent>();
+  if(!Mechanism){Test->AddError(TEXT("Missing VillV mechanism"));return true;}
+  if(Mechanism->IsOperating()&&Mechanism->GetAutoFireRemaining()<=0.f)
+  {
+   const TCHAR* AutomaticCue=Mechanism->Mode()==0?TEXT("Auto_Cannon"):TEXT("Auto_Gatling");
+   if(!Captured.Contains(AutomaticCue))Mechanism->BeginAutoFire(FGuid::NewGuid());
+  }
+  if((UltimatesRequested==0&&Captured.Contains(TEXT("Gatling"))&&Captured.Contains(TEXT("Auto_Cannon")))||
+     (UltimatesRequested==1&&Captured.Contains(TEXT("Cannon"))&&Captured.Contains(TEXT("CannonEX_Smoke"))
+      &&Captured.Contains(TEXT("Auto_Gatling"))))
   {
    Hero->GetAbilitySystemComponent()->SetNumericAttributeBase(UEGAttributeSet::GetManaAttribute(),Hero->GetAttributes()->GetMaxMana());
-   bUltimateRequested=true;
+   ++UltimatesRequested;
   }
-  if(!Pending.IsEmpty()&&!FScreenshotRequest::IsScreenshotRequested())
-  {
-   const FString File=Directory/(Pending+TEXT(".png"));
-   if(IFileManager::Get().FileSize(*File)>1000){Captured.Add(Pending);Test->AddInfo(File);Pending.Empty();}
-  }
-  if(Captured.Num()==2){Test->AddInfo(TEXT("Two phase frames saved; visual review required."));return true;}
+  if(Captured.Contains(TEXT("Gatling"))&&Captured.Contains(TEXT("GatlingEX"))&&Captured.Contains(TEXT("Cannon"))
+     &&Captured.Contains(TEXT("CannonEX"))&&Captured.Contains(TEXT("CannonEX_Smoke"))
+     &&Captured.Contains(TEXT("Auto_Gatling"))&&Captured.Contains(TEXT("Auto_Cannon")))return true;
   return false;
  }
 };

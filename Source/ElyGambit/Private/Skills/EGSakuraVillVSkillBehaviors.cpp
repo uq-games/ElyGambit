@@ -468,27 +468,39 @@ void UEGVillVSkillBehavior::FlushFire()
   bHaveVisualMuzzle=Mechanism->CaptureV2Muzzle(Event,VisualMuzzle);
  }
  const FVector VisualPoint=bHaveVisualMuzzle?VillVVisualImpactPoint(T,Point):Point;
+ const FVector VisualGround=bHaveVisualMuzzle&&Cannon?AEGVillVShotVisual::TargetGround(*T):VisualPoint;
  const TWeakObjectPtr<AEGVillVEmplacement> VisualDevice=Mechanism->GetDevice(Mechanism->Mode());
  const bool bVisualEnhanced=Mechanism->ActionEnhanced();
+ const float ImpactRadius=Cannon?EGSupport::Radius(U,D->CannonRadius/500.f):0.f;
  bool Hit=false;
  if(Cannon)
  {
-  for(auto* Enemy:U->GetCombat()->FindEnemiesInRange(Point,EGSupport::Radius(U,D->CannonRadius/500.f)))
+  for(auto* Enemy:U->GetCombat()->FindEnemiesInRange(Point,ImpactRadius))
   {
    if(!IsValid(Enemy))continue;
    const bool Accepted=Battle->Damage(U,Enemy,Damage,C.ActionId,!C.bUltimate&&Enemy==T);
    Hit=Accepted||Hit;
   }
  }
- else Hit=FEGCombatExecution::Damage(U,T,Damage,0,1,FGameplayEffectContextHandle(),C.ActionId,false,1.f/3.f,!C.bUltimate);
+ else
+ {
+  FEGCombatRequest Request;Request.Kind=C.bUltimate?EEGCombatRequestKind::Damage:EEGCombatRequestKind::BasicAttack;
+  Request.Source=U;Request.Target=T;Request.Amount=Damage;Request.ActionId=C.ActionId;Request.DefenseScale=1.f/3.f;
+  Hit=FEGCombatExecution::Apply(Request);
+ }
  Mechanism->NotifyShot();
- if(Mechanism->ActionEnhanced()&&C.Tier>=2)Mechanism->BeginAutoFire(C.ActionId);
+ if(Mechanism->ActionEnhanced()&&C.Tier>=2)
+ {
+  Mechanism->BeginAutoFire(C.ActionId);
+  if(!IsCurrentBattle()||!IsValid(U)||!IsValid(Mechanism))return;
+ }
  if(auto* Audio=U->FindComponentByClass<UEGCombatAudioComponent>())Audio->ActionEvent(Cannon?TEXT("CannonFire"):Event==TEXT("Fire1")?TEXT("GunFire1"):Event==TEXT("Fire2")?TEXT("GunFire2"):TEXT("GunFire3"),Point);
  // Armor may absorb all damage, but the authorized shot still animates/sounds.
  // Accepted-hit rewards retain the existing damage-resolution gate.
  if(Hit){Mechanism->ConsumeEnhancement();if(!C.bUltimate)Battle->BasicHit(U,T,C.ActionId);}
  if(bHaveVisualMuzzle&&VisualDevice.IsValid()&&IsCurrentBattle()&&IsValid(Mechanism))
-  Mechanism->PresentV2Shot(Event,VisualMuzzle,VisualPoint,VisualAction,VisualRound,VisualDevice.Get(),bVisualEnhanced);
+  Mechanism->PresentV2Shot(Event,VisualMuzzle,VisualPoint,VisualGround,VisualAction,VisualRound,
+   VisualDevice.Get(),bVisualEnhanced,ImpactRadius);
 }
 void UEGVillVSkillBehavior::ActionEnded(bool bCompleted){Fired.Reset();PendingFires.Reset();if(Mechanism)Mechanism->ActionEnded(bCompleted);}
 void UEGVillVSkillBehavior::EndBattle(){if(Mechanism)Mechanism->Stop();Mechanism=nullptr;Fired.Reset();PendingFires.Reset();Super::EndBattle();}

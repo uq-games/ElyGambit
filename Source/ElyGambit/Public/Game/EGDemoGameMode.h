@@ -1,6 +1,8 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Game/EGChessGameMode.h"
+#include "Game/EGMatchManager.h"
+#include "Game/EGRunPhaseClock.h"
 #include "Data/EGRunDefinition.h"
 #include "Game/EGCardManager.h"
 #include "Game/EGHeroRoster.h"
@@ -19,6 +21,7 @@ class UGameplayEffect;
 class AEGCorruptionMine;
 class AEGSettlementPresentation;
 class UEGOpeningPresentation;
+class UNiagaraSystem;
 struct FStreamableHandle;
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FEGRunViewChanged);
 USTRUCT(BlueprintType)
@@ -42,6 +45,15 @@ struct ELYGAMBIT_API FEGRouteStigmataPreview
  UPROPERTY(BlueprintReadOnly) FText Explanation;
 };
 
+/** How the configured run is prepared before startup validation. */
+UENUM(BlueprintType)
+enum class EEGRunAssemblyMode : uint8
+{
+ LegacyAuto=0,
+ UseAuthoredDefinition,
+ BuildSevenStageFromSeed
+};
+
 /** Run orchestration. Card transactions, deployment synchronization and GAS execution are separate. */
 UCLASS()
 class ELYGAMBIT_API AEGDemoGameMode : public AEGChessGameMode
@@ -58,6 +70,8 @@ public:
     virtual bool EnterCombat() override;
     virtual bool NextStage() override;
     UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Demo") TObjectPtr<UEGRunDefinition> RunDefinition;
+    /** LegacyAuto preserves existing map and seed path matching for unmodified assets. */
+    UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Demo|Run") EEGRunAssemblyMode RunAssemblyMode=EEGRunAssemblyMode::LegacyAuto;
     UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Demo|Reward") TSoftObjectPtr<UEGCardDefinition> HumanFusionCard;
     UPROPERTY(BlueprintAssignable,Category="Demo") FEGRunViewChanged OnRunViewChanged;
     UPROPERTY(BlueprintAssignable,Category="Demo") FEGRunViewChanged OnBattleClockChanged;
@@ -96,7 +110,7 @@ public:
     UFUNCTION(BlueprintPure,Category="Demo|Reward") TArray<FName> GetEndgameRouteOffer() const;
     UFUNCTION(BlueprintPure,Category="Demo|Reward") TArray<FEGRouteStigmataPreview> GetEndgameRoutePreview(FName RouteId) const;
     UFUNCTION(BlueprintCallable,Category="Demo|Reward") bool ChooseEndgameRoute(FName Id,int32 ExpectedRevision);
-    UFUNCTION(BlueprintPure,Category="Demo") float GetBattleSeconds() const {return BattleSeconds;}
+    UFUNCTION(BlueprintPure,Category="Demo") float GetBattleSeconds() const {return PhaseClock.GetBattleSeconds();}
     UFUNCTION(BlueprintPure,Category="Demo") int32 GetBalanceSeed() const {return BalanceSeed;}
     UFUNCTION(BlueprintPure,Category="Demo") FEGPhaseClockView GetPhaseClock() const;
     UFUNCTION(BlueprintPure,Category="Demo") FString GetHint() const {return Hint;}
@@ -112,10 +126,11 @@ public:
     UFUNCTION(BlueprintCallable,Category="Demo|Reward") bool RestoreEndgameCheckpoint();
     void SetHint(const FString& Message);
     /** Recover a failed encounter setup without awarding a result or charging corruption. */
-    void RequestEncounterRecovery(FGuid ExpectedRound);
+    void RequestEncounterRecovery(FGuid ExpectedRound,bool bOpeningFailure=false);
+    virtual void HandleOpeningFailure(FGuid ExpectedRound) override;
 protected:
     virtual void PrepareStageEnemies() override;
-    virtual void PrepareUnitForCombat(AEGChessUnit* Unit,const FEGHeroInstance& Hero) override;
+    virtual bool PrepareUnitForCombat(AEGChessUnit* Unit,const FEGHeroInstance& Hero) override;
     virtual void PrepareSummonForCombat(AEGChessUnit* Unit) override;
     virtual void PrepareBattleOpening() override;
 private:
@@ -163,35 +178,30 @@ private:
     float PreviousFrameCap=0.f;
     UPROPERTY(Transient) bool bResourcesReady=false;
     void RefreshBackgroundResourceRequests();
+#if WITH_EDITOR
+    void SetPreparationLoadingPriority(bool bEnable);
+    TWeakObjectPtr<class AWorldSettings> BoostedPreparationWorld;
+    void PrepareNextCombatEffect();
+    TSet<TWeakObjectPtr<UNiagaraSystem>> PreparedEffects;
+#endif
     void SpawnPreparedStageEnemies();
     UPROPERTY(Transient) TArray<FEGHeroInstance> StageSnapshot;
     UPROPERTY(Transient) FEGHeroRosterRunSnapshot EndgameRosterCheckpoint;
     UPROPERTY(Transient) FEGCardRunCheckpoint EndgameCardsCheckpoint;
     UPROPERTY(Transient) TArray<FEGHeroInstance> EndgameEncounterHistory;
     UPROPERTY(Transient) TMap<FGuid,FEGHeroCombatStatistics> EndgameCombatStatistics;
-    UPROPERTY(Transient) TArray<FName> EndgameOrdinaryStigmata;
-    UPROPERTY(Transient) TMap<FName,int64> EndgameStigmataGold;
-    UPROPERTY(Transient) TMap<FName,int64> EndgameStigmataSavings;
+    UPROPERTY(Transient) FEGMatchEndgameCheckpoint EndgameMatchCheckpoint;
     TArray<FEGStigmataContribution> EndgameContributions;
     FRandomStream EndgameEncounterRandom,EndgameStigmataRandom;
-    int32 EndgameCorruption=0;
     bool bEndgameCheckpointValid=false;
     bool bEndgameCheckpointRetryNeeded=false;
     bool bFinalBossCombatEntered=false;
     bool bEndgameLastVictory=false;
     bool CaptureEndgameCheckpoint();
-    int32 LastClockSecond=INDEX_NONE;
-    float BattleSeconds=0.f;
-    float PreparationRealSeconds=0.f;
-    float CombatRealSeconds=0.f;
-    float CorruptionPeriodStartRealSeconds=0.f;
-    double LastAudioClockSeconds=-1.0;
+    FEGRunPhaseClock PhaseClock;
     float OriginalGlobalTimeDilation=1.f;
     float AppliedGlobalTimeDilation=1.f;
     bool bOwnsOvertimeDilation=false;
-    bool bPreparationAutoStartAttempted=false;
-    int32 ClockStageNumber=INDEX_NONE;
-    FGuid RunningRoundId;
     UFUNCTION() void EncounterCombatRunning(FGuid RoundId);
     void RestoreOvertimeDilation();
     void ResetPhaseClock();
@@ -208,10 +218,7 @@ private:
     void SyncStigmaPanel();
     UFUNCTION() void StigmaSkipRequested(int32 Revision);
     UPROPERTY(Transient) TObjectPtr<AEGSettlementPresentation> SettlementPresentation;
-    double SettlementStartAudioSeconds=-1.0;
     float PreviousSettlementTickInterval=0.f;
-    bool bSettlementClockActive=false;
-    float GetSettlementElapsedSeconds() const;
     void ResetSettlementClock();
     void BeginSettlementPresentation(bool bVictory);
     void SettlementImpact();

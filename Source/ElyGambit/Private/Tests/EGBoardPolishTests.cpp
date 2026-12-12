@@ -24,7 +24,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGBoardPolishLifecycle,
 bool FEGBoardPolishLifecycle::RunTest(const FString&)
 {
  TestNotNull(TEXT("kill pack variant loads"),AEGKillBeamVisual::GetPreloadPath().TryLoad());
- TestNotNull(TEXT("arrival pack variant loads"),AEGTeleportVisual::GetPreloadPath().TryLoad());
+ for(const auto& Path:AEGTeleportVisual::GetPreloadPaths())TestNotNull(*Path.ToString(),Path.TryLoad());
  for(const auto& Path:AEGSettlementPresentation::GetPreloadPaths())TestNotNull(*Path.ToString(),Path.TryLoad());
  TStrongObjectPtr<UGameInstance> GI(NewObject<UGameInstance>(GEngine));GI->InitializeStandalone();UWorld* World=GI->GetWorld();
  ON_SCOPE_EXIT{World->BeginTearingDown();World->EndPlay(EEndPlayReason::Quit);GI->Shutdown();World->DestroyWorld(false);GEngine->DestroyWorldContext(World);};
@@ -56,7 +56,8 @@ bool FEGBoardPolishLifecycle::RunTest(const FString&)
  FEGCombatExecution::EnvironmentDamage(EnvironmentTarget,100000.f,FGuid::NewGuid());
  TestEqual(TEXT("environment death is not an attributed kill"),Count(),Before+1);
  const FVector ArrivalLocation(450.f,650.f,100.f);
- auto* Arrival=World->SpawnActor<AEGTeleportVisual>(ArrivalLocation,FRotator::ZeroRotator);Arrival->Initialize(true,80.f,1.1f);
+ auto* Arrival=World->SpawnActor<AEGTeleportVisual>(ArrivalLocation,FRotator::ZeroRotator);
+ Arrival->Initialize(EEGTeleportStyle::Enemy,80.f,1.1f);
  TestTrue(TEXT("arrival retains its spawn position"),Arrival->GetActorLocation().Equals(ArrivalLocation));
  TWeakObjectPtr<AEGTeleportVisual> WeakArrival=Arrival;
  for(int32 I=0;I<52;++I){++GFrameCounter;World->Tick(LEVELTICK_All,.025f);}

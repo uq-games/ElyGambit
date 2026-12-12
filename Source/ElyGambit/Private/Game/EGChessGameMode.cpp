@@ -18,6 +18,11 @@
 #include "Engine/World.h"
 #include "GameFramework/WorldSettings.h"
 #include "EngineUtils.h"
+#include "TimerManager.h"
+#include "UObject/StrongObjectPtr.h"
+#include "ProfilingDebugging/CsvProfiler.h"
+
+CSV_DECLARE_CATEGORY_EXTERN(EGStage);
 
 bool AEGChessGameMode::ReleasePauseRequest(FDelegateHandle Handle)
 {
@@ -157,7 +162,7 @@ AEGChessUnit* AEGChessGameMode::SpawnUnit(UEGHeroDefinition* Definition, FGuid I
 	if (!Unit->InitializeUnit(Definition, Id, Team, Level) || !Board->PlaceUnit(Unit, Cell))
 	{
 		Units.Remove(Unit);
-		Unit->Destroy();
+		if(IsValid(Unit))Unit->Destroy();
 		return nullptr;
 	}
 	return Unit;
@@ -251,16 +256,30 @@ bool AEGChessGameMode::EnterCombat()
 		if (Entry.IsValid() && IEGCombatant::Execute_GetFaction(Entry.Get()) == EEGFaction::Player &&
 			GetRoster()->GetHero(Entry->GetInstanceId(), Hero))
 		{
-			PrepareUnitForCombat(Entry.Get(),Hero);
+			if(!PrepareUnitForCombat(Entry.Get(),Hero))return false;
 		}
 	}
-	BattleRules->Start(GetRoster()->GetHeroes());
+	if(!BattleRules->Start(GetRoster()->GetHeroes()))return false;
 	const TSharedRef<const FEGCombatantList> Candidates=MakeShared<FEGCombatantList>(Units);
 	for(const auto& Unit:Units)if(Unit.IsValid())Unit->GetCombat()->SetCombatants(Candidates);
 	if(!Match->EnterCombat()){BattleRules->Stop();return false;}
 	PrepareBattleOpening();
 	BattleRules->BeginOpening();
 	return true;
+}
+
+void AEGChessGameMode::HandleOpeningFailure(FGuid ExpectedRound)
+{
+ if(!HasAuthority()||!GetWorld()||!ExpectedRound.IsValid())return;
+ GetWorld()->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this,[this,ExpectedRound]()
+ {
+  if(!BattleRules||!BattleRules->IsBattleActive()||BattleRules->GetRoundId()!=ExpectedRound||!Match||Match->GetPhase()!=EEGMatchPhase::Combat)return;
+  if(bCoordinating){HandleOpeningFailure(ExpectedRound);return;}
+  TGuardValue<bool> Guard(bCoordinating,true);
+  if(!Match->RecoverFailedCombatSetup())
+  {UE_LOG(LogTemp,Error,TEXT("Opening failure could not restore preparation"));return;}
+  if(BattleRules->IsBattleActive()&&BattleRules->GetRoundId()==ExpectedRound)BattleRules->Stop();
+ }));
 }
 
 void AEGChessGameMode::CombatRunning(FGuid RoundId)
@@ -309,7 +328,7 @@ bool AEGChessGameMode::WasHumanOriginAtSettlement(AEGChessUnit* Unit) const
 
 bool AEGChessGameMode::ResolveCombat(bool bVictory)
 {
-	if (bCoordinating || !Match)
+	if (bCoordinating || !Match || (BattleRules&&BattleRules->IsOpeningFailurePending()))
 	{
 		return false;
 	}
@@ -319,6 +338,7 @@ bool AEGChessGameMode::ResolveCombat(bool bVictory)
 
 void AEGChessGameMode::ClearUnits()
 {
+	CSV_SCOPED_TIMING_STAT(EGStage,ClearUnits);
 	BattleRules->Stop();
 	const auto Snapshot = Units;
 	Units.Reset();
@@ -344,15 +364,15 @@ bool AEGChessGameMode::NextStage()
 	}
 	TGuardValue<bool> Guard(bCoordinating, true);
 	ClearUnits();
-	if (!Match->NextStage())
 	{
-		return false;
+		CSV_SCOPED_TIMING_STAT(EGStage,MatchTransition);
+		if (!Match->NextStage())return false;
 	}
-	for (const FEGHeroInstance& Hero : GetRoster()->GetHeroes())
 	{
-		if (Hero.bDeployed)
+		CSV_SCOPED_TIMING_STAT(EGStage,SpawnPlayers);
+		for (const FEGHeroInstance& Hero : GetRoster()->GetHeroes())
 		{
-			SpawnRosterHero(Hero.InstanceId);
+			if (Hero.bDeployed)SpawnRosterHero(Hero.InstanceId);
 		}
 	}
 	PrepareStageEnemies();
@@ -387,28 +407,50 @@ void AEGChessGameMode::PrepareStageEnemies()
  PrepareEnemies(Match->GetStageNumber(), Match->GetStageType(), Match->GetCorruption());
 }
 
-void AEGChessGameMode::PrepareUnitForCombat(AEGChessUnit* Unit,const FEGHeroInstance& Hero)
+bool AEGChessGameMode::PrepareUnitForCombat(AEGChessUnit* Unit,const FEGHeroInstance& Hero)
 {
- Unit->RefreshPreparationLevel(Hero.Level);
+ if(!IsValid(Unit)||!Unit->RefreshPreparationLevel(Hero.Level)||!IsValid(Unit)||Unit->IsActorBeingDestroyed())return false;
  Unit->SetUltimateBonus(Hero.Definition&&Hero.Definition->HeroKind==EEGHeroKind::Generic&&Hero.bAwakened?Hero.Definition->GetAwakenedUltimateBonus():1.f);
+ return true;
 }
 
 AEGChessUnit* AEGChessGameMode::SpawnBattleSummon(UEGHeroDefinition* D,int32 Level,FVector Point,EEGFaction Faction,bool bRequireFreeSpace)
 {
- if(!HasAuthority()||!BattleRules->IsBattleActive()||!D||Faction==EEGFaction::Neutral)return nullptr;
+ if(!HasAuthority()||!BattleRules||!BattleRules->IsBattleActive()||!IsValid(D)||Faction==EEGFaction::Neutral)return nullptr;
+ TStrongObjectPtr<AEGChessGameMode> KeepMode(this);
+ TStrongObjectPtr<UEGHeroDefinition> KeepDefinition(D);
+ const TWeakObjectPtr<UEGBattleContextComponent> ExpectedBattle=BattleRules;
+ const FGuid ExpectedRound=BattleRules->GetRoundId();
+ const auto IsCurrent=[&]()
+ {return !IsActorBeingDestroyed()&&ExpectedBattle.IsValid()&&BattleRules==ExpectedBattle.Get()&&ExpectedBattle->IsBattleActive()&&ExpectedBattle->GetRoundId()==ExpectedRound;};
  FActorSpawnParameters Params;Params.Owner=this;Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
- auto* U=GetWorld()->SpawnActor<AEGChessUnit>(D->CombatActorClass.IsNull()?UnitClass.Get():D->CombatActorClass.LoadSynchronous(),Point,PreparationFacing(Board,Faction),Params);
- if(!U||!U->InitializeUnit(D,FGuid::NewGuid(),Faction,Level)){if(U)U->Destroy();return nullptr;}
+ UWorld* World=GetWorld();if(!World)return nullptr;
+ auto* U=World->SpawnActor<AEGChessUnit>(D->CombatActorClass.IsNull()?UnitClass.Get():D->CombatActorClass.LoadSynchronous(),Point,PreparationFacing(Board,Faction),Params);
+ TWeakObjectPtr<AEGChessUnit> Spawned=U;
+ if(!Spawned.IsValid())return nullptr;
+ const auto Reject=[&]() -> AEGChessUnit* {DiscardBattleSummon(Spawned);return nullptr;};
+ if(!IsCurrent()||!U->InitializeUnit(D,FGuid::NewGuid(),Faction,Level)||!Spawned.IsValid()||!IsCurrent())return Reject();
  if(bRequireFreeSpace)
  {
   bool Found=false;const FVector Free=U->GetCombat()->FindFreeBoardLocation(Point,&Found);
-  if(!Found){U->Destroy();return nullptr;}
+  if(!Found||!Spawned.IsValid()||!IsCurrent())return Reject();
   U->SetActorLocation(Free,false,nullptr,ETeleportType::TeleportPhysics);
+  if(!Spawned.IsValid()||!IsCurrent())return Reject();
  }
  PrepareSummonForCombat(U);
+ if(!Spawned.IsValid()||!IsCurrent())return Reject();
  Units.Add(U);const TSharedRef<const FEGCombatantList> Candidates=MakeShared<FEGCombatantList>(Units);
  for(const auto& E:Units)if(E.IsValid())E->GetCombat()->SetCombatants(Candidates);
- if(Match->GetPhase()==EEGMatchPhase::Combat&&BattleRules->IsCombatRunning())IEGCombatant::Execute_BeginCombat(U);return U;
+ if(Match&&Match->GetPhase()==EEGMatchPhase::Combat&&BattleRules->IsCombatRunning())IEGCombatant::Execute_BeginCombat(U);
+ if(!Spawned.IsValid()||!IsCurrent())return Reject();
+ return Spawned.Get();
+}
+void AEGChessGameMode::DiscardBattleSummon(TWeakObjectPtr<AEGChessUnit> Unit)
+{
+ Units.Remove(Unit);
+ const TSharedRef<const FEGCombatantList> Candidates=MakeShared<FEGCombatantList>(Units);
+ for(const auto& Entry:Units)if(Entry.IsValid())Entry->GetCombat()->SetCombatants(Candidates);
+ if(Unit.IsValid())Unit->Destroy();
 }
 void AEGChessGameMode::RemoveReserveIncarnations()
 {
@@ -423,14 +465,37 @@ void AEGChessGameMode::RemoveReserveIncarnations()
 
 AEGChessUnit* AEGChessGameMode::SpawnBattleEmplacement(UEGHeroDefinition* D,AEGChessUnit* Hero,int32 Index,FVector Point)
 {
- if(!Hero||!Hero->HasAuthority())return nullptr;
- auto* U=Cast<AEGVillVEmplacement>(SpawnBattleSummon(D,Hero->GetHeroSkill()->GetLevel(),Point,IEGCombatant::Execute_GetFaction(Hero)));
- if(!U)return nullptr;
- U->SetPilot(Hero,Index);U->GetHeroSkill()->Configure(BattleRules,Hero->GetHeroSkill()->GetLevel(),false);
+ if(!IsValid(Hero)||Hero->IsActorBeingDestroyed()||!Hero->HasAuthority()||!IEGCombatant::Execute_IsAlive(Hero)||!BattleRules||!BattleRules->IsBattleActive())return nullptr;
+ TStrongObjectPtr<AEGChessGameMode> KeepMode(this);
+ const TWeakObjectPtr<AEGChessUnit> WeakHero=Hero;
+ const TWeakObjectPtr<UEGBattleContextComponent> ExpectedBattle=BattleRules;
+ const FGuid ExpectedRound=BattleRules->GetRoundId(),HeroId=Hero->GetInstanceId();
+ const int32 HeroLevel=Hero->GetHeroSkill()->GetLevel();
+ const EEGFaction Faction=IEGCombatant::Execute_GetFaction(Hero);
+ const float HeroHealth=Hero->GetAttributes()->GetMaxHealth(),HeroDefense=Hero->GetAttributes()->GetDefense();
+ const auto IsCurrent=[&]()
+ {return !IsActorBeingDestroyed()&&ExpectedBattle.IsValid()&&BattleRules==ExpectedBattle.Get()&&ExpectedBattle->IsBattleActive()&&
+   ExpectedBattle->GetRoundId()==ExpectedRound&&WeakHero.IsValid()&&!WeakHero->IsActorBeingDestroyed()&&
+   IEGCombatant::Execute_IsAlive(WeakHero.Get())&&WeakHero->GetInstanceId()==HeroId;};
+ TWeakObjectPtr<AEGChessUnit> Created=SpawnBattleSummon(D,HeroLevel,Point,Faction);
+ if(!Created.IsValid())return nullptr;
+ auto* U=Cast<AEGVillVEmplacement>(Created.Get());
+ if(!U){DiscardBattleSummon(Created);return nullptr;}
+ TWeakObjectPtr<AEGVillVEmplacement> Spawned=U;
+ const auto Reject=[&]() -> AEGChessUnit* {DiscardBattleSummon(Spawned);return nullptr;};
+ if(!IsCurrent()||!Spawned.IsValid())return Reject();
+ U->SetPilot(WeakHero.Get(),Index);
+ if(!IsCurrent()||!Spawned.IsValid()||!U->GetHeroSkill()->Configure(ExpectedBattle.Get(),HeroLevel,false)||!Spawned.IsValid()||!IsCurrent())return Reject();
  auto* ASC=U->GetAbilitySystemComponent();
- ASC->SetNumericAttributeBase(UEGAttributeSet::GetMaxHealthAttribute(),Hero->GetAttributes()->GetMaxHealth()*.5f);
- ASC->SetNumericAttributeBase(UEGAttributeSet::GetHealthAttribute(),Hero->GetAttributes()->GetMaxHealth()*.5f);
- ASC->SetNumericAttributeBase(UEGAttributeSet::GetDefenseAttribute(),Hero->GetAttributes()->GetDefense());
- if(auto* Stigmata=BattleRules->GetStigmata())Stigmata->ApplyUnitBonuses(U,true,false);
- BattleRules->EnterUnit(U);return U;
+ ASC->SetNumericAttributeBase(UEGAttributeSet::GetMaxHealthAttribute(),HeroHealth*.5f);
+ if(!Spawned.IsValid()||!IsCurrent())return Reject();
+ ASC->SetNumericAttributeBase(UEGAttributeSet::GetHealthAttribute(),HeroHealth*.5f);
+ if(!Spawned.IsValid()||!IsCurrent())return Reject();
+ ASC->SetNumericAttributeBase(UEGAttributeSet::GetDefenseAttribute(),HeroDefense);
+ if(!Spawned.IsValid()||!IsCurrent())return Reject();
+ if(auto* Stigmata=ExpectedBattle->GetStigmata())Stigmata->ApplyUnitBonuses(U,true,false);
+ if(!Spawned.IsValid()||!IsCurrent())return Reject();
+ ExpectedBattle->EnterUnit(U);
+ if(!Spawned.IsValid()||!IsCurrent())return Reject();
+ return Spawned.Get();
 }

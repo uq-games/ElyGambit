@@ -19,6 +19,11 @@ void UEGVillVMechanismComponent::BeginAutoFire(FGuid UltimateAction)
  if(!IsCurrentBattle()||!UltimateAction.IsValid()||AutoUltimate==UltimateAction||!Definition||Pilot->GetHeroSkill()->GetLevel()<11)return;
  AutoUltimate=UltimateAction;AutoDevice=1-Current;AutoPosition=0.f;AutoShot.Invalidate();AutoTarget.Reset();
  AutoRemaining=DeviceAlive(AutoDevice)?FMath::Max(0.f,Definition->AutoFireSeconds):0.f;
+ if(AutoRemaining>0.f)
+ {
+  const auto* Device=GetDevice(AutoDevice);
+  PlayChoreography(TEXT("VillVAutoReady"),AEGVillVShotVisual::TargetGround(*Device),Device->GetActorRotation());
+ }
 }
 
 void UEGVillVMechanismComponent::TickAutoFire(float Delta)
@@ -73,12 +78,14 @@ void UEGVillVMechanismComponent::FireAutomatic(FName Event)
  const bool Cannon=AutoDevice==1;const int32 Barrel=Event==TEXT("Fire2")?1:Event==TEXT("Fire3")?2:0;
  const FName Bone=Cannon?FName(TEXT("CannonFire")):FName(*FString::Printf(TEXT("FirePoint%d"),Barrel+1));
  FTransform Muzzle;const bool HaveMuzzle=Device->MuzzleFrame(Bone,Muzzle);const FVector Point=T->GetActorLocation();
+ const FVector Ground=HaveMuzzle&&Cannon?AEGVillVShotVisual::TargetGround(*T):Point;
  const FGuid Shot=AutoShot;
  const float Damage=U->GetAttributes()->GetAttackPower()*(Cannon?Definition->CannonMultiplier:1.f/3.f);
+ const float ImpactRadius=Cannon?EGSupport::Radius(U,Definition->CannonRadius/500.f):0.f;
  // Attribute damage to the hero, without BasicHit/mana/ultimate observers.
  if(Cannon)
  {
-  const auto Targets=U->GetCombat()->FindEnemiesInRange(Point,EGSupport::Radius(U,Definition->CannonRadius/500.f));
+  const auto Targets=U->GetCombat()->FindEnemiesInRange(Point,ImpactRadius);
   for(auto* Enemy:Targets){if(!IsCurrentBattle()||!DeviceAlive(AutoDevice))return;Battle->Damage(U,Enemy,Damage,Shot);}
  }
  else Battle->Damage(U,T,Damage,Shot);
@@ -92,5 +99,6 @@ void UEGVillVMechanismComponent::FireAutomatic(FName Event)
  V2ShotEffects.RemoveAll([](const auto& V){return !V.IsValid();});
  const int32 Limit=FMath::Clamp(Definition->SourceCombatFX->MaxConcurrentV2Shots,1,24);
  while(V2ShotEffects.Num()>=Limit){if(V2ShotEffects[0].IsValid())V2ShotEffects[0]->Destroy();V2ShotEffects.RemoveAt(0);}
- if(auto* V=AEGVillVShotVisual::SpawnV2(U->GetHeroSkill(),Device,Definition->SourceCombatFX,AutoDevice*2,Barrel,Bone,Muzzle,Point,Shot,true))V2ShotEffects.Add(V);
+ if(auto* V=AEGVillVShotVisual::SpawnV2(U->GetHeroSkill(),Device,Definition->SourceCombatFX,AutoDevice*2,Barrel,Bone,
+  Muzzle,Point,Ground,Shot,true,ImpactRadius))V2ShotEffects.Add(V);
 }

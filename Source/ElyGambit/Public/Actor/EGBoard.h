@@ -16,6 +16,11 @@ class ELYGAMBIT_API AEGBoard : public AActor
 
 public:
 	AEGBoard();
+	void Tick(float DeltaSeconds) override;
+	void RequestCombatMove(AEGChessUnit* Unit, AEGChessUnit* Target);
+	bool HasCombatMove(const AEGChessUnit* Unit) const;
+	void CancelCombatMove(const AEGChessUnit* Unit);
+	bool StepSingleUnitCombatMove(AEGChessUnit* Unit, AEGChessUnit* Target, float DeltaSeconds);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "2"), Category = "AutoChess|Board")
 	FIntPoint Dimensions = FIntPoint(8, 8);
@@ -47,6 +52,21 @@ public:
     void UseLayout(AEGDeploymentBoard* Source);
 
 private:
+	struct FCombatMove
+	{
+		TWeakObjectPtr<AEGChessUnit> Target;
+		FVector2D Velocity = FVector2D::ZeroVector;
+		FVector LastLocation = FVector::ZeroVector;
+		uint64 RequestFrame = 0;
+		float StuckSeconds = 0.f;
+		bool bSingleStep = false;
+	};
+	TMap<TWeakObjectPtr<AEGChessUnit>, FCombatMove> CombatMoves;
+	FGuid MovementRound;
+	void SyncMovementRound(FGuid Round);
+	bool TrackCombatMove(AEGChessUnit* Unit, AEGChessUnit* Target, bool bSingleStep);
+	void StepCombatMovement(double DeltaSeconds, AEGChessUnit* SingleUnit = nullptr);
+	void StepCombatMovementInternal(double DeltaSeconds, AEGChessUnit* SingleUnit);
 	UPROPERTY(Transient)
 	TMap<FIntPoint, TWeakObjectPtr<AEGChessUnit>> Occupancy;
 	bool bEditing = false;

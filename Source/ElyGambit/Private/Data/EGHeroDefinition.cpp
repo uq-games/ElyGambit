@@ -233,7 +233,7 @@ FText UEGHeroDefinition::GetPlayerFacingSkillSection(EEGSkillInfoKind Kind) cons
  {
   if(Kind==EEGSkillInfoKind::Basic)return FText::FromString(FString::Printf(TEXT("射击目标，造成%.0f%%攻击力伤害。每第%d箭改为贯穿箭，造成%.0f%%攻击力伤害。"),D->BowAttack*100.f,D->BowAttackInterval,D->PiercingArrow*100.f));
   if(Kind==EEGSkillInfoKind::Passive)return FText::FromString(FString::Printf(TEXT("开战获得最大生命%.0f%%的护盾；每射出一箭回复%.0f点法力。免疫控制。"),D->ShieldHealthRatio*100.f,D->ManaPerFinishedBowAttack));
-  return FText::FromString(FString::Printf(TEXT("消耗全部法力进入始源形态，持续%.0f秒，并将自身冰镜护盾补至最大生命的%.0f%%。权杖攻击分三段共造成%.0f%%伤害，对目标周围%d格内的其他敌人共造成%.0f%%伤害。期间无法获取法力。\n\n6级\n权杖伤害提升至%.0f%%，范围伤害提升至%.0f%%。\n\n11级\n始源结束时，召唤鳐鱼对所有敌人造成%.0f%%攻击力伤害。"),D->OriginSeconds,D->ShieldHealthRatio*100.f,D->ScepterMain*100.f,D->ScepterSplashRadiusCells,D->ScepterSplash*100.f,D->AdvancedScepterMain*100.f,D->AdvancedScepterSplash*100.f,D->FinisherMain*100.f));
+  return FText::FromString(FString::Printf(TEXT("消耗全部法力进入始源形态，持续%g秒，并将自身冰镜护盾补至最大生命的%.0f%%。权杖攻击分三段共造成%.0f%%伤害，对目标周围%d格内的其他敌人共造成%.0f%%伤害。期间无法获取法力。\n\n6级\n权杖伤害提升至%.0f%%，范围伤害提升至%.0f%%。\n\n11级\n始源结束时，召唤鳐鱼对所有敌人造成%.0f%%攻击力伤害。"),D->OriginSeconds,D->ShieldHealthRatio*100.f,D->ScepterMain*100.f,D->ScepterSplashRadiusCells,D->ScepterSplash*100.f,D->AdvancedScepterMain*100.f,D->AdvancedScepterSplash*100.f,D->FinisherMain*100.f));
  }
  if(HeroKind==EEGHeroKind::Sakura&&Behavior&&Behavior->IsChildOf(UEGSakuraSkillBehavior::StaticClass()))if(const auto* D=Cast<UEGSakuraSkillDefinition>(SkillDefinition))
  {

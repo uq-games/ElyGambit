@@ -5,6 +5,7 @@
 #include "EGCorruptionBossVisual.generated.h"
 
 class AEGChessUnit;
+class AEGCorruptionMarkVisual;
 class UEGBattleContextComponent;
 class UStaticMeshComponent;
 class UStaticMesh;
@@ -34,7 +35,7 @@ public:
  void SetEnraged(bool bEnabled);
  void ShowMark(AEGChessUnit* Target, int32 Stacks, int32 Threshold);
  void ShowMarkBurst(FVector Location, float Radius);
- void ShowSpreadWarning(FVector Location, float Radius, float Duration);
+ bool ShowSpreadWarning(FVector Location, float Radius, float Duration);
  void ClearSpreadWarning();
  void ShowSpreadBurst(FVector Location, float Radius);
  void ShowBarrierFailure(FVector WallCenter, float WallHalfWidth);
@@ -42,9 +43,9 @@ public:
  virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
- enum class EVisualKind : uint8 { Controller, PhaseTransition, EnrageAccent, Mark, MarkBurst, SpreadWarning, SpreadBurst, PulseBurst, BarrierFailure };
- AEGCorruptionBossVisual* SpawnEffect(EVisualKind Kind, FVector Location, float Radius, float Duration, AEGChessUnit* Target = nullptr);
- void AttachAccent(UNiagaraSystem* System,float Scale,float Height=45.f);
+ enum class EVisualKind : uint8 { Controller, PhaseTransition, EnrageAccent, MarkBurst, SpreadWarning, SpreadBurst, PulseWarning, PulseBurst, BarrierFailure };
+ AEGCorruptionBossVisual* SpawnEffect(EVisualKind Kind, FVector Location, float Radius, float Duration);
+ void AttachAccent(UNiagaraSystem* System,float Scale,float Height=45.f,bool bUseBoardScale=false);
  void AttachCrystalFragments(int32 Count);
  bool IsCurrent() const;
  void SetTint(FLinearColor Color);
@@ -58,10 +59,13 @@ private:
  UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Shards;
  UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> SweepFragments;
  UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> RingMaterial;
+ UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> WarningMID;
  UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> ShardMaterial;
- UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> DimShardMaterial;
  UPROPERTY(Transient) TArray<TObjectPtr<UNiagaraComponent>> SweepParticles;
  UPROPERTY() TObjectPtr<UMaterialInterface> BodyOverlayBase;
+ UPROPERTY() TObjectPtr<UMaterialInterface> PulseWarningMaterial;
+ UPROPERTY() TObjectPtr<UMaterialInterface> SpreadWarningMaterial;
+ UPROPERTY() TObjectPtr<UNiagaraSystem> PulseImpactSystem;
  UPROPERTY() TObjectPtr<UNiagaraSystem> SpreadImpactSystem;
  UPROPERTY() TObjectPtr<UNiagaraSystem> AreaBurstSystem;
  UPROPERTY() TObjectPtr<UNiagaraSystem> SweepWaveSystem;
@@ -74,7 +78,6 @@ private:
  UPROPERTY(Transient) TObjectPtr<UMaterialInterface> PreviousBodyOverlay;
  UPROPERTY(Transient) TWeakObjectPtr<USkeletalMeshComponent> OverlayMesh;
  UPROPERTY(Transient) TWeakObjectPtr<AEGChessUnit> Source;
- UPROPERTY(Transient) TWeakObjectPtr<AEGChessUnit> FollowTarget;
  UPROPERTY(Transient) TWeakObjectPtr<UEGBattleContextComponent> Battle;
  TWeakObjectPtr<UEGCorruptionCombatComponent> Corruption;
  TWeakObjectPtr<UEGCorruptionBossBehavior> FirstPulseBehavior;
@@ -87,15 +90,14 @@ private:
  TWeakObjectPtr<AEGCorruptionBossVisual> ParentVisual;
  TWeakObjectPtr<AEGCorruptionBossVisual> SpreadWarning;
  TWeakObjectPtr<AEGCorruptionBossVisual> FirstPulseWarning;
- TMap<TWeakObjectPtr<AEGChessUnit>,TWeakObjectPtr<AEGCorruptionBossVisual>> Marks;
+ TMap<TWeakObjectPtr<AEGChessUnit>,TWeakObjectPtr<AEGCorruptionMarkVisual>> Marks;
  TArray<TWeakObjectPtr<AEGCorruptionBossVisual>> Children;
  FGuid Round;
  FVector SweepOrigin=FVector::ZeroVector;
  FVector SweepEnd=FVector::ZeroVector;
  EVisualKind Kind=EVisualKind::Controller;
  double LastRealSeconds=0.0;
- float Age=0.f, Duration=0.f, Radius=100.f, MarkFraction=0.f;
- int32 MarkCount=0, MarkThreshold=1;
+ float Age=0.f, Duration=0.f, Radius=100.f;
  bool bSecondPhase=false, bEnraged=false, bOverlayLoadAttempted=false, bSweepFinishing=false;
  bool bOverlayRelinquished=false;
 };

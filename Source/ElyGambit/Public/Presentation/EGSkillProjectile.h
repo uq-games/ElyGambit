@@ -11,6 +11,8 @@ class UEGSourceSummonDefinition;
 class AEGSourceEffect;
 class UMaterialInterface;
 class AEGDescentRing;
+class UNiagaraComponent;
+class UEGMonsterAttackDefinition;
 /** Value snapshot used to roll back an in-flight barrier relocation. */
 struct FEGThrownSummonFlightState
 {
@@ -49,6 +51,11 @@ public:
  float RawDamage=0,Elapsed=0,Duration=.35f;EEGProjectileKind Kind=EEGProjectileKind::BasicAttack;
  bool bMonsterUltimate=false;
 private:
+ float GetThrownSummonProgress() const;
+ void InitializeMonsterPresentation(const UEGMonsterAttackDefinition& Profile);
+ void PresentMonsterImpact(const UEGMonsterAttackDefinition& Profile,FVector Location) const;
+ UPROPERTY(Transient) TObjectPtr<UNiagaraComponent> MonsterFlightEffect;
+ bool bMonsterPresentationInitialized=false;
  bool bFlightRebased=false;
  float RebasedCurveStart=0.f;
 };

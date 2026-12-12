@@ -36,6 +36,8 @@ public:
  virtual void ActionEnded(bool bCompleted) {}
  virtual void TickAction(float Position) {}
  virtual void TickBattle(float DeltaSeconds) {}
+ /** Keep behavior-owned deadlines aligned with a presentation hold. */
+ virtual void SuspendBattleClock(float DeltaSeconds) {}
  /** Called immediately before damage as well as by the field owner's tick. No damage may be submitted here. */
  virtual void RefreshProtectionField() {}
  virtual bool BlocksCombat() const {return false;}

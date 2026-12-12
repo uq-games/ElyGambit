@@ -53,9 +53,18 @@ struct FThreeUnitsGeometryWorld
   World->GetWorldSettings()->DefaultGameMode=AEGDemoGameMode::StaticClass();
   FURL URL;World->SetGameMode(URL);Mode=World->GetAuthGameMode<AEGDemoGameMode>();
   if(!Test.TestNotNull(TEXT("Game mode"),Mode))return;
-  auto* Base=EGProductionTestAssets::ResolveRun(Test);
+  TSoftObjectPtr<UEGCardDefinition> HumanFusionCard;
+  auto* Base=EGProductionTestAssets::ResolveRun(Test,&HumanFusionCard);
   if(!Base||Base->Stages.Num()<2){Test.AddError(TEXT("Formal two-stage run is unavailable"));return;}
   auto* Run=DuplicateObject<UEGRunDefinition>(Base,Mode);
+  // The campaign draws its opening hand. This geometry fixture requires both
+  // player forms and configures them only on its private copy of the run.
+  auto* OrdinaryCard=LoadObject<UEGCardDefinition>(nullptr,TEXT("/Game/Blueprints/Characters/Elysia/Data/Combat20261025/DA_Card_Elysia"));
+  auto* HumanForm=HumanFusionCard.LoadSynchronous();
+  if(!Test.TestNotNull(TEXT("Ordinary Elysia fixture card"),OrdinaryCard)||!Test.TestNotNull(TEXT("Formal human fusion card"),HumanForm))return;
+  Run->StartingCard=OrdinaryCard;
+  Run->bUseExplicitStartingCards=true;
+  Run->ExplicitStartingCards={{OrdinaryCard,1},{HumanForm,1}};
   UEGHeroDefinition* EnemyElysia=nullptr;
   for(const auto& Entry:Base->Stages[1].Enemies)
    if(Entry.Definition&&Entry.Definition->HeroId==FName(TEXT("ElysiaCorruption")))EnemyElysia=Entry.Definition;
@@ -80,7 +89,7 @@ struct FThreeUnitsGeometryWorld
    if(Id==FName(TEXT("Elysia")))ElysiaCard=Card.InstanceId;
    if(Id==FName(TEXT("ElysiaHerrscherOfHuman")))HumanCard=Card.InstanceId;
   }
-  if(!Test.TestTrue(TEXT("Both formal opening cards exist"),ElysiaCard.IsValid()&&HumanCard.IsValid())||
+  if(!Test.TestTrue(TEXT("Both geometry fixture cards exist"),ElysiaCard.IsValid()&&HumanCard.IsValid())||
      !Test.TestTrue(TEXT("Deploy ordinary Elysia"),Cards->TryDeployHandCard(ElysiaCard,{0,0}))||
      !Test.TestTrue(TEXT("Deploy single-cell human"),Cards->TryDeployHandCard(HumanCard,{3,1}))||
      !Test.TestTrue(TEXT("Enter controlled combat"),Mode->EnterCombat()))return;

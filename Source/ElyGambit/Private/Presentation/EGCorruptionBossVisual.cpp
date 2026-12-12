@@ -1,4 +1,5 @@
 #include "Presentation/EGCorruptionBossVisual.h"
+#include "Presentation/EGCorruptionMarkVisual.h"
 #include "Character/EGChessUnit.h"
 #include "Components/EGBattleContextComponent.h"
 #include "Components/EGCorruptionCombatComponent.h"
@@ -36,6 +37,9 @@ AEGCorruptionBossVisual::AEGCorruptionBossVisual()
  static ConstructorHelpers::FObjectFinder<UMaterialInterface> RingSource(TEXT("/Game/Assets/Environments/Board/Materials/MI_ChessPlacementRing"));
  static ConstructorHelpers::FObjectFinder<UMaterialInterface> ShardSource(TEXT("/Game/Assets/Environments/Board/Materials/M_ChessBoardPerimeter"));
  static ConstructorHelpers::FObjectFinder<UMaterialInterface> BodyOverlaySource(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Materials/M_CorruptionBossOverlay"));
+ static ConstructorHelpers::FObjectFinderOptional<UMaterialInterface> PulseWarningSource(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Telegraphs20261210/MI_CorruptionPulseWarning"));
+ static ConstructorHelpers::FObjectFinderOptional<UMaterialInterface> SpreadWarningSource(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Telegraphs20261210/MI_CorruptionSpreadWarning"));
+ static ConstructorHelpers::FObjectFinderOptional<UNiagaraSystem> PulseImpactSource(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Telegraphs20261210/NS_CorruptionPulseImpact"));
  static ConstructorHelpers::FObjectFinder<UNiagaraSystem> SpreadImpactSource(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/NS_CorruptionSpreadImpact"));
  static ConstructorHelpers::FObjectFinder<UNiagaraSystem> AreaBurstSource(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Niagara/NS_CorruptionAreaBurst"));
  static ConstructorHelpers::FObjectFinder<UNiagaraSystem> SweepWaveSource(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Niagara/NS_CorruptionBrokenWavefront"));
@@ -43,6 +47,9 @@ AEGCorruptionBossVisual::AEGCorruptionBossVisual()
  static ConstructorHelpers::FObjectFinderOptional<USoundBase> WarningSound(TEXT("/Game/Assets/FXs/UltraFXWarrior/Demo/Resource/Sounds/SoundWave/SW_Whoosh.SW_Whoosh"));
  static ConstructorHelpers::FObjectFinderOptional<USoundBase> ImpactSound(TEXT("/Game/Assets/FXs/UltraFXWarrior/Demo/Resource/Sounds/SoundWave/SW_impact_star.SW_impact_star"));
  BodyOverlayBase=BodyOverlaySource.Object;
+ PulseWarningMaterial=PulseWarningSource.Get();
+ SpreadWarningMaterial=SpreadWarningSource.Get();
+ PulseImpactSystem=PulseImpactSource.Get();
  SpreadImpactSystem=SpreadImpactSource.Object;
  AreaBurstSystem=AreaBurstSource.Object;
  SweepWaveSystem=SweepWaveSource.Object;
@@ -81,9 +88,7 @@ AEGCorruptionBossVisual* AEGCorruptionBossVisual::SpawnForBoss(AEGChessUnit* Bos
  }
  Visual->LastRealSeconds=FPlatformTime::Seconds();
  Visual->RingMaterial=Visual->Ring->CreateDynamicMaterialInstance(0);
- if(auto* Base=Visual->Shards[0]->GetMaterial(0))Visual->DimShardMaterial=UMaterialInstanceDynamic::Create(Base,Visual);
  Visual->ShardMaterial=Visual->Shards[0]->CreateDynamicMaterialInstance(0);
- if(Visual->DimShardMaterial)Visual->DimShardMaterial->SetVectorParameterValue(TEXT("Tint"),FLinearColor(.12f,.015f,.2f,1.f));
  if(Visual->RingMaterial)Visual->InnerRing->SetMaterial(0,Visual->RingMaterial);
  if(Visual->ShardMaterial)for(const auto& Part:Visual->Shards)if(Part)Part->SetMaterial(0,Visual->ShardMaterial);
  Visual->SetTint(FLinearColor(.75f,.06f,1.f,1.f));return Visual;
@@ -120,7 +125,7 @@ void AEGCorruptionBossVisual::HandleFirstPulse(EEGCorruptionFirstPulseEvent Even
   if(FirstPulseWarning.IsValid())FirstPulseWarning->Destroy();
   if(FirstPulseAudio.IsValid())FirstPulseAudio->Stop();
   FirstPulseAction=Action;
-  FirstPulseWarning=SpawnEffect(EVisualKind::SpreadWarning,Point,InRadius,InDuration);
+  FirstPulseWarning=SpawnEffect(EVisualKind::PulseWarning,Point,InRadius,InDuration);
   const auto* Settings=UEGGameAudioComponent::FindFor(this);const float Volume=Settings?Settings->GetUISoundVolume():1.f;
   if(IsValid(PulseWarningSound))FirstPulseAudio=UGameplayStatics::SpawnSoundAtLocation(this,PulseWarningSound,Point,FRotator::ZeroRotator,.15f*Volume);
   return;
@@ -133,7 +138,14 @@ void AEGCorruptionBossVisual::HandleFirstPulse(EEGCorruptionFirstPulseEvent Even
     !Point.ContainsNaN()&&FMath::IsFinite(InRadius)&&InRadius>0.f)
  {
   if(auto* Effect=SpawnEffect(EVisualKind::PulseBurst,Point,InRadius,.8f))
-  {Effect->AttachAccent(SpreadImpactSystem,FMath::Clamp(InRadius/300.f,.5f,1.f),90.f);Effect->AttachCrystalFragments(8);}
+  {
+   if(PulseImpactSystem)Effect->AttachAccent(PulseImpactSystem,InRadius/100.f,0.f,true);
+   else
+   {
+    Effect->AttachAccent(SpreadImpactSystem,FMath::Clamp(InRadius/300.f,.5f,1.f),90.f);
+    Effect->AttachCrystalFragments(8);
+   }
+  }
   const auto* Settings=UEGGameAudioComponent::FindFor(this);const float Volume=Settings?Settings->GetUISoundVolume():1.f;
   if(IsValid(PulseImpactSound))FirstPulseAudio=UGameplayStatics::SpawnSoundAtLocation(this,PulseImpactSound,Point,FRotator::ZeroRotator,.2f*Volume);
  }
@@ -186,7 +198,7 @@ void AEGCorruptionBossVisual::SetEnraged(bool bEnabled)
  if(bEntering&&Source.IsValid())if(auto* Effect=SpawnEffect(EVisualKind::EnrageAccent,Source->GetActorLocation(),95.f,.65f))Effect->AttachAccent(SpreadImpactSystem,.55f);
 }
 
-AEGCorruptionBossVisual* AEGCorruptionBossVisual::SpawnEffect(EVisualKind EffectKind,FVector Location,float InRadius,float InDuration,AEGChessUnit* Target)
+AEGCorruptionBossVisual* AEGCorruptionBossVisual::SpawnEffect(EVisualKind EffectKind,FVector Location,float InRadius,float InDuration)
 {
  if(Kind!=EVisualKind::Controller||!IsCurrent()||Location.ContainsNaN()||!FMath::IsFinite(InRadius)||InRadius<=0.f||!FMath::IsFinite(InDuration)||InDuration<=0.f)return nullptr;
  auto* Effect=SpawnForBoss(Source.Get());if(!Effect)return nullptr;
@@ -194,25 +206,43 @@ AEGCorruptionBossVisual* AEGCorruptionBossVisual::SpawnEffect(EVisualKind Effect
  Effect->CastDelegate.Reset();Effect->Corruption.Reset();
  if(Effect->FirstPulseBehavior.IsValid())Effect->FirstPulseBehavior->OnFirstPulse.Remove(Effect->FirstPulseDelegate);
  Effect->FirstPulseDelegate.Reset();Effect->FirstPulseBehavior.Reset();
- Effect->Kind=EffectKind;Effect->ParentVisual=this;Effect->FollowTarget=Target;Effect->Radius=InRadius;Effect->Duration=InDuration;
+ Effect->Kind=EffectKind;Effect->ParentVisual=this;Effect->Radius=InRadius;Effect->Duration=InDuration;
+ if(EffectKind==EVisualKind::PulseWarning||EffectKind==EVisualKind::SpreadWarning)
+ {
+  auto* Material=EffectKind==EVisualKind::PulseWarning?PulseWarningMaterial.Get():SpreadWarningMaterial.Get();
+  if(Material)Effect->WarningMID=Effect->Ring->CreateDynamicMaterialInstance(0,Material);
+  if(Effect->WarningMID)
+  {
+   Effect->Ring->SetRelativeLocation(FVector(0,0,4));
+   Effect->Ring->SetRelativeScale3D(FVector(InRadius/50.f,InRadius/50.f,1.f));
+   Effect->Ring->SetVisibility(true);
+  }
+ }
  Effect->SetActorLocation(Location-FVector(0.f,0.f,80.f));Effect->SweepOrigin=Effect->GetActorLocation();Children.Add(Effect);Effect->Tick(0.f);return Effect;
 }
 void AEGCorruptionBossVisual::ShowMark(AEGChessUnit* Target,int32 Stacks,int32 Threshold)
 {
- if(!IsValid(Target))return;
+ if(Kind!=EVisualKind::Controller||!IsValid(Target))return;
  const TWeakObjectPtr<AEGChessUnit> Key(Target);
  if(Stacks<=0){if(auto* Existing=Marks.Find(Key))if(Existing->IsValid())Existing->Get()->Destroy();Marks.Remove(Key);return;}
- AEGCorruptionBossVisual* Mark=nullptr;if(auto* Existing=Marks.Find(Key))Mark=Existing->Get();
- if(!IsValid(Mark)){Mark=SpawnEffect(EVisualKind::Mark,Target->GetActorLocation(),72.f,3600.f,Target);if(Mark)Marks.Add(Key,Mark);}
- if(Mark){Mark->MarkCount=FMath::Clamp(Stacks,0,8);Mark->MarkThreshold=FMath::Clamp(Threshold,1,8);Mark->MarkFraction=FMath::Clamp(float(Stacks)/float(FMath::Max(1,Threshold)),0.f,1.f);Mark->Tick(0.f);}
+ if(!IsCurrent())return;
+ auto* Mark=Marks.FindRef(Key).Get();
+ if(!IsValid(Mark))
+ {
+  Mark=AEGCorruptionMarkVisual::Spawn(*Source.Get(),*Target,*Battle.Get(),Round);
+  if(Mark)Marks.Add(Key,Mark);
+ }
+ if(Mark)Mark->SetStacks(Stacks,Threshold);
 }
-void AEGCorruptionBossVisual::AttachAccent(UNiagaraSystem* System,float Scale,float Height)
+void AEGCorruptionBossVisual::AttachAccent(UNiagaraSystem* System,float Scale,float Height,bool bUseBoardScale)
 {
  if(!IsValid(System)||!GetWorld()||GetNetMode()==NM_DedicatedServer||!FMath::IsFinite(Scale)||Scale<=0.f||!FMath::IsFinite(Height))return;
  auto* Particle=NewObject<UNiagaraComponent>(this,NAME_None,RF_Transient|RF_DuplicateTransient|RF_TextExportTransient);if(!Particle)return;
  AddInstanceComponent(Particle);Particle->SetupAttachment(GetRootComponent());Particle->SetRelativeLocation(FVector(0,0,Height));
  Particle->SetRelativeScale3D(FVector(Scale));Particle->SetAsset(System);Particle->SetAutoActivate(false);Particle->SetAutoDestroy(false);
- Particle->RegisterComponent();Particle->Activate(true);SweepParticles.Add(Particle);
+ Particle->RegisterComponent();
+ if(bUseBoardScale)Particle->SetVariableFloat(TEXT("User.BoardScale"),Scale);
+ Particle->Activate(true);SweepParticles.Add(Particle);
 }
 void AEGCorruptionBossVisual::AttachCrystalFragments(int32 Count)
 {
@@ -233,9 +263,10 @@ void AEGCorruptionBossVisual::ShowMarkBurst(FVector Location,float InRadius)
  if(auto* Effect=SpawnEffect(EVisualKind::MarkBurst,Location,InRadius,.75f))
  {Effect->AttachAccent(SpreadImpactSystem,.8f,100.f);Effect->AttachAccent(AreaBurstSystem,.65f,100.f);Effect->AttachCrystalFragments(12);}
 }
-void AEGCorruptionBossVisual::ShowSpreadWarning(FVector Location,float InRadius,float InDuration)
+bool AEGCorruptionBossVisual::ShowSpreadWarning(FVector Location,float InRadius,float InDuration)
 {
  ClearSpreadWarning();SpreadWarning=SpawnEffect(EVisualKind::SpreadWarning,Location,InRadius,InDuration);
+ return SpreadWarning.IsValid();
 }
 void AEGCorruptionBossVisual::ClearSpreadWarning(){if(SpreadWarning.IsValid())SpreadWarning->Destroy();SpreadWarning.Reset();}
 void AEGCorruptionBossVisual::ShowSpreadBurst(FVector Location,float InRadius)
@@ -292,8 +323,9 @@ void AEGCorruptionBossVisual::Tick(float DeltaSeconds)
   else if(Battle->IsCombatRunning()&&!Skill->SampleBarrierTransition(Round,CastAction,Component->GetBossCastProgress()*CastSourceDuration))ReleaseCastPresentation();
  }
  const double Now=FPlatformTime::Seconds();
+ const bool bWarning=Kind==EVisualKind::PulseWarning||Kind==EVisualKind::SpreadWarning;
  float VisualDelta=0.f;
- if(Battle->CanAdvancePresentationVisuals())
+ if(bWarning ? Battle->IsCombatRunning()&&(!GetWorld()||!GetWorld()->IsPaused()) : Battle->CanAdvancePresentationVisuals())
  {
   VisualDelta=GetWorld()&&GetWorld()->IsPaused()?static_cast<float>(FMath::Clamp(Now-LastRealSeconds,0.0,.1)):FMath::Max(0.f,DeltaSeconds);
   Age+=VisualDelta;
@@ -301,15 +333,18 @@ void AEGCorruptionBossVisual::Tick(float DeltaSeconds)
  LastRealSeconds=Now;
  const bool bAdvanceParticles=Battle->CanAdvancePresentationVisuals();
  for(const auto& Particle:SweepParticles)if(IsValid(Particle)&&Particle->IsPaused()==bAdvanceParticles)Particle->SetPaused(!bAdvanceParticles);
- if(Kind!=EVisualKind::Controller&&Kind!=EVisualKind::Mark&&Age>=Duration){Destroy();return;}
- if(Kind==EVisualKind::Mark&&(!FollowTarget.IsValid()||!IEGCombatant::Execute_IsAlive(FollowTarget.Get()))){Destroy();return;}
+ if(Kind!=EVisualKind::Controller&&Age>=Duration){Destroy();return;}
  if(Kind==EVisualKind::Controller)SetActorLocation(Source->GetActorLocation()-FVector(0,0,80));
- else if(Kind==EVisualKind::Mark)SetActorLocation(FollowTarget->GetActorLocation()-FVector(0,0,80));
  const bool bController=Kind==EVisualKind::Controller;
  const bool bActive=!bController||bSecondPhase||bEnraged;
  const bool bPulseBurst=Kind==EVisualKind::PulseBurst;
  const bool bBurst=Kind==EVisualKind::MarkBurst||Kind==EVisualKind::SpreadBurst||bPulseBurst||Kind==EVisualKind::BarrierFailure||Kind==EVisualKind::PhaseTransition||Kind==EVisualKind::EnrageAccent;
  const float T=Duration>0.f?FMath::Clamp(Age/Duration,0.f,1.f):0.f;
+ if(WarningMID)
+ {
+  WarningMID->SetScalarParameterValue(TEXT("WarningProgress"),T);
+  return;
+ }
  const float Extent=bController?85.f:Radius;
  if(Kind==EVisualKind::BarrierFailure)
  {
@@ -324,20 +359,21 @@ void AEGCorruptionBossVisual::Tick(float DeltaSeconds)
  // Normally Niagara ticks itself; manually advance only during an owned pause.
  if(GetWorld()&&GetWorld()->IsPaused()&&VisualDelta>SMALL_NUMBER)
   for(const auto& Particle:SweepParticles)if(IsValid(Particle))Particle->AdvanceSimulation(1,VisualDelta);
+ if(bPulseBurst&&PulseImpactSystem)return;
  const float RingScale=Extent/50.f*(bBurst?FMath::Lerp(.35f,1.f,T):1.f);
  const bool bCrystalBurst=Kind==EVisualKind::MarkBurst||Kind==EVisualKind::SpreadBurst||bPulseBurst||Kind==EVisualKind::PhaseTransition;
  Ring->SetRelativeLocation(FVector(0,0,4));Ring->SetRelativeScale3D(FVector(RingScale,RingScale,1));Ring->SetVisibility(bActive&&Kind!=EVisualKind::BarrierFailure&&(!bCrystalBurst||bPulseBurst));
- const float InnerScale=RingScale*(Kind==EVisualKind::SpreadWarning?FMath::Lerp(.95f,.18f,T)*(1.f+.045f*FMath::Sin(Age*14.f)):.65f);
+ const float InnerScale=RingScale*(bWarning?FMath::Lerp(.95f,.18f,T)*(1.f+.045f*FMath::Sin(Age*14.f)):.65f);
  InnerRing->SetRelativeLocation(FVector(0,0,6));InnerRing->SetRelativeScale3D(FVector(InnerScale,InnerScale,1));
- InnerRing->SetVisibility(bActive&&Kind!=EVisualKind::BarrierFailure&&!bCrystalBurst&&(Kind==EVisualKind::SpreadWarning||bBurst));
- if(Kind==EVisualKind::SpreadWarning&&RingMaterial)
+ InnerRing->SetVisibility(bActive&&Kind!=EVisualKind::BarrierFailure&&!bCrystalBurst&&(bWarning||bBurst));
+ if(bWarning&&RingMaterial)
  {
   RingMaterial->SetScalarParameterValue(TEXT("Glow"),1.f+.45f*FMath::Sin(Age*9.f));
   RingMaterial->SetScalarParameterValue(TEXT("Opacity"),.45f+.3f*T);
  }
  if(bPulseBurst&&RingMaterial)RingMaterial->SetScalarParameterValue(TEXT("Opacity"),.8f*FMath::Clamp((1.f-T)/.3f,0.f,1.f));
  SetTint(bEnraged?FLinearColor(1.5f,.03f,.65f,1.f):
-  (Kind==EVisualKind::BarrierFailure?FLinearColor(.65f,.35f,1.6f,1.f):FLinearColor(.8f+.35f*MarkFraction,.04f,1.4f,1.f)));
+  (Kind==EVisualKind::BarrierFailure?FLinearColor(.65f,.35f,1.6f,1.f):FLinearColor(.8f,.04f,1.4f,1.f)));
  for(int32 I=0;I<Shards.Num();++I)
  {
   auto* Part=Shards[I].Get();if(!Part)continue;
@@ -348,13 +384,7 @@ void AEGCorruptionBossVisual::Tick(float DeltaSeconds)
   Part->SetRelativeRotation(FRotator(0.f,FMath::RadiansToDegrees(Angle),0.f));
   const float Fade=bBurst?1.f-T:1.f;
   Part->SetRelativeScale3D(FVector(.16f,.035f,.05f)*Fade);
-  const bool bMarkSlot=Kind==EVisualKind::Mark&&I<MarkThreshold;
-  if(bMarkSlot)
-  {
-   UMaterialInterface* SlotMaterial=I<MarkCount?ShardMaterial.Get():DimShardMaterial.Get();
-   if(SlotMaterial&&Part->GetMaterial(0)!=SlotMaterial)Part->SetMaterial(0,SlotMaterial);
-  }
-  Part->SetVisibility(bActive&&Kind!=EVisualKind::BarrierFailure&&!bCrystalBurst&&(bController||bBurst||bMarkSlot));
+  Part->SetVisibility(bActive&&Kind!=EVisualKind::BarrierFailure&&!bCrystalBurst&&(bController||bBurst));
  }
  if((Kind==EVisualKind::BarrierFailure||bCrystalBurst)&&SweepFragmentMesh)
  {
@@ -412,6 +442,7 @@ void AEGCorruptionBossVisual::EndPlay(const EEndPlayReason::Type Reason)
  SweepFragments.Reset();
  RestoreBodyOverlay();
  for(const auto& Child:Children)if(Child.IsValid())Child->Destroy();
- Children.Reset();Marks.Reset();SpreadWarning.Reset();ParentVisual.Reset();Source.Reset();FollowTarget.Reset();Battle.Reset();
+ for(const auto& Mark:Marks)if(Mark.Value.IsValid())Mark.Value->Destroy();
+ Children.Reset();Marks.Reset();SpreadWarning.Reset();ParentVisual.Reset();Source.Reset();Battle.Reset();
  Super::EndPlay(Reason);
 }

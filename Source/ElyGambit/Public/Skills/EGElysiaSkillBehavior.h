@@ -18,7 +18,7 @@ public:
  virtual void ActionEnded(bool Completed) override;
  virtual void TickAction(float Position) override;
  virtual void TickBattle(float DeltaSeconds) override;
- void SuspendBattleClock(float DeltaSeconds);
+ virtual void SuspendBattleClock(float DeltaSeconds) override;
  virtual void EndBattle() override;
  UFUNCTION(BlueprintPure,Category="Elysia|Status") FEGElysiaPassiveState GetPassiveState() const;
  /** The actual world-space field radius used by damage resolution. */

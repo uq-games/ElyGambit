@@ -1,4 +1,5 @@
 #include "AbilitySystem/EGCombatExecution.h"
+#include "AbilitySystem/EGCombatCalculation.h"
 #include "AbilitySystem/Effects/EGDamageEffect.h"
 #include "AbilitySystem/EGAttributeSet.h"
 #include "AbilitySystemComponent.h"
@@ -14,10 +15,27 @@
 #include "Data/EGStigmataBalance.h"
 #include "Engine/World.h"
 
-namespace
-{
- bool Apply(AEGChessUnit* Source,AEGChessUnit* Target,float Amount,float Minimum,bool bHealing,float Level,FGameplayEffectContextHandle Context,FGuid ActionId,bool bLinkedDamage=false,float DefenseScale=1.f,bool bEnvironment=false,bool bExecution=false,bool bStigmata=false,bool bPeriodic=false,FName StigmataId=NAME_None,bool bBasicAttack=false)
+ bool FEGCombatExecution::Apply(const FEGCombatRequest& Request)
  {
+  AEGChessUnit* Source=Request.Source;
+  AEGChessUnit* Target=Request.Target;
+  const bool bHealing=Request.Kind==EEGCombatRequestKind::Healing;
+  const bool bLinkedDamage=Request.Kind==EEGCombatRequestKind::LinkedDamage;
+  const bool bEnvironment=Request.Kind==EEGCombatRequestKind::EnvironmentDamage;
+  const bool bExecution=Request.Kind==EEGCombatRequestKind::Execution;
+  const bool bStigmata=Request.Kind==EEGCombatRequestKind::StigmataDamage||Request.Kind==EEGCombatRequestKind::PeriodicStigmataDamage;
+  const bool bPeriodic=Request.Kind==EEGCombatRequestKind::PeriodicStigmataDamage;
+  const bool bBasicAttack=Request.Kind==EEGCombatRequestKind::BasicAttack;
+  if(Request.Kind>EEGCombatRequestKind::Healing)return false;
+  if(bEnvironment&&Source)return false;
+  if(bExecution&&(!IsValid(Source)||!IsValid(Target)||!Request.ActionId.IsValid()||!IEGCombatant::Execute_IsAlive(Source)
+     ||!Source->GetCombat()->IsValidEnemy(Target)))return false;
+  float Amount=bExecution?Target->GetAttributes()->GetHealth():Request.Amount;
+  const float Minimum=FMath::Max(0.f,Request.Minimum);
+  const float Level=Request.AbilityLevel,DefenseScale=Request.DefenseScale;
+  const FGameplayEffectContextHandle& Context=Request.EffectContext;
+  const FGuid ActionId=Request.ActionId;
+  const FName StigmataId=Request.StigmataId;
   if(!IsValid(Target)||!Target->HasAuthority()||!FMath::IsFinite(Amount)||Amount<=0||!FMath::IsFinite(DefenseScale)||DefenseScale<0||DefenseScale>1||!IEGCombatant::Execute_IsAlive(Target)||(!bHealing&&!Target->GetHeroSkill()->IsTargetable()))return false;
   if(IsValid(Source)&&(!Source->HasAuthority()||Source->GetWorld()!=Target->GetWorld()))return false;
   auto* Battle=Target->GetHeroSkill()->Battle.Get();
@@ -88,9 +106,8 @@ namespace
   Receipt.bEnvironmentDamage=bEnvironment;
   Receipt.bExecution=bExecution;
   Receipt.ActionId=EffectiveAction;Receipt.RawAmount=Amount;Receipt.bHealing=bHealing;
-  const float DefenseConstant=FMath::Max(.01f,UEGStigmataBalanceSettings::Get().DefenseConstant);
-  const float DefenseFactor=DefenseConstant/(DefenseConstant+FMath::Max(0.f,Target->GetAttributes()->GetDefense())*DefenseScale);
-  Receipt.AfterDefense=(bHealing||bLinkedDamage||bExecution)?Amount:FMath::Max(Minimum,Amount*DefenseFactor);
+  const float DefenseFactor=EGCombatCalculation::DefenseFactor(UEGStigmataBalanceSettings::Get().DefenseConstant,Target->GetAttributes()->GetDefense(),DefenseScale);
+  Receipt.AfterDefense=EGCombatCalculation::AfterDefense(Amount,Minimum,DefenseFactor,bHealing||bLinkedDamage||bExecution);
   const float Before=Target->GetAttributes()->GetHealth(),Shield=Target->GetAttributes()->GetShield();
   TWeakObjectPtr<AEGChessUnit> WeakTarget(Target);
   float ProtectedAmount=(bHealing||bExecution)?Amount:Target->GetHeroSkill()->ResolveProtection(Receipt.AfterDefense,Receipt);
@@ -130,7 +147,11 @@ namespace
   {
    Receipt.HealthDelta=WeakTarget->GetAttributes()->GetHealth()-Before;
    // Death clears status effects; that cleanup is not shield absorption by an execution.
-   Receipt.ShieldAbsorbed=(bExecution?0.f:FMath::Max(0.f,Shield-WeakTarget->GetAttributes()->GetShield()))+PhaseShieldAbsorbed;
+   const float ShieldAfter=WeakTarget->GetAttributes()->GetShield();
+   const float PersonalShieldAbsorbed=bExecution?0.f:FMath::Max(0.f,Shield-ShieldAfter);
+   Receipt.ShieldAbsorbed=PersonalShieldAbsorbed+PhaseShieldAbsorbed;
+   Receipt.PhaseShieldAbsorbed=PhaseShieldAbsorbed;
+   Receipt.bPersonalShieldDepleted=!bHealing&&PersonalShieldAbsorbed>0.f&&ShieldAfter<=UE_KINDA_SMALL_NUMBER;
    if(Corruption.IsValid())Corruption->CommitPhaseShield(bOwnsTransition,bOwnsBarrierBreak);
    Receipt.bFatal=!IEGCombatant::Execute_IsAlive(WeakTarget.Get())&&!WeakTarget->GetHeroSkill()->IsRecoverable();
    const bool bStablePhase=!bHadCorruption||(Corruption.IsValid()&&Corruption->IsBoss()==bWasBoss&&(!bWasBoss||Corruption->IsPhaseTwo()==bBossPhaseBefore));
@@ -161,18 +182,11 @@ namespace
       bStablePhase&&PhaseShieldAbsorbed<=0.f&&!(bDaybreakShield&&Shield>0.f)&&BonusParts.Num()>0&&Receipt.BubbleAbsorbed<=0.f&&UnmodifiedAmount>0.f)
    {
     const float ProtectionFactor=Receipt.AfterDefense>0.f?FMath::Clamp(1.f-Receipt.ProtectionPrevented/Receipt.AfterDefense,0.f,1.f):0.f;
-    const auto Settled=[&](float Raw){return FMath::Min(FMath::Max(0.f,Before)+FMath::Max(0.f,Shield),FMath::Max(Minimum,Raw*DefenseFactor)*ProtectionFactor);};
-    float CheckRaw=UnmodifiedAmount;
-    for(const auto& Part:BonusParts)CheckRaw+=Part.Value;
-    if(FMath::IsNearlyEqual(CheckRaw,Amount,.01f)&&FMath::IsNearlyEqual(Settled(CheckRaw),Actual,.05f))
+    const auto Contributions=EGCombatCalculation::AttributeBonuses(UnmodifiedAmount,BonusParts,Amount,Minimum,DefenseFactor,ProtectionFactor,
+     FMath::Max(0.f,Before)+FMath::Max(0.f,Shield),Actual);
+    for(const auto& Part:Contributions)
     {
-     float Raw=UnmodifiedAmount,Previous=Settled(Raw);
-     for(const auto& Part:BonusParts)
-     {
-      Raw+=Part.Value;const float Current=Settled(Raw);
-      const float Attributed=FMath::Max(0.f,Current-Previous);
-      Stigmata->RecordAdditionalDamage(Part.Key,Attributed);BonusAttributed+=Attributed;Previous=Current;
-     }
+     Stigmata->RecordAdditionalDamage(Part.Key,Part.Value);BonusAttributed+=Part.Value;
     }
    }
    if(Stigmata&&bStigmata)Stigmata->RecordDamage(StigmataId,Receipt,(bRecordSeparateDaybreak?DaybreakExtra:0.f)+BonusAttributed);
@@ -180,18 +194,15 @@ namespace
   }
   return true;
  }
-}
 bool FEGCombatExecution::Damage(AEGChessUnit* Source,AEGChessUnit* Target,float Raw,float Minimum,float Level,FGameplayEffectContextHandle Context,FGuid ActionId,bool bLinkedDamage,float DefenseScale,bool bBasicAttack)
-{return Apply(Source,Target,Raw,FMath::Max(0.f,Minimum),false,Level,Context,ActionId,bLinkedDamage,DefenseScale,false,false,false,false,NAME_None,bBasicAttack);}
+{FEGCombatRequest R;R.Kind=bLinkedDamage?EEGCombatRequestKind::LinkedDamage:bBasicAttack?EEGCombatRequestKind::BasicAttack:EEGCombatRequestKind::Damage;R.Source=Source;R.Target=Target;R.Amount=Raw;R.Minimum=Minimum;R.AbilityLevel=Level;R.EffectContext=Context;R.ActionId=ActionId;R.DefenseScale=DefenseScale;return Apply(R);}
 bool FEGCombatExecution::StigmataDamage(AEGChessUnit* Source,AEGChessUnit* Target,float Raw,FGuid ActionId,bool bPeriodic,FName StigmataId)
-{return Apply(Source,Target,Raw,0.f,false,1.f,FGameplayEffectContextHandle(),ActionId,false,1.f,false,false,true,bPeriodic,StigmataId);}
-bool FEGCombatExecution::Heal(AEGChessUnit* Target,float Amount){return Apply(Target,Target,Amount,0,true,1,FGameplayEffectContextHandle(),FGuid());}
-bool FEGCombatExecution::Heal(AEGChessUnit* Source,AEGChessUnit* Target,float Amount){return Apply(Source,Target,Amount,0,true,1,FGameplayEffectContextHandle(),FGuid());}
+{FEGCombatRequest R;R.Kind=bPeriodic?EEGCombatRequestKind::PeriodicStigmataDamage:EEGCombatRequestKind::StigmataDamage;R.Source=Source;R.Target=Target;R.Amount=Raw;R.ActionId=ActionId;R.StigmataId=StigmataId;return Apply(R);}
+bool FEGCombatExecution::Heal(AEGChessUnit* Target,float Amount){return Heal(Target,Target,Amount);}
+bool FEGCombatExecution::Heal(AEGChessUnit* Source,AEGChessUnit* Target,float Amount){FEGCombatRequest R;R.Kind=EEGCombatRequestKind::Healing;R.Source=Source;R.Target=Target;R.Amount=Amount;return Apply(R);}
 bool FEGCombatExecution::EnvironmentDamage(AEGChessUnit* Target,float Raw,FGuid Id)
-{return Apply(nullptr,Target,Raw,0,false,1,FGameplayEffectContextHandle(),Id,false,1,true);}
+{FEGCombatRequest R;R.Kind=EEGCombatRequestKind::EnvironmentDamage;R.Target=Target;R.Amount=Raw;R.ActionId=Id;return Apply(R);}
 bool FEGCombatExecution::Execute(AEGChessUnit* Source,AEGChessUnit* Target,FGuid ActionId)
 {
- if(!IsValid(Source)||!IsValid(Target)||!ActionId.IsValid()||!IEGCombatant::Execute_IsAlive(Source)
-    ||!Source->GetCombat()->IsValidEnemy(Target))return false;
- return Apply(Source,Target,Target->GetAttributes()->GetHealth(),0,false,1,FGameplayEffectContextHandle(),ActionId,false,1,false,true);
+ FEGCombatRequest R;R.Kind=EEGCombatRequestKind::Execution;R.Source=Source;R.Target=Target;R.ActionId=ActionId;return Apply(R);
 }

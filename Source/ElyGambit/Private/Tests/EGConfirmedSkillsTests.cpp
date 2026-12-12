@@ -646,6 +646,14 @@ bool FEGTargetFeedback::RunTest(const FString&)
  FEGCombatExecution::Heal(T,10);TestEqual(TEXT("Healing has no hit burst"),Feedback->PlayedCount,2);
  T->GetHeroSkill()->SetShield(100);const float Health=T->GetAttributes()->GetHealth();B->Damage(U,T,10);
  TestEqual(TEXT("Shield-only hit preserves health"),T->GetAttributes()->GetHealth(),Health);TestEqual(TEXT("Shield-only hit still plays feedback"),Feedback->PlayedCount,3);
+ TestTrue(TEXT("A surviving personal shield stays distinct from a phase barrier"),
+  T->LastCombatResolution.ShieldAbsorbed>0.f&&T->LastCombatResolution.PhaseShieldAbsorbed==0.f&&!T->LastCombatResolution.bPersonalShieldDepleted);
+ FEGCombatResolution BarrierOnly;
+ BarrierOnly.TargetId=T->GetInstanceId();
+ BarrierOnly.SourceId=U->GetInstanceId();
+ BarrierOnly.ShieldAbsorbed=BarrierOnly.PhaseShieldAbsorbed=10.f;
+ T->OnCombatResolved.Broadcast(BarrierOnly);
+ TestEqual(TEXT("Phase-only receipt uses the encounter's own wall feedback"),Feedback->PlayedCount,3);
  for(int32 I=0;I<10;++I)B->Damage(U,T,1);TestTrue(TEXT("Burst pool stays bounded"),Feedback->GetActiveBurstCount()<=4);
  E.Tick(.4f);TestEqual(TEXT("Bursts expire and stop ticking"),Feedback->GetActiveBurstCount(),0);TestFalse(TEXT("No idle feedback tick"),Feedback->IsComponentTickEnabled());
  auto* Ring=U->FindComponentByClass<UEGUltimateRingComponent>();if(!TestNotNull(TEXT("Pardo has dedicated ultimate ring component"),Ring))return false;

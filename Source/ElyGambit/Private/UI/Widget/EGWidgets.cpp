@@ -10,6 +10,7 @@
 #include "UI/HUD/EGHUD.h"
 #include "Character/EGChessUnit.h"
 #include "Game/EGHeroRoster.h"
+#include "UI/EGInspectionSelection.h"
 #include "Data/EGHeroDefinition.h"
 #include "Components/EGHeroSkillComponent.h"
 #include "AbilitySystem/EGAttributeSet.h"
@@ -161,7 +162,7 @@ void UEGHandCard::SetCompactPresentation(bool bCompact,const FText& Name)
     if(CompactNameBar)CompactNameBar->SetVisibility(Name.IsEmpty()?ESlateVisibility::Collapsed:ESlateVisibility::HitTestInvisible);
     if(CompactViewport)
     {
-        if(bCompact){CompactViewport->SetWidthOverride(EGPearlGold::HandCardWidth);CompactViewport->SetHeightOverride(EGPearlGold::HandCardHeight);}
+        if(bCompact){CompactViewport->SetWidthOverride(EGPearlGold::HandCardWidth);CompactViewport->SetHeightOverride(EGPearlGold::HandRowHeight);}
         else{CompactViewport->ClearWidthOverride();CompactViewport->ClearHeightOverride();}
     }
 }
@@ -265,8 +266,27 @@ FReply UEGHandCard::NativeOnMouseButtonUp(const FGeometry& G,const FPointerEvent
 {
  if(bInformationClick&&E.GetEffectingButton()==EKeys::LeftMouseButton)
  {
+  const FVector2D Release=E.GetScreenSpacePosition();
+  const bool bTravelled=FVector2D::DistSquared(PressPosition,Release)>FSlateApplication::Get().GetDragTriggerDistanceSquared();
+  const bool bTracked=bPressTracking;
   bInformationClick=false;bPressTracking=false;
-   if(auto* PC=GetOwningPlayer())if(auto* HUD=Cast<AEGHUD>(PC->GetHUD()))if(auto* Main=HUD->GetMainWidget();Main&&Main->bBoardPresentation){Main->HandleOutsideClick(E.GetScreenSpacePosition());Main->ShowHandInformation(InstanceId,true);return FReply::Handled().ReleaseMouseCapture();}
+  auto* PC=GetOwningPlayer();
+  auto* HUD=PC?Cast<AEGHUD>(PC->GetHUD()):nullptr;
+  auto* Main=HUD?HUD->GetMainWidget():nullptr;
+  if(bTracked&&Main&&Main->bBoardPresentation)
+  {
+   if(!bTravelled&&G.IsUnderLocation(Release))
+   {Main->HandleOutsideClick(Release);Main->ShowHandInformation(InstanceId,true);}
+   else if(bTravelled&&Main->CanEditHand()&&Main->IsAboveHandForDeployment(Release))
+   {
+    // A coalesced mouse move can deliver the release before Slate detects the drag.
+    // Complete the same validated operation used by the ordinary drag/drop path.
+    UDragDropOperation* Operation=nullptr;
+    NativeOnDragDetected(G,E,Operation);
+    if(Operation)Operation->Drop(E);
+   }
+  }
+  return FReply::Handled().ReleaseMouseCapture();
  }
  if(E.GetEffectingButton()==EKeys::LeftMouseButton){bPressTracking=false;bInformationClick=false;return FReply::Handled().ReleaseMouseCapture();}
  return Super::NativeOnMouseButtonUp(G,E);
@@ -372,7 +392,7 @@ void UEGMainHUD::NativeTick(const FGeometry& Geometry,float DeltaSeconds)
         const float HandScale=FMath::Lerp(1.f,.67f,HandCombatBlend);
         HandPanel->SetRenderScale(FVector2D(HandScale));
         if(auto* PanelSlot=Cast<UCanvasPanelSlot>(HandPanel->Slot))PanelSlot->SetPosition(FVector2D(0.f,-EGPearlGold::HandBottom));
-        if(Text_HandCount)if(auto* CountSlot=Cast<UCanvasPanelSlot>(Text_HandCount->Slot))CountSlot->SetPosition(FVector2D(0.f,-EGPearlGold::HandBottom-EGPearlGold::HandCardHeight*HandScale-4.f));
+        if(Text_HandCount)if(auto* CountSlot=Cast<UCanvasPanelSlot>(Text_HandCount->Slot))CountSlot->SetPosition(FVector2D(0.f,-EGPearlGold::HandBottom-EGPearlGold::HandRowHeight*HandScale-4.f));
         if(HoverSource.IsValid())ShowHandHover(HoverSource.Get());
     }
     if(auto* Reorder=ActiveHandReorder.Get();Reorder&&bHasReorderPointer)
@@ -430,11 +450,17 @@ void UEGMainHUD::NativeDestruct()
     if(UnitPinnedInformation)UnitPinnedInformation->OnSellRequested.RemoveDynamic(this,&ThisClass::SellInspectedInformation);
     for(auto* Info:{CardPreviewInformation.Get(),UnitHoverInformation.Get(),UnitPinnedInformation.Get()})if(Info)Info->SetVisibility(ESlateVisibility::Collapsed);
     UnbindShopPlateHover();
-    if(BoardRun.IsValid())BoardRun->OnCombatStatisticsChanged.RemoveDynamic(this,&ThisClass::MarkBattleStatisticsDirty);
-    BoardRun.Reset();
     bBattleStatisticsDirty=false;InformationLayoutViewport=FVector2D(-1.f,-1.f);
     bUnitSidebarOpen=bStatisticsSidebarOpen=false;UnitSidebarReveal=StatisticsSidebarReveal=0.f;
     ClearInspectionBindings();
+    if(InspectionSelection)
+    {
+        InspectionSelection->OnChanged.RemoveAll(this);
+        InspectionSelection->OnActorDestroyed.RemoveAll(this);
+        InspectionSelection->OnSelectionInvalidated.RemoveAll(this);
+        InspectionSelection->SetController(nullptr);
+        InspectionSelection=nullptr;
+    }
     // Drag-only presentation must not survive the widget: no stale drag flags,
     // return hint or upper-left card may leak into the next HUD instance.
     bShopOfferDrag=false;bShopContextDragPresentationActive=false;bShopWasExpandedOnDragStart=false;
@@ -473,22 +499,27 @@ void UEGMainHUD::NativeDestruct()
 void UEGMainHUD::BindWidgetControllerCallbacks()
 {
     auto* Controller=Cast<UEGOverlayWidgetController>(GetWidgetController());if(!Controller)return;
+    if(InspectionSelection)InspectionSelection->SetController(Controller);
     Controller->OnHandViewChanged.AddUniqueDynamic(this,&ThisClass::ApplyHandView);
     Controller->OnMatchViewChanged.AddUniqueDynamic(this,&ThisClass::ApplyMatchView);
     Controller->OnPlacementHintChanged.AddUniqueDynamic(this,&ThisClass::ApplyPlacementHint);
     Controller->OnCorruptionViewChanged.AddUniqueDynamic(this,&ThisClass::ShowCorruptionDelta);
+    Controller->OnBattleStatisticsViewChanged.AddUniqueDynamic(this,&ThisClass::MarkBattleStatisticsDirty);
+    bBattleStatisticsDirty=true;
     ApplyHandView(Controller->GetHandView());ApplyMatchView(Controller->GetMatchView());
     ApplyPlacementHint(FText::FromString(TEXT("拖动手牌至近端三行部署  Esc 取消")));
 }
 void UEGMainHUD::UnbindWidgetControllerCallbacks()
 {
     HideHandHover();
+    if(InspectionSelection)InspectionSelection->SetController(nullptr);
     if(auto* Controller=Cast<UEGOverlayWidgetController>(GetWidgetController()))
     {
         Controller->OnHandViewChanged.RemoveDynamic(this,&ThisClass::ApplyHandView);
         Controller->OnMatchViewChanged.RemoveDynamic(this,&ThisClass::ApplyMatchView);
         Controller->OnPlacementHintChanged.RemoveDynamic(this,&ThisClass::ApplyPlacementHint);
         Controller->OnCorruptionViewChanged.RemoveDynamic(this,&ThisClass::ShowCorruptionDelta);
+        Controller->OnBattleStatisticsViewChanged.RemoveDynamic(this,&ThisClass::MarkBattleStatisticsDirty);
     }
     for(auto& Card:Cards)if(Card.Value)Card.Value->SetWidgetController(nullptr);
     if(HandScrollBox)HandScrollBox->ClearChildren();if(ReserveScrollBox)ReserveScrollBox->ClearChildren();Cards.Reset();AppliedCards.Reset();LaidOutStageCount=INDEX_NONE;
@@ -554,7 +585,7 @@ void UEGMainHUD::ApplyHandView(const TArray<FEGHandCardView>& Hand)
         if(View->IdentityText)if(auto* IdentitySlot=Cast<UOverlaySlot>(View->IdentityText->Slot))
         {IdentitySlot->SetHorizontalAlignment(HAlign_Right);IdentitySlot->SetVerticalAlignment(VAlign_Top);IdentitySlot->SetPadding(FMargin(0.f,28.f,4.f,0.f));}
         const FText CardName=Card.HeroDefinition&&!Card.HeroDefinition->DisplayName.IsEmpty()?Card.HeroDefinition->DisplayName:Card.Identity;
-        View->SetCompactPresentation(false,CardName);
+        View->SetCompactPresentation(true,CardName);
         View->SetToolTipText(FText::GetEmpty());++Index;
       }
       const float HandWidth=EGPearlGold::HandWidthForCount(Count>0?Count:(bDragActive?1:0));
@@ -568,9 +599,11 @@ void UEGMainHUD::ApplyHandView(const TArray<FEGHandCardView>& Hand)
         FString CountLabel=Excess>0?FString::Printf(TEXT("超额 %d  开战返还 %lld"),Excess,Controller?Controller->GetOverflowSaleValue():0):FString::Printf(TEXT("%d / 10"),Count);
         if(Protected>10)CountLabel+=TEXT("  保护例外，不会出售");
         Text_HandCount->SetText(FText::FromString(CountLabel));
+        Text_HandCount->SetShadowColorAndOpacity(FLinearColor(0.045f,0.025f,0.06f,1.f));
+        Text_HandCount->SetShadowOffset(FVector2D(1.f,2.f));
         Text_HandCount->SetVisibility(Count>0||bDragActive?ESlateVisibility::HitTestInvisible:ESlateVisibility::Collapsed);
         if(auto* CountSlot=Cast<UCanvasPanelSlot>(Text_HandCount->Slot))
-        {CountSlot->SetAnchors(FAnchors(.5f,1.f));CountSlot->SetAlignment(FVector2D(.5f,1.f));CountSlot->SetPosition(FVector2D(0.f,-EGPearlGold::HandBottom-EGPearlGold::HandCardHeight-4.f));CountSlot->SetSize(FVector2D(430.f,24.f));CountSlot->SetZOrder(23);}
+        {CountSlot->SetAnchors(FAnchors(.5f,1.f));CountSlot->SetAlignment(FVector2D(.5f,1.f));CountSlot->SetPosition(FVector2D(0.f,-EGPearlGold::HandBottom-EGPearlGold::HandRowHeight-4.f));CountSlot->SetSize(FVector2D(430.f,24.f));CountSlot->SetZOrder(23);}
       }
       RefreshHandLayout();
     }
@@ -581,19 +614,13 @@ void UEGMainHUD::RefreshHandLayout()
     const float Width=GetCachedGeometry().GetLocalSize().X;
     if(Width<=0)return;
     HandLayoutViewportWidth=Width;
-    // Ten cards fit without scrolling; additional cards retain that spacing.
-    // At the 1920-wide design size, ten 140-wide cards plus gaps and hover
-    // padding fit between the bottom-corner controls without overlapping.
-    const float Available=FMath::Min(EGPearlGold::HandMaxWidth,FMath::Max(300.f,Width-456.f));
-    const float Scale=1.f;
-    const float CardW=EGPearlGold::HandCardWidth*Scale;
-    const float CardH=EGPearlGold::HandCardHeight*Scale;
-    const float Gap=EGPearlGold::HandCardGap*Scale;
-    const float PanelH=EGPearlGold::HandPanelHeight*Scale;
+    // Narrow viewports scroll the row instead of overlapping neighbouring hit areas.
+    const float Available=FMath::Min(EGPearlGold::HandMaxWidth,FMath::Max(1.f,Width-FMath::Min(456.f,Width*.24f)));
+    const float CardW=EGPearlGold::HandCardWidth;
+    const float CardH=EGPearlGold::HandCardHeight;
+    const float Gap=EGPearlGold::HandCardGap;
+    const float PanelH=EGPearlGold::HandPanelHeight;
     const int32 Count=HandScrollBox->GetChildrenCount();
-    const int32 FitCount=FMath::Clamp(Count,1,10);
-    const float Step=FitCount>1?FMath::Min(CardW+Gap,FMath::Max(1.f,(Available-2.f*EGPearlGold::HandEdgePadding*Scale-CardW)/(FitCount-1))):CardW;
-    const float InterGap=Step-CardW;
     for(int32 Index=0;Index<Count;++Index)if(auto* Card=Cast<UEGHandCard>(HandScrollBox->GetChildAt(Index)))
     {
         if(auto* Size=Cast<USizeBox>(Card->GetWidgetFromName(TEXT("CardSize")))){Size->SetWidthOverride(CardW);Size->SetHeightOverride(CardH);}
@@ -601,14 +628,14 @@ void UEGMainHUD::RefreshHandLayout()
         {
             // The scroll box clips its contents, so the first and last cards
             // need room to grow while the gaps between cards stay unchanged.
-            const float Edge=EGPearlGold::HandEdgePadding*Scale;
-            CardSlot->SetPadding(FMargin(Index==0?Edge:InterGap*.5f,EGPearlGold::HandTopPadding*Scale,Index==Count-1?Edge:InterGap*.5f,0));
+            const float Edge=EGPearlGold::HandEdgePadding;
+            CardSlot->SetPadding(FMargin(Index==0?Edge:Gap*.5f,EGPearlGold::HandTopPadding,Index==Count-1?Edge:Gap*.5f,0));
             CardSlot->SetHorizontalAlignment(HAlign_Left);
             CardSlot->SetVerticalAlignment(VAlign_Bottom);
         }
     }
     const int32 LayoutCount=Count>0?Count:(bDragActive?1:0);
-    const float PanelW=FMath::Min(Available,LayoutCount?CardW+(LayoutCount-1)*Step+2.f*EGPearlGold::HandEdgePadding*Scale:0.f);
+    const float PanelW=LayoutCount?FMath::Min(Available,EGPearlGold::HandWidthForCount(LayoutCount)):0.f;
     if(HandViewport){HandViewport->SetWidthOverride(PanelW);HandViewport->SetHeightOverride(PanelH);}
     if(HandPanel)if(auto* PanelSlot=Cast<UCanvasPanelSlot>(HandPanel->Slot)){PanelSlot->SetSize(FVector2D(PanelW,PanelH));PanelSlot->SetAnchors(FAnchors(.5f,1.f));PanelSlot->SetAlignment(FVector2D(.5f,1.f));PanelSlot->SetPosition(FVector2D(0.f,-EGPearlGold::HandBottom));}
 }
@@ -1462,13 +1489,15 @@ void UEGMainHUD::ShowHandHover(UEGHandCard* Card)
   const bool bLayeredCard=Data->HeroDefinition&&!Data->HeroDefinition->CardFrameTexture.IsNull();
   HoverCard->SetIdentity(!bLayeredCard&&Data->Level>1?FText::FromString(FString::Printf(TEXT("Lv.%d"),Data->Level)):FText::GetEmpty());
  }
- if(auto* Size=Cast<USizeBox>(HoverCard->GetWidgetFromName(TEXT("CardSize")))){Size->SetWidthOverride(EGPearlGold::HandCardWidth);Size->SetHeightOverride(EGPearlGold::HandCardHeight);}
+ const FVector2D Preview(EGPearlGold::HandPreviewWidth,EGPearlGold::HandPreviewHeight);
+ if(auto* Size=Cast<USizeBox>(HoverCard->GetWidgetFromName(TEXT("CardSize")))){Size->SetWidthOverride(Preview.X);Size->SetHeightOverride(Preview.Y);}
  if(auto* HoverSlot=Cast<UCanvasPanelSlot>(HoverCard->Slot))
  {
   const auto& Geometry=GetCachedGeometry();const FVector2D P=Geometry.AbsoluteToLocal(Card->GetCachedGeometry().LocalToAbsolute(FVector2D::ZeroVector));
   const FVector2D V=Geometry.GetLocalSize();
-  HoverSlot->SetPosition(FVector2D(FMath::Clamp(P.X,0.f,FMath::Max(0.f,V.X-EGPearlGold::HandCardWidth)),FMath::Clamp(P.Y-30.f,0.f,FMath::Max(0.f,V.Y-EGPearlGold::HandCardHeight))));
-  HoverSlot->SetSize(FVector2D(EGPearlGold::HandCardWidth,EGPearlGold::HandCardHeight));
+  const FVector2D SourceSize=Geometry.AbsoluteToLocal(Card->GetCachedGeometry().LocalToAbsolute(Card->GetCachedGeometry().GetLocalSize()))-P;
+  HoverSlot->SetPosition(FVector2D(FMath::Clamp(P.X+(SourceSize.X-Preview.X)*.5,0.,FMath::Max(0.,V.X-Preview.X)),FMath::Clamp(P.Y+SourceSize.Y-Preview.Y-8.,0.,FMath::Max(0.,V.Y-Preview.Y))));
+  HoverSlot->SetSize(Preview);
  }
  HoverCard->SetVisibility(ESlateVisibility::HitTestInvisible);
  Card->SetHoverSourceHidden(true);
@@ -1560,65 +1589,57 @@ void UEGMainHUD::NextShopCard()
  if(auto* Controller=Cast<UEGOverlayWidgetController>(GetWidgetController()))Controller->RequestNextShopCard();
 }
 
-void UEGMainHUD::BindInspectedUnit(AEGChessUnit* Unit)
+UEGInspectionSelection* UEGMainHUD::EnsureInspectionSelection()
 {
- if(InspectedUnit.Get()==Unit)return;
- if(auto* Old=InspectedUnit.Get())
- {Old->OnAttributeChanged.RemoveDynamic(this,&ThisClass::InspectedAttributeChanged);Old->GetHeroSkill()->OnStatusChanged.RemoveDynamic(this,&ThisClass::InspectedStatusChanged);Old->OnDestroyed.RemoveDynamic(this,&ThisClass::InspectedActorDestroyed);}
- InspectedUnit=Unit;
- if(Unit){Unit->OnAttributeChanged.AddUniqueDynamic(this,&ThisClass::InspectedAttributeChanged);Unit->GetHeroSkill()->OnStatusChanged.AddUniqueDynamic(this,&ThisClass::InspectedStatusChanged);Unit->OnDestroyed.AddUniqueDynamic(this,&ThisClass::InspectedActorDestroyed);}
+ if(!InspectionSelection)
+ {
+  InspectionSelection=NewObject<UEGInspectionSelection>(this);
+  InspectionSelection->OnChanged.AddUObject(this,&ThisClass::RefreshInspection);
+  InspectionSelection->OnActorDestroyed.AddUObject(this,&ThisClass::InspectionActorDestroyed);
+  InspectionSelection->OnSelectionInvalidated.AddUObject(this,&ThisClass::InspectionSelectionInvalidated);
+ }
+ InspectionSelection->SetController(Cast<UEGOverlayWidgetController>(GetWidgetController()));
+ return InspectionSelection;
 }
+bool UEGMainHUD::HasHeroSelection() const
+{return InspectionSelection&&InspectionSelection->HasSelection();}
 void UEGMainHUD::ClearInspectionBindings()
 {
  bUnitSidebarOpen=false;
  if(bBoardPresentation)UpdateSidebarMotion(0.f);
  if(UnitPinnedInformation)UnitPinnedInformation->CollapseSkill();
- BindInspectedUnit(nullptr);
- if(InspectedRoster.IsValid())InspectedRoster->OnHeroChanged.RemoveDynamic(this,&ThisClass::InspectedHeroChanged);
- InspectedUnit.Reset();InspectedRoster.Reset();InspectedHero.Invalidate();
+ if(InspectionSelection)InspectionSelection->Clear();
 }
 void UEGMainHUD::CloseHeroDetails(){ClearInspectionBindings();RefreshInspection();}
 void UEGMainHUD::InspectUnit(AEGChessUnit* Unit)
 {
  if(!Unit){CloseHeroDetails();return;}
- if(InspectedUnit.Get()==Unit){RefreshInspection();return;}
- ClearInspectionBindings();BindInspectedUnit(Unit);
- auto* Roster=GetGameInstance()?GetGameInstance()->GetSubsystem<UEGHeroRoster>():nullptr;FEGHeroInstance H;
- if(Roster&&Roster->GetHero(Unit->GetInstanceId(),H)){InspectedRoster=Roster;InspectedHero=H.InstanceId;Roster->OnHeroChanged.AddUniqueDynamic(this,&ThisClass::InspectedHeroChanged);}
- RefreshInspection();
+ auto* Selection=EnsureInspectionSelection();
+ if(Selection->GetUnit()!=Unit)ClearInspectionBindings();
+ auto* Roster=GetGameInstance()?GetGameInstance()->GetSubsystem<UEGHeroRoster>():nullptr;
+ Selection->SelectUnit(Unit,Roster);
 }
 void UEGMainHUD::InspectHero(UEGHeroRoster* Roster,FGuid Id)
 {
- if(InspectedRoster.Get()==Roster&&InspectedHero==Id){RebindInspectionSource();return;}
- ClearInspectionBindings();InspectedRoster=Roster;InspectedHero=Id;
- if(Roster)Roster->OnHeroChanged.AddUniqueDynamic(this,&ThisClass::InspectedHeroChanged);RebindInspectionSource();
+ auto* Selection=EnsureInspectionSelection();
+ if(Selection->GetRoster()!=Roster||Selection->GetHeroId()!=Id)ClearInspectionBindings();
+ Selection->SelectHero(Roster,Id);
 }
 void UEGMainHUD::RebindInspectionSource()
 {
- if(InspectedRoster.IsValid())
- {
-  FEGHeroInstance H;if(!InspectedRoster->GetHero(InspectedHero,H)){CloseHeroDetails();return;}
-  auto* Controller=Cast<UEGOverlayWidgetController>(GetWidgetController());
-  AEGChessUnit* Unit=Controller?Controller->FindInspectedCombatUnit(InspectedHero):nullptr;
-  BindInspectedUnit(Unit);
- }
- RefreshInspection();
+ if(InspectionSelection){InspectionSelection->SetController(Cast<UEGOverlayWidgetController>(GetWidgetController()));InspectionSelection->Rebind();}
+ else RefreshInspection();
 }
-void UEGMainHUD::InspectedActorDestroyed(AActor* Actor)
-{
- (void)Actor;
- if(UnitPinnedInformation)UnitPinnedInformation->CollapseSkill();
- BindInspectedUnit(nullptr);
- if(InspectedRoster.IsValid())RebindInspectionSource();else CloseHeroDetails();
-}
-void UEGMainHUD::InspectedAttributeChanged(FName Attribute,float OldValue,float NewValue){RefreshInspection();}
-void UEGMainHUD::InspectedStatusChanged(){RefreshInspection();}
-void UEGMainHUD::InspectedHeroChanged(FGuid Id){if(!Id.IsValid()||Id==InspectedHero)RebindInspectionSource();}
+void UEGMainHUD::InspectionActorDestroyed()
+{if(UnitPinnedInformation)UnitPinnedInformation->CollapseSkill();}
+void UEGMainHUD::InspectionSelectionInvalidated()
+{ClearInspectionBindings();}
 void UEGMainHUD::RefreshInspection()
 {
  const auto* Controller=Cast<UEGOverlayWidgetController>(GetWidgetController());
- const FEGUnitInspectionView View=Controller?Controller->GetInspectionView(InspectedUnit.Get(),InspectedRoster.Get(),InspectedHero)
-  :FEGUnitInspectionView::Capture(InspectedUnit.Get(),InspectedRoster.Get(),InspectedHero);
+ const FEGUnitInspectionView View=InspectionSelection?InspectionSelection->CaptureView():FEGUnitInspectionView();
+ const FGuid InspectedHero=InspectionSelection?InspectionSelection->GetHeroId():FGuid();
+ const AEGChessUnit* InspectedUnit=InspectionSelection?InspectionSelection->GetUnit():nullptr;
  const UEGHeroDefinition* Definition=View.Definition;const int32 Level=View.Level,CardsUsed=View.CardsUsed;
  const bool Awakened=View.bAwakened,Combat=View.bCombat;const FEGStatBlock& Stats=View.Stats;
  const float Health=View.Health,Mana=View.Mana,Shield=View.Shield;
@@ -1672,7 +1693,7 @@ void UEGMainHUD::RefreshInspection()
   Set(TEXT("Text_UnitMeta"),Meta);
   Set(TEXT("Text_UnitVitals"),FString::Printf(TEXT("生命 %.0f / %.0f\n法力 %.0f / %.0f"),Health,Stats.MaxHealth,Mana,Stats.MaxMana));
  }
- if(!bBoardPresentation){const FString Speed=FString::Printf(TEXT("%s%.2f"),Definition->HeroKind==EEGHeroKind::Pardofelis?TEXT("×"):TEXT(""),Stats.AttackSpeed);Set(TEXT("Text_UnitStats"),FString::Printf(TEXT("攻击 %.0f    防御 %.0f\n攻速 %s    射程 %.0f\n护盾 %.0f  %s"),Stats.AttackPower,Stats.Defense,*Speed,InspectedUnit.IsValid()?InspectedUnit->GetRuntimeAttackRange():Definition->GetAttackRange(),Shield,Combat?TEXT("战斗实时属性"):TEXT("等级基础属性预览")));}
+ if(!bBoardPresentation){const FString Speed=FString::Printf(TEXT("%s%.2f"),Definition->HeroKind==EEGHeroKind::Pardofelis?TEXT("×"):TEXT(""),Stats.AttackSpeed);Set(TEXT("Text_UnitStats"),FString::Printf(TEXT("攻击 %.0f    防御 %.0f\n攻速 %s    射程 %.0f\n护盾 %.0f  %s"),Stats.AttackPower,Stats.Defense,*Speed,IsValid(InspectedUnit)?InspectedUnit->GetRuntimeAttackRange():Definition->GetAttackRange(),Shield,Combat?TEXT("战斗实时属性"):TEXT("等级基础属性预览")));}
  FString Details=Definition->GetSkillDetails(Level,Awakened).ToString();int32 Newline;if(Details.FindChar(TEXT('\n'),Newline))Details=Details.Mid(Newline+1);
  if(bBoardPresentation&&!View.Status.IsEmpty())Details=View.Status+TEXT("\n\n")+Details;
  // Numeric emphasis for the detail dock; EGEnsureNamedRichText falls back to the

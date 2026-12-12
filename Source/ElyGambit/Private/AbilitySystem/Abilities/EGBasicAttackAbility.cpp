@@ -47,7 +47,11 @@ void UEGBasicAttackAbility::ActivateAbility(const FGameplayAbilitySpecHandle Han
 	}
 	if(Unit->GetDefinition()->HeroKind!=EEGHeroKind::Generic||Unit->GetDefinition()->MonsterAttack)
 	{bool Started=Unit->GetHeroSkill()->BeginAction(false);EndAbility(Handle,Info,ActivationInfo,true,!Started);return;}
-	if (FEGCombatExecution::Damage(Unit,Target,Unit->GetAttributes()->GetAttackPower(),0,GetAbilityLevel(),MakeEffectContext(Handle,Info),FGuid(),false,1.f,true))
+	FEGCombatRequest Request;
+	Request.Kind=EEGCombatRequestKind::BasicAttack;
+	Request.Source=Unit;Request.Target=Target;Request.Amount=Unit->GetAttributes()->GetAttackPower();
+	Request.AbilityLevel=GetAbilityLevel();Request.EffectContext=MakeEffectContext(Handle,Info);
+	if (FEGCombatExecution::Apply(Request))
 	{
 		if(IsValid(Unit)){Unit->RestoreMana(Unit->GetAttributes()->GetManaOnHit());if(IsValid(Target))Unit->PresentAttack(Target, false);}
 	}

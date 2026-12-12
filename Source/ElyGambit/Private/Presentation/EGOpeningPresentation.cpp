@@ -20,6 +20,7 @@
 #include "Engine/StreamableManager.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "HAL/IConsoleManager.h"
 #include "Game/EGDemoGameMode.h"
 #include "GameFramework/PlayerController.h"
 #include "Placement/EGBoardScene.h"
@@ -28,6 +29,7 @@
 #include "Presentation/EGAnimationPlayback.h"
 #include "Presentation/EGCombatAnimInstance.h"
 #include "Presentation/EGTeleportVisual.h"
+#include "Data/EGMonsterAttackDefinition.h"
 #include "UI/Widget/EGOpeningWidget.h"
 
 namespace
@@ -80,41 +82,34 @@ void OpeningOrbitCamera(const FVector& Start,const FVector& Target,const FVector
                         const FQuat& StartRotation,const FQuat& TargetRotation,float Alpha,
                         FVector& OutLocation,FQuat& OutRotation)
 {
- constexpr float OrbitEnd=.77f;
- const auto Ease=[](float T){return FMath::SmoothStep(0.f,1.f,FMath::Clamp(T,0.f,1.f));};
- const auto Window=[&](float A,float B,float T){return Ease((T-A)/(B-A));};
+ // Lift clear of the pillars before swinging out. Integrate a smooth
+ // velocity ramp so the long middle arc has a steady angular speed.
+ const auto Window=[](float A,float B,float T){return FMath::SmoothStep(A,B,T);};
+ const float U=FMath::Clamp((Alpha-.055f)/.775f,0.f,1.f);
+ constexpr float Ramp=.26f;
+ const auto Integral=[](float T){return T*T*T*(1.f-.5f*T);};
+ const float Progress=U<Ramp ? Ramp*Integral(U/Ramp)/(1.f-Ramp) :
+  U>1.f-Ramp ? 1.f-Ramp*Integral((1.f-U)/Ramp)/(1.f-Ramp) : (U-.5f*Ramp)/(1.f-Ramp);
  const FVector2D From(Start.X-Center.X,Start.Y-Center.Y);
  const FVector2D To(Target.X-Center.X,Target.Y-Center.Y);
- const float StartRadius=FMath::Max(1.f,static_cast<float>(From.Size()));
- const float TargetRadius=FMath::Max(1.f,static_cast<float>(To.Size()));
- const float StartAngle=FMath::Atan2(From.Y,From.X);
- const float TargetAngle=FMath::Atan2(To.Y,To.X);
- float AngleDelta=FMath::FindDeltaAngleRadians(StartAngle,TargetAngle);
- // This is the clear side of the authored opening staircase. The start and
- // gameplay viewpoints are on opposite sides, so this is roughly half a turn.
- if(AngleDelta>0.f)AngleDelta-=2.f*PI;
- const float Progress=Ease(Alpha/OrbitEnd);
- const float Angle=StartAngle+AngleDelta*Progress;
- // Begin tangentially, keeping the start-side coordinate constant until we are
- // past the staircase, then blend smoothly to the outer orbital radius.
- const float TangentRadius=StartRadius/FMath::Max(.4f,FMath::Cos(AngleDelta*Progress));
- const float OuterRadius=FMath::Max(StartRadius,TargetRadius)+200.f;
- float Radius=FMath::Lerp(TangentRadius,OuterRadius,Window(.12f,.30f,Progress));
- Radius=FMath::Lerp(Radius,TargetRadius,Window(.72f,1.f,Progress));
- constexpr float DescentHeight=700.f;
- const float HighZ=static_cast<float>(Target.Z)+DescentHeight;
- const float Landing=Window(.76f,1.f,Alpha);
- // Ascend above the entrance foliage early, without a step in velocity; keep
- // climbing gently throughout the orbit before the final descent.
- const float EarlyHeight=Ease(Alpha/.38f);
- const float HeightProgress=FMath::Lerp(Progress,EarlyHeight,.85f);
- const float Height=FMath::Lerp(static_cast<float>(Start.Z),HighZ,HeightProgress)-DescentHeight*Landing;
+ const double StartAngle=FMath::Atan2(From.Y,From.X);
+ double Turn=FMath::FindDeltaAngleRadians(StartAngle,FMath::Atan2(To.Y,To.X));
+ if(Turn>0.)Turn-=2.*UE_DOUBLE_PI;
+ const double Angle=StartAngle+Turn*Progress;
+ const double Outside=FMath::Max(From.Size(),To.Size())+200.;
+ const double Radius=FMath::Lerp(FMath::Lerp(From.Size(),Outside,Window(.01f,.32f,Progress)),
+                                To.Size(),Window(.70f,1.f,Progress));
+ const float Landing=Window(.735f,1.f,Alpha);
+ const float Lift=.86f*Window(0.f,.335f,Alpha)+.14f*Window(0.f,.735f,Alpha);
+ const double Height=FMath::Lerp(Start.Z,Target.Z+700.,Lift)-700.*Landing;
  OutLocation=FVector(Center.X+Radius*FMath::Cos(Angle),Center.Y+Radius*FMath::Sin(Angle),Height);
- // Preserve the title's first frame exactly, then ease onto the board-center
- // look direction. The last blend reaches the actual fixed gameplay camera.
- const FQuat Look=(Center-OutLocation).Rotation().Quaternion();
- OutRotation=FQuat::Slerp(StartRotation,Look,Window(0.f,.12f,Alpha));
- OutRotation=FQuat::Slerp(OutRotation,TargetRotation,Landing);
+ // Keep the horizon level. The close-up and the final gameplay lens are
+ // authoritative at their endpoints, including any designer-authored roll.
+ const FRotator Look=(Center-OutLocation).Rotation();
+ const FRotator Aim=FMath::Lerp(StartRotation.Rotator(),Look,Window(.005f,.16f,Alpha));
+ OutRotation=FMath::Lerp(Aim,TargetRotation.Rotator(),Landing).Quaternion();
+ if(Alpha<=0.f){OutLocation=Start;OutRotation=StartRotation;}
+ if(Alpha>=1.f){OutLocation=Target;OutRotation=TargetRotation;}
 }
 // The startup cover uses the board controller's resolved scene, so validate the
 // same camera rather than accepting an unrelated settings actor elsewhere.
@@ -163,7 +158,9 @@ bool UEGOpeningPresentation::IsDeparturePlaying() const {return State==EEGOpenin
 bool UEGOpeningPresentation::IsWaitingForRunResources() const
 {
  const float Duration=FMath::IsFinite(CameraRiseSeconds)?FMath::Clamp(CameraRiseSeconds,.1f,30.f):15.f;
- return State==EEGOpeningPresentationState::Departure&&Elapsed>=Duration;
+ if(!IsDeparturePlaying()||CameraElapsed<Duration)return false;
+ const auto* Mode=Cast<AEGDemoGameMode>(GetOwner());
+ return Mode&&!Mode->IsOpeningPreloadReady();
 }
 bool UEGOpeningPresentation::IsOpeningActive() const
 {return State==EEGOpeningPresentationState::Initializing || State==EEGOpeningPresentationState::AwaitingStart || State==EEGOpeningPresentationState::LoadingPreparing || State==EEGOpeningPresentationState::Departure || State==EEGOpeningPresentationState::Failed;}
@@ -349,8 +346,35 @@ bool UEGOpeningPresentation::RetryOpeningScene()
  return true;
 }
 
+void UEGOpeningPresentation::UpdateOpeningLoadBudget(bool bLoading)
+{
+#if WITH_EDITOR
+ // Uncooked -game uses the game thread for async loading. The cvar is process-wide:
+ // never touch PIE, threaded loading, or a project/user override.
+ if(bLoading==bOwnsOpeningLoadBudget)return;
+ if(bLoading&&(GIsEditor||GUsingNullRHI||IsRunningCommandlet()||!GetWorld()||
+    GetWorld()->WorldType!=EWorldType::Game||GetWorld()->GetNetMode()!=NM_Standalone||
+    !IsAsyncLoadingMultithreaded||IsAsyncLoadingMultithreaded()))return;
+ auto* Budget=IConsoleManager::Get().FindConsoleVariable(TEXT("s.AsyncLoadingTimeLimit"));
+ if(!Budget)return;
+ // Lowest stackable priority. Removing just our tag also preserves a user
+ // override entered during the orbit, including one with the same value.
+ static const FName Tag(TEXT("ElyGambit.OpeningLoad"));
+ if(bLoading)
+ {
+  if((Budget->GetFlags()&ECVF_SetByMask)!=ECVF_SetByConstructor||
+     !FMath::IsNearlyEqual(Budget->GetFloat(),5.f))return;
+  Budget->Set(8.f,ECVF_SetByScalability,Tag);
+ }
+ else Budget->Unset(ECVF_SetByScalability,Tag);
+ bOwnsOpeningLoadBudget=bLoading;
+ UE_LOG(LogTemp,Display,TEXT("EGOpeningBudget AsyncLoadingTimeLimit=%.1f ms"),Budget->GetFloat());
+#endif
+}
+
 void UEGOpeningPresentation::FailOpening(const FString& Reason)
 {
+ UpdateOpeningLoadBudget(false);
  Error=Reason.IsEmpty()?TEXT("开局初始化失败，请重新进入游戏。"):Reason;
  bDepartureCompleted=false;bStageTransitionCompleted=false;bStageEntranceCompleted=false;
  State=EEGOpeningPresentationState::Failed;
@@ -398,6 +422,7 @@ void UEGOpeningPresentation::StartDeparture()
  if(!IsValid(Camera)||!IsValid(Camera->GetCameraComponent()))
  {FailOpening(TEXT("开场镜头已失效，请重试。"));return;}
  bWaitingForSitBoundary=false;State=EEGOpeningPresentationState::Departure;Elapsed=0.f;
+ CameraElapsed=0.f;bBoardGradeApplied=false;
  DepartureCameraLocation=Camera->GetActorLocation();DepartureCameraRotation=Camera->GetActorQuat();CameraLogMilestone=0;
  const auto* Mode=Cast<AEGDemoGameMode>(GetOwner());
  const auto* Board=Mode?Mode->GetBoard():nullptr;
@@ -415,13 +440,13 @@ void UEGOpeningPresentation::StartDeparture()
  // Keep the standing idles until the camera has completely left both actors.
 }
 
-bool UEGOpeningPresentation::SpawnArrival(const FVector& Location,bool bEnemy,float Radius)
+bool UEGOpeningPresentation::SpawnArrival(const FVector& Location,EEGTeleportStyle Style,float Radius)
 {
  if(!GetWorld()||GetWorld()->bIsTearingDown)return false;
  ActiveEffects.RemoveAll([](const auto& Effect){return !Effect.IsValid();});
  if(auto* FX=GetWorld()->SpawnActor<AEGTeleportVisual>(Location,FRotator::ZeroRotator))
  {
-  FX->SetOwner(GetOwner());FX->Initialize(bEnemy,Radius);
+  FX->SetOwner(GetOwner());FX->Initialize(Style,Radius);
   if(!IsValid(FX)||FX->IsActorBeingDestroyed())return false;
   ActiveEffects.Add(FX);return true;
  }
@@ -465,8 +490,7 @@ void UEGOpeningPresentation::RestoreCamera()
  if(!GetWorld()||GetWorld()->bIsTearingDown)return;
  auto* PC=GetWorld()->GetFirstPlayerController();
  if(!PC||PC->GetViewTarget()!=Camera)return;
- for(TActorIterator<AEGBoardSceneSettings> It(GetWorld());It;++It)
-  if(IsValid(It->FixedCamera)){PC->SetViewTarget(It->FixedCamera);return;}
+ if(auto* Fixed=GetOpeningBoardCamera(GetWorld()))PC->SetViewTarget(Fixed);
 }
 
 void UEGOpeningPresentation::ReleasePuppets()
@@ -483,6 +507,7 @@ void UEGOpeningPresentation::TickComponent(float DeltaTime,ELevelTick TickType,F
 {
  Super::TickComponent(DeltaTime,TickType,ThisTickFunction);
  auto* Mode=Cast<AEGDemoGameMode>(GetOwner());
+ UpdateOpeningLoadBudget(Mode&&IsDeparturePlaying()&&!Mode->IsOpeningPreloadReady()&&Mode->GetOpeningPreloadError().IsEmpty());
  if(!Mode||!GetWorld()||GetWorld()->bIsTearingDown)return;
  if(!bWidgetInstalled)
  {
@@ -520,7 +545,14 @@ void UEGOpeningPresentation::TickComponent(float DeltaTime,ELevelTick TickType,F
   if(CameraTargetLocation.ContainsNaN()||CameraTargetRotation.ContainsNaN()||!FMath::IsFinite(CameraTargetFOV))
   {FailOpening(TEXT("棋盘镜头参数无效，请检查场景配置后重试。"));return;}
   const float CameraDuration=FMath::IsFinite(CameraRiseSeconds)?FMath::Clamp(CameraRiseSeconds,.1f,30.f):15.f;
-  const float T=FMath::Clamp(Elapsed/CameraDuration,0.f,1.f);
+  // A late streaming frame must not jump the camera through the set.
+  // Catch up gently on subsequent frames, without slowing the walk montage.
+  const float Step=FMath::Max(0.f,DeltaTime);
+  const float Debt=FMath::Max(0.f,Elapsed-Step-CameraElapsed);
+  const float Limit=FMath::Max(1.f/30.f,Step*FMath::SmoothStep(.2f,.6f,Debt));
+  CameraElapsed=FMath::Min(Elapsed,CameraElapsed+FMath::Min(Limit,Step+FMath::Min(Step*.08f,Debt*.1f)));
+  if(Elapsed>=CameraDuration&&CameraDuration-CameraElapsed<.001f)CameraElapsed=CameraDuration;
+  const float T=FMath::Clamp(CameraElapsed/CameraDuration,0.f,1.f);
   FVector CameraLocation;
   FQuat CameraRotation;
   OpeningOrbitCamera(DepartureCameraLocation,CameraTargetLocation,CameraOrbitCenter,
@@ -530,7 +562,20 @@ void UEGOpeningPresentation::TickComponent(float DeltaTime,ELevelTick TickType,F
   const float OrientationAlpha=FMath::SmoothStep(0.f,1.f,T);
   const float CameraFOV=FMath::Lerp(FMath::Clamp(OpeningCameraFOV,5.f,170.f),CameraTargetFOV,OrientationAlpha);
   Camera->SetActorLocationAndRotation(CameraLocation,CameraRotation);
-  Camera->GetCameraComponent()->SetFieldOfView(CameraFOV);
+  auto* Lens=Camera->GetCameraComponent();
+  Lens->SetFieldOfView(CameraFOV);
+  // Blend out the title grade before switching actors, not on the cut.
+  Lens->PostProcessBlendWeight=1.f-FMath::SmoothStep(.12f,.86f,T);
+  if(T>=.86f)
+  {
+   const auto* BoardLens=BoardCamera->GetCameraComponent();
+   if(!bBoardGradeApplied)
+   {
+    Lens->PostProcessSettings=BoardLens->PostProcessSettings;
+    bBoardGradeApplied=true;
+   }
+   Lens->PostProcessBlendWeight=BoardLens->PostProcessBlendWeight*FMath::SmoothStep(.86f,1.f,T);
+  }
   static constexpr float Milestones[]={0.f,.10f,.23f,.50f,.77f,1.f};
   while(CameraLogMilestone<UE_ARRAY_COUNT(Milestones)&&T>=Milestones[CameraLogMilestone])
   {
@@ -561,7 +606,7 @@ void UEGOpeningPresentation::TickComponent(float DeltaTime,ELevelTick TickType,F
     // The new orbit looks across the board, so the destination may remain in
     // view throughout the journey. Reveal under the existing arrival effect
     // rather than waiting forever or making the actor pop into an open shot.
-    if(!SpawnArrival(FriendlyGround,false,95.f))
+    if(!SpawnArrival(FriendlyGround,EEGTeleportStyle::OpeningHero,95.f))
     {FailOpening(TEXT("开场角色传送效果无法创建，请重试。"));return;}
     bTeleportSpawned=true;ElysiaRevealStart=Elapsed;
     UE_LOG(LogTemp,Display,TEXT("OpeningElysiaArrivalEffect elapsed=%.3f location=%s"),Elapsed,*FriendlyGround.ToString());
@@ -759,7 +804,11 @@ void UEGOpeningPresentation::TickComponent(float DeltaTime,ELevelTick TickType,F
      FVector Foot=Unit->GetActorLocation();
      Foot.Z=Mode->GetBoard()?Mode->GetBoard()->CellToWorld(FIntPoint::ZeroValue).Z-Mode->GetBoard()->UnitCenterHeight+5.f:
       Foot.Z-Unit->GetSimpleCollisionHalfHeight()+5.f;
-     SpawnArrival(Foot,true,80.f);
+     const auto* Definition=Unit->GetDefinition();
+     const auto* Monster=Definition?Definition->MonsterAttack.Get():nullptr;
+     const bool bCorruption=Definition&&(Definition->bEliteEnemy||!Monster);
+     const float Radius=Monster?Monster->BodyRadius:Definition?FMath::Max(90.f,Definition->GetPresentationPickRadius()):80.f;
+     SpawnArrival(Foot,bCorruption?EEGTeleportStyle::Corruption:EEGTeleportStyle::Enemy,Radius);
     }
   }
   const float EffectAge=StageEffectsStart<0.f?-1.f:Elapsed-StageEffectsStart;
@@ -771,6 +820,7 @@ void UEGOpeningPresentation::TickComponent(float DeltaTime,ELevelTick TickType,F
 
 void UEGOpeningPresentation::EndPlay(const EEndPlayReason::Type Reason)
 {
+ UpdateOpeningLoadBudget(false);
  RestoreHiddenUnits();RestoreCamera();ReleasePuppets();
  bDepartureCompleted=false;bStageTransitionCompleted=false;bStageEntranceCompleted=false;StageToken.Invalidate();
  for(const auto& Effect:ActiveEffects)if(Effect.IsValid())Effect->Destroy();ActiveEffects.Reset();

@@ -47,6 +47,13 @@ void FEGAnimationPlayback::Speed(USkeletalMeshComponent* M,float V)
  if(auto* I=Cast<UEGCombatAnimInstance>(M->GetAnimInstance()))I->SetSpeed(V);
  else if(auto* Legacy=Cast<UEGChessAnimInstance>(M->GetAnimInstance()))Legacy->SetLocomotionSpeed(V);
 }
+bool FEGAnimationPlayback::BoardSpeed(USkeletalMeshComponent* M,float V,bool bRunning)
+{
+ if(!M)return false;
+ if(auto* I=Cast<UEGCombatAnimInstance>(M->GetAnimInstance())){I->SetBoardSpeed(V,bRunning);return true;}
+ if(auto* Legacy=Cast<UEGChessAnimInstance>(M->GetAnimInstance())){Legacy->SetLocomotionSpeed(V);return true;}
+ return false;
+}
 void FEGAnimationPlayback::Rate(USkeletalMeshComponent* M,float V)
 {
  if(!M||!FMath::IsFinite(V)||V<=0)return;

@@ -4,6 +4,7 @@
 #include "EGSourceSummonDefinition.generated.h"
 class UEGSourceEffectDefinition;
 class UMaterialInterface;
+class UNiagaraSystem;
 
 /** Sampled source descent, rebased to the fixed impact point and fitted to the board. */
 UCLASS(BlueprintType)
@@ -20,6 +21,8 @@ public:
  UPROPERTY(EditAnywhere,BlueprintReadOnly) TArray<FVector> NormalizedOffsets;
  UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UEGSourceEffectDefinition> DescentEffect;
  UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UMaterialInterface> DescentMaterial;
+ UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Landing") TObjectPtr<UMaterialInterface> LandingWarningMaterial;
+ UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Landing") TObjectPtr<UNiagaraSystem> LandingImpactEffect;
  bool IsValidMotion() const
  {return FMath::IsFinite(Duration)&&Duration>0&&FMath::IsFinite(HeightInSummonerUnits)&&HeightInSummonerUnits>0&&FMath::IsFinite(DescentTimeExponent)&&DescentTimeExponent>=.1f&&DescentTimeExponent<=2.f&&NormalizedOffsets.Num()>=2&&NormalizedOffsets.Last().IsNearlyZero()&&!NormalizedOffsets.ContainsByPredicate([](const FVector& P){return P.ContainsNaN();});}
 };

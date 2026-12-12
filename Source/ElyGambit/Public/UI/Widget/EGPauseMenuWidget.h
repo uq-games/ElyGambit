@@ -15,6 +15,7 @@ class ELYGAMBIT_API UEGPauseMenuWidget : public UUserWidget
  GENERATED_BODY()
 public:
  bool OpenMenu();
+ bool HasValidLayout() const;
  bool IsMenuOpen() const { return bMenuOpen; }
  void HandleEscape();
  void CloseMenu();
@@ -22,7 +23,7 @@ protected:
  virtual void NativeOnInitialized() override;
  virtual void NativeDestruct() override;
 private:
- void BuildLayout();
+ void BuildNativeLayout();
  bool CanReleasePause() const { return !bOwnPause; }
  void ReleaseOwnedPause();
  void SettingsClosed();
@@ -30,10 +31,11 @@ private:
  UFUNCTION() void SettingsClicked();
  UFUNCTION() void ReturnMenuClicked();
  UFUNCTION() void ExitClicked();
- UPROPERTY(Transient) TObjectPtr<UButton> ContinueButton;
- UPROPERTY(Transient) TObjectPtr<UButton> SettingsButton;
- UPROPERTY(Transient) TObjectPtr<UButton> ReturnButton;
- UPROPERTY(Transient) TObjectPtr<UButton> ExitButton;
+ // The four controls are required at runtime. Optional binding lets the native fallback provide them.
+ UPROPERTY(Transient, meta=(BindWidgetOptional)) TObjectPtr<UButton> PauseContinue;
+ UPROPERTY(Transient, meta=(BindWidgetOptional)) TObjectPtr<UButton> PauseSettings;
+ UPROPERTY(Transient, meta=(BindWidgetOptional)) TObjectPtr<UButton> PauseReturnMenu;
+ UPROPERTY(Transient, meta=(BindWidgetOptional)) TObjectPtr<UButton> PauseExit;
  UPROPERTY(Transient) TObjectPtr<UEGMainMenuSettingsWidget> Settings;
  TWeakObjectPtr<AEGChessGameMode> PauseMode;
  FDelegateHandle PauseHandle;

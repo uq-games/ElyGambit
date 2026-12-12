@@ -13,6 +13,8 @@ class AEGVillVEmplacement;
 class UEGSourceEffectDefinition;
 class UEGVillVCombatFXDefinition;
 class UNiagaraComponent;
+struct FEGChessFXCue;
+struct FEGVillVShotV2Preset;
 
 USTRUCT()
 struct FEGVillVShotV2Track
@@ -36,10 +38,12 @@ public:
 	static AEGVillVShotVisual* Spawn(UEGHeroSkillComponent* Skill,AEGChessUnit* Target,const FVector& Start,const FVector& End,
 		UStaticMesh* Mesh,UMaterialInterface* Material,UStaticMesh* TrailMesh,UMaterialInterface* TrailMaterial,
 		const FVector& MeshScale,const FRotator& MeshRotation,const FVector& TrailScale,float Duration,float ArcHeight);
-    /** V2 visual-only shot, driven by an already authorized fire event. */
+    /** V2 visual-only shot with the resolved damage radius for area feedback. */
     static AEGVillVShotVisual* SpawnV2(UEGHeroSkillComponent* Skill,AEGVillVEmplacement* Device,
         UEGVillVCombatFXDefinition* Config,int32 PresetIndex,int32 BarrelIndex,FName MuzzleBone,
-        const FTransform& Muzzle,const FVector& Target,const FGuid& ActionId,bool bIndependent=false);
+        const FTransform& Muzzle,const FVector& Target,const FVector& Ground,const FGuid& ActionId,
+        bool bIndependent=false,float ImpactRadius=0.f);
+    static FVector TargetGround(const AEGChessUnit& Target);
 	virtual void Tick(float DeltaSeconds) override;
 protected:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -56,6 +60,7 @@ private:
     UPROPERTY(Transient) TObjectPtr<UEGVillVCombatFXDefinition> V2Config;
     UPROPERTY(Transient) TArray<FEGVillVShotV2Track> V2Tracks;
     UPROPERTY(Transient) TObjectPtr<UNiagaraComponent> V2Spark;
+    UPROPERTY(Transient) TArray<TObjectPtr<UNiagaraComponent>> ShotNiagara;
     FGuid ActionId;
     FName MuzzleBone;
     FTransform FrozenMuzzle=FTransform::Identity;
@@ -65,6 +70,8 @@ private:
     bool bV2=false;
     bool bIndependentShot=false;
     bool InitializeV2(UEGVillVCombatFXDefinition* Config,int32 PresetIndex,int32 BarrelIndex);
+    bool InitializeNiagara(const FEGVillVShotV2Preset& Preset,const FVector& ImpactPoint,float ImpactRadius);
+    UNiagaraComponent* SpawnNiagaraCue(const FEGChessFXCue& Cue,const FTransform& Anchor,FName Tag);
     void TickV2(float DeltaSeconds);
     void ClearV2();
 	FGuid RoundId;

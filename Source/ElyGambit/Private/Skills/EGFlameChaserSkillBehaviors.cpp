@@ -555,7 +555,9 @@ void UEGMobiusSkillBehavior::DamageResolved(const FEGCombatResolution& R)
  Discharges.RemoveAll([](const auto& Visual){return !Visual.IsValid();});
  for(const auto& Member:Snapshot)if(IsCurrentBattle()&&Member.IsValid()&&Member->GetInstanceId()!=R.TargetId&&U->GetCombat()->IsValidEnemy(Member.Get()))
  {
-  if(FEGCombatExecution::Damage(U,Member.Get(),-R.HealthDelta*FMath::Clamp(D->LinkDamageRatio,0.f,1.f),0,1,FGameplayEffectContextHandle(),R.ActionId,true))
+  FEGCombatRequest Request;Request.Kind=EEGCombatRequestKind::LinkedDamage;
+  Request.Source=U;Request.Target=Member.Get();Request.Amount=-R.HealthDelta*FMath::Clamp(D->LinkDamageRatio,0.f,1.f);Request.ActionId=R.ActionId;
+  if(FEGCombatExecution::Apply(Request))
    if(auto* Pulse=AEGMobiusLinkVisual::SpawnPulse(U,Origin,Member.Get()))Discharges.Add(Pulse);
  }
 }

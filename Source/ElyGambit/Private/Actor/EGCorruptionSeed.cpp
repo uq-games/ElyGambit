@@ -6,10 +6,13 @@
 #include "Components/EGCombatComponent.h"
 #include "Components/EGCombatGeometry.h"
 #include "Components/StaticMeshComponent.h"
+#include "Data/EGHeroDefinition.h"
+#include "Data/EGMonsterAttackDefinition.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "Game/EGChessGameMode.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "NiagaraSystem.h"
 #include "UObject/ConstructorHelpers.h"
 
 AEGCorruptionSeed::AEGCorruptionSeed()
@@ -37,13 +40,45 @@ AEGCorruptionSeed* AEGCorruptionSeed::Spawn(UEGBattleContextComponent* Context,A
  Location.Z-=Board->UnitCenterHeight;
  auto* Seed=Context->GetWorld()->SpawnActor<AEGCorruptionSeed>(Location,FRotator::ZeroRotator);if(!Seed)return nullptr;
  Seed->Battle=Context;Seed->Source=Owner;Seed->RoundId=Context->GetRoundId();Seed->AttackId=FGuid::NewGuid();
- Seed->Damage=RawDamage;Seed->Remaining=Delay;Seed->Radius=RadiusCells*Spacing;
+ Seed->Damage=RawDamage;Seed->Remaining=Seed->Duration=Delay;Seed->Radius=RadiusCells*Spacing;
  Seed->Warning->SetRelativeScale3D(FVector(Seed->Radius/50.f,Seed->Radius/50.f,1));
- if(auto* Material=Seed->Warning->CreateDynamicMaterialInstance(0))Material->SetVectorParameterValue(TEXT("Tint"),FLinearColor(.8f,.08f,1.f,1.f));
+ const auto* Definition=Owner->GetDefinition();
+ const auto* Profile=Definition?Definition->MonsterAttack.Get():nullptr;
+ Seed->ConfigurePresentation(Profile&&Profile->Ultimate==EEGMonsterUltimate::CrystalSeed?Profile:nullptr);
  if(auto* Corruption=Owner->FindComponentByClass<UEGCorruptionCombatComponent>())
-  Corruption->NotifySpreadStarted(Seed,Seed->GetActorLocation()+FVector(0,0,88),Seed->Radius,Delay,Seed->AttackId);
+  if(Corruption->NotifySpreadStarted(Seed,Seed->GetActorLocation()+FVector(0,0,88),Seed->Radius,Delay,Seed->AttackId))
+   Seed->Warning->SetVisibility(false);
  return Seed;
 }
+
+void AEGCorruptionSeed::ConfigurePresentation(const UEGMonsterAttackDefinition* Profile)
+{
+ if(GetNetMode()==NM_DedicatedServer)return;
+ if(Profile)
+ {
+  ImpactEffect=Profile->SeedImpactEffect;
+  if(Profile->SeedCoreMesh)
+  {
+   const FBoxSphereBounds Bounds=Profile->SeedCoreMesh->GetBounds();
+   const double Scale=92.0/FMath::Max(2.0*Bounds.BoxExtent.GetMax(),1.0);
+   Core->SetStaticMesh(Profile->SeedCoreMesh);
+   Core->SetRelativeScale3D(FVector(Scale));
+   Core->SetRelativeLocation(FVector(0,0,2)-(Bounds.Origin-FVector(0,0,Bounds.BoxExtent.Z))*Scale);
+   bHasAuthoredCore=true;
+  }
+  if(Profile->SeedCoreMaterial)
+   for(int32 Slot=0;Slot<Core->GetNumMaterials();++Slot)Core->SetMaterial(Slot,Profile->SeedCoreMaterial);
+  if(Profile->SeedWarningMaterial)
+  {
+   WarningProgressMaterial=Warning->CreateDynamicMaterialInstance(0,Profile->SeedWarningMaterial);
+   if(WarningProgressMaterial)WarningProgressMaterial->SetScalarParameterValue(TEXT("WarningProgress"),0.f);
+   return;
+  }
+ }
+ if(auto* Material=Warning->CreateDynamicMaterialInstance(0))
+  Material->SetVectorParameterValue(TEXT("Tint"),FLinearColor(.8f,.08f,1.f,1.f));
+}
+
 bool AEGCorruptionSeed::BelongsTo(const UEGBattleContextComponent* Context) const{return Battle.Get()==Context;}
 void AEGCorruptionSeed::Tick(float DeltaSeconds)
 {
@@ -51,8 +86,14 @@ void AEGCorruptionSeed::Tick(float DeltaSeconds)
  if(!Battle.IsValid()||!Battle->IsBattleActive()||Battle->GetRoundId()!=RoundId||!Source.IsValid()){Destroy();return;}
  if(!IEGCombatant::Execute_IsAlive(Source.Get())){Destroy();return;}
  if(!Battle->IsCombatRunning())return;
- Remaining-=DeltaSeconds;const float Pulse=1.f+.2f*FMath::Sin(GetWorld()->GetTimeSeconds()*15.f);
- Core->SetRelativeScale3D(FVector(.45f*Pulse,.45f*Pulse,.65f*Pulse));
+ Remaining-=DeltaSeconds;
+ if(WarningProgressMaterial)WarningProgressMaterial->SetScalarParameterValue(TEXT("WarningProgress"),
+  FMath::Clamp(1.f-Remaining/Duration,0.f,1.f));
+ if(!bHasAuthoredCore)
+ {
+  const float Pulse=1.f+.2f*FMath::Sin(GetWorld()->GetTimeSeconds()*15.f);
+  Core->SetRelativeScale3D(FVector(.45f*Pulse,.45f*Pulse,.65f*Pulse));
+ }
  if(Remaining>0.f)return;
  auto* Corruption=Source->FindComponentByClass<UEGCorruptionCombatComponent>();
  const bool bBossCast=Corruption&&Corruption->IsBoss();
@@ -82,7 +123,7 @@ void AEGCorruptionSeed::Tick(float DeltaSeconds)
   }
   if(IsSpreadCurrent())Battle->Visual(Source.Get(),HitPoint-FVector(0,0,85),Radius,true);
  }
- else Battle->Area(Source.Get(),HitPoint,Radius,Damage,false,false,AttackId);
+ else Battle->Area(Source.Get(),HitPoint,Radius,Damage,false,false,AttackId,ImpactEffect);
  // Damage callbacks can synchronously end the round, kill the boss or destroy
  // this seed. Publish a resolved event only for the same surviving transaction.
  if(!WeakSeed.IsValid()||IsActorBeingDestroyed())return;

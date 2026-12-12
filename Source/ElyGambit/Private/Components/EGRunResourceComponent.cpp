@@ -5,15 +5,19 @@
 #include "Engine/StreamableManager.h"
 #include "Engine/World.h"
 #include "UObject/UnrealType.h"
-#include "Placement/EGPlacementVisuals.h"
+#include "Placement/EGDeploymentPreviewPool.h"
 
 UEGRunResourceComponent::UEGRunResourceComponent()
 { PrimaryComponentTick.bCanEverTick=false; }
 
-void UEGRunResourceComponent::GatherLoadedGraph(const UObject* Root,TSet<FSoftObjectPath>& Paths,
+static void GatherAssetGraphs(TConstArrayView<const UObject*> Roots,TSet<FSoftObjectPath>& Paths,
  TSet<const UEGHeroDefinition*>* Definitions,TSet<FSoftObjectPath>* Optional)
 {
  TSet<const UObject*> Seen;
+ // Optionality belongs to an edge, not a path. A path used by any required
+ // property must remain required even when another property is optional.
+ TSet<FSoftObjectPath> OptionalEdges,RequiredEdges;
+ if(Optional)for(const auto& Path:Paths)if(!Optional->Contains(Path))RequiredEdges.Add(Path);
  TFunction<void(const UObject*)> Visit;
  TFunction<void(const FProperty*,const void*)> Property;
  Property=[&](const FProperty* P,const void* Value)
@@ -24,7 +28,11 @@ void UEGRunResourceComponent::GatherLoadedGraph(const UObject* Root,TSet<FSoftOb
    if(Path.IsValid())
    {
     Paths.Add(Path);
-    if(Optional&&(P->GetFName()==TEXT("AttackSound")||P->GetFName()==TEXT("SkillSound")))Optional->Add(Path);
+    if(Optional)
+    {
+     if(P->GetFName()==TEXT("AttackSound")||P->GetFName()==TEXT("SkillSound"))OptionalEdges.Add(Path);
+     else RequiredEdges.Add(Path);
+    }
     Visit(Ref.Get());
    }
   }
@@ -43,7 +51,10 @@ void UEGRunResourceComponent::GatherLoadedGraph(const UObject* Root,TSet<FSoftOb
  {
   // Engine meshes, animation classes and materials load their hard dependencies themselves.
   // Restrict reflection traversal to project data assets, avoiding world/outer/engine graphs.
-  if(!Object||Seen.Contains(Object)||!Object->IsA<UDataAsset>())return;
+  // A soft reference can resolve while its package is still being loaded.
+  // Record the edge above, then inspect its properties on a later pass.
+  if(!IsValid(Object)||Seen.Contains(Object)||!Object->IsA<UDataAsset>()||
+     Object->HasAnyFlags(RF_NeedLoad|RF_NeedPostLoad))return;
   const bool bProjectAsset=Object->GetOutermost()->GetName().StartsWith(TEXT("/Game/"));
   const bool bProjectFixture=Object->GetClass()->GetPathName().StartsWith(TEXT("/Script/ElyGambit."));
   if(!bProjectAsset&&!bProjectFixture)return;
@@ -53,7 +64,61 @@ void UEGRunResourceComponent::GatherLoadedGraph(const UObject* Root,TSet<FSoftOb
    if(!It->HasAnyPropertyFlags(CPF_Transient|CPF_Deprecated))
     for(int32 I=0;I<It->ArrayDim;++I)Property(*It,It->ContainerPtrToValuePtr<void>(Object,I));
  };
- Visit(Root);
+ for(const UObject* Root:Roots)Visit(Root);
+ if(Optional)
+ {
+  Optional->Append(OptionalEdges);
+  for(const auto& Path:RequiredEdges)Optional->Remove(Path);
+ }
+}
+
+void UEGRunResourceComponent::GatherLoadedGraph(const UObject* Root,TSet<FSoftObjectPath>& Paths,
+ TSet<const UEGHeroDefinition*>* Definitions,TSet<FSoftObjectPath>* Optional)
+{
+ const UObject* Roots[]={Root};
+ GatherAssetGraphs(Roots,Paths,Definitions,Optional);
+}
+
+void UEGRunResourceComponent::SubmitOpeningBatch()
+{
+ // Queue packages progressively instead of issuing hundreds of callbacks in
+ // one frame. Explicit runtime requests may have acquired a path in between.
+ constexpr int32 MaxRequestsPerPoll=32;
+ for(int32 I=0;I<MaxRequestsPerPoll&&!OpeningRequests.IsEmpty();++I)
+ {
+  const FSoftObjectPath Path=OpeningRequests.Pop(EAllowShrinking::No);
+  if(!Handles.Contains(Path))
+   Handles.Add(Path,UAssetManager::GetStreamableManager().RequestAsyncLoad(Path));
+ }
+ bBackgroundPending=true;
+}
+
+void UEGRunResourceComponent::DiscoverOpeningDependencies(bool bWaiting)
+{
+ // The run, cards, heroes and their forms often share the same subgraphs.
+ // Use one visited set per wave. Keep all roots until a complete pass finds
+ // no new edges, so a late required edge can upgrade optional legacy audio.
+ TArray<const UObject*> Roots;
+ for(const auto& Root:PendingBackgroundRoots)if(Root.IsValid())Roots.Add(Root.Get());
+ TSet<FSoftObjectPath> Paths,Optional;
+ ++BackgroundGraphTraversalCount;
+ GatherAssetGraphs(Roots,Paths,nullptr,&Optional);
+ bDirty=false;
+ for(const auto& Path:Paths)if(!Handles.Contains(Path))OpeningRequests.Add(Path);
+ if(!OpeningRequests.IsEmpty())
+ {
+  UE_LOG(LogTemp,Display,TEXT("EGOpeningGraph roots=%d held=%d queued=%d"),Roots.Num(),Handles.Num(),OpeningRequests.Num());
+  SubmitOpeningBatch();
+  return;
+ }
+ if(bWaiting)return;
+ for(const auto& Path:Paths)if(!Optional.Contains(Path)&&!Path.ResolveObject())
+ {
+  if(Error.IsEmpty())ReportResourceFailure(TEXT("Resource unavailable: ")+Path.ToString());
+  break;
+ }
+ PendingBackgroundRoots.Reset();
+ bBackgroundPending=false;
 }
 
 void UEGRunResourceComponent::SetRequiredHeroes(const TArray<UEGHeroDefinition*>& Heroes)
@@ -112,11 +177,16 @@ void UEGRunResourceComponent::Poll()
  for(int32 Pass=0;Pass<32;++Pass)
  {
   TSet<FSoftObjectPath> Desired,Optional;TSet<const UEGHeroDefinition*> Definitions;
+  TSet<FSoftObjectPath> Required;
   for(const auto& Hero:RequiredHeroes)
   {
    auto& Cached=GraphCache.FindOrAdd(FSoftObjectPath(Hero.Get()));
-   GatherLoadedGraph(Hero,Cached,&Definitions,&Optional);Desired.Append(Cached);
+   TSet<FSoftObjectPath> RootPaths,RootOptional;
+   GatherLoadedGraph(Hero,RootPaths,&Definitions,&RootOptional);
+   Cached.Append(RootPaths);Desired.Append(Cached);Optional.Append(RootOptional);
+   for(const auto& Path:RootPaths)if(!RootOptional.Contains(Path))Required.Add(Path);
   }
+  for(const auto& Path:Required)Optional.Remove(Path);
   int32 Released=0,Added=0;
   for(auto It=Handles.CreateIterator();It;++It)if(!Desired.Contains(It.Key()))
   { if(It.Value())It.Value()->CancelHandle();It.RemoveCurrent();++Released; }
@@ -146,11 +216,11 @@ void UEGRunResourceComponent::Poll()
     if(!D->ValidateDefinition(Error,true))break;
     Validated.Add(FSoftObjectPath(D));
    }
-  if(!Error.IsEmpty()){FailStartup(Error);return;}
+  if(!Error.IsEmpty()){ReportResourceFailure(Error);return;}
   bReady=true;bStartupComplete=true;StartupPhase=EEGRunStartupPhase::Ready;
   return;
  }
- FailStartup(TEXT("Resource dependency graph exceeded 32 discovery layers."));
+ ReportResourceFailure(TEXT("Resource dependency graph exceeded 32 discovery layers."));
 }
 
 bool UEGRunResourceComponent::IsHeroReady(const UEGHeroDefinition* Hero) const
@@ -163,13 +233,13 @@ TArray<FString> UEGRunResourceComponent::GetRequiredHeroPaths() const
 
 void UEGRunResourceComponent::ResetResources()
 {
- for(const auto& Entry:Previews)if(IsValid(Entry.Value))Entry.Value->Destroy();
- Previews.Reset();RunDefinitions.Reset();RunRoot=nullptr;
+ if(PreviewPool)PreviewPool->Reset();
+ RunDefinitions.Reset();RunRoot=nullptr;
  bRunConfigured=false;bBackgroundPending=false;
  bDeferredPresentations=false;bFormalOpeningPreload=false;DeferredPresentationIndex=0;OpeningRequiredPaths.Reset();
  StartupPhase=EEGRunStartupPhase::LoadingResources;
  for(auto& Entry:Handles)if(Entry.Value)Entry.Value->CancelHandle();
- Handles.Reset();RequiredHeroes.Reset();PendingBackgroundRoots.Reset();PendingRuntimeAssets.Reset();BackgroundGraphTraversalCount=0;ModelPreloadHeroes.Reset();GraphCache.Reset();Validated.Reset();
+ OpeningRequests.Reset();Handles.Reset();RequiredHeroes.Reset();PendingBackgroundRoots.Reset();PendingRuntimeAssets.Reset();BackgroundGraphTraversalCount=0;ModelPreloadHeroes.Reset();GraphCache.Reset();Validated.Reset();
  bReady=false;bStartupComplete=false;bDirty=true;CompletedResourceCount=0;Error.Reset();
 }
 void UEGRunResourceComponent::EndPlay(const EEndPlayReason::Type Reason)

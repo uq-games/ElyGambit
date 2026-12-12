@@ -15,6 +15,8 @@
 #include "Presentation/EGSourceSummonDefinition.h"
 #include "Presentation/EGSourceEffect.h"
 #include "Engine/StaticMesh.h"
+#include "NiagaraComponent.h"
+#include "NiagaraSystem.h"
 #include "UObject/ConstructorHelpers.h"
 namespace
 {
@@ -47,12 +49,16 @@ bool AEGSkillProjectile::RebaseThrownSummon(FVector NewCurrent)
 {
  return RebaseThrownSummon(NewCurrent,FVector(NewCurrent.X,NewCurrent.Y,Destination.Z));
 }
+float AEGSkillProjectile::GetThrownSummonProgress() const
+{
+ const float Alpha=FMath::Clamp(Elapsed/FMath::Max(.001f,Duration),0.f,1.f);
+ return bFlightRebased?FMath::Lerp(RebasedCurveStart,1.f,Alpha):Alpha;
+}
 bool AEGSkillProjectile::RebaseThrownSummon(FVector NewCurrent,FVector NewLanding)
 {
  if(Kind!=EEGProjectileKind::ThrownSummon||!Cargo.IsValid()||NewCurrent.ContainsNaN()||NewLanding.ContainsNaN()||
     !FMath::IsFinite(Elapsed)||!FMath::IsFinite(Duration)||Duration<=0.f||Destination.ContainsNaN())return false;
- const float CurrentAlpha=FMath::Clamp(Elapsed/Duration,0.f,1.f);
- const float CurveAlpha=bFlightRebased?FMath::Lerp(RebasedCurveStart,1.f,CurrentAlpha):CurrentAlpha;
+ const float CurveAlpha=GetThrownSummonProgress();
  const float Remaining=FMath::Max(0.f,Duration-Elapsed);
  const bool bWasLanding=Elapsed>=Duration;
  Start=NewCurrent;Destination=NewLanding;
@@ -71,13 +77,50 @@ void AEGSkillProjectile::RestoreThrownSummonFlight(const FEGThrownSummonFlightSt
  bFlightRebased=State.bRebased;RebasedCurveStart=State.RebasedCurveStart;
  SetActorLocation(State.Location,false,nullptr,ETeleportType::TeleportPhysics);
  if(State.bHadCargo&&Cargo.IsValid())Cargo->SetActorLocation(State.CargoLocation,false,nullptr,ETeleportType::TeleportPhysics);
- if(State.bHadRing&&DescentRing.IsValid())DescentRing->SetActorLocation(State.RingLocation);
+ if(State.bHadRing&&DescentRing.IsValid())
+ {
+  DescentRing->SetActorLocation(State.RingLocation);
+  DescentRing->SetWarningProgress(GetThrownSummonProgress());
+ }
 }
+void AEGSkillProjectile::InitializeMonsterPresentation(const UEGMonsterAttackDefinition& Profile)
+{
+ bMonsterPresentationInitialized=true;
+ if(GetNetMode()==NM_DedicatedServer)return;
+ auto* System=bMonsterUltimate&&Profile.EnhancedProjectileEffect?
+  Profile.EnhancedProjectileEffect.Get():Profile.ProjectileEffect.Get();
+ if(System)
+ {
+  MonsterFlightEffect=NewObject<UNiagaraComponent>(this,TEXT("MonsterFlightEffect"),RF_Transient);
+  MonsterFlightEffect->SetupAttachment(GetRootComponent());
+  MonsterFlightEffect->SetUsingAbsoluteScale(true);
+  MonsterFlightEffect->SetAutoActivate(false);
+  MonsterFlightEffect->SetAsset(System);
+  MonsterFlightEffect->RegisterComponent();
+  MonsterFlightEffect->Activate();
+  Visual->SetVisibility(false);
+  return;
+ }
+ Visual->SetWorldScale3D(FVector(Profile.ProjectileRadius/50.f*(bMonsterUltimate?Profile.EnhancedProjectileScale:1.f)));
+ const auto Material=bMonsterUltimate?Profile.SkillMaterial:Source->GetDefinition()->GetAttackMaterial();
+ if(auto* Loaded=Material.LoadSynchronous())Visual->SetMaterial(0,Loaded);
+}
+
+void AEGSkillProjectile::PresentMonsterImpact(const UEGMonsterAttackDefinition& Profile,FVector Location) const
+{
+ if(Profile.ProjectileImpactEffect&&!IsActorBeingDestroyed()&&Battle.IsValid()&&
+    Battle->IsBattleActive()&&Battle->GetRoundId()==Round)
+  AEGPresentationBurst::SpawnImpact(GetWorld(),Location,bMonsterUltimate?Profile.EnhancedProjectileScale:1.f,
+   Round,Profile.ProjectileImpactEffect);
+}
+
 void AEGSkillProjectile::Tick(float Delta)
 {
  Super::Tick(Delta);
  if(!Battle.IsValid()||!Battle->IsBattleActive()||Battle->GetRoundId()!=Round){Destroy();return;}
- if(!Battle->IsCombatRunning())return;
+ const bool bPaused=!Battle->IsCombatRunning();
+ if(MonsterFlightEffect&&MonsterFlightEffect->IsPaused()!=bPaused)MonsterFlightEffect->SetPaused(bPaused);
+ if(bPaused)return;
  if(Kind==EEGProjectileKind::MonsterBasic)
  {
   auto* U=Source.Get();auto* T=Target.Get();
@@ -85,11 +128,7 @@ void AEGSkillProjectile::Tick(float Delta)
   {Destroy();return;}
   const auto* Profile=U->GetDefinition()->MonsterAttack.Get();
   if(!Profile){Destroy();return;}
-  if(Elapsed==0.f)
-  {
-   Visual->SetWorldScale3D(FVector(Profile->ProjectileRadius/50.f*(bMonsterUltimate?Profile->EnhancedProjectileScale:1.f)));
-   if(auto* Mat=(bMonsterUltimate?Profile->SkillMaterial:U->GetDefinition()->GetAttackMaterial()).LoadSynchronous())Visual->SetMaterial(0,Mat);
-  }
+  if(!bMonsterPresentationInitialized)InitializeMonsterPresentation(*Profile);
   Elapsed+=Delta;
   // Aim at the visible torso rather than the capsule origin above a small monster.
   const float Height=T->GetDefinition()->GetPresentationHeight();
@@ -97,11 +136,18 @@ void AEGSkillProjectile::Tick(float Delta)
   const FVector Next=FMath::VInterpConstantTo(GetActorLocation(),Destination,Delta,Profile->ProjectileSpeed);
   for(auto* Candidate:Battle->Units())if(IsValid(Candidate)&&U->GetCombat()->IsValidEnemy(Candidate))
    if(const auto* Wall=Candidate->FindComponentByClass<UEGCorruptionCombatComponent>();Wall&&Wall->BlocksMovement(GetActorLocation(),Next,0.f))
-   {Battle->Damage(U,Candidate,RawDamage,AttackId,!bMonsterUltimate);Destroy();return;}
+   {
+    if(Battle->Damage(U,Candidate,RawDamage,AttackId,!bMonsterUltimate))PresentMonsterImpact(*Profile,Next);
+    Destroy();return;
+   }
   SetActorLocation(Next);
   if(FVector::DistSquared(Next,Destination)<=FMath::Square(Profile->ProjectileRadius))
   {
-   if(Battle->Damage(U,T,RawDamage,AttackId,!bMonsterUltimate)&&!bMonsterUltimate)Battle->BasicHit(U,T,AttackId);
+   if(Battle->Damage(U,T,RawDamage,AttackId,!bMonsterUltimate))
+   {
+    PresentMonsterImpact(*Profile,Next);
+    if(!bMonsterUltimate)Battle->BasicHit(U,T,AttackId);
+   }
    Destroy();
   }
   return;
@@ -113,13 +159,20 @@ void AEGSkillProjectile::Tick(float Delta)
   if(Kind==EEGProjectileKind::ThrownSummon)Visual->SetVisibility(false);
   if(Kind==EEGProjectileKind::ThrownSummon)
   {
-   // Telegraph the fixed landing point for the whole descent. Radius follows the
-   // actual impact source; the flat ring uses the shared placement-ring material.
+   auto* WarningMaterial=SummonMotion?SummonMotion->LandingWarningMaterial.Get():nullptr;
+   // Telegraph the fixed impact point using the radius of the same attack source.
    if(Source.IsValid()&&Source->GetDefinition())
-    DescentRingRadius=FMath::Max(60.f,Source->GetDefinition()->GetSkillRules().AreaRadius);
+   {
+    const float ImpactRadius=Source->GetDefinition()->GetSkillRules().AreaRadius;
+    DescentRingRadius=WarningMaterial?ImpactRadius:FMath::Max(60.f,ImpactRadius);
+   }
    if(DescentRingRadius>0.f&&!DescentRing.IsValid())
-    DescentRing=AEGDescentRing::SpawnTelegraph(GetWorld(),Destination-FVector(0,0,88),
-     nullptr,DescentRingRadius,Duration);
+   {
+    const FVector Ground=Destination-FVector(0,0,88);
+    DescentRing=WarningMaterial?
+     AEGDescentRing::SpawnTrackedTelegraph(GetWorld(),Ground,WarningMaterial,DescentRingRadius):
+     AEGDescentRing::SpawnTelegraph(GetWorld(),Ground,nullptr,DescentRingRadius,Duration);
+   }
   }
  }
  const float PreviousElapsed=Elapsed;Elapsed+=Delta;
@@ -129,6 +182,7 @@ void AEGSkillProjectile::Tick(float Delta)
  if(Kind==EEGProjectileKind::ThrownSummon)
  {
   if(!Cargo.IsValid()||!IEGCombatant::Execute_IsAlive(Cargo.Get())||!Source.IsValid()||!IEGCombatant::Execute_IsAlive(Source.Get())){Destroy();return;}
+  if(DescentRing.IsValid())DescentRing->SetWarningProgress(GetThrownSummonProgress());
   if(SummonMotion&&SummonMotion->NormalizedOffsets.Num()>=2)
   {
    if(bFlightRebased)
@@ -184,12 +238,15 @@ void AEGSkillProjectile::Tick(float Delta)
    {Summoner->GetHeroSkill()->PresentSummonImpact(AttackId,Round,Destination-FVector(0,0,88));
     AEGChessNiagaraBurst::Play(Summoner->GetHeroSkill(),TEXT("SummonImpact"),Destination-FVector(0,0,60));
     if(auto* Audio=Summoner->FindComponentByClass<UEGCombatAudioComponent>())Audio->Land(AttackId,Round,Destination-FVector(0,0,88));break;}
-   // Replace the descent warning with one expanding impact shockwave.
+   // The authored impact replaces the generic shockwave and shared area effect.
    if(DescentRing.IsValid()){DescentRing->Destroy();DescentRing.Reset();}
-   if(DescentRingRadius>0.f)
+   auto* LandingEffect=SummonMotion?SummonMotion->LandingImpactEffect.Get():nullptr;
+   if(!LandingEffect&&DescentRingRadius>0.f)
     AEGDescentRing::SpawnShockwave(GetWorld(),Destination-FVector(0,0,88),
      nullptr,DescentRingRadius,.45f);
-   Battle->Area(Source.Get(),Destination,Source.IsValid()?Source->GetDefinition()->GetSkillRules().AreaRadius:160.f,RawDamage,false,false,AttackId);Battle->RefreshTeam();
+   Battle->Area(Source.Get(),Destination,Source.IsValid()?Source->GetDefinition()->GetSkillRules().AreaRadius:160.f,
+    RawDamage,false,false,AttackId,LandingEffect);
+   Battle->RefreshTeam();
   }
  }
  else if(Kind==EEGProjectileKind::AreaImpact)Battle->Area(Source.Get(),Destination,Source.IsValid()?Source->GetDefinition()->GetSkillRules().AreaRadius:300.f,RawDamage,false,false,AttackId);
@@ -203,6 +260,7 @@ void AEGSkillProjectile::Tick(float Delta)
 
 void AEGSkillProjectile::EndPlay(const EEndPlayReason::Type Reason)
 {
+ if(MonsterFlightEffect)MonsterFlightEffect->DeactivateImmediate();
  if(DescentRing.IsValid()){DescentRing->Destroy();DescentRing.Reset();}
  if(DescentEffect.IsValid())DescentEffect->Destroy();
  if(Cargo.IsValid()&&SavedCargoMaterial)Cargo->GetVisiblePresentationMesh()->SetMaterial(0,SavedCargoMaterial);

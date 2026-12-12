@@ -32,7 +32,9 @@ public:
  virtual void BeginPlay() override;
  virtual void EndPlay(const EEndPlayReason::Type Reason) override;
  virtual void TickComponent(float DeltaTime,ELevelTick TickType,FActorComponentTickFunction* TickFunction) override;
- void Configure(UEGBattleContextComponent* Context,int32 Level,bool Awakened);
+ /** A false result means no caller may treat this incarnation as configured. */
+ bool Configure(UEGBattleContextComponent* Context,int32 Level,bool Awakened);
+ bool CanConfigure() const {return !bFinishingAction&&!bConfiguring&&!bEndingBattle&&!bEndBattlePending&&!bEndPlayStarted;}
  bool BeginAction(bool Ultimate);
  UAnimSequence* GetActiveAnimation() const {return ActiveAnimation;}
  UAnimSequenceBase* GetActivePresentationAsset() const;
@@ -61,11 +63,11 @@ public:
  bool IsBarrierTransitionActive(FGuid Round,FGuid Token) const;
  void ApplyPersistentLevel(int32 NewLevel);
  bool IsBusy() const;
- bool IsActionRunning() const {return bActing;}
+ bool IsActionRunning() const {return bActing&&!bActionInterruptRequested;}
  bool PlayTraversalStage(const FEGAttackPresentation& Stage,UEGSourcePreviewDefinition* Assembly,float Rate);
  void SuspendForTraversal();
  void PresentIdleHit();
- bool IsCasting() const {return bActing&&bUltimate;}
+ bool IsCasting() const {return IsActionRunning()&&bUltimate;}
  bool BlocksManaGain() const;
  void RemoveSourceShield(FName Source);
  bool IsControlImmune() const;
@@ -152,6 +154,10 @@ private:
  int32 Level=1;
  int32 ActionTier=0;
  bool bActing=false,bUltimate=false;
+ // The finishing transaction keeps its identity visible to ActionEnded, while
+ // requests made by synchronous callbacks are recorded and drained in this stack.
+ bool bFinishingAction=false,bActionInterruptRequested=false,bCancelPresentationPending=false;
+ bool bConfiguring=false,bEndingBattle=false,bEndBattlePending=false,bEndPlayStarted=false,bEndPlayPending=false;
  bool bStoryHoldPaused=false;
  TArray<FName> HeldAnimationEvents;
  FGuid HeldAnimationAction,HeldAnimationRound;
@@ -177,7 +183,9 @@ private:
  FTimerHandle Watchdog,TauntTimer;
  void Submit(FName Event);
  void Finish();
- void FinishAction(bool bCompleted);
+ void FinishAction(bool bCompleted,bool bCancelPresentation=false);
+ void FinalizeEndPlay();
+ void DrainDeferredTeardown();
  void ClearRevival();
  void ClearTaunt();
  void UpdateTauntMirror();

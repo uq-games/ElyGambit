@@ -71,7 +71,8 @@ class ELYGAMBIT_API AEGSettlementPresentation : public AActor
 public:
  AEGSettlementPresentation();
  static TArray<FSoftObjectPath> GetPreloadPaths();
- static void PresentCopyTransform(AEGChessUnit* Unit);
+ /** Audio, actions and effects used by the two board masters, without loading hero graphs. */
+ static TArray<FSoftObjectPath> GetDuelPreloadPaths();
  void StartPresentation(const TArray<AEGChessUnit*>& Units, AEGChessUnit* Elysia,
   const FVector& ElysiaFallback, const FVector& CorruptionLocation, bool bVictory);
  float GetElapsedSeconds() const { return Age; }

@@ -8,6 +8,7 @@ class AEGVillVEmplacement;
 class AEGCombatVisual;
 class AEGVillVCombatFX;
 class AEGVillVShotVisual;
+class AEGChessNiagaraBurst;
 class UEGBattleContextComponent;
 class UEGVillVSkillDefinition;
 class UAnimSequence;
@@ -41,7 +42,8 @@ public:
  bool Muzzle(FVector& Location) const;
  /** Snapshots an already authorized shot; no target selection or damage. */
  bool CaptureV2Muzzle(FName Event,FTransform& Muzzle) const;
- void PresentV2Shot(FName Event,const FTransform& Muzzle,const FVector& Target,const FGuid& Action,const FGuid& ShotRound,AEGVillVEmplacement* ShotDevice,bool bEnhanced);
+ void PresentV2Shot(FName Event,const FTransform& Muzzle,const FVector& Target,const FVector& Ground,const FGuid& Action,
+  const FGuid& ShotRound,AEGVillVEmplacement* ShotDevice,bool bEnhanced,float ImpactRadius);
  AEGChessUnit* FiringTarget(AEGChessUnit* Preferred=nullptr) const;
  bool IsAimReady(AEGChessUnit* Target=nullptr) const;
  void NotifyShot(){bFiredThisAction=true;}
@@ -67,6 +69,7 @@ private:
  UPROPERTY(Transient) TArray<TWeakObjectPtr<AEGVillVCombatFX>> ShotEffects;
  UPROPERTY(Transient) TWeakObjectPtr<AEGVillVCombatFX> ChargeEffect;
  UPROPERTY(Transient) TArray<TWeakObjectPtr<AEGVillVShotVisual>> V2ShotEffects;
+ UPROPERTY(Transient) TArray<TWeakObjectPtr<AEGChessNiagaraBurst>> ChoreographyEffects;
  FGuid Round;
  int32 Current=0,Destination=0;
  float AutoRemaining=0.f,AutoPosition=0.f;
@@ -105,6 +108,7 @@ private:
  bool OrientForGroundOffset(int32 Index,const FVector& Offset,const FVector& Toward,FVector& GroundPoint);
  void StartTravel(int32 Index);
  void ClearV2Shots();
+ void PlayChoreography(FName Cue,const FVector& Point,const FRotator& Rotation);
  bool BuildRoute();
  void StartEntry();
  void RefreshSeatedBody();

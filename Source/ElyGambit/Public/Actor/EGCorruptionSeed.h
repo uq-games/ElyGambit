@@ -5,6 +5,9 @@
 class AEGChessUnit;
 class UEGBattleContextComponent;
 class UStaticMeshComponent;
+class UMaterialInstanceDynamic;
+class UNiagaraSystem;
+class UEGMonsterAttackDefinition;
 UCLASS()
 class ELYGAMBIT_API AEGCorruptionSeed : public AActor
 {
@@ -16,10 +19,14 @@ public:
  virtual void EndPlay(const EEndPlayReason::Type Reason) override;
  bool BelongsTo(const UEGBattleContextComponent* Context) const;
 private:
+ void ConfigurePresentation(const UEGMonsterAttackDefinition* Profile);
  UPROPERTY() TObjectPtr<UStaticMeshComponent> Core;
  UPROPERTY() TObjectPtr<UStaticMeshComponent> Warning;
+ UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> WarningProgressMaterial;
+ UPROPERTY(Transient) TObjectPtr<UNiagaraSystem> ImpactEffect;
  UPROPERTY() TWeakObjectPtr<UEGBattleContextComponent> Battle;
  UPROPERTY() TWeakObjectPtr<AEGChessUnit> Source;
  FGuid RoundId,AttackId;
- float Damage=0.f,Radius=0.f,Remaining=0.f;
+ float Damage=0.f,Radius=0.f,Remaining=0.f,Duration=0.f;
+ bool bHasAuthoredCore=false;
 };

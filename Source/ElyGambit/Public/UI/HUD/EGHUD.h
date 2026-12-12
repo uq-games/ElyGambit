@@ -17,6 +17,7 @@ class AEGChessUnit;
 class AEGVictoryEndingPresentation;
 class UEGVictoryEndingDefinition;
 class UEGEndgameFailureWidget;
+class UEGPauseMenuWidget;
 struct FEGCombatResolution;
 struct FEGMatchView;
 
@@ -36,6 +37,7 @@ public:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="UI") TSubclassOf<UEGMainHUD> OverlayWidgetClass;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="UI") TSubclassOf<UEGOverlayWidgetController> OverlayWidgetControllerClass;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="UI") TSubclassOf<UEGDemoPanel> RunPanelClass;
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="UI") TSubclassOf<UEGPauseMenuWidget> PauseMenuClass;
     /** Authored layout; the widget directory is included by project packaging settings. */
     UPROPERTY(EditDefaultsOnly,Category="UI") TSoftClassPtr<UEGUnitVitals> UnitVitalsAsset;
     UFUNCTION(BlueprintPure,Category="UI") UEGDemoPanel* GetRunPanel() const {return RunPanel;}

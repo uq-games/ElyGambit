@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "Data/EGChessFXCue.h"
 #include "Presentation/EGVillVFXsPreview.h"
 #include "EGVillVCombatFX.generated.h"
 class UEGHeroSkillComponent;
@@ -40,6 +41,10 @@ struct FEGVillVShotV2Preset
  UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="VillV|V2") TObjectPtr<UNiagaraSystem> SparkSystem;
  UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="VillV|V2",meta=(ClampMin="0",ClampMax="0.5")) float SparkLifetime=.4f;
  UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="VillV|V2",meta=(ClampMin="1")) float FlightSpeed=5500.f;
+ /** The board Niagara path uses a complete trio. Older presets keep their sampled tracks. */
+ UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="VillV|Niagara") FEGChessFXCue NiagaraMuzzle;
+ UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="VillV|Niagara") FEGChessFXCue NiagaraTracer;
+ UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="VillV|Niagara") FEGChessFXCue NiagaraImpact;
 };
 
 /** Source systems are shared with the independent preview; board adaptation is

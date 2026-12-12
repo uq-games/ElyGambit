@@ -23,8 +23,10 @@
 #include "GlobalShader.h"
 #include "PixelShaderUtils.h"
 #include "RHIStaticStates.h"
+#include "RenderingThread.h"
 
 TMap<uint64,FEGNativeRegistration> GEGNativeRegistrations;
+bool GEGNativeAcceptingCommands=false;
 std::atomic<uint64> GEGNativeFrames{0},GEGNativeDraws{0},GEGNativeMissingShaders{0},GEGNativeRegistrationCount{0};
 std::atomic<uint64> GEGNativeDepthCommits{0};
 DEFINE_LOG_CATEGORY_STATIC(LogEGNativeRenderer,Log,All);
@@ -152,6 +154,9 @@ static void RenderNativePasses(FPostOpaqueRenderParameters& Input)
             FPrimitiveSceneInfo* Info=R.Scene->GetPrimitiveSceneInfo(R.Primitive);
             if (!Info || !View.PrimitiveVisibilityMap[Info->GetIndex()]) continue;
             FPrimitiveSceneProxy* Proxy=Info->Proxy;
+            // The scene proxy may have changed since the game-thread binding
+            // was submitted. Nanite skeletal proxies are not this proxy type.
+            if (!Proxy || Proxy->IsNaniteMesh()) continue;
             const int32 LOD=R.bSkeletal ? static_cast<FSkeletalMeshSceneProxy*>(Proxy)->GetCurrentLODIndex() : Proxy->GetLOD(&View);
             for (const auto& Batch:Info->StaticMeshes)
             {
@@ -230,6 +235,8 @@ class FEGNativeRendererModule : public IModuleInterface
 public:
     virtual void StartupModule() override
     {
+        check(IsInGameThread());
+        GEGNativeAcceptingCommands=true;
         const auto Plugin=IPluginManager::Get().FindPlugin(TEXT("EGNativeRenderer"));
         check(Plugin.IsValid());
         AddShaderSourceDirectoryMapping(TEXT("/Plugin/EGNativeRenderer"),FPaths::Combine(Plugin->GetBaseDir(),TEXT("Shaders")));
@@ -237,9 +244,17 @@ public:
     }
     virtual void ShutdownModule() override
     {
+        check(IsInGameThread());
+        // Components must already be quiescent before module unload; this gate
+        // only prevents new queued work during the shutdown sequence.
+        GEGNativeAcceptingCommands=false;
         if (FModuleManager::Get().IsModuleLoaded(TEXT("Renderer"))) GetRendererModule().RemovePostOpaqueRenderDelegate(Handle);
+        ENQUEUE_RENDER_COMMAND(EGNativeClearRegistrations)([](FRHICommandListImmediate&)
+        {
+            GEGNativeRegistrations.Reset();
+            GEGNativeRegistrationCount.store(0);
+        });
         FlushRenderingCommands();
-        GEGNativeRegistrations.Reset();
     }
 };
 IMPLEMENT_MODULE(FEGNativeRendererModule,EGNativeRenderer)

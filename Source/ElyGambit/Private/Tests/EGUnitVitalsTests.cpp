@@ -11,6 +11,7 @@
 #include "Game/EGMatchManager.h"
 #include "Character/EGDemoCombatUnit.h"
 #include "Components/EGHeroSkillComponent.h"
+#include "Components/WidgetComponent.h"
 #include "AbilitySystem/EGAttributeSet.h"
 #include "AbilitySystemComponent.h"
 #include "Data/EGHeroDefinition.h"
@@ -39,13 +40,18 @@ bool FEGVitalsLifecycle::RunTest(const FString&)
  FEGHeroInstance AwakenedHero;
  TestTrue(TEXT("Awakening uses exactly three total cards"),Roster->GetHero(Id,AwakenedHero)&&AwakenedHero.SameNameCards==3&&AwakenedHero.bAwakened);
  auto* Unit=W->SpawnActor<AEGDemoCombatUnit>();
+ auto* SpawnedVitals=Unit->Vitals->GetUserWidgetObject();
+ TestTrue(TEXT("Combat vitals spawn with the resolved widget class"),SpawnedVitals&&SpawnedVitals->GetClass()==View->GetClass());
  TestTrue(TEXT("Actual authoritative unit initialized"),Unit->InitializeUnit(D,Id,EEGFaction::Player,1));
+ TestTrue(TEXT("Initializing GAS reuses the original combat widget"),SpawnedVitals&&SpawnedVitals==Unit->Vitals->GetUserWidgetObject());
  View->SetUnit(Unit);auto* ASC=Unit->GetAbilitySystemComponent();
  TestEqual(TEXT("Combat presentation"),View->DisplayMode,EEGVitalsMode::Combat);
  TestEqual(TEXT("PC health size overrides saved Blueprint defaults"),View->VitalsStyle.HealthSize,FVector2D(80,10));
  TestEqual(TEXT("PC mana size"),View->VitalsStyle.ManaSize,FVector2D(64,5));
  TestFalse(TEXT("Restored level badge is left of the bars"),View->VitalsStyle.bBadgeAboveBars);
  ASC->SetNumericAttributeBase(UEGAttributeSet::GetHealthAttribute(),35);
+ if(auto* Attached=Cast<UEGUnitVitals>(Unit->Vitals->GetUserWidgetObject()))
+  TestTrue(TEXT("Attached widget receives damage after initialization"),Attached->GetHealthBar()&&FMath::IsNearlyEqual(Attached->GetHealthBar()->GetPercent(),.35f));
  TestTrue(TEXT("GAS damage updates health fraction"),FMath::IsNearlyEqual(View->GetHealthBar()->GetPercent(),.35f));
  ASC->SetNumericAttributeBase(UEGAttributeSet::GetHealthAttribute(),80);
  TestTrue(TEXT("GAS healing updates health fraction"),FMath::IsNearlyEqual(View->GetHealthBar()->GetPercent(),.8f));

@@ -1,6 +1,7 @@
 #include "Components/EGRunResourceComponent.h"
+#include "Algo/AnyOf.h"
 #include "Data/EGHeroDefinition.h"
-#include "Placement/EGBoardScene.h"
+#include "Placement/EGDeploymentPreviewPool.h"
 #include "Placement/EGPlacementVisuals.h"
 #include "Engine/World.h"
 #include "Engine/AssetManager.h"
@@ -10,9 +11,18 @@
 #include "Misc/Paths.h"
 #include "HAL/FileManager.h"
 
-void UEGRunResourceComponent::FailStartup(const FString& Message)
+void UEGRunResourceComponent::ReportResourceFailure(const FString& Message)
 {
- Error=Message;StartupPhase=EEGRunStartupPhase::Failed;bReady=false;
+ Error=Message;
+ // A formal opening stays gated until the GameMode completes its handoff,
+ // even if initial resource discovery finished before the camera transition.
+ // Once a run has entered play (or uses immediate sandbox startup), later
+ // background failures remain diagnostic and must not revoke scene readiness.
+ const bool bRunningBackground=bRunConfigured&&bStartupComplete&&!bFormalOpeningPreload;
+ if(!bRunningBackground)
+ {
+  StartupPhase=EEGRunStartupPhase::Failed;bReady=false;bStartupComplete=false;
+ }
  UE_LOG(LogTemp,Error,TEXT("EGResidency %s"),*Error);
  // Shipping omits normal logs; retain the exact failing resource for support.
  const FString DiagnosticDirectory=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Diagnostics"));
@@ -24,10 +34,10 @@ int32 UEGRunResourceComponent::GetCompletedWork() const
 {
  return CompletedResourceCount+DeferredPresentationIndex;
 }
-int32 UEGRunResourceComponent::GetTotalWork() const { return Handles.Num()+RunDefinitions.Num(); }
+int32 UEGRunResourceComponent::GetTotalWork() const { return Handles.Num()+OpeningRequests.Num()+RunDefinitions.Num(); }
 FString UEGRunResourceComponent::GetStartupDetail() const
 {
- if(!Error.IsEmpty())return TEXT("部分资源无法读取，请重试加载");
+ if(!Error.IsEmpty())return StartupPhase==EEGRunStartupPhase::Failed?TEXT("部分资源无法读取，请重试加载"):TEXT("部分资源未加载，游戏继续");
  if(bBackgroundPending)return FString::Printf(TEXT("正在加载角色、动作与特效 · 已完成 %d 项"),GetCompletedWork());
  if(bDeferredPresentations)return FString::Printf(TEXT("正在准备角色显示 · %d / %d"),DeferredPresentationIndex,RunDefinitions.Num());
  return bStartupComplete?TEXT("资源已就绪"):TEXT("正在整理本局资源");
@@ -35,22 +45,16 @@ FString UEGRunResourceComponent::GetStartupDetail() const
 
 AEGPlacementPreview* UEGRunResourceComponent::GetPooledPreview(const UEGHeroDefinition* Hero) const
 {
- const auto* Found=Previews.Find(const_cast<UEGHeroDefinition*>(Hero));
- return Found&&IsValid(*Found)?Found->Get():nullptr;
+ return PreviewPool?PreviewPool->Find(Hero):nullptr;
 }
+int32 UEGRunResourceComponent::GetPreviewCount() const {return PreviewPool?PreviewPool->Num():0;}
 AEGPlacementPreview* UEGRunResourceComponent::AcquirePreview(UEGHeroDefinition* Hero)
 {
  if(!IsValid(Hero)||!GetWorld()||GetWorld()->bIsTearingDown)return nullptr;
  if(auto* Existing=GetPooledPreview(Hero))return Existing;
- if(Hero->GetMesh().IsNull())return nullptr;
- auto* PC=Cast<AEGBoardPlayerController>(GetWorld()->GetFirstPlayerController());
- const auto Class=PC&&PC->PreviewClass?PC->PreviewClass.Get():AEGPlacementPreview::StaticClass();
- auto* Preview=GetWorld()->SpawnActorDeferred<AEGPlacementPreview>(Class,FTransform::Identity,GetOwner(),nullptr,
-  ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
- if(!Preview)return nullptr;
- Preview->HeroVisualDefinition=Hero;Preview->SetReplicates(false);
- Preview->FinishSpawning(FTransform::Identity);Preview->HidePreview();
- RunDefinitions.AddUnique(Hero);Previews.Add(Hero,Preview);
+ if(!PreviewPool)PreviewPool=NewObject<UEGDeploymentPreviewPool>(this);
+ auto* Preview=PreviewPool->Acquire(GetWorld(),GetOwner(),Hero);
+ if(Preview)RunDefinitions.AddUnique(Hero);
  return Preview;
 }
 void UEGRunResourceComponent::InitializePresentations()
@@ -67,7 +71,7 @@ void UEGRunResourceComponent::InitializePresentations()
  // The scene prepares its usable models once. No visible rendering cycle or PSO wait is added.
  const auto Definitions=RunDefinitions;
  for(const auto& Hero:Definitions)AcquirePreview(Hero);
- UE_LOG(LogTemp,Display,TEXT("EGPresentationCache scene previews=%d; no startup resource gate"),Previews.Num());
+ UE_LOG(LogTemp,Display,TEXT("EGPresentationCache scene previews=%d; no startup resource gate"),GetPreviewCount());
 }
 void UEGRunResourceComponent::PollDeferredPresentations()
 {
@@ -82,7 +86,7 @@ void UEGRunResourceComponent::PollDeferredPresentations()
   if(IsValid(Hero)&&!Hero->GetMesh().IsNull())
   {
    if(!Hero->GetMesh().Get()||!AcquirePreview(Hero))
-   {FailStartup(TEXT("Opening preview unavailable: ")+Hero->GetPathName());return;}
+   {ReportResourceFailure(TEXT("Opening preview unavailable: ")+Hero->GetPathName());return;}
   }
   ++DeferredPresentationIndex;
  }
@@ -96,11 +100,30 @@ void UEGRunResourceComponent::RequestHeroResources(UEGHeroDefinition* Hero)
 {
  if(!bRunConfigured||!IsValid(Hero)||RequiredHeroes.Contains(Hero))return;
  RequiredHeroes.Add(Hero);PendingBackgroundRoots.Add(Hero);bDirty=true;bBackgroundPending=true;
+ // Poll waits for the entire previous batch. A new purchase shouldn't have
+ // to wait for unrelated FX before it can queue even its first animation.
+ // Submit known edges once and keep the root pending for normal discovery
+ // and validation (including the distinction between optional and required).
+ if(!bFormalOpeningPreload&&Algo::AnyOf(Handles,[](const auto& H){return H.Value&&!H.Value->HasLoadCompleted();}))
+ {
+  TSet<FSoftObjectPath> Paths;
+  ++BackgroundGraphTraversalCount;
+  GatherLoadedGraph(Hero,Paths);
+  for(const auto& Path:Paths)
+   if(!Handles.Contains(Path))
+    Handles.Add(Path,UAssetManager::GetStreamableManager().RequestAsyncLoad(Path));
+ }
 }
 void UEGRunResourceComponent::RequestRuntimeAsset(const FSoftObjectPath& Path)
 {
- if(!bRunConfigured||!Path.IsValid()||Handles.Contains(Path))return;
- Handles.Add(Path,UAssetManager::GetStreamableManager().RequestAsyncLoad(Path));
+ if(!bRunConfigured||!Path.IsValid())return;
+ if(const auto* Existing=Handles.Find(Path))
+ {
+  // An existing handle may have been created by an optional legacy audio
+  // edge. A missing or still-loading asset must be checked again as required.
+  if(*Existing&&(*Existing)->HasLoadCompleted()&&Path.ResolveObject())return;
+ }
+ else Handles.Add(Path,UAssetManager::GetStreamableManager().RequestAsyncLoad(Path));
  PendingRuntimeAssets.Add(Path);bDirty=true;bBackgroundPending=true;
 }
 void UEGRunResourceComponent::PollBackgroundResources()
@@ -108,21 +131,34 @@ void UEGRunResourceComponent::PollBackgroundResources()
  TRACE_CPUPROFILER_EVENT_SCOPE(EG_BackgroundResourceGraph);
  // Never flush async loading here. Completion/failure is consumed by the GameMode's formal opening gate.
  if(!bDirty&&!bBackgroundPending)return;
- // Cache progress at the resource poll rate, not once per Slate frame.
+ if(bFormalOpeningPreload&&!OpeningRequests.IsEmpty()){SubmitOpeningBatch();return;}
+ // During play a single slow handle can span many frames. Avoid resolving
+ // every resident path on each poll. Only the opening displays progress.
+ if(!bFormalOpeningPreload)
+  for(const auto& H:Handles)
+   if(H.Value&&!H.Value->HasLoadCompleted())return;
  CompletedResourceCount=0;bool bWaiting=false;
  for(const auto& H:Handles)
  {
   if(H.Value&&!H.Value->HasLoadCompleted())bWaiting=true;
-  else if(H.Key.ResolveObject())++CompletedResourceCount;
+  else ++CompletedResourceCount;
  }
- if(bWaiting)return;
+ if(bWaiting)
+ {
+  // At the first poll, gather resident roots while the explicit audio and
+  // shared FX are still loading. No access to partially loaded data assets.
+  if(bFormalOpeningPreload&&bDirty&&!PendingBackgroundRoots.IsEmpty())DiscoverOpeningDependencies(true);
+  return;
+ }
+ for(const auto& H:Handles)if(!H.Key.ResolveObject())--CompletedResourceCount;
  for(const auto& Path:PendingRuntimeAssets)
  {
   UObject* Object=Path.ResolveObject();
-  if(!Object){if(Error.IsEmpty())FailStartup(TEXT("Resource unavailable: ")+Path.ToString());}
+  if(!Object){if(Error.IsEmpty())ReportResourceFailure(TEXT("Resource unavailable: ")+Path.ToString());}
   else if(auto* Asset=Cast<UDataAsset>(Object))PendingBackgroundRoots.Add(Asset);
  }
  PendingRuntimeAssets.Reset();
+ if(bFormalOpeningPreload){DiscoverOpeningDependencies(false);return;}
  bool bAdded=false;
  for(auto Root=PendingBackgroundRoots.CreateIterator();Root;++Root)
  {
@@ -147,7 +183,7 @@ void UEGRunResourceComponent::PollBackgroundResources()
   {
    // A configured mesh/animation/effect is required even if it is not a title-screen model.
    // Do not silently enter a run whose skill graphs failed to load.
-   if(Error.IsEmpty())FailStartup(TEXT("Resource unavailable: ")+Path.ToString());
+   if(Error.IsEmpty())ReportResourceFailure(TEXT("Resource unavailable: ")+Path.ToString());
   }
   Root.RemoveCurrent();
  }

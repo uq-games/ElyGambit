@@ -22,6 +22,7 @@
 #include "Presentation/EGBarrierCameraShake.h"
 #include "Presentation/EGCorruptionPhantomVisual.h"
 #include "Presentation/EGCorruptionBossVisual.h"
+#include "Presentation/EGCorruptionMarkVisual.h"
 #include "NiagaraComponent.h"
 #include "NiagaraSystem.h"
 #include "AbilitySystem/EGAttributeSet.h"
@@ -53,12 +54,27 @@ bool FEGCorruptionVisualTest::RunTest(const FString&)
  FURL URL;W->SetGameMode(URL);auto* Board=W->SpawnActor<AEGDeploymentBoard>();Board->Columns=Board->Rows=6;Board->PlayerRows=3;
  W->InitializeActorsForPlay(URL);W->BeginPlay();auto* Mode=W->GetAuthGameMode<AEGPieceTestGameMode>();Mode->EnterCombat();
  auto* Wall=W->SpawnActor<AEGCorruptionBarrierVisual>();
+ const auto FindCues=[](AActor* Actor,FName Name)
+ {
+  TArray<UNiagaraComponent*> Matches;
+  TInlineComponentArray<UNiagaraComponent*> Components(Actor);
+  for(auto* Component:Components)
+   if(Component->GetAsset()&&Component->GetAsset()->GetFName()==Name)Matches.Add(Component);
+  return Matches;
+ };
  if(TestNotNull(TEXT("Wall visual"),Wall))
  {
   TestFalse(TEXT("Reject invalid width without consuming initialization"),Wall->InitializeVisual(FVector::ZeroVector,FVector::ForwardVector,0.f,400.f));
   TestTrue(TEXT("Accept world-space board geometry"),Wall->InitializeVisual(FVector(100,200,10),FVector::RightVector,3000.f,400.f));
   TestFalse(TEXT("Do not reinitialize active wall"),Wall->InitializeVisual(FVector::ZeroVector,FVector::ForwardVector,10.f,10.f));
   Wall->Tick(.5f);
+  const auto Anchors=FindCues(Wall,TEXT("NS_CorruptionWallReveal"));
+  if(TestEqual(TEXT("Each end of the wall has its own reveal"),Anchors.Num(),2))
+  {
+   const double X0=Anchors[0]->GetRelativeLocation().X,X1=Anchors[1]->GetRelativeLocation().X;
+   TestTrue(TEXT("Reveal anchors follow the rotated wall width axis"),
+    FMath::IsNearlyEqual(FMath::Min(X0,X1),-1380.,.01)&&FMath::IsNearlyEqual(FMath::Max(X0,X1),1380.,.01));
+  }
   TArray<UStaticMeshComponent*> Meshes;Wall->GetComponents<UStaticMeshComponent>(Meshes);
   TestEqual(TEXT("Wall has bounded geometry"),Meshes.Num(),46);
   int32 Before=0,After=0;
@@ -68,6 +84,13 @@ bool FEGCorruptionVisualTest::RunTest(const FString&)
    if(Mesh->GetName().StartsWith(TEXT("WallGrid")))TestFalse(TEXT("Heavy legacy grid bars stay hidden"),Mesh->IsVisible());
    if(Mesh->GetName().StartsWith(TEXT("DigitalFragment"))&&Mesh->IsVisible())++Before;
   }
+  const FVector Attacker=Wall->GetActorTransform().TransformPosition(FVector(2400.,-600.,80.));
+  Wall->SetIntegrity(.8f,Attacker);
+  Wall->SetIntegrity(.7f,Attacker);
+  const auto HitCues=FindCues(Wall,TEXT("NS_CorruptionWallHit"));
+  if(TestEqual(TEXT("Consecutive damage within the debounce emits one wall hit"),HitCues.Num(),1))
+   TestTrue(TEXT("Hit projects to the attacker's side and clamps to the wall edge"),
+    HitCues[0]->GetRelativeLocation().Equals(FVector(1380,-22,152),.01));
   Wall->SetIntegrity(0.f);Wall->Tick(0.f);
   for(auto* Mesh:Meshes)if(Mesh->GetName().StartsWith(TEXT("DigitalFragment"))&&Mesh->IsVisible())++After;
   TestTrue(TEXT("Damage removes visible digital fragments"),Before>After);
@@ -104,14 +127,28 @@ bool FEGCorruptionVisualTest::RunTest(const FString&)
     TestTrue(TEXT("Dark backplane remains translucent and readable"),Material->K2_GetScalarParameterValue(TEXT("DomainOpacity"))>0.f&&Material->K2_GetScalarParameterValue(TEXT("DomainOpacity"))<=.35f);
    else AddError(TEXT("Wall backplane needs a dynamic opacity material"));
   }
-  Wall->Dissolve(true);Wall->Tick(.7f);
+  Wall->Dissolve(true);
+  Wall->Dissolve(false);
+  const auto BreakCues=FindCues(Wall,TEXT("NS_CorruptionWallBreak"));
+  if(TestEqual(TEXT("One wall-wide fracture plays on a successful break"),BreakCues.Num(),1))
+  {
+   bool bWidthFound=false,bHeightFound=false;
+   const float Width=BreakCues[0]->GetVariableFloat(TEXT("User.WallHalfWidth"),bWidthFound);
+   const float Height=BreakCues[0]->GetVariableFloat(TEXT("User.WallHeight"),bHeightFound);
+   TestTrue(TEXT("The fracture receives actual half width and height"),bWidthFound&&bHeightFound&&Width==1500.f&&Height==400.f);
+  }
+  TestTrue(TEXT("A committed break cannot also emit the timeout cue"),FindCues(Wall,TEXT("NS_CorruptionWallTimeout")).IsEmpty());
+  Wall->Tick(.7f);
   for(auto* Mesh:Meshes)TestFalse(TEXT("Broken wall no longer visible after fade"),Mesh->IsVisible());
   Wall->Destroy();
   auto* TimeoutWall=W->SpawnActor<AEGCorruptionBarrierVisual>();
   if(TestNotNull(TEXT("Timeout wall visual"),TimeoutWall))
   {
    TestTrue(TEXT("Timeout wall accepts board geometry"),TimeoutWall->InitializeVisual(FVector(100,200,10),FVector::RightVector,3000.f,400.f));
-   TimeoutWall->Tick(.5f);TimeoutWall->Dissolve(false);TimeoutWall->Tick(.7f);
+   TimeoutWall->Tick(.5f);TimeoutWall->Dissolve(false);
+   TestEqual(TEXT("Timeout emits its own wall collapse"),FindCues(TimeoutWall,TEXT("NS_CorruptionWallTimeout")).Num(),1);
+   TestTrue(TEXT("Timeout does not emit a successful fracture"),FindCues(TimeoutWall,TEXT("NS_CorruptionWallBreak")).IsEmpty());
+   TimeoutWall->Tick(.7f);
    TArray<UStaticMeshComponent*> TimeoutMeshes;TimeoutWall->GetComponents<UStaticMeshComponent>(TimeoutMeshes);
    for(auto* Mesh:TimeoutMeshes)TestFalse(TEXT("Timeout wall no longer visible after fade"),Mesh->IsVisible());
    TimeoutWall->Destroy();
@@ -195,16 +232,42 @@ bool FEGCorruptionVisualTest::RunTest(const FString&)
    if(TestNotNull(TEXT("Boss visible body"),VisibleBody))TestTrue(TEXT("Phase overlay applied to visible body"),VisibleBody->GetOverlayMaterial()!=OriginalOverlay);
    for(TActorIterator<AEGCorruptionBossVisual> It(W);It;++It)if(*It!=Controller&&!It->IsActorBeingDestroyed())It->Tick(1.1f);
    TestEqual(TEXT("Phase entry effect expires"),CountVisuals(),1);
-   Controller->ShowMark(Player,1,3);TestEqual(TEXT("One tracked mark"),CountVisuals(),2);
-   for(TActorIterator<AEGCorruptionBossVisual> It(W);It;++It)if(*It!=Controller&&!It->IsActorBeingDestroyed())
+   const auto FindMarks=[W]()
    {
-    auto* Lit=FindObject<UStaticMeshComponent>(*It,TEXT("CorruptionShard00"));
-    auto* Dim=FindObject<UStaticMeshComponent>(*It,TEXT("CorruptionShard01"));
-    if(TestNotNull(TEXT("Active mark slot"),Lit)&&TestNotNull(TEXT("Inactive mark slot"),Dim))
-     TestTrue(TEXT("Mark count has distinct active and inactive slots"),Lit->IsVisible()&&Dim->IsVisible()&&Lit->GetMaterial(0)!=Dim->GetMaterial(0));
+    TArray<AEGCorruptionMarkVisual*> Result;
+    for(TActorIterator<AEGCorruptionMarkVisual> It(W);It;++It)
+     if(!It->IsActorBeingDestroyed())Result.Add(*It);
+    return Result;
+   };
+   Controller->ShowMark(Player,1,3);
+   const auto Tracked=FindMarks();
+   if(TestEqual(TEXT("One independently tracked mark"),Tracked.Num(),1))
+   {
+    auto* Marker=Tracked[0];
+    const auto* Primitive=Cast<UPrimitiveComponent>(Marker->GetRootComponent());
+    if(TestNotNull(TEXT("World-facing marker component"),Primitive))
+     if(auto* Material=Cast<UMaterialInstanceDynamic>(Primitive->GetMaterial(0)))
+     {
+      TestTrue(TEXT("The shader receives the first of three stacks"),
+       Material->K2_GetScalarParameterValue(TEXT("Stacks"))==1.f&&Material->K2_GetScalarParameterValue(TEXT("Limit"))==3.f);
+      Controller->ShowMark(Player,2,3);
+      const auto Updated=FindMarks();
+      TestTrue(TEXT("Updating the mark reuses the actor and material"),
+       Updated.Num()==1&&Updated[0]==Marker&&Material->K2_GetScalarParameterValue(TEXT("Stacks"))==2.f);
+      Controller->ShowMark(Player,9,12);
+      TestTrue(TEXT("Large configured thresholds retain exact progress"),
+       Material->K2_GetScalarParameterValue(TEXT("Stacks"))==9.f&&Material->K2_GetScalarParameterValue(TEXT("Limit"))==12.f);
+     }
+     else AddError(TEXT("Mark counter is missing its dynamic material"));
+    const FVector Position=Player->GetActorLocation();
+    const FVector PreviousMark=Marker->GetActorLocation();
+    Player->SetActorLocation(Position+FVector(100.,0.,0.));
+    Marker->Tick(0.f);
+    TestTrue(TEXT("The marker follows the marked unit"),FVector::DistSquared2D(PreviousMark,Marker->GetActorLocation())>1.);
+    Player->SetActorLocation(Position);
    }
-   Controller->ShowMark(Player,2,3);TestEqual(TEXT("Updating mark does not duplicate"),CountVisuals(),2);
-   Controller->ShowMark(Player,0,3);TestEqual(TEXT("Clearing mark removes it"),CountVisuals(),1);
+   Controller->ShowMark(Player,0,3);
+   TestTrue(TEXT("Clearing a mark removes the counter"),FindMarks().IsEmpty());
    Controller->ShowSpreadWarning(Player->GetActorLocation(),200.f,2.f);TestEqual(TEXT("Spread warning created"),CountVisuals(),2);
    Controller->ClearSpreadWarning();Controller->ClearSpreadWarning();TestEqual(TEXT("Spread cancellation is idempotent"),CountVisuals(),1);
    Controller->ShowSpreadBurst(Player->GetActorLocation(),200.f);TestEqual(TEXT("Spread impact created only on call"),CountVisuals(),2);
@@ -255,7 +318,9 @@ bool FEGCorruptionVisualTest::RunTest(const FString&)
     for(auto* Particle:Particles)if(Particle&&Particle->GetAsset()&&Particle->GetAsset()->GetName()==TEXT("NS_CorruptionBrokenWavefront")){ActiveWave=*It;ActiveParticles=Particle;break;}
    }
    TestTrue(TEXT("Second wave is active before owner cleanup"),ActiveWave.IsValid()&&ActiveParticles.IsValid());
+   Controller->ShowMark(Player,1,3);
    Controller->Destroy();TestEqual(TEXT("Controller cleanup removes owned effects"),CountVisuals(),0);
+   TestTrue(TEXT("Controller cleanup destroys all active mark counters"),FindMarks().IsEmpty());
    TestFalse(TEXT("Controller cleanup destroys the live wave"),ActiveWave.IsValid());
    TestFalse(TEXT("Controller cleanup destroys the wave particle component"),ActiveParticles.IsValid());
    if(VisibleBody)TestEqual(TEXT("Previous body overlay restored"),VisibleBody->GetOverlayMaterial(),OriginalOverlay);

@@ -68,7 +68,10 @@ void UEGUltimateAbility::ActivateAbility(const FGameplayAbilitySpecHandle Handle
                 for(AEGChessUnit* Other:Unit->GetCombat()->FindEnemiesInRange(Origin,Definition->GetUltimateRadius()))
                 {
                     if(!Unit->GetCombat()->IsValidEnemy(Other)) continue;
-                    FEGCombatExecution::Damage(Unit,Other,Unit->GetAttributes()->GetAttackPower()*Definition->GetUltimateDamageMultiplier()*Unit->GetUltimateBonus(),1.f,GetAbilityLevel(),MakeEffectContext(Handle,Info));
+                    FEGCombatRequest Request;Request.Source=Unit;Request.Target=Other;
+                    Request.Amount=Unit->GetAttributes()->GetAttackPower()*Definition->GetUltimateDamageMultiplier()*Unit->GetUltimateBonus();
+                    Request.Minimum=1.f;Request.AbilityLevel=GetAbilityLevel();Request.EffectContext=MakeEffectContext(Handle,Info);
+                    FEGCombatExecution::Apply(Request);
                 }
             }
         }

@@ -9,6 +9,7 @@ class AEGArtPiece;
 class AEGDemoGameMode;
 class AEGChessUnit;
 class AEGTeleportVisual;
+enum class EEGTeleportStyle : uint8;
 class UAnimSequence;
 class UAnimMontage;
 class UStaticMesh;
@@ -40,6 +41,7 @@ public:
  static UEGOpeningPresentation* Install(AEGDemoGameMode* Mode);
  bool RequestBegin();
  bool HasCompletedDeparture() const {return bDepartureCompleted;}
+ bool AreEntranceUnitsRevealed() const {return State==EEGOpeningPresentationState::StageEntrance&&bUnitsRevealed;}
 #if WITH_DEV_AUTOMATION_TESTS
  bool HasSafeCorruptionHandoffForTests() const {return bCorruptionHandoffSafe;}
  const FEGOpeningHandoffEvidence& GetCorruptionHandoffEvidenceForTests() const {return CorruptionHandoffEvidence;}
@@ -109,10 +111,12 @@ private:
  void PlayClip(AEGArtPiece* Actor,UAnimSequence* Clip,bool bLoop);
  void MoveCamera(const FVector& Location,const FVector& Focus);
  void StartDeparture();
+ void UpdateOpeningLoadBudget(bool bLoading);
+ bool bOwnsOpeningLoadBudget=false;
  void RestoreCamera();
  void ReleasePuppets();
  void RestoreHiddenUnits();
- bool SpawnArrival(const FVector& Location,bool bEnemy,float Radius=95.f);
+ bool SpawnArrival(const FVector& Location,EEGTeleportStyle Style,float Radius);
  UPROPERTY(Transient) TObjectPtr<ACameraActor> Camera;
  UPROPERTY(Transient) TObjectPtr<AEGArtPiece> Elysia;
  UPROPERTY(Transient) TObjectPtr<AEGArtPiece> Corruption;
@@ -160,6 +164,8 @@ private:
  FQuat CorruptionTurnTo=FQuat::Identity;
  FQuat CorruptionStopRotation=FQuat::Identity;
  float Elapsed=0.f;
+ float CameraElapsed=0.f;
+ bool bBoardGradeApplied=false;
  float ElysiaRevealStart=-1.f;
  float StageEffectsStart=-1.f;
  float StageEffectsDelay=0.f;

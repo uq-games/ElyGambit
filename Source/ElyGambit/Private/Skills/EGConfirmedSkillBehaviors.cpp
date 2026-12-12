@@ -21,11 +21,16 @@ namespace
   if((Event==TEXT("Hit")||(Split&&Event==TEXT("HitSecond")))&&U->GetCombat()->IsValidEnemy(T)&&U->GetCombat()->IsInAttackRange(T))
   {
    if(Projectile)B->Launch(U,T,T->GetActorLocation(),C.Attack,EEGProjectileKind::BasicAttack,C.ActionId);
-   else if(FEGCombatExecution::Damage(U,T,C.Attack*(Split?.5f:1.f),0,1,FGameplayEffectContextHandle(),C.ActionId,false,1.f,true))
-   {if(auto* Audio=U->FindComponentByClass<UEGCombatAudioComponent>())Audio->ConfirmHit(Event,C.ActionId,T);
-    AEGChessNiagaraBurst::Swing(U->GetHeroSkill(),C.BasicAttackIndex);
-    AEGChessNiagaraBurst::Play(U->GetHeroSkill(),TEXT("VisibleHit"),T->GetActorLocation(),U->GetActorRotation());
-    B->BasicHit(U,T,C.ActionId);}
+   else
+   {
+    FEGCombatRequest Request;Request.Kind=EEGCombatRequestKind::BasicAttack;
+    Request.Source=U;Request.Target=T;Request.Amount=C.Attack*(Split?.5f:1.f);Request.ActionId=C.ActionId;
+    if(FEGCombatExecution::Apply(Request))
+    {if(auto* Audio=U->FindComponentByClass<UEGCombatAudioComponent>())Audio->ConfirmHit(Event,C.ActionId,T);
+     AEGChessNiagaraBurst::Swing(U->GetHeroSkill(),C.BasicAttackIndex);
+     AEGChessNiagaraBurst::Play(U->GetHeroSkill(),TEXT("VisibleHit"),T->GetActorLocation(),U->GetActorRotation());
+     B->BasicHit(U,T,C.ActionId);}
+   }
   }
   return true;
  }

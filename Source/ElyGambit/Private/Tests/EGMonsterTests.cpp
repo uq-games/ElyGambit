@@ -261,7 +261,10 @@ bool FEGMonsterHealer::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGMonsterMine,"ElyGambit.Monsters.Skills.EnvironmentMine",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FEGMonsterMine::RunTest(const FString&)
 {
- FMonsterWorld F;auto* B=F.GM->BattleRules.Get();auto* Data=NewObject<UEGEnvironmentTrapDefinition>();Data->Damage=30;
+ FMonsterWorld F;auto* B=F.GM->BattleRules.Get();
+ // The transient fixture is reused across simulated frames after its first actor is gone.
+ const TStrongObjectPtr<UEGEnvironmentTrapDefinition> Fixture(NewObject<UEGEnvironmentTrapDefinition>());
+ auto* Data=Fixture.Get();Data->Damage=30;
  auto* Mine=F.W->SpawnActor<AEGCorruptionMine>(FVector(0,0,0),FRotator::ZeroRotator);Mine->Configure(Data,500);
  const float HP=F.Hero->GetAttributes()->GetHealth();F.Tick(.1f);TestFalse(TEXT("Preparation cannot trigger"),Mine->bTriggered);
  Mine->Arm(B);F.Tick(.01f);TestTrue(TEXT("Player entry triggers"),Mine->bTriggered);
@@ -272,8 +275,12 @@ bool FEGMonsterMine::RunTest(const FString&)
  F.Tick(.8f);TestEqual(TEXT("No repeated explosion"),HP-F.Hero->GetAttributes()->GetHealth(),30.f);
  auto* BubbleMine=F.W->SpawnActor<AEGCorruptionMine>();BubbleMine->Configure(Data,500);BubbleMine->Arm(B);F.Hero->GetHeroSkill()->GrantPrismaticBubble(5,.2f,2);F.Tick(.8f);
  TestEqual(TEXT("Bubble blocks environment explosion"),HP-F.Hero->GetAttributes()->GetHealth(),30.f);
- auto* Last=F.W->SpawnActor<AEGCorruptionMine>();Last->Configure(Data,500);Last->Arm(B);F.Tick(.01f);B->Stop();F.Tick(.8f);
- TestTrue(TEXT("Round end invalidates armed trap"),!IsValid(Last)||Last->IsActorBeingDestroyed());return true;
+ const TWeakObjectPtr<AEGCorruptionMine> Last=F.W->SpawnActor<AEGCorruptionMine>();
+ if(!TestTrue(TEXT("Final fixture spawned"),Last.IsValid()))return false;
+ Last->Configure(Data,500);Last->Arm(B);F.Tick(.01f);
+ if(!TestTrue(TEXT("Final fixture still present before round end"),Last.IsValid()))return false;
+ B->Stop();F.Tick(.8f);
+ TestTrue(TEXT("Round end invalidates armed trap"),!Last.IsValid()||Last->IsActorBeingDestroyed());return true;
 }
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGMonsterMineUnits,"ElyGambit.Monsters.Skills.MineSummonAndEmplacement",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FEGMonsterMineUnits::RunTest(const FString&)

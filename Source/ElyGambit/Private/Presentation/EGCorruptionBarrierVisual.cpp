@@ -17,6 +17,19 @@
 #include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 
+namespace
+{
+const FSoftObjectPath RevealPath(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/BarrierFeedback20261210/NS_CorruptionWallReveal.NS_CorruptionWallReveal"));
+const FSoftObjectPath HitPath(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/BarrierFeedback20261210/NS_CorruptionWallHit.NS_CorruptionWallHit"));
+const FSoftObjectPath BreakPath(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/BarrierFeedback20261210/NS_CorruptionWallBreak.NS_CorruptionWallBreak"));
+const FSoftObjectPath TimeoutPath(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/BarrierFeedback20261210/NS_CorruptionWallTimeout.NS_CorruptionWallTimeout"));
+}
+
+TArray<FSoftObjectPath> AEGCorruptionBarrierVisual::GetCuePreloadPaths()
+{
+ return {RevealPath,HitPath,BreakPath,TimeoutPath};
+}
+
 AEGCorruptionBarrierVisual::AEGCorruptionBarrierVisual()
 {
  PrimaryActorTick.bCanEverTick=true;
@@ -31,8 +44,6 @@ AEGCorruptionBarrierVisual::AEGCorruptionBarrierVisual()
  static ConstructorHelpers::FObjectFinder<UMaterialInterface> SourceStyleMat(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Materials/M_CorruptionSourceStyleWall"));
  static ConstructorHelpers::FObjectFinderOptional<UMaterialInterface> ExternalScanMat(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Materials/M_CorruptionExternalScanWall"),LOAD_Quiet|LOAD_NoWarn);
  static ConstructorHelpers::FObjectFinder<UMaterialInterface> BarMat(TEXT("/Game/Assets/Environments/Board/Materials/M_ChessBoardPerimeter"));
- static ConstructorHelpers::FObjectFinder<UNiagaraSystem> Impact(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/NS_CorruptionSpreadImpact"));
- WallImpactSystem=Impact.Object;
  auto Make=[this](const TCHAR* Name,UStaticMesh* Mesh,UMaterialInterface* Mat)
  {
   auto* C=CreateDefaultSubobject<UStaticMeshComponent>(Name);
@@ -113,18 +124,20 @@ void AEGCorruptionBarrierVisual::SetIntroElapsed(float Seconds)
  // authoritative sample in this frame without starting a second clock.
  Tick(0.f);
 }
-void AEGCorruptionBarrierVisual::SetIntegrity(float Fraction)
+void AEGCorruptionBarrierVisual::SetIntegrity(float Fraction,TOptional<FVector> AttackerLocation)
 {
  if(!bInitialized||!FMath::IsFinite(Fraction)||EndAge>=0.f)return;
  const float NewValue=FMath::Clamp(Fraction,0.f,1.f);
  if(NewValue<Integrity)
  {
   HitFlash=1.f;
-  if(LastHitAccentAge<0.f||Age-LastHitAccentAge>=.15f)
+  if(NewValue>0.f&&(LastHitAccentAge<0.f||Age-LastHitAccentAge>=.15f))
   {
    LastHitAccentAge=Age;
-   const float Side=FMath::Sin(Age*17.f)*WallWidth*.28f;
-   SpawnWallAccent(FVector(Side,0.f,WallHeight*.38f),.45f);
+   const FVector LocalAttacker=AttackerLocation.IsSet()&&!AttackerLocation->ContainsNaN()
+     ?GetActorTransform().InverseTransformPosition(*AttackerLocation):FVector::ZeroVector;
+   const double AlongWall=FMath::Clamp(LocalAttacker.X,-WallWidth*.46,WallWidth*.46);
+   SpawnWallAccent(HitPath,FVector(AlongWall,LocalAttacker.Y>0.?22.:-22.,WallHeight*.38f));
   }
  }
  Integrity=NewValue;
@@ -132,20 +145,23 @@ void AEGCorruptionBarrierVisual::SetIntegrity(float Fraction)
 void AEGCorruptionBarrierVisual::Dissolve(bool bInBroken)
 {
  if(!bInitialized||EndAge>=0.f)return;
- if(bInBroken)
-  for(int32 I=-1;I<=1;++I)SpawnWallAccent(FVector(I*WallWidth*.3f,0.f,WallHeight*.48f),.55f);
- else SpawnWallAccent(FVector(0.f,0.f,WallHeight*.3f),.35f);
+ SpawnWallAccent(bInBroken?BreakPath:TimeoutPath,FVector(0,-18,0),true);
  bBroken=bInBroken;EndAge=Age;SetLifeSpan(.65f);
 }
-void AEGCorruptionBarrierVisual::SpawnWallAccent(FVector RelativeLocation,float Scale)
+void AEGCorruptionBarrierVisual::SpawnWallAccent(const FSoftObjectPath& Path,FVector RelativeLocation,bool bTerminal)
 {
- if(!IsValid(WallImpactSystem)||!GetWorld()||GetNetMode()==NM_DedicatedServer||RelativeLocation.ContainsNaN()||!FMath::IsFinite(Scale)||Scale<=0.f)return;
+ if(!GetWorld()||GetNetMode()==NM_DedicatedServer||RelativeLocation.ContainsNaN())return;
  WallParticles.RemoveAll([](const TObjectPtr<UNiagaraComponent>& Particle){return !IsValid(Particle)||!Particle->IsActive();});
- if(WallParticles.Num()>=8)return;
+ if(!bTerminal&&WallParticles.Num()>=8)return;
+ auto* System=TSoftObjectPtr<UNiagaraSystem>(Path).LoadSynchronous();
+ if(!IsValid(System))return;
  auto* Particle=NewObject<UNiagaraComponent>(this,NAME_None,RF_Transient|RF_DuplicateTransient|RF_TextExportTransient);if(!Particle)return;
  AddInstanceComponent(Particle);Particle->SetupAttachment(GetRootComponent());Particle->SetRelativeLocation(RelativeLocation);
- Particle->SetRelativeScale3D(FVector(Scale));Particle->SetAsset(WallImpactSystem);Particle->SetAutoActivate(false);Particle->SetAutoDestroy(true);
- Particle->RegisterComponent();Particle->Activate(true);WallParticles.Add(Particle);
+ Particle->SetAsset(System);Particle->SetAutoActivate(false);Particle->SetAutoDestroy(true);
+ Particle->RegisterComponent();
+ Particle->SetVariableFloat(TEXT("User.WallHeight"),WallHeight);
+ Particle->SetVariableFloat(TEXT("User.WallHalfWidth"),WallWidth*.5f);
+ Particle->Activate(true);WallParticles.Add(Particle);
 }
 void AEGCorruptionBarrierVisual::StopRevealShake()
 {
@@ -192,8 +208,8 @@ void AEGCorruptionBarrierVisual::Tick(float DeltaSeconds)
  if(!bRevealEffectsStarted&&RevealAge>0.f&&bCanAdvance)
  {
   bRevealEffectsStarted=true;
-  SpawnWallAccent(FVector(-WallWidth*.46f,0.f,WallHeight*.18f),.5f);
-  SpawnWallAccent(FVector(WallWidth*.46f,0.f,WallHeight*.18f),.5f);
+  SpawnWallAccent(RevealPath,FVector(-WallWidth*.46f,-18.f,0.f));
+  SpawnWallAccent(RevealPath,FVector(WallWidth*.46f,-18.f,0.f));
   // A delayed frame must never backfill an already-expired shake.
   if(bContextBound&&RevealAge<.32f&&GetWorld())
    if(auto* PC=GetWorld()->GetFirstPlayerController();PC&&PC->IsLocalController()&&IsValid(PC->PlayerCameraManager))

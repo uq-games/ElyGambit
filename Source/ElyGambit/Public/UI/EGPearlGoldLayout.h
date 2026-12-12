@@ -99,7 +99,7 @@ namespace EGPearlGold
     inline constexpr float ShopCloseSeconds   = .16f;
     inline constexpr float ShopOpenOffsetY    = -48.0f;
     inline constexpr float ShopCompactSeconds = .15f;
-    inline constexpr float ShopCompactScale   = .45f;
+    inline constexpr float ShopCompactScale   = .40f;
     inline constexpr float ShopCompactTop     = 24.0f;
     inline constexpr float ShopCompactMargin  = 24.0f;
     inline constexpr float ShopCompactButtonWidth  = 112.0f;
@@ -201,18 +201,22 @@ namespace EGPearlGold
     }
 
     // ------------------------------------------------------------------ hand
-    inline constexpr float HandCardWidth  = 140.0f;
-    inline constexpr float HandCardHeight = 196.0f;
-    inline constexpr float HandCompactHeight = 132.0f;
+    inline constexpr float HandCardWidth  = 132.0f;
+    inline constexpr float HandCardHeight = HandCardWidth * 7.f / 5.f;
+    // Crop the baked bottom caption in the hand; inspection retains the full portrait.
+    inline constexpr float HandRowHeight = HandCardWidth * 4.f / 3.f;
+    inline constexpr float HandPreviewWidth = 154.f;
+    inline constexpr float HandPreviewHeight = HandPreviewWidth * 7.f / 5.f;
+    inline constexpr float HandCompactHeight = HandRowHeight * .67f;
     inline constexpr float HandPeekHeight = HandCardHeight;
     inline constexpr float HandBelowScreen = HandCardHeight-HandPeekHeight;
-    inline constexpr float HandCardGap    = 2.0f;
+    inline constexpr float HandCardGap    = 8.0f;
     // Space for the 15% hover scale (including the acquisition overshoot).
     inline constexpr float HandEdgePadding = 14.0f;
     inline constexpr float HandTopPadding = 0.0f;
     inline constexpr float HandMaxWidth   = 10.0f * HandCardWidth + 9.0f * HandCardGap + 2.0f * HandEdgePadding;
     inline constexpr float HandBottom     = 6.0f;
-    inline constexpr float HandPanelHeight = HandCardHeight + HandTopPadding;
+    inline constexpr float HandPanelHeight = HandRowHeight + HandTopPadding;
 
     inline float HandWidthForCount(int32 Count)
     {

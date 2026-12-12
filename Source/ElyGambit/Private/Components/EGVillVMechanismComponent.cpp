@@ -53,6 +53,11 @@ void UEGVillVMechanismComponent::Start(UEGBattleContextComponent* Context)
  }
  if(!DeviceAlive(0)||!DeviceAlive(1)){UE_LOG(LogTemp,Error,TEXT("Vill-V failed to create both source devices"));Pilot->Die();return;}
  StartTravel(0);Pilot->RefreshBoardCollision();
+ for(int32 Index=0;Index<2&&IsCurrentBattle();++Index)
+ {
+  if(const auto* Device=GetDevice(Index);IsValid(Device))
+   PlayChoreography(TEXT("VillVDeviceDeploy"),AEGVillVShotVisual::TargetGround(*Device),Device->GetActorRotation());
+ }
 }
 bool UEGVillVMechanismComponent::StartEnemyLayout(UEGBattleContextComponent* Context,FIntPoint GatlingCell,FIntPoint CannonCell)
 {
@@ -93,7 +98,23 @@ bool UEGVillVMechanismComponent::StartEnemyLayout(UEGBattleContextComponent* Con
  Owner->SetActorLocation(GetDevice(0)->GetActorLocation());
  Owner->SetActorRotation(GetDevice(0)->GetActorRotation());
  Owner->RefreshBoardCollision();
+ for(int32 Index=0;Index<2&&IsCurrentBattle();++Index)
+ {
+  if(const auto* Device=GetDevice(Index);IsValid(Device))
+   PlayChoreography(TEXT("VillVDeviceDeploy"),AEGVillVShotVisual::TargetGround(*Device),Device->GetActorRotation());
+ }
  return true;
+}
+void UEGVillVMechanismComponent::PlayChoreography(FName Cue,const FVector& Point,const FRotator& Rotation)
+{
+ if(!IsCurrentBattle())return;
+ const FGuid ExpectedRound=Round;
+ if(auto* Effect=AEGChessNiagaraBurst::Play(Pilot->GetHeroSkill(),Cue,Point,Rotation))
+ {
+  if(!IsCurrentBattle()||Round!=ExpectedRound){Effect->Destroy();return;}
+  ChoreographyEffects.RemoveAll([](const auto& Entry){return !Entry.IsValid();});
+  ChoreographyEffects.Add(Effect);
+ }
 }
 void UEGVillVMechanismComponent::ClearSeatedBody()
 {
@@ -110,6 +131,8 @@ void UEGVillVMechanismComponent::Stop()
  if(Pilot.IsValid())if(auto* Audio=Pilot->FindComponentByClass<UEGCombatAudioComponent>()){Audio->StopVillVGunLoop(false);Audio->StopVillVCannonCharge();}
  if(ChargeEffect.IsValid())ChargeEffect->Destroy();ChargeEffect.Reset();
  for(const auto& Effect:ShotEffects)if(Effect.IsValid())Effect->Destroy();ShotEffects.Reset();
+ const auto Cues=MoveTemp(ChoreographyEffects);
+ for(const auto& Effect:Cues)if(Effect.IsValid())Effect->Destroy();
  const auto Snapshot=Devices;Devices.Reset();
  for(const auto& Entry:Snapshot)if(auto* D=Entry.Get();IsValid(D)){D->OnDied.RemoveDynamic(this,&ThisClass::DeviceDied);D->Destroy();}
  if(Phase!=EEGVillVPhase::Retired)Phase=EEGVillVPhase::Inactive;
@@ -226,6 +249,8 @@ void UEGVillVMechanismComponent::ActionEvent(FName Event,const FEGSkillActionCon
   Pilot->SetActorRotation(GetDevice(Destination)->GetActorRotation());
   Current=Destination;bOpeningEntry=false;Phase=EEGVillVPhase::Operating;
   if(bUltimateSwitch){bEnhancedPending=true;bActionEnhanced=true;if(!Pilot->GetHeroSkill()->CommitStigmataUltimate(C.ActionId))return;}
+  if(const auto* Device=GetDevice(Current);IsValid(Device))
+   PlayChoreography(TEXT("VillVDock"),AEGVillVShotVisual::TargetGround(*Device),Device->GetActorRotation());
  }
 }
 void UEGVillVMechanismComponent::ActionEnded(bool bCompleted)
@@ -416,7 +441,8 @@ bool UEGVillVMechanismComponent::CaptureV2Muzzle(FName Event,FTransform& Muzzle)
  Muzzle.SetScale3D(FVector::OneVector);
  return !Muzzle.ContainsNaN();
 }
-void UEGVillVMechanismComponent::PresentV2Shot(FName Event,const FTransform& Muzzle,const FVector& Target,const FGuid& Action,const FGuid& ShotRound,AEGVillVEmplacement* ShotDevice,bool bEnhanced)
+void UEGVillVMechanismComponent::PresentV2Shot(FName Event,const FTransform& Muzzle,const FVector& Target,const FVector& Ground,
+ const FGuid& Action,const FGuid& ShotRound,AEGVillVEmplacement* ShotDevice,bool bEnhanced,float ImpactRadius)
 {
  if(!IsCurrentBattle()||Round!=ShotRound||!IsOperating()||!DeviceAlive(Current)||GetDevice(Current)!=ShotDevice
     ||bActionEnhanced!=bEnhanced||!Definition||!Pilot.IsValid())return;
@@ -435,7 +461,7 @@ void UEGVillVMechanismComponent::PresentV2Shot(FName Event,const FTransform& Muz
   UE_LOG(LogTemp,Warning,TEXT("VillV V2 shot cap %d reached; oldest visual removed."),Limit);
  }
  const FName Bone=Current==0?FName(*FString::Printf(TEXT("FirePoint%d"),Barrel+1)):FName(TEXT("CannonFire"));
- if(auto* Visual=AEGVillVShotVisual::SpawnV2(Skill,GetDevice(Current),Config,PresetIndex,Barrel,Bone,Muzzle,Target,Action))
+ if(auto* Visual=AEGVillVShotVisual::SpawnV2(Skill,ShotDevice,Config,PresetIndex,Barrel,Bone,Muzzle,Target,Ground,Action,false,ImpactRadius))
   V2ShotEffects.Add(Visual);
 }
 
@@ -491,7 +517,9 @@ bool UEGVillVMechanismComponent::StartJumpPlayback()
  const auto* Base=Actions[Index].Montage.LoadSynchronous();ActionWeaponOffset=bEntryCarriesFire&&Base?Base->GetPlayLength():0.f;
  if(!Pilot->GetHeroSkill()->PlayTraversalStage(Actions[JumpIndex],Bodies[JumpIndex].LoadSynchronous(),1.5f))
  {RouteRetry=1.f;return false;}
- bJumpPlaybackStarted=true;return true;
+ bJumpPlaybackStarted=true;
+ PlayChoreography(TEXT("VillVTransfer"),AEGVillVShotVisual::TargetGround(*Pilot.Get()),JumpRotation);
+ return true;
 }
 void UEGVillVMechanismComponent::SuspendJumpForRetry()
 {

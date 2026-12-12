@@ -82,6 +82,9 @@ bool AEGPieceTestGameMode::SelectPiece(int32 Index)
 void AEGPieceTestGameMode::Tick(float DeltaSeconds)
 {
  Super::Tick(DeltaSeconds);
+ // A failed opening has an authoritative same-round rollback queued. Do not
+ // let sandbox outcome checks or review automation race that recovery.
+ if(BattleRules&&BattleRules->IsOpeningFailurePending())return;
 #if !UE_BUILD_SHIPPING
  if(FParse::Param(FCommandLine::Get(),TEXT("EGMonsterReview")))TickMonsterReview();
 #endif

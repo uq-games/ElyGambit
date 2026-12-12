@@ -19,6 +19,7 @@ public:
  void Configure(const UEGHeroDefinition* InDefinition);
  void SetDeathClip(UAnimSequence* Clip) {ResolvedClips.Death=Clip;DeathClip=Clip;}
  UFUNCTION(BlueprintCallable,Category="Presentation") void SetSpeed(float Value);
+ void SetBoardSpeed(float Value,bool bRunning);
  UFUNCTION(BlueprintCallable,Category="Presentation") bool PlayAction(EGPresentationAction Action,float Rate=1.f);
  UFUNCTION(BlueprintCallable,Category="Presentation") void StopAction();
  UFUNCTION(BlueprintCallable,Category="Presentation") void SetActionRate(float Rate);
@@ -62,8 +63,13 @@ private:
  float WalkReferenceSpeed=0.f,RunReferenceSpeed=0.f;
  FEGPresentationClips ResolvedClips;
  float PassiveAge=0;
+ float PassiveRate=1.f;
+ float OutgoingTime=0.f,OutgoingRate=1.f,OutgoingBlendRemaining=0.f;
  int32 SourceState=0;
+ int32 OutgoingState=INDEX_NONE;
  bool bExternalPose=false;
+ bool bUseBoardGait=false,bBoardRunning=false;
+ void UpdateLocomotionState();
  void SetStateSample(UAnimSequence* Clip,float Time,int32 State);
  void OnActionBlendingOut(UAnimMontage* Montage,bool bInterrupted,int32 PlaybackId,FGuid Token);
 };

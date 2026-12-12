@@ -1,7 +1,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Containers/ArrayView.h"
 #include "GameFramework/Actor.h"
+#include "UObject/SoftObjectPath.h"
 #include "EGCorruptionPhantomVisual.generated.h"
 
 class AEGChessUnit;
@@ -11,7 +13,7 @@ class USkeletalMeshComponent;
 class UMaterialInterface;
 class UMaterialInstanceDynamic;
 class AEGCombatVisual;
-class UStaticMeshComponent;
+class USceneComponent;
 class UNiagaraSystem;
 class UNiagaraComponent;
 class UEGCorruptionCombatComponent;
@@ -30,22 +32,20 @@ public:
  AEGCorruptionPhantomVisual();
  static AEGCorruptionPhantomVisual* Spawn(AEGChessUnit* Boss, const UEGHeroDefinition* BaseDefinition,
      FVector Location, FRotator Facing, float WindupDuration, FGuid ActionId);
- void NotifyCast(FVector TargetLocation, float Radius, EEGCorruptionMimicCue Cue, bool bShieldApplied);
+ static TArray<FSoftObjectPath> GetImpactPreloadPaths();
+ void NotifyCast(FVector TargetLocation,float Radius,EEGCorruptionMimicCue Cue,bool bShieldApplied,TConstArrayView<FVector> HitPoints);
  virtual void Tick(float DeltaSeconds) override;
  virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 private:
- void SpawnPhantomAccent(float Scale,FVector RelativeLocation=FVector(0.f,0.f,-35.f),UNiagaraSystem* System=nullptr);
+ UNiagaraComponent* CreateCue(UNiagaraSystem* System,USceneComponent& Anchor,FVector Point);
+ void SpawnFootprint(UNiagaraSystem* System,USceneComponent& Anchor,FVector Point,float Scale);
+ void SpawnTrace(FVector TargetLocation);
+ void PlayManifestation(bool bDissolve);
  void HandleBossCast(EEGCorruptionBossCast Cast,EEGCorruptionBossCastEvent Event,FGuid Action,float Duration);
  UPROPERTY(Transient) TObjectPtr<USkeletalMeshComponent> Body;
  UPROPERTY(Transient) TObjectPtr<UMaterialInterface> PhantomMaterial;
  UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> PhantomMID;
  UPROPERTY(Transient) TObjectPtr<AEGCombatVisual> Assembly;
- UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> CastBeam;
- UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> CastBeamMID;
- UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> CastAreaRing;
- UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> CastAreaRingMID;
- UPROPERTY() TObjectPtr<UNiagaraSystem> PhantomAccentSystem;
- UPROPERTY() TObjectPtr<UNiagaraSystem> PhantomBurstSystem;
  UPROPERTY() TObjectPtr<USoundBase> MimicImpactSound;
  UPROPERTY() TObjectPtr<USoundBase> MimicShieldSound;
  UPROPERTY(Transient) TArray<TObjectPtr<UNiagaraComponent>> PhantomAccents;
@@ -56,6 +56,7 @@ private:
  FDelegateHandle CastDelegate;
  FGuid Round;
  FGuid CastAction;
- float Age=0.f, MotionDuration=0.f, CastAge=-1.f, CastAreaRadius=0.f;
+ float Age=0.f, MotionDuration=0.f, CastAge=-1.f;
+ float ManifestationScale=1.f;
  bool bDissolveAccentStarted=false;
 };

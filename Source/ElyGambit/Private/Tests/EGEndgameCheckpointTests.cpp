@@ -2,6 +2,7 @@
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
 #include "Tests/EGProductionTestAssets.h"
+#include "Tests/EGMatchCheckpointProbe.h"
 #include "UObject/StrongObjectPtr.h"
 #include "Data/EGSevenStageDefinition.h"
 #include "Data/EGCardDefinition.h"
@@ -20,6 +21,86 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/WorldSettings.h"
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGMatchCheckpointOwnershipTest,
+ "ElyGambit.SevenStage.MatchCheckpointOwnership",
+ EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FEGMatchCheckpointOwnershipTest::RunTest(const FString&)
+{
+ TStrongObjectPtr<UEGRunDefinition> Definition(NewObject<UEGRunDefinition>());
+ Definition->bSevenStageRules=true;Definition->bRoundShopRules=true;Definition->Stages.SetNum(7);
+ TStrongObjectPtr<UEGMatchManager> Match(NewObject<UEGMatchManager>());
+ if(!TestTrue(TEXT("Configure and start"),Match->ConfigureRunDefinition(Definition.Get())&&Match->StartRun()))return false;
+ if(!TestTrue(TEXT("Set ordinary engraving"),Match->SetStigmataForBalanceTests({FName(TEXT("Reverie"))})))return false;
+ Match->RecordStigmataGoldEarned(TEXT("Reverie"),7);
+ Match->RecordStigmataRefreshSavings(TEXT("Reverie"),3);
+ for(int32 Stage=1;Stage<=6;++Stage)
+ {
+  if(!TestTrue(TEXT("Resolve ordinary stage"),Match->EnterCombat()&&Match->ResolveCombat(true)&&Match->FinishSettlement()))return false;
+  if(Stage<6&&!TestTrue(TEXT("Advance to next stage"),Match->NextStage()))return false;
+ }
+ FEGMatchEndgameCheckpoint Saved;
+ if(!TestTrue(TEXT("Capture sixth-stage state"),Match->CaptureEndgameCheckpoint(Saved)))return false;
+ const int32 SavedCorruption=Match->GetCorruption();
+ if(!TestTrue(TEXT("Choose a final route"),Match->EnterReward()&&Match->BeginStigmataCommit(TEXT("Unity"))&&
+     Match->CommitEndgameRoute(TEXT("Unity"))&&Match->NextStage()&&Match->EnterCombat()))return false;
+ Match->RecordStigmataGoldEarned(TEXT("Reverie"),9);
+ if(!TestTrue(TEXT("Lose final battle"),Match->ResolveCombat(false)))return false;
+
+ auto Invalid=Saved;Invalid.Corruption=200;
+ FGuid Token;
+ TestFalse(TEXT("Invalid snapshot rejected"),Match->BeginEndgameCheckpointRestore(Invalid,Token));
+ TestEqual(TEXT("Rejected snapshot leaves final stage"),Match->GetStageNumber(),7);
+ TestEqual(TEXT("Rejected snapshot leaves final phase"),Match->GetPhase(),EEGMatchPhase::Finished);
+ TestEqual(TEXT("Rejected snapshot leaves gold statistics"),Match->GetStigmataGoldEarned(TEXT("Reverie")),int64(16));
+ TestTrue(TEXT("Rejected snapshot leaves route"),Match->GetEndgameRoute()==FName(TEXT("Unity")));
+
+ if(!TestTrue(TEXT("Reserve restore"),Match->BeginEndgameCheckpointRestore(Saved,Token)))return false;
+ const FGuid ReservedToken=Token;
+ TestFalse(TEXT("Repeated reserve with same output rejected"),Match->BeginEndgameCheckpointRestore(Saved,Token));
+ TestEqual(TEXT("Failed reserve preserves the coordinator token"),Token,ReservedToken);
+ FGuid OtherToken;
+ TestFalse(TEXT("Repeated reserve rejected"),Match->BeginEndgameCheckpointRestore(Saved,OtherToken));
+ TestFalse(TEXT("Wrong token cannot abort"),Match->AbortEndgameCheckpointRestore(FGuid::NewGuid()));
+ TestFalse(TEXT("Wrong token cannot commit"),Match->CommitEndgameCheckpointRestore(FGuid::NewGuid()));
+ TestFalse(TEXT("Starting a run is blocked during restore"),Match->StartRun());
+ TestTrue(TEXT("Owner can abort"),Match->AbortEndgameCheckpointRestore(Token));
+ TestEqual(TEXT("Aborted restore leaves final stage"),Match->GetStageNumber(),7);
+ TestEqual(TEXT("Aborted restore leaves final phase"),Match->GetPhase(),EEGMatchPhase::Finished);
+ TestFalse(TEXT("Aborted restore cannot commit"),Match->CommitEndgameCheckpointRestore(Token));
+ if(!TestTrue(TEXT("Reserve after abort"),Match->BeginEndgameCheckpointRestore(Saved,Token)))return false;
+ TStrongObjectPtr<UEGMatchCheckpointProbe> Probe(NewObject<UEGMatchCheckpointProbe>());
+ Probe->Match=Match.Get();Probe->Token=Token;
+ Match->OnPhaseChanged.AddDynamic(Probe.Get(),&UEGMatchCheckpointProbe::OnPhaseChanged);
+ if(!TestTrue(TEXT("Commit after abort"),Match->CommitEndgameCheckpointRestore(Token)))return false;
+ Match->OnPhaseChanged.RemoveDynamic(Probe.Get(),&UEGMatchCheckpointProbe::OnPhaseChanged);
+ TestTrue(TEXT("Restore published reward synchronously"),Probe->bSawReward);
+ TestEqual(TEXT("Observer cannot change corruption during publish"),Probe->CorruptionApplied,0);
+ TestFalse(TEXT("Observer cannot abort during publish"),Probe->bAbortSucceeded);
+ TestFalse(TEXT("Observer cannot commit recursively"),Probe->bCommitSucceeded);
+ TestEqual(TEXT("Restored stage"),Match->GetStageNumber(),6);
+ TestEqual(TEXT("Restored reward phase"),Match->GetPhase(),EEGMatchPhase::Reward);
+ TestEqual(TEXT("Restored corruption"),Match->GetCorruption(),SavedCorruption);
+ TestTrue(TEXT("Restored ordinary engraving"),Match->HasStigmata(TEXT("Reverie")));
+ TestTrue(TEXT("Old route cleared"),Match->GetEndgameRoute().IsNone());
+ TestEqual(TEXT("Restored gold statistics"),Match->GetStigmataGoldEarned(TEXT("Reverie")),int64(7));
+ TestEqual(TEXT("Restored refresh statistics"),Match->GetStigmataRefreshSavings(TEXT("Reverie")),int64(3));
+ TestFalse(TEXT("Restore cannot commit twice"),Match->CommitEndgameCheckpointRestore(Token));
+
+ // A checkpoint from an earlier run must not be accepted even when the same
+ // definition and final-stage state are reused.
+ if(!TestTrue(TEXT("Finish current run"),Match->BeginStigmataCommit(TEXT("Unity"))&&Match->CommitEndgameRoute(TEXT("Unity"))&&
+     Match->NextStage()&&Match->EnterCombat()&&Match->ResolveCombat(false)&&Match->StartRun()))return false;
+ for(int32 Stage=1;Stage<=7;++Stage)
+ {
+  if(!TestTrue(TEXT("Progress new run"),Match->EnterCombat()&&Match->ResolveCombat(Stage!=7)))return false;
+  if(Stage<7&&!TestTrue(TEXT("Finish and advance"),Match->FinishSettlement()&&Match->NextStage()))return false;
+ }
+ TestFalse(TEXT("Prior run snapshot rejected"),Match->BeginEndgameCheckpointRestore(Saved,OtherToken));
+ TestEqual(TEXT("Stale snapshot preserves final phase"),Match->GetPhase(),EEGMatchPhase::Finished);
+ return true;
+}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGEndgameCheckpointTest,
  "ElyGambit.SevenStage.EndgameCheckpointRoutes",
@@ -111,6 +192,23 @@ bool FEGEndgameCheckpointTest::RunTest(const FString&)
   if(!TestTrue(TEXT("Lose boss combat"),Mode->ResolveCombat(false)))return false;
   if(!TestTrue(TEXT("Final failure can restore"),Mode->CanRestoreEndgameCheckpoint()))return false;
   TestFalse(TEXT("Final failure cannot bypass puzzle by restarting"),Mode->AdvanceDemo());
+  if(Route==TEXT("OriginFlower"))
+  {
+   // Make the saved deployment cell invalid, so CardManager rejects its staging
+   // after the match restore has been reserved. The retry must release that lock.
+   const int32 SavedColumns=Grid->Columns;
+   const int64 GoldBeforeFailure=Cards->GetGold();
+   const auto HandBeforeFailure=Cards->GetOrderedHandIds();
+   Grid->Columns=1;
+   const bool bUnexpectedRestore=Mode->RestoreEndgameCheckpoint();
+   Grid->Columns=SavedColumns;
+   TestFalse(TEXT("Invalid deployment rejects restore"),bUnexpectedRestore);
+   TestEqual(TEXT("Rejected restore retains final phase"),Mode->GetMatch()->GetPhase(),EEGMatchPhase::Finished);
+   TestEqual(TEXT("Rejected restore retains final stage"),Mode->GetMatch()->GetStageNumber(),7);
+   TestTrue(TEXT("Rejected restore retains route"),Mode->GetMatch()->GetEndgameRoute()==Route);
+   TestEqual(TEXT("Rejected restore retains gold"),Cards->GetGold(),GoldBeforeFailure);
+   TestTrue(TEXT("Rejected restore retains hand"),Cards->GetOrderedHandIds()==HandBeforeFailure);
+  }
   if(!TestTrue(TEXT("Restore checkpoint"),Mode->RestoreEndgameCheckpoint()))return false;
   TestFalse(TEXT("Restore cannot be repeated"),Mode->RestoreEndgameCheckpoint());
   TestEqual(TEXT("Returns to sixth stage"),Mode->GetMatch()->GetStageNumber(),6);

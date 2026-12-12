@@ -2,13 +2,14 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Misc/Optional.h"
+#include "UObject/SoftObjectPath.h"
 #include "EGCorruptionBarrierVisual.generated.h"
 
 class UStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class AEGChessUnit;
 class UEGBattleContextComponent;
-class UNiagaraSystem;
 class UNiagaraComponent;
 class APlayerCameraManager;
 class UEGBarrierCameraShake;
@@ -20,6 +21,7 @@ class ELYGAMBIT_API AEGCorruptionBarrierVisual : public AActor
  GENERATED_BODY()
 public:
  AEGCorruptionBarrierVisual();
+ static TArray<FSoftObjectPath> GetCuePreloadPaths();
  // Center is the ground point at the middle of the wall; dimensions are in cm.
  bool InitializeVisual(FVector Center, FVector WidthDirection, float Width, float Height);
  // Set for the staged entrance; clear before its owning hold is released.
@@ -28,7 +30,7 @@ public:
  void SetIntroElapsed(float Seconds);
  // Presentation-only offset from the start of the staged entrance.
  void SetIntroRevealDelay(float Seconds);
- void SetIntegrity(float Fraction);
+ void SetIntegrity(float Fraction,TOptional<FVector> AttackerLocation={});
  void Dissolve(bool bBroken);
  virtual void Tick(float DeltaSeconds) override;
  virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -37,7 +39,7 @@ public:
  bool HasStartedRevealEffectsForTests() const {return bRevealEffectsStarted;}
 #endif
 private:
- void SpawnWallAccent(FVector RelativeLocation,float Scale);
+ void SpawnWallAccent(const FSoftObjectPath& Path,FVector RelativeLocation,bool bTerminal=false);
  void StopRevealShake();
  UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Surface;
  UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Backplane;
@@ -47,7 +49,6 @@ private:
  UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> SurfaceMaterial;
  UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> BackplaneMaterial;
  UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> BarMaterial;
- UPROPERTY() TObjectPtr<UNiagaraSystem> WallImpactSystem;
  UPROPERTY(Transient) TArray<TObjectPtr<UNiagaraComponent>> WallParticles;
  UPROPERTY(Transient) TWeakObjectPtr<AEGChessUnit> Source;
  UPROPERTY(Transient) TWeakObjectPtr<UEGBattleContextComponent> Battle;

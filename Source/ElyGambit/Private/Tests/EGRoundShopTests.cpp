@@ -29,7 +29,10 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGRoundShopTransactions,"ElyGambit.Board.ShopA
 bool FEGRoundShopTransactions::RunTest(const FString&)
 {
     TStrongObjectPtr<UGameInstance> GI(NewObject<UGameInstance>(GEngine));GI->InitializeStandalone();
-    UWorld* World=GI->GetWorld();World->GetWorldSettings()->DefaultGameMode=AEGDemoGameMode::StaticClass();
+    UWorld* World=GI->GetWorld();
+    if(!TestNotNull(TEXT("Fixture world"),World)){GI->Shutdown();return false;}
+    ON_SCOPE_EXIT{World->BeginTearingDown();World->EndPlay(EEndPlayReason::Quit);GI->Shutdown();World->DestroyWorld(false);GEngine->DestroyWorldContext(World);};
+    World->GetWorldSettings()->DefaultGameMode=AEGDemoGameMode::StaticClass();
     FURL URL;World->SetGameMode(URL);auto* GM=World->GetAuthGameMode<AEGDemoGameMode>();
     auto* Base=EGProductionTestAssets::ResolveRun(*this);
     if(!TestNotNull(TEXT("Existing run fixture"),Base))return false;
@@ -65,17 +68,31 @@ bool FEGRoundShopTransactions::RunTest(const FString&)
     TestEqual(TEXT("Defeat adds one corruption"),GM->GetMatch()->GetCorruption(),1);
     ++GFrameCounter;World->Tick(LEVELTICK_All,.2f);
     TestEqual(TEXT("First defeat advances directly"),GM->GetMatch()->GetStageNumber(),2);
-    World->BeginTearingDown();World->EndPlay(EEndPlayReason::Quit);GI->Shutdown();World->DestroyWorld(false);GEngine->DestroyWorldContext(World);
     return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGRoundShopProductionRun,"ElyGambit.Board.TwoStagesNoRewardsAndRestart",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FEGRoundShopProductionRun::RunTest(const FString&)
 {
- TStrongObjectPtr<UEGRunDefinition> ProductionRun(EGProductionTestAssets::ResolveRun(*this));
- auto* Run=ProductionRun.Get();
- if(!TestNotNull(TEXT("Formal two-stage data"),Run))return false;
- TestEqual(TEXT("Exactly two"),Run->Stages.Num(),2);
+ TSoftObjectPtr<UEGCardDefinition> HumanCard;
+ TStrongObjectPtr<UEGRunDefinition> ProductionRun(EGProductionTestAssets::ResolveRun(*this,&HumanCard));
+ if(!TestNotNull(TEXT("Formal two-stage data"),ProductionRun.Get()))return false;
+ TestEqual(TEXT("Exactly two"),ProductionRun->Stages.Num(),2);
+ TestEqual(TEXT("Production starting gold"),ProductionRun->StartingGold,3);
+ TestEqual(TEXT("Production starting count"),ProductionRun->StartingCards,2);
+ TestTrue(TEXT("Production uses fixed population"),ProductionRun->bUseFixedPopulation);
+ TestEqual(TEXT("Fixed population is three"),ProductionRun->FixedPopulation,3);
+ auto* HumanOpeningCard=HumanCard.LoadSynchronous();
+ if(!TestNotNull(TEXT("Human opening fixture card"),HumanOpeningCard)||
+    !TestNotNull(TEXT("Production starting card"),ProductionRun->StartingCard.Get()))return false;
+ // Exercise the opt-in fixed opening without changing the production seed's random opening.
+ TStrongObjectPtr<UEGRunDefinition> FixtureRun(DuplicateObject<UEGRunDefinition>(ProductionRun.Get(),GetTransientPackage()));
+ auto* Run=FixtureRun.Get();
+ if(!TestNotNull(TEXT("Private two-stage opening fixture"),Run))return false;
+ Run->bUseExplicitStartingCards=true;
+ FEGStartingCardGrant First;First.Card=Run->StartingCard;
+ FEGStartingCardGrant Second;Second.Card=HumanOpeningCard;
+ Run->ExplicitStartingCards={First,Second};
  TStrongObjectPtr<UGameInstance> GI(NewObject<UGameInstance>(GEngine));GI->InitializeStandalone();auto* W=GI->GetWorld();
  ON_SCOPE_EXIT{W->BeginTearingDown();W->EndPlay(EEndPlayReason::Quit);GI->Shutdown();W->DestroyWorld(false);GEngine->DestroyWorldContext(W);};
  W->GetWorldSettings()->DefaultGameMode=AEGDemoGameMode::StaticClass();FURL URL;W->SetGameMode(URL);auto* GM=W->GetAuthGameMode<AEGDemoGameMode>();GM->RunDefinition=Run;
@@ -86,11 +103,7 @@ bool FEGRoundShopProductionRun::RunTest(const FString&)
  for(const auto& Card:Run->CardPool)if(Card&&Card->HeroDefinition&&Card->HeroDefinition->HeroKind!=EEGHeroKind::Elysia)Allowed.Add(Card->HeroDefinition->HeroId);
  TestTrue(TEXT("Configured production card pool is nonempty"),!Allowed.IsEmpty());
  TestEqual(TEXT("Eight ordinary production heroes"),Allowed.Num(),8);
- TestEqual(TEXT("Production starting gold"),Run->StartingGold,3);
- TestEqual(TEXT("Production starting count"),Run->StartingCards,2);
- TestTrue(TEXT("Production uses the explicit test opening"),Run->bUseExplicitStartingCards);
- TestTrue(TEXT("Production uses fixed population"),Run->bUseFixedPopulation);
- TestEqual(TEXT("Fixed population is three"),Run->FixedPopulation,3);
+ TestTrue(TEXT("Fixture uses the explicit test opening"),Run->bUseExplicitStartingCards);
  TestEqual(TEXT("Exactly two configured opening grants"),Run->ExplicitStartingCards.Num(),2);
  TestEqual(TEXT("Configured hero identities are unique shop candidates"),Cards->CardPool.Num(),Allowed.Num());
  TestEqual(TEXT("Opening card is Elysia"),Run->StartingCard->HeroDefinition->HeroKind,EEGHeroKind::Elysia);

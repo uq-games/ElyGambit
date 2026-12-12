@@ -63,6 +63,9 @@ struct ELYGAMBIT_API FEGCombatResolution
  UPROPERTY(BlueprintReadOnly) float BubbleAbsorbed=0;
  UPROPERTY(BlueprintReadOnly) float ProtectionPrevented=0;
  UPROPERTY(BlueprintReadOnly) float ShieldAbsorbed=0;
+ /** Portion of ShieldAbsorbed taken by an encounter barrier. */
+ UPROPERTY(BlueprintReadOnly) float PhaseShieldAbsorbed=0;
+ UPROPERTY(BlueprintReadOnly) bool bPersonalShieldDepleted=false;
  UPROPERTY(BlueprintReadOnly) float HealthDelta=0;
  UPROPERTY(BlueprintReadOnly) bool bHealing=false;
  UPROPERTY(BlueprintReadOnly) bool bEnvironmentDamage=false;

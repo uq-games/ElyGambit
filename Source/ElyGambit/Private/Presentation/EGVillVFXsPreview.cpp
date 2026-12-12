@@ -10,10 +10,7 @@
 #include "Components/InputComponent.h"
 #include "InputCoreTypes.h"
 #include "Engine/World.h"
-#if WITH_EDITOR
-#include "Editor.h"
-#include "EditorViewportClient.h"
-#endif
+#include "Presentation/EGPresentationAuthoringService.h"
 
 AEGVillVFXsPreview::AEGVillVFXsPreview()
 {
@@ -89,13 +86,10 @@ void AEGVillVFXsPreview::Evaluate()
     const FVector Target=GetActorTransform().TransformPosition(TargetOffset);
     FRotator ViewRotation=GetActorRotation();FVector CameraLocation=GetActorLocation()+FVector(500,-1000,600);
     if(auto* Camera=UGameplayStatics::GetPlayerCameraManager(this,0)){CameraLocation=Camera->GetCameraLocation();ViewRotation=Camera->GetCameraRotation();}
-#if WITH_EDITOR
-    else if(GEditor&&GEditor->GetActiveViewport())
+    else if(auto* Authoring=IEGPresentationAuthoringService::Get())
     {
-        auto* Client=static_cast<FEditorViewportClient*>(GEditor->GetActiveViewport()->GetClient());
-        if(Client){CameraLocation=Client->GetViewLocation();ViewRotation=Client->GetViewRotation();}
+        Authoring->GetPreviewView(CameraLocation,ViewRotation);
     }
-#endif
     for(int32 LayerIndex=0;LayerIndex<Preset.Layers.Num();++LayerIndex)
     {
         const auto& Layer=Preset.Layers[LayerIndex];if(!Layer.Samples||!Layer.System)continue;

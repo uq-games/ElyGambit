@@ -136,6 +136,8 @@ bool FEGInspectionSkillTextContract::RunTest(const FString&)
  TestTrue(TEXT("Human basic uses Human's own configuration"), Hero->GetPlayerFacingSkillSection(EEGSkillInfoKind::Basic).ToString().Contains(TEXT("143%")));
  TestTrue(TEXT("Human passive uses Human's current shield ratio"), Hero->GetPlayerFacingSkillSection(EEGSkillInfoKind::Passive).ToString().Contains(TEXT("37%")));
  TestTrue(TEXT("Human ultimate uses Human's current origin duration"), Hero->GetPlayerFacingSkillSection(EEGSkillInfoKind::Ultimate).ToString().Contains(TEXT("9.5秒")));
+ Human->OriginSeconds=8.f;
+ TestTrue(TEXT("Whole-second origin duration does not add trailing zero"), Hero->GetPlayerFacingSkillSection(EEGSkillInfoKind::Ultimate).ToString().Contains(TEXT("8秒")));
  Human->ShieldHealthRatio=.41f;
  TestTrue(TEXT("Changing Human shield configuration updates passive"), Hero->GetPlayerFacingSkillSection(EEGSkillInfoKind::Passive).ToString().Contains(TEXT("41%")));
  for(const EEGSkillInfoKind Kind:{EEGSkillInfoKind::Basic,EEGSkillInfoKind::Ultimate,EEGSkillInfoKind::Passive})

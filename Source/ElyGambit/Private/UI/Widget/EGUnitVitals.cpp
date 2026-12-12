@@ -91,8 +91,13 @@ void DockOverlay(UOverlay* Host,UWidget* Child,EHorizontalAlignment H,EVerticalA
 
 UClass* UEGUnitVitals::ResolveWidgetClass()
 {
+ // Reuse an already loaded class across units without pinning it across worlds
+ // or retaining a stale generated class after Blueprint recompilation.
+ static const TSoftClassPtr<UEGUnitVitals> VitalsClass(FSoftObjectPath(TEXT("/Game/Blueprints/UI/Widgets/WBP_UnitVitals.WBP_UnitVitals_C")));
+ if(auto* Loaded=VitalsClass.Get();IsValid(Loaded)&&!Loaded->HasAnyFlags(RF_NeedLoad|RF_NeedPostLoad)&&
+    !Loaded->HasAnyClassFlags(CLASS_NewerVersionExists))return Loaded;
  if(FPackageName::DoesPackageExist(TEXT("/Game/Blueprints/UI/Widgets/WBP_UnitVitals")))
-  if(auto* C=LoadClass<UEGUnitVitals>(nullptr,TEXT("/Game/Blueprints/UI/Widgets/WBP_UnitVitals.WBP_UnitVitals_C")))return C;
+  if(auto* C=VitalsClass.LoadSynchronous())return C;
  return StaticClass();
 }
 void UEGUnitVitals::BuildLayout(UWidgetTree* Tree)

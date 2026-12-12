@@ -7,6 +7,7 @@
 class UEGHeroDefinition;
 class UDataAsset;
 class AEGPlacementPreview;
+class UEGDeploymentPreviewPool;
 struct FStreamableHandle;
 
 UENUM(BlueprintType)
@@ -44,7 +45,7 @@ public:
  void RequestHeroResources(UEGHeroDefinition* Hero);
  void RequestRuntimeAsset(const FSoftObjectPath& Path);
  UFUNCTION(BlueprintPure,Category="Diagnostics") bool IsBackgroundReady() const { return !bBackgroundPending; }
- UFUNCTION(BlueprintPure,Category="Diagnostics") int32 GetPreviewCount() const { return Previews.Num(); }
+ UFUNCTION(BlueprintPure,Category="Diagnostics") int32 GetPreviewCount() const;
  uint64 GetBackgroundGraphTraversalCount() const {return BackgroundGraphTraversalCount;}
  void ResetResources();
  UFUNCTION(BlueprintPure,Category="Diagnostics") TArray<FString> GetHeldResourcePaths() const;
@@ -54,16 +55,20 @@ public:
  static void GatherLoadedGraph(const UObject* Root,TSet<FSoftObjectPath>& Paths,
      TSet<const UEGHeroDefinition*>* Definitions=nullptr,TSet<FSoftObjectPath>* Optional=nullptr);
 private:
+ friend class FEGExplicitRequiredUpgradeTest;
  UPROPERTY(Transient) TArray<TObjectPtr<UEGHeroDefinition>> RequiredHeroes;
  UPROPERTY(Transient) TArray<TObjectPtr<UEGHeroDefinition>> ModelPreloadHeroes;
  UPROPERTY(Transient) TArray<TObjectPtr<UEGHeroDefinition>> RunDefinitions;
  UPROPERTY(Transient) TObjectPtr<UDataAsset> RunRoot;
- UPROPERTY(Transient) TMap<TObjectPtr<UEGHeroDefinition>,TObjectPtr<AEGPlacementPreview>> Previews;
+ UPROPERTY(Transient) TObjectPtr<UEGDeploymentPreviewPool> PreviewPool;
  UPROPERTY(Transient) EEGRunStartupPhase StartupPhase=EEGRunStartupPhase::LoadingResources;
  void InitializePresentations();
  void PollDeferredPresentations();
  void PollBackgroundResources();
- void FailStartup(const FString& Message);
+ void DiscoverOpeningDependencies(bool bWaiting);
+ void SubmitOpeningBatch();
+ TArray<FSoftObjectPath> OpeningRequests;
+  void ReportResourceFailure(const FString& Message);
  bool bRunConfigured=false;
  bool bDeferredPresentations=false;
  bool bFormalOpeningPreload=false;

@@ -2,23 +2,21 @@
 #include "Character/EGChessUnit.h"
 #include "Components/EGBattleContextComponent.h"
 #include "Components/EGCorruptionCombatComponent.h"
-#include "Components/EGCombatComponent.h"
 #include "Components/EGGameAudioComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/EGHeroSkillComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
-#include "Components/StaticMeshComponent.h"
 #include "Data/EGHeroDefinition.h"
 #include "Data/EGHeroConfig.h"
 #include "Presentation/EGCombatVisual.h"
+#include "Presentation/EGCorruptionManifestation.h"
 #include "Presentation/EGCombatAnimInstance.h"
 #include "Presentation/EGBoardModelSizing.h"
 #include "Presentation/EGSourceCharacterPreview.h"
 #include "Presentation/EGMonsterSkillVisual.h"
 #include "Skills/EGMonsterSkillBehavior.h"
 #include "Engine/SkeletalMesh.h"
-#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Game/EGChessGameMode.h"
 #include "Actor/EGBoard.h"
@@ -32,6 +30,19 @@
 #include "Sound/SoundBase.h"
 #include "UObject/ConstructorHelpers.h"
 
+namespace
+{
+const FSoftObjectPath TracePath(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/MimicImpact20261210/NS_CorruptionMimicTrace.NS_CorruptionMimicTrace"));
+const FSoftObjectPath AreaPath(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/MimicImpact20261210/NS_CorruptionMimicArea.NS_CorruptionMimicArea"));
+const FSoftObjectPath VictimPath(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/MimicImpact20261210/NS_CorruptionMimicVictim.NS_CorruptionMimicVictim"));
+const FSoftObjectPath WardPath(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/MimicImpact20261210/NS_CorruptionMimicWard.NS_CorruptionMimicWard"));
+}
+
+TArray<FSoftObjectPath> AEGCorruptionPhantomVisual::GetImpactPreloadPaths()
+{
+ return {TracePath, AreaPath, VictimPath, WardPath};
+}
+
 AEGCorruptionPhantomVisual::AEGCorruptionPhantomVisual()
 {
  PrimaryActorTick.bCanEverTick=true;bReplicates=false;
@@ -41,23 +52,9 @@ AEGCorruptionPhantomVisual::AEGCorruptionPhantomVisual()
  Body->SetCanEverAffectNavigation(false);Body->SetCastShadow(false);
  static ConstructorHelpers::FObjectFinder<UMaterialInterface> Ghost(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Materials/M_CorruptionPhantom"));
  PhantomMaterial=Ghost.Object;
- static ConstructorHelpers::FObjectFinder<UNiagaraSystem> Accent(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/NS_CorruptionSpreadImpact"));
- PhantomAccentSystem=Accent.Object;
- static ConstructorHelpers::FObjectFinder<UNiagaraSystem> Burst(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Niagara/NS_CorruptionAreaBurst"));
- PhantomBurstSystem=Burst.Object;
  static ConstructorHelpers::FObjectFinderOptional<USoundBase> ImpactSound(TEXT("/Game/Assets/FXs/UltraFXWarrior/Demo/Resource/Sounds/SoundWave/SW_impact_star.SW_impact_star"));
  static ConstructorHelpers::FObjectFinderOptional<USoundBase> ShieldSound(TEXT("/Game/Assets/FXs/UltraFXWarrior/Demo/Resource/Sounds/SoundCue/SC_Block.SC_Block"));
  MimicImpactSound=ImpactSound.Get();MimicShieldSound=ShieldSound.Get();
- static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube"));
- static ConstructorHelpers::FObjectFinder<UMaterialInterface> BeamMaterial(TEXT("/Game/Assets/Environments/Board/Materials/M_ChessBoardPerimeter"));
- CastBeam=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PhantomCastBeam"));CastBeam->SetupAttachment(GetRootComponent());
- CastBeam->SetStaticMesh(Cube.Object);if(BeamMaterial.Object)CastBeam->SetMaterial(0,BeamMaterial.Object);
- CastBeam->SetCollisionEnabled(ECollisionEnabled::NoCollision);CastBeam->SetCanEverAffectNavigation(false);CastBeam->SetCastShadow(false);CastBeam->SetVisibility(false);
- static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane"));
- static ConstructorHelpers::FObjectFinder<UMaterialInterface> RingMaterial(TEXT("/Game/Assets/Environments/Board/Materials/MI_ChessPlacementRing"));
- CastAreaRing=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PhantomAreaRing"));CastAreaRing->SetupAttachment(GetRootComponent());
- CastAreaRing->SetStaticMesh(Plane.Object);if(RingMaterial.Object)CastAreaRing->SetMaterial(0,RingMaterial.Object);
- CastAreaRing->SetCollisionEnabled(ECollisionEnabled::NoCollision);CastAreaRing->SetCanEverAffectNavigation(false);CastAreaRing->SetCastShadow(false);CastAreaRing->SetVisibility(false);
 }
 AEGCorruptionPhantomVisual* AEGCorruptionPhantomVisual::Spawn(AEGChessUnit* Boss,const UEGHeroDefinition* BaseDefinition,FVector Location,FRotator Facing,float WindupDuration,FGuid ActionId)
 {
@@ -95,10 +92,7 @@ AEGCorruptionPhantomVisual* AEGCorruptionPhantomVisual::Spawn(AEGChessUnit* Boss
  Visual->Body->bSuppressNotifyEventDispatch=true;
  Visual->Body->SetRelativeRotation(BaseDefinition->GetPresentationRotation());
  Visual->Body->SetRelativeLocation(FVector(0,0,-88.f+BaseDefinition->GetPresentationGroundOffset()*BoardScale));
- Visual->CastBeamMID=Visual->CastBeam->CreateDynamicMaterialInstance(0);
- if(Visual->CastBeamMID)Visual->CastBeamMID->SetVectorParameterValue(TEXT("Tint"),FLinearColor(1.5f,.2f,2.5f,1.f));
- Visual->CastAreaRingMID=Visual->CastAreaRing->CreateDynamicMaterialInstance(0);
- if(Visual->CastAreaRingMID){Visual->CastAreaRingMID->SetVectorParameterValue(TEXT("Tint"),FLinearColor(.9f,.05f,1.8f,1.f));Visual->CastAreaRingMID->SetScalarParameterValue(TEXT("Glow"),1.5f);}
+ Visual->ManifestationScale=FEGCorruptionManifestation::Radius(*BaseDefinition)/100.f;
  if(Visual->PhantomMaterial)
  {
   Visual->PhantomMID=UMaterialInstanceDynamic::Create(Visual->PhantomMaterial,Visual);
@@ -110,6 +104,7 @@ AEGCorruptionPhantomVisual* AEGCorruptionPhantomVisual::Spawn(AEGChessUnit* Boss
    for(int32 Slot=0;Slot<Mesh->GetMaterials().Num();++Slot)Visual->Body->SetMaterial(Slot,Visual->PhantomMID);
   }
  }
+ Visual->PlayManifestation(false);
  if(auto* Animation=BaseDefinition->GetSkillAnimation().LoadSynchronous())Visual->Body->PlayAnimation(Animation,false);
  // Use the existing authored source rig, which carries body, attachments,
  // weapons and their timing. Never bind or mutate the live player's body.
@@ -128,7 +123,7 @@ AEGCorruptionPhantomVisual* AEGCorruptionPhantomVisual::Spawn(AEGChessUnit* Boss
    if(!GhostDefinition)
    {
     UE_LOG(LogTemp,Warning,TEXT("Corruption mimic could not copy the motion definition; using its notify-suppressed body fallback"));
-    Visual->SpawnPhantomAccent(.65f);Visual->Tick(0.f);return Visual;
+    Visual->Tick(0.f);return Visual;
    }
    for(auto& Motion:GhostDefinition->Motions)Motion.Effects.Reset();
    const FTransform Transform(Facing+BaseDefinition->GetPresentationRotation(),
@@ -152,22 +147,60 @@ AEGCorruptionPhantomVisual* AEGCorruptionPhantomVisual::Spawn(AEGChessUnit* Boss
    }
   }
  }
- Visual->SpawnPhantomAccent(.65f);Visual->Tick(0.f);return Visual;
+ Visual->Tick(0.f);return Visual;
 }
 void AEGCorruptionPhantomVisual::HandleBossCast(EEGCorruptionBossCast Cast,EEGCorruptionBossCastEvent Event,FGuid Action,float Duration)
 {
  if(Cast==EEGCorruptionBossCast::Mimic&&Action==CastAction&&Event==EEGCorruptionBossCastEvent::Cancelled)Destroy();
 }
-void AEGCorruptionPhantomVisual::SpawnPhantomAccent(float Scale,FVector RelativeLocation,UNiagaraSystem* System)
+void AEGCorruptionPhantomVisual::PlayManifestation(bool bDissolve)
 {
- if(!System)System=PhantomAccentSystem;
- if(!IsValid(System)||!GetWorld()||GetNetMode()==NM_DedicatedServer||PhantomAccents.Num()>=24||!FMath::IsFinite(Scale)||Scale<=0.f||RelativeLocation.ContainsNaN())return;
- auto* Accent=NewObject<UNiagaraComponent>(this,NAME_None,RF_Transient|RF_DuplicateTransient|RF_TextExportTransient);if(!Accent)return;
- AddInstanceComponent(Accent);Accent->SetupAttachment(GetRootComponent());Accent->SetRelativeLocation(RelativeLocation);
- Accent->SetRelativeScale3D(FVector(Scale));Accent->SetAsset(System);Accent->SetAutoActivate(false);Accent->SetAutoDestroy(false);
- Accent->RegisterComponent();Accent->Activate(true);PhantomAccents.Add(Accent);
+ UWorld* World=GetWorld();
+ if(!World)return;
+ auto* System=bDissolve?FEGCorruptionManifestation::LoadDissolveSystem():FEGCorruptionManifestation::LoadRevealSystem();
+ const FVector Point=FEGCorruptionManifestation::GroundPoint(*World,GetActorLocation());
+ SpawnFootprint(System,*GetRootComponent(),Point,ManifestationScale);
 }
-void AEGCorruptionPhantomVisual::NotifyCast(FVector TargetLocation,float Radius,EEGCorruptionMimicCue Cue,bool bShieldApplied)
+UNiagaraComponent* AEGCorruptionPhantomVisual::CreateCue(UNiagaraSystem* System,USceneComponent& Anchor,FVector Point)
+{
+ if(!IsValid(System)||!GetWorld()||GetNetMode()==NM_DedicatedServer||Point.ContainsNaN())return nullptr;
+ auto* Accent=NewObject<UNiagaraComponent>(this,NAME_None,RF_Transient|RF_DuplicateTransient|RF_TextExportTransient);
+ AddInstanceComponent(Accent);
+ Accent->SetupAttachment(&Anchor);
+ Accent->SetRelativeLocation(Anchor.GetComponentTransform().InverseTransformPosition(Point));
+ Accent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+ Accent->SetAsset(System);
+ Accent->SetAutoActivate(false);
+ Accent->SetAutoDestroy(false);
+ Accent->RegisterComponent();
+ PhantomAccents.Add(Accent);
+ return Accent;
+}
+void AEGCorruptionPhantomVisual::SpawnFootprint(UNiagaraSystem* System,USceneComponent& Anchor,FVector Point,float Scale)
+{
+ if(!FMath::IsFinite(Scale)||Scale<=0.f)return;
+ if(auto* Accent=CreateCue(System,Anchor,Point))
+ {
+  Accent->SetWorldScale3D(FVector::OneVector);
+  Accent->SetVariableFloat(TEXT("User.BoardScale"),Scale);
+  Accent->Activate(true);
+ }
+}
+void AEGCorruptionPhantomVisual::SpawnTrace(FVector TargetLocation)
+{
+ const FVector Start=GetActorLocation()+FVector(0,0,76.f);
+ const FVector Delta=TargetLocation-Start;
+ if(Delta.SizeSquared()<=FMath::Square(10.f))return;
+ if(auto* Trace=CreateCue(TSoftObjectPtr<UNiagaraSystem>(TracePath).LoadSynchronous(),*GetRootComponent(),Start))
+ {
+  // The beam module rotates its relative endpoint through the component basis.
+  Trace->SetWorldRotation(FRotator::ZeroRotator);
+  Trace->SetVariableVec3(TEXT("User.TraceOffset"),Delta);
+  Trace->Activate(true);
+ }
+}
+void AEGCorruptionPhantomVisual::NotifyCast(FVector TargetLocation,float Radius,EEGCorruptionMimicCue Cue,
+ bool bShieldApplied,TConstArrayView<FVector> HitPoints)
 {
  if(CastAge>=0.f||TargetLocation.ContainsNaN()||!FMath::IsFinite(Radius)||Radius<0.f||!Source.IsValid()||!Battle.IsValid()||!Battle->IsCombatRunning()||Battle->GetRoundId()!=Round||
     !Corruption.IsValid()||Corruption->GetBossCastKind()!=EEGCorruptionBossCast::Mimic||Corruption->GetBossCastActionId()!=CastAction)return;
@@ -182,37 +215,30 @@ void AEGCorruptionPhantomVisual::NotifyCast(FVector TargetLocation,float Radius,
   const FVector SoundPoint=Cue==EEGCorruptionMimicCue::AllTargets?GetActorLocation():TargetLocation;
   CastAudio=UGameplayStatics::SpawnSoundAtLocation(this,Sound,SoundPoint,FRotator::ZeroRotator,.16f*Volume);
  }
- if(Cue==EEGCorruptionMimicCue::AllTargets)
+ switch(Cue)
  {
-  // The authority resolves this as a field-wide attack. Accent surviving
-  // enemies individually rather than drawing a misleading single-target beam.
-  if(auto* Combat=Source->GetCombat())for(auto* Target:Battle->Units())
-   if(IsValid(Target)&&Combat->IsValidEnemy(Target))
-    SpawnPhantomAccent(.55f,GetActorTransform().InverseTransformPosition(Target->GetActorLocation()),PhantomBurstSystem);
-  return;
+ case EEGCorruptionMimicCue::SelfShield:
+ {
+  auto* Ward=TSoftObjectPtr<UNiagaraSystem>(WardPath).LoadSynchronous();
+  AEGMonsterEffectCueVisual::Spawn(Source.Get(),Source.Get(),Battle.Get(),Round,EEGMonsterEffectCue::Shield,Ward);
+  break;
  }
- if(Cue==EEGCorruptionMimicCue::SelfShield)
-  AEGMonsterEffectCueVisual::Spawn(Source.Get(),Source.Get(),Battle.Get(),Round,EEGMonsterEffectCue::Shield);
- if(Cue==EEGCorruptionMimicCue::Area)
+ case EEGCorruptionMimicCue::AllTargets:
  {
-  const FVector Start=GetActorLocation()+FVector(0,0,80.f);
-  FVector Delta=TargetLocation-Start;if(Delta.SizeSquared()<FMath::Square(120.f))Delta=FVector(0.f,0.f,120.f);
-  const float Length=Delta.Size();
-  CastBeam->SetWorldLocationAndRotation(Start+Delta*.5f,Delta.Rotation());
-  CastBeam->SetWorldScale3D(FVector(Length/100.f,.12f,.12f));CastBeam->SetVisibility(true);
+  auto* Burst=TSoftObjectPtr<UNiagaraSystem>(VictimPath).LoadSynchronous();
+  for(const FVector& Point:HitPoints)
+   SpawnFootprint(Burst,*GetRootComponent(),FEGCorruptionManifestation::GroundPoint(*GetWorld(),Point),1.f);
+  break;
+ }
+ case EEGCorruptionMimicCue::Area:
   if(Radius>0.f)
   {
-   // Cosmetic flash consumes the radius supplied by the committed combat
-   // result and remains fixed at that point; it never participates in damage.
-   CastAreaRadius=Radius;
-   CastAreaRing->SetWorldLocationAndRotation(TargetLocation-FVector(0,0,75.f),FRotator::ZeroRotator);
-   CastAreaRing->SetWorldScale3D(FVector(Radius/50.f));CastAreaRing->SetVisibility(true);
+   SpawnTrace(TargetLocation);
+   auto* Area=TSoftObjectPtr<UNiagaraSystem>(AreaPath).LoadSynchronous();
+   SpawnFootprint(Area,*GetRootComponent(),FEGCorruptionManifestation::GroundPoint(*GetWorld(),TargetLocation),Radius/100.f);
   }
+  break;
  }
- // SelfShield receives the boss position from authority; no damaging beam.
- const FVector HitOffset=GetActorTransform().InverseTransformPosition(TargetLocation+FVector(0,0,95.f));
- SpawnPhantomAccent(.9f,HitOffset);
- if(IsValid(PhantomBurstSystem))SpawnPhantomAccent(.7f,HitOffset,PhantomBurstSystem);
 }
 void AEGCorruptionPhantomVisual::Tick(float DeltaSeconds)
 {
@@ -226,19 +252,11 @@ void AEGCorruptionPhantomVisual::Tick(float DeltaSeconds)
  auto* Component=Corruption.Get();
  if(!Component||(CastAge<0.f&&(Component->GetBossCastKind()!=EEGCorruptionBossCast::Mimic||Component->GetBossCastActionId()!=CastAction))){Destroy();return;}
  Age+=FMath::Max(0.f,DeltaSeconds);
- if(CastAge>=0.f){CastAge+=FMath::Max(0.f,DeltaSeconds);if(CastAge>=.2f)CastBeam->SetVisibility(false);}
- if(CastAreaRadius>0.f)
- {
-  const float T=FMath::Clamp(CastAge/.65f,0.f,1.f);
-  const float Scale=CastAreaRadius/50.f*FMath::Lerp(.55f,1.f,T);
-  CastAreaRing->SetWorldScale3D(FVector(Scale,Scale,1.f));
-  if(CastAreaRingMID)CastAreaRingMID->SetScalarParameterValue(TEXT("Opacity"),.85f*FMath::Clamp((1.f-T)/.35f,0.f,1.f));
-  if(T>=1.f)CastAreaRing->SetVisibility(false);
- }
+ if(CastAge>=0.f)CastAge+=FMath::Max(0.f,DeltaSeconds);
  constexpr float DissolveDuration=.85f;
  if(CastAge>=DissolveDuration){Destroy();return;}
  if(!bDissolveAccentStarted&&CastAge>=.55f)
- {bDissolveAccentStarted=true;SpawnPhantomAccent(.65f);}
+ {bDissolveAccentStarted=true;PlayManifestation(true);}
  // Both source assemblies and the fallback body share the same reveal and fade.
  const float Reveal=FMath::Clamp(Age/.16f,0.f,1.f);
  const float Fade=CastAge<0.f?1.f:FMath::Clamp((DissolveDuration-CastAge)/.25f,0.f,1.f);

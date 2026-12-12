@@ -5,8 +5,6 @@
 #include "Actor/EGBoard.h"
 #include "Character/EGChessUnit.h"
 #include "Components/SceneComponent.h"
-#include "Components/EGHeroSkillComponent.h"
-#include "Components/EGBattleContextComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PrimitiveComponent.h"
@@ -28,7 +26,6 @@
 #include "Presentation/EGChessAnimInstance.h"
 #include "Game/EGMatchManager.h"
 #include "Presentation/EGCombatVisual.h"
-#include "Presentation/EGChessNiagaraBurst.h"
 #include "Presentation/EGBoardMasterPresentation.h"
 #include "Presentation/EGBoardMasterActionComponent.h"
 #include "Actor/EGArtPiece.h"
@@ -36,6 +33,19 @@
 
 namespace
 {
+FTransform SampleMasterProjectile(const FVector& From, const FVector& To, float Alpha, bool bCrystal)
+{
+ // A shallow rise keeps the projectile clear of pieces on the board. The
+ // heavier corruption shot lifts a little higher before reaching the target.
+ const float ArcHeight = FMath::Min(FVector::Dist2D(From, To) * (bCrystal ? .018 : .03), bCrystal ? 90.0 : 145.0);
+ const float Progress = FMath::Lerp(Alpha * Alpha, Alpha, .8f);
+ FVector Location = FMath::Lerp(From, To, Progress);
+ Location.Z += 4.0 * ArcHeight * Progress * (1.f - Progress);
+ FVector Direction = To - From;
+ Direction.Z += 4.0 * ArcHeight * (1.f - 2.f * Progress);
+ return FTransform(Direction.Rotation(), Location);
+}
+
 bool Compatible(const USkeletalMeshComponent* Mesh, const UAnimSequence* Clip)
 {
  return Mesh && Mesh->GetSkeletalMeshAsset() && Mesh->GetSkeletalMeshAsset()->GetSkeleton() && Clip &&
@@ -257,9 +267,9 @@ AEGSettlementPresentation::AEGSettlementPresentation()
   FX->SetAutoActivate(false);
   FX->SetAutoDestroy(false);
  }
- // Elysia's silhouette is her original crystal arrow, not a second spherical projectile.
  FriendlyProjectileSystem=FSoftObjectPath(TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalProjectile_R2.NS_CrystalProjectile_R2"));
  FriendlyHitSystem=FSoftObjectPath(TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalHit_R2.NS_CrystalHit_R2"));
+ FriendlyFlashSystem=FSoftObjectPath(TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalFlash_R2.NS_CrystalFlash_R2"));
  EnemyProjectileSystem=FSoftObjectPath(TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CorruptionProjectile_R2.NS_CorruptionProjectile_R2"));
  EnemyHitSystem=FSoftObjectPath(TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CorruptionHit_R2.NS_CorruptionHit_R2"));
  EnemyFlashSystem=FSoftObjectPath(TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CorruptionFlash_R2.NS_CorruptionFlash_R2"));
@@ -280,52 +290,24 @@ TArray<FSoftObjectPath> AEGSettlementPresentation::GetPreloadPaths()
   FSoftObjectPath(TEXT("/Game/Blueprints/Characters/ElysiaCorruption/Data/ThreeUnits20261101/DA_Corruption.DA_Corruption")),
   FSoftObjectPath(TEXT("/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/FX/NS_C2_Entry_Candidate.NS_C2_Entry_Candidate")),
   FSoftObjectPath(TEXT("/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/Animations/A_C2_Idle_Ultra_BoardInPlace.A_C2_Idle_Ultra_BoardInPlace")),
-  FSoftObjectPath(TEXT("/Game/Assets/Environments/Board/Materials/MI_ChessPlacementRing.MI_ChessPlacementRing")),
   FSoftObjectPath(TEXT("/Engine/BasicShapes/Plane.Plane")),FSoftObjectPath(TEXT("/Engine/BasicShapes/Sphere.Sphere"))};
+ Paths.Append(GetDuelPreloadPaths());
+ return Paths;
+}
+
+TArray<FSoftObjectPath> AEGSettlementPresentation::GetDuelPreloadPaths()
+{
+ TArray<FSoftObjectPath> Paths;
  const auto* Defaults=GetDefault<AEGSettlementPresentation>();
+ // The two sides share the preparation window. Queue both sets of impact
+ // effects before the animations so their Niagara compilation can start early.
+ for(const auto& Ref:{Defaults->FriendlyFlashSystem,Defaults->EnemyFlashSystem,
+      Defaults->FriendlyHitSystem,Defaults->EnemyHitSystem,Defaults->FriendlyProjectileSystem,Defaults->EnemyProjectileSystem})
+  if(!Ref.IsNull())Paths.AddUnique(Ref.ToSoftObjectPath());
  Paths.AddUnique(Defaults->LaunchSound.ToSoftObjectPath());
  Paths.AddUnique(Defaults->ImpactSound.ToSoftObjectPath());
  Paths.Append(UEGBoardMasterActionComponent::GetPreloadPaths());
- for(const auto& Ref:{Defaults->FriendlyProjectileSystem,Defaults->FriendlyHitSystem,Defaults->FriendlyFlashSystem,
-      Defaults->EnemyProjectileSystem,Defaults->EnemyHitSystem,Defaults->EnemyFlashSystem})
-  if(!Ref.IsNull())Paths.AddUnique(Ref.ToSoftObjectPath());
  return Paths;
-}
-void AEGSettlementPresentation::PresentCopyTransform(AEGChessUnit* Unit)
-{
- if (!IsValid(Unit) || !Unit->IsAlive_Implementation() || !Unit->GetRootComponent()) return;
- const FName MarkerTag(TEXT("EGCorruptionCopyMarker"));
- if (!Unit->GetComponentsByTag(UStaticMeshComponent::StaticClass(), MarkerTag).IsEmpty()) return;
- UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
- UMaterialInterface* Ring = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Assets/Environments/Board/Materials/MI_ChessPlacementRing.MI_ChessPlacementRing"));
- if (Plane && Ring)
- {
-  UStaticMeshComponent* Marker = NewObject<UStaticMeshComponent>(Unit, NAME_None, RF_Transient);
-  Unit->AddInstanceComponent(Marker);
-  Marker->ComponentTags.Add(MarkerTag);
-  Marker->SetStaticMesh(Plane);
-  Marker->SetMaterial(0, Ring);
-  Marker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-  Marker->SetCanEverAffectNavigation(false);
-  Marker->SetCastShadow(false);
-  Marker->SetupAttachment(Unit->GetRootComponent());
-  Marker->RegisterComponent();
-  Marker->SetRelativeLocation(FVector(0.f, 0.f, -84.f));
-  Marker->SetRelativeScale3D(FVector(1.1f));
-  if (UMaterialInstanceDynamic* Material = Marker->CreateDynamicMaterialInstance(0))
-   Material->SetVectorParameterValue(TEXT("Tint"), FLinearColor(.55f, .08f, .85f, .8f));
- }
- if (UEGHeroSkillComponent* Skill = Unit->GetHeroSkill())
- {
-  if (UNiagaraSystem* System = LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/FX/NS_C2_Entry_Candidate.NS_C2_Entry_Candidate")))
-  {
-   FEGChessFXCue Cue;
-   Cue.System = System;
-   Cue.Duration = .8f;
-   Cue.Scale = FVector(.5f);
-   AEGChessNiagaraBurst::SpawnCue(Skill, Skill->Battle.Get(), Cue, Unit->GetActorLocation());
-  }
- }
 }
 void AEGSettlementPresentation::StartPresentation(const TArray<AEGChessUnit*>& Units, AEGChessUnit* Elysia,
  const FVector& ElysiaFallback, const FVector& CorruptionLocation, bool bInVictory)
@@ -390,7 +372,9 @@ void AEGSettlementPresentation::StartPresentation(const TArray<AEGChessUnit*>& U
   MasterHitFX->SetAsset((bVictory ? FriendlyHitSystem : EnemyHitSystem).LoadSynchronous());
   MasterFlashFX->SetAsset((bVictory ? FriendlyFlashSystem : EnemyFlashSystem).LoadSynchronous());
   const FRotator Direction = (To - From).Rotation();
-  const float ProjectileScale = bVictory ? 1.f : 1.5f, HitScale = bVictory ? 1.3f : 1.4f, FlashScale = .65f;
+  const float ProjectileScale = bVictory ? 1.f : 1.5f;
+  const float HitScale = bVictory ? .95f : 1.05f;
+  const float FlashScale = bVictory ? .40f : .48f;
   MasterProjectileFX->SetVariableFloat(TEXT("User.Scale"),bVictory?3.f:2.f);
   MasterProjectileFX->SetWorldScale3D(FVector(ProjectileScale));
   MasterHitFX->SetWorldScale3D(FVector(HitScale));
@@ -404,22 +388,24 @@ void AEGSettlementPresentation::StartPresentation(const TArray<AEGChessUnit*>& U
   const float Volume=AudioSettings?AudioSettings->GetUISoundVolume():1.f;
   LaunchAudio->SetVolumeMultiplier(Volume);ImpactAudio->SetVolumeMultiplier(Volume);
  }
- if (const UEGElysiaSkillDefinition* Skill = ElysiaDef ? Cast<UEGElysiaSkillDefinition>(ElysiaDef->SkillDefinition) : nullptr)
+ const auto* Skill = ElysiaDef ? Cast<UEGElysiaSkillDefinition>(ElysiaDef->SkillDefinition) : nullptr;
+ if (bVictory && Skill && GetNetMode() != NM_DedicatedServer)
  {
-  if (bVictory) if (UEGSourcePreviewDefinition* Impact = Skill->ImpactAssembly.LoadSynchronous())
+  const FTransform ImpactTransform(To);
+  if (!MasterHitFX->GetAsset()) if (UEGSourcePreviewDefinition* Impact = Skill->ImpactAssembly.LoadSynchronous())
   {
-   ImpactVisual = GetWorld()->SpawnActorDeferred<AEGCombatVisual>(AEGCombatVisual::StaticClass(), FTransform(To), this, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+   ImpactVisual = GetWorld()->SpawnActorDeferred<AEGCombatVisual>(AEGCombatVisual::StaticClass(), ImpactTransform, this, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
    if (ImpactVisual)
    {
     ImpactVisual->Definition = Impact;
     ImpactVisual->bAutoPlay = false;
     ImpactVisual->bLoop = false;
-    ImpactVisual->FinishSpawning(FTransform(To));
+    ImpactVisual->FinishSpawning(ImpactTransform);
     ImpactVisual->SetActorTickEnabled(false);
     ImpactVisual->SetActorHiddenInGame(true);
    }
   }
-  if (bVictory && !MasterProjectileFX->GetAsset()) if (UEGSourcePreviewDefinition* Arrow = Skill->ArrowAssembly.LoadSynchronous())
+  if (!MasterProjectileFX->GetAsset()) if (UEGSourcePreviewDefinition* Arrow = Skill->ArrowAssembly.LoadSynchronous())
   {
    ArrowVisual = GetWorld()->SpawnActorDeferred<AEGCombatVisual>(AEGCombatVisual::StaticClass(), FTransform::Identity, this, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
    if (ArrowVisual)
@@ -576,46 +562,65 @@ void AEGSettlementPresentation::Tick(float DeltaSeconds)
   }
   else ReleaseSettlementPose(Pose);
  }
- if (!bImpacted && Age >= ImpactTime)
+ if (bMasterFlightStarted && !bImpacted)
  {
-  bImpacted = true;
-  if(DefenderAction.IsValid())DefenderAction->React(this);
-  if (MasterProjectileFX->IsActive()) MasterProjectileFX->DeactivateImmediate();
-  if (MasterHitFX->GetAsset()) MasterHitFX->Activate(true);
-  if(GetNetMode()!=NM_DedicatedServer)ImpactAudio->Play();
-  OnImpact.Broadcast();
-  if (IsActorBeingDestroyed() || IsPendingKillPending()) return;
- }
- const bool bFlying = bMasterFlightStarted && !bImpacted && Age < ImpactTime;
- const FVector ProjectileLocation = FMath::Lerp(From, To, FMath::Clamp((Age - FlightStart) / FMath::Max(.01f, ImpactTime - FlightStart), 0.f, 1.f));
+  const auto* Defender = bVictory ? EnemyBody.Get() : FriendlyBody.Get();
+  const FName ContactBone(TEXT("Bip001-Spine2"));
+  if (IsValid(Defender) && Defender->DoesSocketExist(ContactBone))
+   To = Defender->GetSocketLocation(ContactBone);
 
- if (MasterProjectileFX->GetAsset())
- {
-  if (bFlying) MasterProjectileFX->SetWorldLocation(ProjectileLocation);
- }
- if (IsValid(ArrowVisual))
- {
-  ArrowVisual->SetActorHiddenInGame(!bFlying);
-  ArrowVisual->SetActorLocation(ProjectileLocation);
-  ArrowVisual->SetActorRotation((To - From).Rotation());
-  if (bFlying) ArrowVisual->SetSourceTime(FMath::Fmod(Age - FlightStart, .3f));
- }
- else if (!MasterProjectileFX->GetAsset() && Projectile->GetStaticMesh())
- {
-  Projectile->SetVisibility(bFlying);
-  Projectile->SetWorldLocation(ProjectileLocation);
+  const bool bArrived = Age >= ImpactTime;
+  const float Progress = bArrived ? 1.f : FMath::Clamp((Age - FlightStart) / FlightDuration, 0.f, 1.f);
+  const FTransform Flight = SampleMasterProjectile(From, To, Progress, bVictory);
+  if (MasterProjectileFX->GetAsset())
+   MasterProjectileFX->SetWorldLocationAndRotation(Flight.GetLocation(), Flight.GetRotation());
+  else if (IsValid(ArrowVisual))
+  {
+   ArrowVisual->SetActorLocationAndRotation(Flight.GetLocation(), Flight.GetRotation());
+   ArrowVisual->SetActorHiddenInGame(bArrived);
+   if (!bArrived) ArrowVisual->SetSourceTime(FMath::Fmod(Age - FlightStart, .3f));
+  }
+  else if (Projectile->GetStaticMesh() && GetNetMode()!=NM_DedicatedServer)
+  {
+   Projectile->SetWorldLocation(Flight.GetLocation());
+   Projectile->SetVisibility(!bArrived);
+  }
+
+  if (bArrived)
+  {
+   bImpacted = true;
+   // Start the visible hit and particle tail on the actual contact frame.
+   ImpactTime = Age;
+   // Move through the contact point even after a long frame. Stop emitting
+   // here so existing particles can dissipate behind the impact.
+   if (MasterProjectileFX->IsActive()) MasterProjectileFX->Deactivate();
+   MasterHitFX->SetWorldLocationAndRotation(To, Flight.GetRotation());
+   if (MasterHitFX->GetAsset()) MasterHitFX->Activate(true);
+   if (IsValid(ImpactVisual)) ImpactVisual->SetActorLocation(To);
+   if (DefenderAction.IsValid()) DefenderAction->React(this);
+   if (GetNetMode()!=NM_DedicatedServer) ImpactAudio->Play();
+   OnImpact.Broadcast();
+   if (IsActorBeingDestroyed() || IsPendingKillPending()) return;
+  }
  }
  // Limit even looping pack systems to a single settlement gesture. The final
  // result actor can remain alive throughout the result screen.
  if (bMasterFlightStarted && Age - FlightStart >= .9f && MasterFlashFX->IsActive())
   MasterFlashFX->DeactivateImmediate();
- if (bImpacted && Age - ImpactTime >= 1.35f && MasterHitFX->IsActive())
-  MasterHitFX->DeactivateImmediate();
- if (IsValid(ImpactVisual))
+ if (bMasterFlightStarted && bImpacted)
  {
   const float ImpactAge = Age - ImpactTime;
-  ImpactVisual->SetActorHiddenInGame(!bImpacted || ImpactAge >= .35f);
-  if (bImpacted && ImpactAge < .35f) ImpactVisual->SetSourceTime(FMath::Max(0.f, ImpactAge));
+  if (ImpactAge >= .55f && MasterProjectileFX->IsActive())
+   MasterProjectileFX->DeactivateImmediate();
+  if (ImpactAge >= 1.35f && MasterHitFX->IsActive())
+   MasterHitFX->DeactivateImmediate();
+  if (IsValid(ImpactVisual))
+  {
+   const auto& Motions = ImpactVisual->Definition->Motions;
+   const float Duration = Motions.IsEmpty() ? 0.f : FMath::Min(Motions[0].Duration, 1.35f);
+   ImpactVisual->SetActorHiddenInGame(ImpactAge >= Duration);
+   if (ImpactAge < Duration) ImpactVisual->SetSourceTime(ImpactAge);
+  }
  }
  if (!bFinished&&Age >= GetDurationSeconds())
  {
@@ -628,14 +633,17 @@ void AEGSettlementPresentation::OnMasterRelease()
 {
  if(bMasterFlightStarted||bImpacted||IsActorBeingDestroyed())return;
  bMasterFlightStarted=true;FlightStart=Age;ImpactTime=Age+FlightDuration;
- auto* Attacker=bVictory?FriendlyBody.Get():EnemyBody.Get();
- auto* Defender=bVictory?EnemyBody.Get():FriendlyBody.Get();
- if(Attacker)From=Attacker->GetSocketLocation(bVictory?TEXT("Bip001-L-Hand"):TEXT("Bip001-R-Hand"));
- if(Defender)To=Defender->GetSocketLocation(TEXT("Bip001-Spine2"));
- const FRotator Direction=(To-From).Rotation();
- MasterProjectileFX->SetWorldLocationAndRotation(From,Direction);
- MasterFlashFX->SetWorldLocationAndRotation(From,Direction);
- MasterHitFX->SetWorldLocationAndRotation(To,Direction);
+ const auto* Attacker = bVictory ? FriendlyBody.Get() : EnemyBody.Get();
+ const auto* Defender = bVictory ? EnemyBody.Get() : FriendlyBody.Get();
+ const FName ReleaseBone(bVictory ? TEXT("Bip001-L-Hand") : TEXT("Bip001-R-Hand"));
+ const FName ContactBone(TEXT("Bip001-Spine2"));
+ if (IsValid(Attacker) && Attacker->DoesSocketExist(ReleaseBone))
+  From = Attacker->GetSocketLocation(ReleaseBone);
+ if (IsValid(Defender) && Defender->DoesSocketExist(ContactBone))
+  To = Defender->GetSocketLocation(ContactBone);
+ const FQuat Direction = SampleMasterProjectile(From, To, 0.f, bVictory).GetRotation();
+ MasterProjectileFX->SetWorldLocationAndRotation(From, Direction);
+ MasterFlashFX->SetWorldLocationAndRotation(From, Direction);
  if(MasterProjectileFX->GetAsset())MasterProjectileFX->Activate(true);
  if(MasterFlashFX->GetAsset())MasterFlashFX->Activate(true);
  if(GetNetMode()!=NM_DedicatedServer)LaunchAudio->Play();

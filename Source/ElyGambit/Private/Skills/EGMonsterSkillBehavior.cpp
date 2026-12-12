@@ -105,7 +105,7 @@ void UEGMonsterSkillBehavior::ActionEvent(FName Event,const FEGSkillActionContex
    {
     const FVector Contact=ContactPoint+FVector(0,0,T->GetDefinition()->GetPresentationHeight()*.45f-88.f)-(Device||EGCombatGeometry::HasLargeFootprint(T)?FVector::ZeroVector:Direction*UEGCombatComponent::BodyRadius(T));
     if(Battle->Damage(U,T,Context.Attack,Context.ActionId,true))
-    {Battle->BasicHit(U,T,Context.ActionId);AEGPresentationBurst::SpawnContact(U->GetWorld(),Contact,D->GetAttackMaterial().LoadSynchronous(),RoundId);}
+    {Battle->BasicHit(U,T,Context.ActionId);AEGPresentationBurst::SpawnContact(U->GetWorld(),Contact,RoundId);}
    }
    return;
   }

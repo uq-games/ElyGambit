@@ -16,7 +16,7 @@
 #include "Game/EGHeroRoster.h"
 #include "Game/EGMatchManager.h"
 #include "Placement/EGDeploymentBoard.h"
-#include "Presentation/EGSettlementPresentation.h"
+#include "Presentation/EGCorruptionManifestation.h"
 #include "TimerManager.h"
 
 namespace
@@ -372,6 +372,7 @@ void AEGDemoGameMode::PrepareBattleOpening()
                 const int64 Threshold=1+int64(Hero->GetAwakeningCardCount()-1)*Hero->GetSameNameLevelGain();
                 Copy->GetHeroSkill()->bAwakened=Copy->GetHeroSkill()->GetLevel()>=Threshold;
             }
+            FEGCorruptionManifestation::PresentEncounterCopy(*Copy,Round);
         },true);
         BattleRules->EnqueueOpening(Unit,[WeakMode,WeakUnit,Round]()
         {
@@ -379,10 +380,7 @@ void AEGDemoGameMode::PrepareBattleOpening()
             auto* Copy=WeakUnit.Get();
             if(Mode&&Copy&&Mode->BattleRules&&Mode->BattleRules->IsBattleActive()&&
                Mode->BattleRules->GetRoundId()==Round&&Copy->GetDefinition()&&!Copy->GetDefinition()->MonsterAttack)
-            {
-                AEGSettlementPresentation::PresentCopyTransform(Copy);
                 Mode->ActivateEncounterCopy(Copy);
-            }
         });
     }
     // Last enemy queue item: all disguises have been revealed before the taunt.

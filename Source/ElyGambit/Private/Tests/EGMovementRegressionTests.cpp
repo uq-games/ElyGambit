@@ -49,19 +49,50 @@ bool FEGMovingTargetContinuity::RunTest(const FString&)
   if(!TestTrue(FString::Printf(TEXT("Moving target tick %d stays continuous (%.2f cm)"),Tick,Travel),Travel>25.f&&Travel<30.1f))return false;
  }
  AddInfo(FString::Printf(TEXT("Configured 300 cm/s; moving-target actual %.2f cm/s; slowest frame %.2f cm over 0.1 s."),TotalTravel/3.4f,WorstTravel));
+ Mover->SetActorLocation(FVector(-3000,0,88),false);
+ Enemy->SetActorLocation(FVector(3000,0,88),false);
+ auto* Pursuit=Mover->GetCombat();
+ Pursuit->ResetCombat();
+ Pursuit->TickComponent(.1f,LEVELTICK_All,nullptr);
+ FVector OldGoal,RevisedGoal;
+ if(!TestTrue(TEXT("Long pursuit reserves an approach"),Pursuit->GetChaseGoalForTests(OldGoal)))return false;
+ const FVector NewTarget(0.f,1200.f,88.f);
+ Enemy->SetActorLocation(NewTarget,false);
+ for(int32 Frame=0;Frame<12;++Frame)Pursuit->TickComponent(.1f,LEVELTICK_All,nullptr);
+ if(!TestTrue(TEXT("Moving target keeps a reachable reservation"),Pursuit->GetChaseGoalForTests(RevisedGoal)))return false;
+ TestTrue(TEXT("Stale destination changes before arrival, towards the displaced target"),
+  FVector::Dist2D(Mover->GetActorLocation(),OldGoal)>1000.f&&FVector::Dist2D(RevisedGoal,NewTarget)+500.f<FVector::Dist2D(OldGoal,NewTarget));
+ const FVector DiagonalStart(-1250,-750,88),DiagonalEnemy(750,750,88);
+ Mover->SetActorLocation(DiagonalStart,false);Enemy->SetActorLocation(DiagonalEnemy,false);
+ Pursuit->ResetCombat();
+ const double MinimumTravel=FVector::Dist2D(DiagonalStart,DiagonalEnemy)-Pursuit->GetEffectiveAttackRange(Enemy);
+ double Travelled=0.;
+ for(int32 Frame=0;Frame<220&&!Pursuit->IsInAttackRange(Enemy);++Frame)
+ {
+  const FVector Before=Mover->GetActorLocation();
+  Pursuit->TickComponent(.05f,LEVELTICK_All,nullptr);
+  Travelled+=FVector::Dist2D(Before,Mover->GetActorLocation());
+ }
+ TestTrue(TEXT("Unobstructed diagonal reaches range with at most two centimetres of excess travel"),
+  Pursuit->IsInAttackRange(Enemy)&&FMath::Abs(Travelled-MinimumTravel)<2.);
+ const FVector AtReach=Mover->GetActorLocation();
+ for(int32 Frame=0;Frame<10;++Frame)Pursuit->TickComponent(.05f,LEVELTICK_All,nullptr);
+ TestTrue(TEXT("An attacker in reach does not keep walking towards the centre of a cell"),Mover->GetActorLocation().Equals(AtReach,.1f));
+ AddInfo(FString::Printf(TEXT("Diagonal approach: actual %.2f cm; geometric minimum %.2f cm."),Travelled,MinimumTravel));
  // A segment accepted by the planner must not squeeze through a capsule edge
  // that the full-size physical sweep rejects.
  const FVector Center(500,0,88);Enemy->SetActorLocation(Center,false);
- const FVector Start(0,499.7f,88),End(1000,499.7f,88);
+ const float TwoRadii=UEGCombatComponent::BlockingRadius(Mover)+UEGCombatComponent::BlockingRadius(Enemy);
+ const FVector Start(0,TwoRadii-.3f,88),End(1000,TwoRadii-.3f,88);
  TestFalse(TEXT("A sub-centimetre capsule overlap is not planned as free"),Mover->GetCombat()->IsBoardPathClear(Start,End));
- const FVector Border(500,499.7f,88);
+ const FVector Border(500,TwoRadii-.3f,88);
  TestFalse(TEXT("The same overlapping boundary cannot be a landing"),Mover->GetCombat()->IsBoardLocationFree(Border));
  TestFalse(TEXT("The same overlapping boundary cannot be a route point"),Mover->GetCombat()->IsBoardPathClear(Border,Border));
- Mover->SetActorLocation(FVector(0,0,88),false);Enemy->SetActorLocation(FVector(499,0,88),false);
+ Mover->SetActorLocation(FVector(0,0,88),false);Enemy->SetActorLocation(FVector(TwoRadii-1.f,0,88),false);
  TArray<FVector> Escape{FVector(-50,0,88)};
  TestTrue(TEXT("Initial overlap may move outward"),Mover->GetCombat()->AdvanceBoardRoute(Escape,50.f));
  TestTrue(TEXT("Outward escape actually moves"),FMath::IsNearlyEqual(Mover->GetActorLocation().X,-50.f,.1f));
- Enemy->SetActorLocation(FVector(500,0,88),false);
+ Enemy->SetActorLocation(FVector(TwoRadii,0,88),false);
  Mover->SetActorLocation(FVector(0,0,88),false);
  TArray<FVector> TangentOutward{FVector(-50,0,88)};
  TestTrue(TEXT("Exactly touching capsules may move outward"),Mover->GetCombat()->AdvanceBoardRoute(TangentOutward,50.f));

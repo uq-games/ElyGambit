@@ -10,6 +10,7 @@
 #include "Data/EGCardDefinition.h"
 #include "Data/EGHeroDefinition.h"
 #include "Game/EGDemoGameMode.h"
+#include "Game/EGRunPhaseClock.h"
 #include "Game/EGCardManager.h"
 #include "Game/EGMatchManager.h"
 #include "Game/EGHeroRoster.h"
@@ -133,6 +134,79 @@ struct FPhaseFixture
 };
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGRunPhaseClockStateTest,"ElyGambit.Phase.ClockState",
+ EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FEGRunPhaseClockStateTest::RunTest(const FString&)
+{
+ FEGRunPhaseClock Clock;
+ Clock.ResetPhases(0.0);
+ Clock.StartPreparation(1,0.0);
+ Clock.SampleAudioTime(10.0);
+ TestFalse(TEXT("Unready preparation sends no update"),Clock.AdvancePreparation(1,false).bNotifyPhaseClock);
+ auto View=Clock.MakeView(EEGMatchPhase::Preparation,1,true,false,45.f,25.f,15.f,1.5f,6.f,10.0);
+ TestFalse(TEXT("Unready preparation hides countdown"),View.bHasCountdown);
+ TestEqual(TEXT("Unready time is not charged"),View.RemainingRealSeconds,45.f);
+ Clock.SampleAudioTime(14.0);
+ TestTrue(TEXT("Ready preparation sends update"),Clock.AdvancePreparation(1,true).bNotifyPhaseClock);
+ View=Clock.MakeView(EEGMatchPhase::Preparation,1,true,true,45.f,25.f,15.f,1.5f,6.f,14.0);
+ TestEqual(TEXT("Ready time is charged"),View.RemainingRealSeconds,41.f);
+ Clock.SampleAudioTime(14.0);Clock.AdvancePreparation(1,true);
+ TestEqual(TEXT("Frozen audio time does not advance preparation"),
+  Clock.MakeView(EEGMatchPhase::Preparation,1,true,true,45.f,25.f,15.f,1.5f,6.f,14.0).RemainingRealSeconds,41.f);
+ Clock.RestartPreparationTime(20.0);
+ Clock.SampleAudioTime(65.0);Clock.AdvancePreparation(1,true);
+ TestTrue(TEXT("Deadline requests auto start once"),Clock.ConsumePreparationAutoStart(45.f));
+ TestFalse(TEXT("Deadline does not request twice"),Clock.ConsumePreparationAutoStart(45.f));
+
+ Clock.StartCombat(70.0);
+ const FGuid Round=FGuid::NewGuid();
+ TestTrue(TEXT("Running round starts clock once"),Clock.ConfirmCombatRunning(Round,70.0));
+ TestFalse(TEXT("Duplicate running event does not rebase"),Clock.ConfirmCombatRunning(Round,71.0));
+ Clock.SampleAudioTime(80.0);
+ auto Step=Clock.AdvanceCombat(true,false,false,false,25.f,15.f);
+ TestTrue(TEXT("Opening combat blocks clock"),Step.bStopCombatTick);
+ TestEqual(TEXT("Opening combat does not add game seconds"),Clock.GetBattleSeconds(),0.f);
+ Clock.SampleAudioTime(95.5);
+ Step=Clock.AdvanceCombat(true,false,true,false,25.f,15.f);Clock.AdvanceBattleTime(15.5f);
+ TestFalse(TEXT("Normal combat remains before limit"),Step.bEnterOvertime);
+ Clock.SampleAudioTime(105.5);
+ Step=Clock.AdvanceCombat(true,false,true,false,25.f,15.f);Clock.AdvanceBattleTime(10.f);
+ TestTrue(TEXT("Crossing normal deadline requests overtime"),Step.bEnterOvertime);
+ View=Clock.MakeView(EEGMatchPhase::Combat,1,true,true,45.f,25.f,15.f,1.5f,6.f,105.5);
+ TestTrue(TEXT("Overtime retains crossed-frame remainder"),View.bOvertime&&FMath::IsNearlyEqual(View.RemainingRealSeconds,14.5f));
+ Clock.SampleAudioTime(120.0);
+ Step=Clock.AdvanceCombat(true,false,true,true,25.f,15.f);Clock.AdvanceBattleTime(14.5f);
+ TestTrue(TEXT("Ordinary overtime expires"),Step.bOvertimeExpired);
+ TestFalse(TEXT("Owned overtime is not acquired twice"),Step.bEnterOvertime);
+
+ Clock.StartCombat(200.0);
+ Clock.SampleAudioTime(260.0);
+ Step=Clock.AdvanceCombat(true,true,true,false,25.f,15.f);Clock.AdvanceBattleTime(60.f);
+ TestFalse(TEXT("Boss has no ordinary overtime timeout"),Step.bOvertimeExpired||Step.bEnterOvertime);
+ View=Clock.MakeView(EEGMatchPhase::Combat,7,true,true,45.f,25.f,15.f,1.5f,6.f,260.0);
+ TestTrue(TEXT("Boss view switches at sixty game seconds"),View.bOvertime&&!View.bHasCountdown);
+
+ Clock.StartCombat(270.0);
+ Step=Clock.AdvanceCombat(false,false,false,false,25.f,15.f);
+ TestFalse(TEXT("Non-campaign battle does not wait for campaign running gate"),Step.bStopCombatTick);
+ Clock.AdvanceBattleTime(2.f);
+ TestEqual(TEXT("Non-campaign battle records game seconds"),Clock.GetBattleSeconds(),2.f);
+
+ TestTrue(TEXT("Settlement begins"),Clock.StartSettlement(300.0));
+ TestFalse(TEXT("Repeated start does not move settlement deadline"),Clock.StartSettlement(303.0));
+ TestEqual(TEXT("Settlement deadline uses injected audio time"),Clock.GetSettlementElapsed(306.0),6.f);
+ TestEqual(TEXT("Frozen audio time does not advance settlement"),Clock.GetSettlementElapsed(306.0),6.f);
+ TestFalse(TEXT("Settlement does not finish before deadline"),Clock.CanFinishSettlement(305.9,6.f,false));
+ TestFalse(TEXT("Settlement cannot finish during coordination"),Clock.CanFinishSettlement(306.0,6.f,true));
+ TestTrue(TEXT("Settlement requests finish at deadline"),Clock.CanFinishSettlement(306.0,6.f,false));
+ TestTrue(TEXT("Stop releases settlement once"),Clock.StopSettlement());
+ TestFalse(TEXT("Settlement stop is idempotent"),Clock.StopSettlement());
+ Clock.ResetPhases(400.0);Clock.ResetBattle();
+ TestEqual(TEXT("Reset clears battle time"),Clock.GetBattleSeconds(),0.f);
+ TestTrue(TEXT("Reset invalidates running round"),Clock.ConfirmCombatRunning(Round,400.0));
+ return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGPhasePreparationTest,"ElyGambit.Phase.Preparation",
  EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FEGPhasePreparationTest::RunTest(const FString&)
@@ -193,6 +267,26 @@ bool FEGPhaseOvertimeTest::RunTest(const FString&)
  TestEqual(TEXT("Overtime expires into settlement"),Match->GetPhase(),EEGMatchPhase::Settlement);
  TestFalse(TEXT("Overtime expiry with enemies alive is defeat"),Mode->WasVictory());
  TestTrue(TEXT("Settlement restores original speed"),FMath::IsNearlyEqual(UGameplayStatics::GetGlobalTimeDilation(Fixture.World),1.f,.01f));
+ return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGPhaseLeaseOwnershipTest,"ElyGambit.Phase.ExternalTimingOwnership",
+ EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FEGPhaseLeaseOwnershipTest::RunTest(const FString&)
+{
+ FPhaseFixture Fixture;if(!Fixture.Initialize(*this)||!Fixture.DeployOpeningCard(*this))return false;
+ auto* Mode=Fixture.Mode;
+ if(!TestTrue(TEXT("Combat begins"),Mode->EnterCombat()))return false;
+ Fixture.FreezeCombatUnits();
+ Fixture.TickClock(25.2f);
+ if(!TestTrue(TEXT("Overtime owns speed first"),FMath::IsNearlyEqual(UGameplayStatics::GetGlobalTimeDilation(Fixture.World),1.5f,.01f)))return false;
+ UGameplayStatics::SetGlobalTimeDilation(Fixture.World,.75f);
+ if(!TestTrue(TEXT("Resolve combat"),Mode->ResolveCombat(false)))return false;
+ TestTrue(TEXT("Settlement preserves another owner's speed"),FMath::IsNearlyEqual(UGameplayStatics::GetGlobalTimeDilation(Fixture.World),.75f,.01f));
+ TestEqual(TEXT("Settlement enters continuous tick"),Mode->GetActorTickInterval(),0.f);
+ Mode->SetActorTickInterval(.05f);
+ if(!TestTrue(TEXT("Finish settlement"),Mode->GetMatch()->FinishSettlement()))return false;
+ TestTrue(TEXT("Phase exit preserves another owner's tick interval"),FMath::IsNearlyEqual(Mode->GetActorTickInterval(),.05f));
  return true;
 }
 

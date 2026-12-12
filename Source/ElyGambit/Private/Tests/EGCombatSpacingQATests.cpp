@@ -70,8 +70,8 @@ bool FEGSpacingVillVBarrels::RunTest(const FString&)
   if(Unit&&Unit!=Pilot&&!Unit->IsAuxiliaryEmplacement()&&Unit->GetFaction_Implementation()==EEGFaction::Player){Blocker=Unit;break;}
  if(!TestNotNull(TEXT("Living hero used as a controlled blocker"),Blocker))return false;
  Blocker->GetCombat()->SetComponentTickEnabled(false);
- const float OneCellRadius=FMath::Min(Grid->CellWidth,Grid->CellDepth)*.5f;
- TestTrue(TEXT("Hero uses half a cell as blocking radius"),FMath::IsNearlyEqual(UEGCombatComponent::BlockingRadius(Blocker),OneCellRadius,.1f));
+ const float OneCellRadius=FMath::Min(Grid->CellWidth,Grid->CellDepth)*UEGCombatComponent::BlockingRadiusCellRatio;
+ TestTrue(TEXT("Hero uses the configured cell ratio as blocking radius"),FMath::IsNearlyEqual(UEGCombatComponent::BlockingRadius(Blocker),OneCellRadius,.1f));
  TestTrue(TEXT("Hero capsule fits one cell"),FMath::IsNearlyEqual(Blocker->GetCapsuleComponent()->GetScaledCapsuleRadius(),OneCellRadius,.1f));
  for(int32 Index=0;Index<2;++Index)
  {
@@ -171,11 +171,18 @@ bool FEGSpacingVillVBarrels::RunTest(const FString&)
    {
     TestTrue(TEXT("Route reaches the requested destination"),Chosen.Equals(Goal,.1f)&&!Route.IsEmpty()&&Route.Last().Equals(Goal,.1f));
     FVector Previous=Start;
+    float DetourLength=0.f;
     for(const FVector Point:Route)
     {
      TestTrue(TEXT("Route segment avoids idle device base"),Combat->IsBoardPathClear(Previous,Point,Destination));
+     DetourLength+=FVector::Dist2D(Previous,Point);
      Previous=Point;
     }
+    const float DirectDistance=FVector::Dist2D(Start,Goal);
+    const FVector SideGoal=Start+FVector(.8660254f,.5f,0.f)*(DirectDistance+1.f);
+    TestTrue(TEXT("Second cell is visible and shorter than the detour"),Combat->IsBoardPathClear(Start,SideGoal,Destination)&&DetourLength>DirectDistance+1.f);
+    TestTrue(TEXT("Equivalent attack cells use the shorter reachable path"),
+     Combat->PlanBoardRoute({Goal,SideGoal},Route,Chosen,Destination,nullptr,true,2)&&Chosen.Equals(SideGoal,.1f));
    }
    TArray<FVector> Blocked;FVector Unused;
    TestFalse(TEXT("An occupied device base is not a legal destination"),Combat->PlanBoardRoute({Center},Blocked,Unused,Destination));
@@ -461,26 +468,25 @@ bool FEGGridChaseCellReservations::RunTest(const FString&)
   Attackers.Add(Unit);
  }
  ++GFrameCounter;World->Tick(LEVELTICK_All,.05f);
- TSet<FIntPoint> Claimed;TArray<FVector> Goals;int32 Adjacent=0;
+ TArray<FVector> Goals;int32 AttackGoals=0;
  for(auto* Unit:Attackers)
  {
   Unit->GetCombat()->RequestChase(Target);FVector Goal;FIntPoint Cell;
-  if(!TestTrue(TEXT("Reachable cell is reserved"),Unit->GetCombat()->GetChaseGoalForTests(Goal))||
+  if(!TestTrue(TEXT("Reachable approach is reserved"),Unit->GetCombat()->GetChaseGoalForTests(Goal))||
      !TestTrue(TEXT("Reserved destination is on board"),Grid->TryWorldToCell(Goal,Cell)))continue;
-  TestFalse(TEXT("No two pursuers claim the same cell"),Claimed.Contains(Cell));Claimed.Add(Cell);
   Goals.Add(Goal);
-  TestTrue(TEXT("Pursuit destination is cell centre"),Grid->CellToWorld(Cell).Equals(FVector(Goal.X,Goal.Y,Grid->CellToWorld(Cell).Z),.1f));
-  if(FMath::Abs(Cell.X-3)+FMath::Abs(Cell.Y-6)==1)++Adjacent;
-  if(Unit==Attackers.Last())
-   TestTrue(TEXT("Fourth pursuer chooses a nearest diagonal fallback"),FMath::Abs(
-    FVector::DistSquared2D(Goal,Target->GetActorLocation())-2.0*FMath::Square(double(Grid->CellWidth)))<1.0);
+  TestTrue(TEXT("Reserved destination fits the unit and the board"),Unit->GetCombat()->IsBoardLocationFree(Goal));
+  if(FVector::Dist2D(Goal,Target->GetActorLocation())<=Unit->GetCombat()->GetEffectiveAttackRange(Target)+1.f)++AttackGoals;
+  for(int32 I=0;I<Goals.Num()-1;++I)
+   TestTrue(TEXT("Reserved approach points leave space for both capsules"),
+    FVector::Dist2D(Goals[I],Goal)>=2.f*UEGCombatComponent::BlockingRadius(Unit)-.1f);
  }
- TestEqual(TEXT("Three available orthogonal edge contact cells are claimed"),Adjacent,3);
- TestEqual(TEXT("Four pursuers reserve four distinct cells"),Claimed.Num(),4);
+ TestTrue(TEXT("At least three pursuers reserve points in attack range"),AttackGoals>=3);
+ TestEqual(TEXT("Four pursuers reserve approach points"),Goals.Num(),4);
  if(Goals.Num()!=4)return false;
- bool bAllArrived=false;
+ bool bThreeInReach=false;
  TArray<FVector> LastObservedGoals=Goals;
- for(int32 Frame=0;Frame<600&&!bAllArrived;++Frame)
+ for(int32 Frame=0;Frame<600&&!bThreeInReach;++Frame)
  {
   ++GFrameCounter;World->Tick(LEVELTICK_All,.05f);
   for(auto* Unit:Attackers)Unit->GetCombat()->RequestChase(Target);
@@ -494,13 +500,13 @@ bool FEGGridChaseCellReservations::RunTest(const FString&)
     LastObservedGoals[Index]=Destination;
    }
   }
-  bAllArrived=true;
+  int32 InReach=0;
   for(auto* Unit:Attackers)
   {
-   FVector Destination;
-   bAllArrived&=Unit->GetCombat()->GetChaseGoalForTests(Destination)&&FVector::DistSquared2D(Destination,Unit->GetActorLocation())<4.f;
+   if(Unit->GetCombat()->IsInAttackReach(Target))++InReach;
   }
-  if(Frame%100==99||bAllArrived)for(int32 Index=0;Index<Attackers.Num();++Index)
+  bThreeInReach=InReach>=3;
+  if(Frame%100==99||bThreeInReach)for(int32 Index=0;Index<Attackers.Num();++Index)
   {
    auto* Unit=Attackers[Index];FVector Destination=FVector::ZeroVector;
    const bool HasGoal=Unit->GetCombat()->GetChaseGoalForTests(Destination);
@@ -511,23 +517,37 @@ bool FEGGridChaseCellReservations::RunTest(const FString&)
     *Unit->GetCombat()->GetChaseDebugForTests()));
   }
  }
- TestTrue(TEXT("All four pursuers reach their reserved cells"),bAllArrived);
+ TestTrue(TEXT("At least three pursuers reach attack range"),bThreeInReach);
  TestTrue(TEXT("Fourth pursuer actually leaves its starting position"),FVector::DistSquared2D(
   Attackers[3]->GetActorLocation(),Grid->CellToWorld({6,0}))>FMath::Square(100.f));
- TSet<FIntPoint> Arrived;
- for(auto* Unit:Attackers)
+ for(int32 Index=0;Index<Attackers.Num();++Index)
  {
+  auto* Unit=Attackers[Index];
   FIntPoint Cell;TestTrue(TEXT("Pursuer remains on the board"),Grid->TryWorldToCell(Unit->GetActorLocation(),Cell));
-  TestFalse(TEXT("Pursuers finish in distinct cells"),Arrived.Contains(Cell));Arrived.Add(Cell);
-  const FVector Center=Grid->CellToWorld(Cell);
-  TestTrue(TEXT("Pursuer reaches its cell centre"),FVector::DistSquared2D(Center,Unit->GetActorLocation())<4.f);
+  for(int32 Other=0;Other<Index;++Other)
+   TestTrue(TEXT("Pursuers finish without overlapping"),FVector::Dist2D(Unit->GetActorLocation(),Attackers[Other]->GetActorLocation())>=
+    UEGCombatComponent::BlockingRadius(Unit)+UEGCombatComponent::BlockingRadius(Attackers[Other])-.1f);
  }
- Attackers[0]->GetCombat()->ResetCombat();FVector Released;
- TestFalse(TEXT("Reset releases chase cell"),Attackers[0]->GetCombat()->GetChaseGoalForTests(Released));
- Attackers[0]->SetActorLocation(FVector(12000.f,12000.f,88.f));
+ int32 VacatingIndex=INDEX_NONE;
+ for(int32 Index=0;Index<3;++Index)
+  if(Attackers[Index]->GetCombat()->IsInAttackReach(Target)){VacatingIndex=Index;break;}
+ if(!TestTrue(TEXT("A different attacker occupies an attack position"),VacatingIndex!=INDEX_NONE))return false;
+ if(Attackers[3]->GetCombat()->IsInAttackReach(Target))
+  Attackers[3]->SetActorLocation(Grid->CellToWorld({6,0})+FVector(0,0,88),false,nullptr,ETeleportType::TeleportPhysics);
+ Attackers[VacatingIndex]->GetCombat()->ResetCombat();FVector Released;
+ TestFalse(TEXT("Reset releases the previous contact"),Attackers[VacatingIndex]->GetCombat()->GetChaseGoalForTests(Released));
+ Attackers[VacatingIndex]->SetActorLocation(FVector(12000.f,12000.f,88.f));
  Attackers[3]->GetCombat()->ResetCombat();Attackers[3]->GetCombat()->RequestChase(Target);
  if(TestTrue(TEXT("Waiting pursuer replans after a slot opens"),Attackers[3]->GetCombat()->GetChaseGoalForTests(Released)))
-  TestTrue(TEXT("Released contact slot is claimable"),FVector::DistSquared2D(Released,Goals[0])<1.f);
+ {
+  TestTrue(TEXT("Replanned contact is inside attack range"),
+   FVector::Dist2D(Released,Target->GetActorLocation())<=Attackers[3]->GetCombat()->GetEffectiveAttackRange(Target)+1.f);
+  for(int32 Frame=0;Frame<300&&!Attackers[3]->GetCombat()->IsInAttackReach(Target);++Frame)
+  {
+   ++GFrameCounter;World->Tick(LEVELTICK_All,.05f);Attackers[3]->GetCombat()->RequestChase(Target);
+  }
+  TestTrue(TEXT("Waiting pursuer enters attack range after a slot opens"),Attackers[3]->GetCombat()->IsInAttackReach(Target));
+ }
  return true;
 }
 #endif

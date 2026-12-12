@@ -1,6 +1,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #include "Tests/AutomationEditorCommon.h"
+#include "EGPIECueCapture.h"
 #include "Misc/App.h"
 #include "Misc/Paths.h"
 #include "Misc/FileHelper.h"
@@ -46,8 +47,9 @@
 #include "AbilitySystem/EGCombatExecution.h"
 #include "AbilitySystem/EGAttributeSet.h"
 #include "AbilitySystemComponent.h"
-#include "Skills/EGElysiaSkillBehavior.h"
 #include "Presentation/EGCorruptionBarrierVisual.h"
+#include "Presentation/EGCorruptionMarkVisual.h"
+#include "Presentation/EGPresentationBurst.h"
 #include "Presentation/EGCorruptionBossVisual.h"
 #include "Presentation/EGCorruptionPhantomVisual.h"
 #include "Presentation/EGCombatAnimInstance.h"
@@ -87,6 +89,7 @@ class FEliteBossVisualRun final : public IAutomationLatentCommand
 {
  FAutomationTestBase* Test;
  const bool bTimeoutBranch;
+ const bool bAccentOnly;
  int32 Step=0;
  double Deadline=0., CaptureDeadline=0., WaitUntil=0., EffectDeadline=0.;
  double IntroObservedAt=0.;
@@ -97,11 +100,21 @@ class FEliteBossVisualRun final : public IAutomationLatentCommand
  FRotator CameraBaselineRotation=FRotator::ZeroRotator;
  TWeakObjectPtr<AActor> IntroCameraTarget;
  float CapturedSourceElapsed=0.f,CapturedSourceRemaining=0.f;
+ float WallRevealSampleStart=-1.f;
+ bool bCapturedWallReveal=false;
  TWeakObjectPtr<AEGChessUnit> Boss,Attacker;
  TWeakObjectPtr<UEGCorruptionCombatComponent> Rules;
  TArray<TWeakObjectPtr<AEGChessUnit>> FixtureEnemies;
  TWeakObjectPtr<AEGCorruptionSeed> ObservedSeed;
  TWeakObjectPtr<AEGCorruptionPhantomVisual> ObservedPhantom;
+ const UNiagaraComponent* FindMimicTrace() const
+ {
+  if(!ObservedPhantom.IsValid())return nullptr;
+  TInlineComponentArray<UNiagaraComponent*> Components(ObservedPhantom.Get());
+  for(const auto* Component:Components)
+   if(Component->GetAsset()&&Component->GetAsset()->GetFName()==TEXT("NS_CorruptionMimicTrace"))return Component;
+  return nullptr;
+ }
  TArray<FTransform> PhantomWindupPose;
  TArray<FTransform> BossWalkPose;
  FVector BossWalkStart=FVector::ZeroVector;
@@ -114,6 +127,8 @@ class FEliteBossVisualRun final : public IAutomationLatentCommand
  TSharedPtr<FEliteBossCapture> Capture;
  FGuid Hold;
  FDelegateHandle FailurePause;
+ TWeakObjectPtr<AEGCorruptionBossVisual> AccentController;
+ float AccentStarted=0.f;
 
  void ReleaseFrozenCapture(AEGDemoGameMode* Mode)
  {
@@ -223,6 +238,19 @@ class FEliteBossVisualRun final : public IAutomationLatentCommand
  {
   const FGuid Action=FGuid::NewGuid();Rules->RememberBasicAttack(Action);
   return FEGCombatExecution::Damage(Boss.Get(),Attacker.Get(),30.f,0.f,1.f,FGameplayEffectContextHandle(),Action);
+ }
+ UMaterialInstanceDynamic* FindMarkCounter(UWorld* World) const
+ {
+  for(TActorIterator<AEGCorruptionMarkVisual> It(World);It;++It)
+   if(It->GetOwner()==Boss.Get()&&!It->IsActorBeingDestroyed())
+    if(const auto* Component=Cast<UPrimitiveComponent>(It->GetRootComponent()))
+    {
+     FVector2D Pixel;
+     if(auto* PC=World->GetFirstPlayerController();PC&&PC->ProjectWorldLocationToScreen(It->GetActorLocation(),Pixel))
+      Test->AddInfo(FString::Printf(TEXT("Boss mark counter anchor %s projects to %s"),*It->GetActorLocation().ToCompactString(),*Pixel.ToString()));
+     return Cast<UMaterialInstanceDynamic>(Component->GetMaterial(0));
+    }
+  return nullptr;
  }
  bool CompareSourcePose(USkeletalMeshComponent* Actual,UAnimSequence* Clip,float Time,const TCHAR* Label)
  {
@@ -345,6 +373,17 @@ class FEliteBossVisualRun final : public IAutomationLatentCommand
   }
   return false;
  }
+ const UNiagaraComponent* FindWallCue(UWorld* World,FName Name) const
+ {
+  for(TActorIterator<AEGCorruptionBarrierVisual> It(World);It;++It)
+  {
+   if(It->GetOwner()!=Boss.Get()||It->IsActorBeingDestroyed())continue;
+   TInlineComponentArray<UNiagaraComponent*> Components(*It);
+   for(const auto* Component:Components)
+    if(Component->GetAsset()&&Component->GetAsset()->GetFName()==Name)return Component;
+  }
+  return nullptr;
+ }
  void ReportParticleSample(UWorld* World,const TCHAR* Label)
  {
   auto Report=[this,Label](AActor* Actor)
@@ -359,8 +398,84 @@ class FEliteBossVisualRun final : public IAutomationLatentCommand
   for(TActorIterator<AEGCorruptionBossVisual> It(World);It;++It)if(It->GetOwner()==Boss.Get())Report(*It);
   if(ObservedPhantom.IsValid())Report(ObservedPhantom.Get());
  }
+ bool SampleAccents(AEGDemoGameMode* Mode,UWorld* World)
+ {
+  auto* Board=Mode->GetBoard();
+  auto* Layout=Board?Board->LayoutSource.Get():nullptr;
+  if(!Test->TestNotNull(TEXT("Formal accent sample layout"),Layout))return true;
+  const FVector Point=Board->CellToWorld({3,4});
+  const FVector WallCenter=Point-FVector(0,0,Board->UnitCenterHeight);
+  const float HalfWidth=Layout->Columns*Layout->CellWidth*.5f*Layout->GetActorScale3D().X;
+  const float Now=World->GetTimeSeconds();
+  const auto HasActiveSystem=[this,World](FName Name)
+  {
+   for(TActorIterator<AEGCorruptionBossVisual> It(World);It;++It)
+   {
+    if(It->GetOwner()!=Boss.Get()||It->IsActorBeingDestroyed())continue;
+    TInlineComponentArray<UNiagaraComponent*> Particles;
+    It->GetComponents(Particles);
+    for(const auto* Particle:Particles)
+     if(IsValid(Particle)&&Particle->IsActive()&&Particle->GetAsset()&&Particle->GetAsset()->GetFName()==Name)return true;
+   }
+   return false;
+  };
+  if(Step==2)
+  {
+   for(TActorIterator<AEGCorruptionBossVisual> It(World);It;++It)
+    if(It->GetOwner()==Boss.Get()){AccentController=*It;break;}
+   if(!Test->TestNotNull(TEXT("Production Boss presentation controller"),AccentController.Get()))return true;
+   Boss->GetCombat()->SetComponentTickEnabled(false);
+   Attacker->GetCombat()->SetComponentTickEnabled(false);
+   AccentController->ShowSpreadBurst(Point,300.f);
+   AccentController->ShowBarrierFailure(WallCenter,HalfWidth);
+   Test->AddInfo(TEXT("Controlled visual sample invokes the production spread and sweep presentation directly."));
+   AccentStarted=Now;Step=50;return false;
+  }
+  if(Step==50)
+  {
+   if(Now-AccentStarted<1.25f)return false;
+   FAssetCompilingManager::Get().FinishAllCompilation();
+   if(GShaderCompilingManager)GShaderCompilingManager->FinishAllCompilation();
+   AccentController->ShowSpreadBurst(Point,300.f);
+   AccentStarted=World->GetTimeSeconds();Step=51;return false;
+  }
+  if(Step==51)
+  {
+   if(Now-AccentStarted<.16f||!BeginFrozenCapture(Mode,TEXT("BossPrivateFX_Spread")))return false;
+   Test->TestTrue(TEXT("Spread crystal is active"),HasActiveSystem(TEXT("NS_CorruptionSpreadImpact")));
+   Test->TestTrue(TEXT("Area electric pulse is active"),HasActiveSystem(TEXT("NS_CorruptionAreaBurst")));
+   Step=52;return false;
+  }
+  if(Step==52||Step==55)
+  {
+   const int32 Result=PollCapture(Mode,false);
+   if(Result==0)return false;
+   ReleaseFrozenCapture(Mode);
+   if(Result<0)return true;
+   AccentStarted=World->GetTimeSeconds();Step=Step==52?53:56;return false;
+  }
+  if(Step==53)
+  {
+   if(Now-AccentStarted<.85f)return false;
+   Test->TestFalse(TEXT("Spread particles clean up before the next sample"),HasActiveSystem(TEXT("NS_CorruptionSpreadImpact")));
+   AccentController->ShowBarrierFailure(WallCenter,HalfWidth);
+   AccentStarted=Now;Step=54;return false;
+  }
+  if(Step==54)
+  {
+   if(Now-AccentStarted<.28f||!BeginFrozenCapture(Mode,TEXT("BossPrivateFX_Sweep")))return false;
+   float Progress=0.f;
+   Test->TestTrue(TEXT("Active sweep advances from the wall toward the player side"),
+    HasActiveSystem(TEXT("NS_CorruptionBrokenWavefront"))&&GetFailureSweepProgress(World,Progress)&&Progress>0.f&&Progress<1.f);
+   Step=55;return false;
+  }
+  if(Now-AccentStarted<1.25f)return false;
+  Test->TestFalse(TEXT("Sweep particles clean up after playback"),HasActiveSystem(TEXT("NS_CorruptionBrokenWavefront")));
+  Mode->BattleRules->Stop();Step=20;WaitUntil=FPlatformTime::Seconds()+.5;return false;
+ }
 public:
- FEliteBossVisualRun(FAutomationTestBase* InTest,bool bInTimeout):Test(InTest),bTimeoutBranch(bInTimeout){}
+ FEliteBossVisualRun(FAutomationTestBase* InTest,bool bInTimeout,bool bInAccentOnly=false)
+  :Test(InTest),bTimeoutBranch(bInTimeout),bAccentOnly(bInAccentOnly){}
  virtual ~FEliteBossVisualRun() override {RestoreCamera();}
  virtual bool Update() override
  {
@@ -403,6 +518,19 @@ public:
    // windows play; this attack value is not a balance measurement.
    Rules=UEGCorruptionCombatComponent::AttachBoss(Boss.Get(),Mode->BattleRules,10000.f,20.f,50);
    if(!Test->TestNotNull(TEXT("Boss rules"),Rules.Get()))return true;
+   auto Systems=AEGCorruptionBarrierVisual::GetCuePreloadPaths();
+   Systems.Append(AEGCorruptionMarkVisual::GetPreloadPaths());
+   Systems.Emplace(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Niagara/NS_CorruptionBrokenWavefront.NS_CorruptionBrokenWavefront"));
+   for(const auto& Path:Systems)
+   {
+    auto* Asset=Path.TryLoad();
+    if(!Test->TestNotNull(*Path.ToString(),Asset))return true;
+    if(auto* System=Cast<UNiagaraSystem>(Asset))
+    {
+     System->RequestCompile(false);
+     System->WaitForCompilationComplete(true,false);
+    }
+   }
    // The injected Boss is already registered and alive. Remove only the
    // stage-one fixture enemies so their huge nearby meshes cannot occlude it;
    // this is a transient test world, not a production spawn or combat change.
@@ -428,6 +556,7 @@ public:
    return true;
   }
   if(!Rules.IsValid()||!Boss.IsValid()||!Attacker.IsValid()){ReleaseCaptureHold(Mode);RestoreCamera();Test->AddError(TEXT("Controlled battle actors unexpectedly destroyed"));return true;}
+  if(bAccentOnly&&(Step==2||Step>=50))return SampleAccents(Mode,World);
   if(Step==2){if(!BeginCapture(Mode,bTimeoutBranch?TEXT("BossTimeout_FirstLife"):TEXT("BossBreak_FirstLife")))return false;Step=3;return false;}
   if(Step==3)
   {
@@ -477,18 +606,51 @@ public:
    // Only the resource is injected: the skill, montage and their events run
    // through the normal first-life action path.
    Boss->RestoreMana(100000.f);
-   if(!Test->TestTrue(TEXT("Start first-life arrow rain action"),Boss->GetHeroSkill()->BeginAction(true)))return true;
+   if(!Test->TestTrue(TEXT("Start the real first-life pulse action"),Boss->GetHeroSkill()->BeginAction(true)))return true;
    WaitUntil=FPlatformTime::Seconds()+12.;Step=24;return false;
   }
   if(Step==24)
   {
-   const auto* Elysia=Cast<UEGElysiaSkillBehavior>(Boss->GetHeroSkill()->GetBehavior());
-   if(!Elysia||!Elysia->IsArrowRainActive())
+   bool bWarning=false;
+   for(TActorIterator<AEGCorruptionBossVisual> It(World);It;++It)
    {
-    if(FPlatformTime::Seconds()>WaitUntil){Test->AddError(TEXT("First-life arrow rain never reached its real animation event"));return true;}
+    if(It->GetOwner()!=Boss.Get()||It->IsActorBeingDestroyed())continue;
+    const auto* Ring=FindObject<UStaticMeshComponent>(*It,TEXT("CorruptionRing"));
+    const auto* Material=Ring&&Ring->IsVisible()?Cast<UMaterialInstanceDynamic>(Ring->GetMaterial(0)):nullptr;
+    if(Material&&Material->Parent&&Material->Parent->GetFName()==TEXT("MI_CorruptionPulseWarning")){bWarning=true;break;}
+   }
+   if(!bWarning)
+   {
+    if(FPlatformTime::Seconds()>WaitUntil){Test->AddError(TEXT("First-life pulse never reached its real release event"));return true;}
     return false;
    }
-   if(!BeginCapture(Mode,bTimeoutBranch?TEXT("BossTimeout_ArrowRain"):TEXT("BossBreak_ArrowRain")))return false;Step=25;return false;
+   if(!BeginCapture(Mode,bTimeoutBranch?TEXT("BossTimeout_PulseWarning"):TEXT("BossBreak_PulseWarning")))return false;
+   Step=47;return false;
+  }
+  if(Step==47)
+  {
+   const int32 Result=PollCapture(Mode);if(Result==0)return false;if(Result<0)return true;
+   Step=48;return false;
+  }
+  if(Step==48)
+  {
+   bool bBurst=false;
+   for(TActorIterator<AEGCorruptionBossVisual> It(World);It;++It)
+   {
+    if(It->GetOwner()!=Boss.Get()||It->IsActorBeingDestroyed())continue;
+    TInlineComponentArray<UNiagaraComponent*> Particles;It->GetComponents(Particles);
+    for(const auto* Particle:Particles)
+     if(IsValid(Particle)&&Particle->IsActive()&&Particle->GetAsset()&&
+        Particle->GetAsset()->GetFName()==TEXT("NS_CorruptionPulseImpact")){bBurst=true;break;}
+    if(bBurst)break;
+   }
+   if(!bBurst)
+   {
+    if(FPlatformTime::Seconds()>WaitUntil){Test->AddError(TEXT("Real first-life pulse did not show its impact"));return true;}
+    return false;
+   }
+   if(!BeginCapture(Mode,bTimeoutBranch?TEXT("BossTimeout_PulseImpact"):TEXT("BossBreak_PulseImpact")))return false;
+   Step=25;return false;
   }
   if(Step==25)
   {
@@ -543,7 +705,25 @@ public:
     bObservedShakeOffset|=FVector::Dist(Manager->GetCameraLocation(),CameraBaselineLocation)>.001f||
      !Manager->GetCameraRotation().Equals(CameraBaselineRotation,.0001f);
    }
+   if(!bCapturedWallReveal)
+   {
+    const auto* Cue=FindWallCue(World,TEXT("NS_CorruptionWallReveal"));
+    if(Cue&&WallRevealSampleStart<0.f)WallRevealSampleStart=Elapsed;
+    if(Cue&&WallRevealSampleStart>=0.f&&Elapsed-WallRevealSampleStart>=.16f)
+    {
+     auto* View=World->GetGameViewport()?World->GetGameViewport()->Viewport:nullptr;
+     if(View)
+     {
+      const FString Filename=bTimeoutBranch?TEXT("TimeoutBranchReveal.png"):TEXT("BreakBranchReveal.png");
+      const FString Path=FPaths::ProjectSavedDir()/TEXT("VFXRework20261210/BarrierFeedbackPIE")/
+       Mode->BattleRules->GetRoundId().ToString(EGuidFormats::Digits)/Filename;
+      if(!EGPIECueCapture::SaveCueViewport(*Test,*View,Path))return true;
+      bCapturedWallReveal=true;
+     }
+    }
+   }
    if(Elapsed<1.45f)return false;
+   if(!Test->TestTrue(TEXT("The real intro presented the wall-end reveal"),bCapturedWallReveal))return true;
    if(!Test->TestTrue(TEXT("Real wall reveal started its own camera shake"),bObservedRevealShake)||
       !Test->TestTrue(TEXT("Reveal shake produced a real camera offset"),bObservedShakeOffset)||
       !Test->TestTrue(TEXT("Reveal shake stopped after its short duration"),IntroWall&&!IntroWall->HasRevealShakeForTests())||
@@ -619,6 +799,7 @@ public:
    const int32 Result=PollCapture(Mode);if(Result==0)return false;if(Result<0)return true;
    if(bTimeoutBranch){Step=8;return false;}
    if(!Test->TestTrue(TEXT("Partial hit damages wall"),FEGCombatExecution::Damage(Attacker.Get(),Boss.Get(),Rules->GetBarrierMaxHealth()*.55f)))return true;
+   if(!Test->TestNotNull(TEXT("Partial damage produces the dedicated wall contact cue"),FindWallCue(World,TEXT("NS_CorruptionWallHit"))))return true;
    Step=6;return false;
   }
   if(Step==6){if(!BeginCapture(Mode,TEXT("BossBreak_WallDamaged")))return false;Step=7;return false;}
@@ -626,6 +807,7 @@ public:
   {
    const int32 Result=PollCapture(Mode);if(Result==0)return false;if(Result<0)return true;
    if(!Test->TestTrue(TEXT("Remaining wall destroyed by combat damage"),FEGCombatExecution::Damage(Attacker.Get(),Boss.Get(),1000000.f)))return true;
+   if(!Test->TestNotNull(TEXT("Successful break produces the dedicated fracture cue"),FindWallCue(World,TEXT("NS_CorruptionWallBreak"))))return true;
    WaitUntil=FPlatformTime::Seconds()+.10;
    Step=8;return false;
   }
@@ -633,7 +815,11 @@ public:
   {
    if(Rules->GetBossPhase()!=EEGCorruptionBossPhase::Second)return false;
    Test->TestEqual(TEXT("Barrier outcome agrees with selected branch"),Rules->WasBarrierBroken(),!bTimeoutBranch);
-   if(bTimeoutBranch){EffectDeadline=FPlatformTime::Seconds()+1.5;Step=34;return false;}
+   if(bTimeoutBranch)
+   {
+    if(!Test->TestNotNull(TEXT("Timeout produces the dedicated collapse cue"),FindWallCue(World,TEXT("NS_CorruptionWallTimeout"))))return true;
+    EffectDeadline=FPlatformTime::Seconds()+1.5;Step=34;return false;
+   }
    if(FPlatformTime::Seconds()<WaitUntil)return false;
    if(!BeginFrozenCapture(Mode,TEXT("BossBreak_SecondTransition")))return false;ReportParticleSample(World,TEXT("PhaseTransition"));Step=9;return false;
   }
@@ -694,11 +880,49 @@ public:
    if(!Test->TestTrue(TEXT("Apply first real Boss basic hit"),MarkOnce()))return true;
    Step=10;return false;
   }
-  if(Step==10){if(!BeginCapture(Mode,TEXT("BossSecond_Mark")))return false;Step=11;return false;}
+  if(Step==10)
+  {
+   auto* Counter=FindMarkCounter(World);
+   if(!Test->TestTrue(TEXT("The first combat receipt fills one slot"),
+     Counter&&Counter->K2_GetScalarParameterValue(TEXT("Stacks"))==1.f&&Counter->K2_GetScalarParameterValue(TEXT("Limit"))==3.f))return true;
+   if(!BeginCapture(Mode,TEXT("BossSecond_Mark")))return false;
+   Step=11;return false;
+  }
   if(Step==11)
   {
    const int32 Result=PollCapture(Mode);if(Result==0)return false;if(Result<0)return true;
-   if(!Test->TestTrue(TEXT("Apply second mark hit"),MarkOnce())||!Test->TestTrue(TEXT("Apply threshold hit"),MarkOnce()))return true;
+   if(!Test->TestTrue(TEXT("Apply second mark hit"),MarkOnce()))return true;
+   Step=90;return false;
+  }
+  if(Step==90)
+  {
+   auto* Counter=FindMarkCounter(World);
+   if(!Test->TestTrue(TEXT("The second combat receipt fills two slots"),
+     Counter&&Counter->K2_GetScalarParameterValue(TEXT("Stacks"))==2.f))return true;
+   if(!BeginCapture(Mode,TEXT("BossSecond_MarkNearlyCharged")))return false;
+   Step=91;return false;
+  }
+  if(Step==91)
+  {
+   const int32 Result=PollCapture(Mode);if(Result==0)return false;if(Result<0)return true;
+   if(!Test->TestTrue(TEXT("Apply threshold hit"),MarkOnce()))return true;
+   if(!Test->TestNull(TEXT("The threshold receipt removes the filled counter"),FindMarkCounter(World)))return true;
+   int32 Detonations=0;
+   const auto* Board=Mode->GetBoard();
+   for(TActorIterator<AEGPresentationBurst> It(World);It;++It)
+   {
+    const auto* Cue=Cast<UNiagaraComponent>(It->GetRootComponent());
+    if(!Cue||!Cue->GetAsset()||Cue->GetAsset()->GetFName()!=TEXT("NS_CorruptionMarkDetonation"))continue;
+    ++Detonations;
+    bool bHasScale=false;
+    const float Scale=Cue->GetVariableFloat(TEXT("User.BoardScale"),bHasScale);
+    const double Radius=FVector::Dist2D(Board->CellToWorld({0,0}),Board->CellToWorld({1,0}))*.7;
+    Test->TestTrue(TEXT("Detonation uses the damage radius and target location"),
+      bHasScale&&FMath::IsNearlyEqual(Scale*100.,Radius,.05)&&
+      FVector::DistSquared2D(Attacker->GetActorLocation(),It->GetActorLocation())<.01&&
+      It->GetRoundId()==Mode->BattleRules->GetRoundId());
+   }
+   if(!Test->TestEqual(TEXT("Threshold produces one dedicated area detonation"),Detonations,1))return true;
    WaitUntil=FPlatformTime::Seconds()+.10;
    Step=12;return false;
   }
@@ -751,8 +975,8 @@ public:
   }
   if(Step==26)
   {
-   const auto* Beam=ObservedPhantom.IsValid()?FindObject<UStaticMeshComponent>(ObservedPhantom.Get(),TEXT("PhantomCastBeam")):nullptr;
-   if(!Beam||!Beam->IsVisible())
+   const auto* Trace=FindMimicTrace();
+   if(!Trace||!Trace->IsActive())
    {
     if(FPlatformTime::Seconds()>WaitUntil){Test->AddError(TEXT("Natural phantom did not present its cast"));return true;}
     return false;
@@ -762,8 +986,8 @@ public:
   if(Step==44)
   {
    if(FPlatformTime::Seconds()<WaitUntil)return false;
-   const auto* Beam=ObservedPhantom.IsValid()?FindObject<UStaticMeshComponent>(ObservedPhantom.Get(),TEXT("PhantomCastBeam")):nullptr;
-   if(!Test->TestTrue(TEXT("Phantom remains in the real cast window at impact sample"),Beam&&Beam->IsVisible()))return true;
+   const auto* Trace=FindMimicTrace();
+   if(!Test->TestTrue(TEXT("Phantom remains in the real cast window at impact sample"),Trace&&Trace->IsActive()))return true;
    auto* PhantomBody=FindObject<USkeletalMeshComponent>(ObservedPhantom.Get(),TEXT("PhantomBody"));
    float MaximumPoseChange=0.f;
    if(PhantomBody)
@@ -821,6 +1045,17 @@ bool FEGEliteBossTimeoutVisualPIE::RunTest(const FString&)
  ADD_LATENT_AUTOMATION_COMMAND(FEditorLoadMap(TEXT("/Game/Assets/Maps/Gameplay/L_ElysianBoard_7x7")));
  ADD_LATENT_AUTOMATION_COMMAND(FEliteBossStartPIE());
  ADD_LATENT_AUTOMATION_COMMAND(FEliteBossVisualRun(this,true));
+ ADD_LATENT_AUTOMATION_COMMAND(FEndPlayMapCommand());
+ return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGCorruptionPrivateFXPIE,"ElyGambit.Integration.CorruptionPrivateFXPIE",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FEGCorruptionPrivateFXPIE::RunTest(const FString&)
+{
+ if(!FApp::CanEverRender()||!GEditor||GEditor->PlayWorld){AddError(TEXT("Boss accent check requires an idle graphical editor"));return false;}
+ ADD_LATENT_AUTOMATION_COMMAND(FEditorLoadMap(TEXT("/Game/Assets/Maps/Gameplay/L_ElysianBoard_7x7")));
+ ADD_LATENT_AUTOMATION_COMMAND(FEliteBossStartPIE());
+ ADD_LATENT_AUTOMATION_COMMAND(FEliteBossVisualRun(this,false,true));
  ADD_LATENT_AUTOMATION_COMMAND(FEndPlayMapCommand());
  return true;
 }

@@ -42,6 +42,7 @@ bool UEGMatchManager::StartRun()
 		return false;
 	}
 	TGuardValue<bool> Guard(bTransitioning, true);
+	RunId = FGuid::NewGuid();
 	StageIndex = 0;
 	Corruption = RunDefinition && RunDefinition->bSevenStageRules ? FMath::Clamp(RunDefinition->StartingCorruption,0,200) : 0;
 	PendingCorruptionDelta = 0;
@@ -58,13 +59,13 @@ bool UEGMatchManager::StartRun()
 
 void UEGMatchManager::RecordStigmataGoldEarned(FName Id,int32 Amount)
 {
- if(Id.IsNone()||Amount<=0||!bStarted)return;
+ if(Id.IsNone()||Amount<=0||!bStarted||bRestoringEndgameCheckpoint)return;
  int64& Total=StigmataGoldEarned.FindOrAdd(Id);
  Total=Total>MAX_int64-Amount?MAX_int64:Total+Amount;
 }
 void UEGMatchManager::RecordStigmataRefreshSavings(FName Id,int32 Amount)
 {
- if(Id.IsNone()||Amount<=0||!bStarted)return;
+ if(Id.IsNone()||Amount<=0||!bStarted||bRestoringEndgameCheckpoint)return;
  int64& Total=StigmataRefreshSavings.FindOrAdd(Id);
  Total=Total>MAX_int64-Amount?MAX_int64:Total+Amount;
 }
@@ -133,7 +134,7 @@ bool UEGMatchManager::ResolveCombat(bool bVictory)
 
 int32 UEGMatchManager::AddCorruption(int32 Delta)
 {
- if(!bStarted || bStigmataCommitting || Phase==EEGMatchPhase::Finished)return 0;
+ if(!bStarted || bStigmataCommitting || bRestoringEndgameCheckpoint || Phase==EEGMatchPhase::Finished)return 0;
  const int32 Previous=Corruption;
  Corruption=static_cast<int32>(FMath::Clamp<int64>(int64(Corruption)+int64(Delta),0,200));
  const int32 Applied=Corruption-Previous;
@@ -197,6 +198,86 @@ void UEGMatchManager::AbortStigmataCommit()
 {
  PendingStigmataId=NAME_None;
  bStigmataCommitting=false;
+}
+
+bool UEGMatchManager::RecoverFailedCombatSetup()
+{
+ if(bTransitioning||bStigmataCommitting||!bStarted||Phase!=EEGMatchPhase::Combat)return false;
+ SetPhase(EEGMatchPhase::Preparation);
+ return true;
+}
+
+bool UEGMatchManager::CaptureEndgameCheckpoint(FEGMatchEndgameCheckpoint& Out) const
+{
+ if(bTransitioning||bStigmataCommitting||!bStarted||!RunId.IsValid()||!RunDefinition||
+    !RunDefinition->bSevenStageRules||StageCount!=7||StageIndex!=5||Phase!=EEGMatchPhase::Resolution||
+    !EndgameRoute.IsNone())return false;
+ FEGMatchEndgameCheckpoint Checkpoint;
+ Checkpoint.RunDefinition=RunDefinition;Checkpoint.RunId=RunId;Checkpoint.StageNumber=StageIndex+1;
+ Checkpoint.Corruption=Corruption;Checkpoint.StigmataOwned=StigmataOwned;
+ Checkpoint.StigmataGoldEarned=StigmataGoldEarned;Checkpoint.StigmataRefreshSavings=StigmataRefreshSavings;
+ Out=MoveTemp(Checkpoint);
+ return true;
+}
+
+bool UEGMatchManager::IsValidEndgameCheckpoint(const FEGMatchEndgameCheckpoint& Checkpoint) const
+{
+ if(!RunDefinition||!RunDefinition->bSevenStageRules||Checkpoint.RunDefinition!=RunDefinition||
+    !RunId.IsValid()||Checkpoint.RunId!=RunId||StageCount!=7||Checkpoint.StageNumber!=6||
+    Checkpoint.Corruption<0||Checkpoint.Corruption>=200)return false;
+ TSet<FName> Seen;
+ for(const FName Id:Checkpoint.StigmataOwned)
+ {
+  if(Id.IsNone()||Seen.Contains(Id))return false;
+  Seen.Add(Id);
+ }
+ for(const auto& Entry:Checkpoint.StigmataGoldEarned)if(Entry.Key.IsNone()||Entry.Value<0)return false;
+ for(const auto& Entry:Checkpoint.StigmataRefreshSavings)if(Entry.Key.IsNone()||Entry.Value<0)return false;
+ return true;
+}
+
+bool UEGMatchManager::BeginEndgameCheckpointRestore(const FEGMatchEndgameCheckpoint& Checkpoint, FGuid& OutToken)
+{
+ if(bTransitioning||bStigmataCommitting||bRestoringEndgameCheckpoint||!bStarted||bWonRun||
+    StageIndex!=6||Phase!=EEGMatchPhase::Finished||!IsValidEndgameCheckpoint(Checkpoint))return false;
+ PendingEndgameCheckpoint=Checkpoint;
+ EndgameRestoreToken=FGuid::NewGuid();
+ OutToken=EndgameRestoreToken;
+ bRestoringEndgameCheckpoint=true;
+ bTransitioning=true;
+ return true;
+}
+
+bool UEGMatchManager::AbortEndgameCheckpointRestore(FGuid Token)
+{
+ if(!bRestoringEndgameCheckpoint||bPublishingEndgameCheckpoint||!Token.IsValid()||Token!=EndgameRestoreToken)return false;
+ PendingEndgameCheckpoint=FEGMatchEndgameCheckpoint();
+ EndgameRestoreToken.Invalidate();
+ bRestoringEndgameCheckpoint=false;
+ bTransitioning=false;
+ return true;
+}
+
+bool UEGMatchManager::CommitEndgameCheckpointRestore(FGuid Token)
+{
+ if(!bRestoringEndgameCheckpoint||!bTransitioning||bPublishingEndgameCheckpoint||
+    !Token.IsValid()||Token!=EndgameRestoreToken)return false;
+ StageIndex=PendingEndgameCheckpoint.StageNumber-1;Corruption=PendingEndgameCheckpoint.Corruption;bWonRun=false;
+ PendingCorruptionDelta=0;bSettlementImpactApplied=false;
+ StigmataOwned=MoveTemp(PendingEndgameCheckpoint.StigmataOwned);EndgameRoute=NAME_None;
+ StigmataGoldEarned=MoveTemp(PendingEndgameCheckpoint.StigmataGoldEarned);
+ StigmataRefreshSavings=MoveTemp(PendingEndgameCheckpoint.StigmataRefreshSavings);
+ PendingStigmataId=NAME_None;bStigmataCommitting=false;
+ // Keep the full restore lock, including the corruption guard, until every
+ // synchronous phase observer has finished. A callback cannot abort or commit it.
+ bPublishingEndgameCheckpoint=true;
+ SetPhase(EEGMatchPhase::Reward);
+ bPublishingEndgameCheckpoint=false;
+ PendingEndgameCheckpoint=FEGMatchEndgameCheckpoint();
+ EndgameRestoreToken.Invalidate();
+ bRestoringEndgameCheckpoint=false;
+ bTransitioning=false;
+ return true;
 }
 bool UEGMatchManager::CompleteReward()
 {

@@ -17,12 +17,22 @@
 
 void UEGPauseMenuWidget::NativeOnInitialized()
 {
- Super::NativeOnInitialized();BuildLayout();
+ Super::NativeOnInitialized();
+ SetIsFocusable(true);
+ if(GetClass()==StaticClass())BuildNativeLayout();
+ if(!HasValidLayout())return;
+ PauseContinue->OnClicked.AddUniqueDynamic(this,&ThisClass::ContinueClicked);
+ PauseSettings->OnClicked.AddUniqueDynamic(this,&ThisClass::SettingsClicked);
+ PauseReturnMenu->OnClicked.AddUniqueDynamic(this,&ThisClass::ReturnMenuClicked);
+ PauseExit->OnClicked.AddUniqueDynamic(this,&ThisClass::ExitClicked);
 }
-void UEGPauseMenuWidget::BuildLayout()
+bool UEGPauseMenuWidget::HasValidLayout() const
+{
+ return IsValid(PauseContinue)&&IsValid(PauseSettings)&&IsValid(PauseReturnMenu)&&IsValid(PauseExit);
+}
+void UEGPauseMenuWidget::BuildNativeLayout()
 {
  if(!WidgetTree||WidgetTree->RootWidget)return;
- SetIsFocusable(true);
  auto* Root=WidgetTree->ConstructWidget<UCanvasPanel>();WidgetTree->RootWidget=Root;Root->SetVisibility(ESlateVisibility::Visible);
  auto* Dim=WidgetTree->ConstructWidget<UBorder>();Dim->SetBrush(FEGVisualStyle::Rounded(FLinearColor(.012f,.007f,.025f,.76f),0.f));
  Dim->SetVisibility(ESlateVisibility::HitTestInvisible);
@@ -42,14 +52,13 @@ void UEGPauseMenuWidget::BuildLayout()
   Label->SetJustification(ETextJustify::Center);Label->SetVisibility(ESlateVisibility::HitTestInvisible);Button->SetContent(Label);
   auto* ButtonSlot=Column->AddChildToVerticalBox(Button);ButtonSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));ButtonSlot->SetPadding(FMargin(0,3));return Button;
  };
- ContinueButton=MakeButton(TEXT("PauseContinue"),TEXT("继续"));SettingsButton=MakeButton(TEXT("PauseSettings"),TEXT("设置"));
- ReturnButton=MakeButton(TEXT("PauseReturnMenu"),TEXT("返回主菜单"));ExitButton=MakeButton(TEXT("PauseExit"),TEXT("退出游戏"));
- ContinueButton->OnClicked.AddDynamic(this,&ThisClass::ContinueClicked);SettingsButton->OnClicked.AddDynamic(this,&ThisClass::SettingsClicked);
- ReturnButton->OnClicked.AddDynamic(this,&ThisClass::ReturnMenuClicked);ExitButton->OnClicked.AddDynamic(this,&ThisClass::ExitClicked);
+ PauseContinue=MakeButton(TEXT("PauseContinue"),TEXT("继续"));PauseSettings=MakeButton(TEXT("PauseSettings"),TEXT("设置"));
+ PauseReturnMenu=MakeButton(TEXT("PauseReturnMenu"),TEXT("返回主菜单"));PauseExit=MakeButton(TEXT("PauseExit"),TEXT("退出游戏"));
 }
 bool UEGPauseMenuWidget::OpenMenu()
 {
  if(bMenuOpen)return true;
+ if(!HasValidLayout())return false;
  auto* World=GetWorld();auto* PC=GetOwningPlayer();auto* Mode=World?World->GetAuthGameMode<AEGChessGameMode>():nullptr;
  if(!World||World->bIsTearingDown||World->IsPaused()||World->GetNetMode()!=NM_Standalone||!IsValid(PC)||!PC->IsLocalController()||!IsValid(Mode))return false;
  bOwnPause=true;const FCanUnpause Request=FCanUnpause::CreateUObject(this,&ThisClass::CanReleasePause);
@@ -58,7 +67,7 @@ bool UEGPauseMenuWidget::OpenMenu()
  {ReleaseOwnedPause();return false;}
  bMenuOpen=true;AddToViewport(400);
  FInputModeGameAndUI Input;Input.SetHideCursorDuringCapture(false);Input.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);PC->SetInputMode(Input);
- PC->bShowMouseCursor=true;if(ContinueButton)ContinueButton->SetUserFocus(PC);return true;
+ PC->bShowMouseCursor=true;if(PauseContinue)PauseContinue->SetUserFocus(PC);return true;
 }
 void UEGPauseMenuWidget::ReleaseOwnedPause()
 {
@@ -89,7 +98,7 @@ void UEGPauseMenuWidget::SettingsClicked()
  if(Settings)Settings->OpenSettings();
 }
 void UEGPauseMenuWidget::SettingsClosed()
-{if(bMenuOpen&&ContinueButton&&GetOwningPlayer())ContinueButton->SetUserFocus(GetOwningPlayer());}
+{if(bMenuOpen&&PauseContinue&&GetOwningPlayer())PauseContinue->SetUserFocus(GetOwningPlayer());}
 void UEGPauseMenuWidget::ReturnMenuClicked()
 {
  if(!bMenuOpen)return;auto* PC=GetOwningPlayer();CloseMenu();

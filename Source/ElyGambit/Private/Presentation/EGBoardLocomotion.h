@@ -2,51 +2,53 @@
 
 #include "CoreMinimal.h"
 
-// Presentation only: hold the measured gait across short movement gaps and
-// use separate run thresholds to avoid rebuilding clips around the boundary.
+// Smooth the playback speed separately from the choice of gait. A brief gap
+// in board movement slows the current stride before switching to idle.
 struct FEGBoardLocomotion
 {
  void Reset()
  {
-  bHasPosition=false;bMoving=false;bRunning=false;
-  StopHold=0.f;MeasuredSpeed=0.f;
+  *this=FEGBoardLocomotion{};
  }
 
- float Sample(const FVector& Position,float DeltaSeconds,float RunThreshold)
+ float Sample(const FVector& Position,float DeltaSeconds,float RunThreshold,bool bAllowGait=true)
  {
+  if(Position.ContainsNaN()){Reset();return 0.f;}
   if(!bHasPosition)
   {
    PreviousPosition=Position;bHasPosition=true;
    return 0.f;
   }
-  const FVector Before=PreviousPosition;PreviousPosition=Position;
-  if(!FMath::IsFinite(DeltaSeconds)||DeltaSeconds<=SMALL_NUMBER||Position.ContainsNaN()||Before.ContainsNaN())
+  if(!FMath::IsFinite(DeltaSeconds)||DeltaSeconds<=SMALL_NUMBER)
   {Reset();return 0.f;}
-  const float ActualSpeed=FVector::Dist2D(Before,Position)/DeltaSeconds;
-  const float EnterOrKeep=bMoving?2.f:4.f;
+  const float ActualSpeed=bAllowGait?FVector::Dist2D(PreviousPosition,Position)/DeltaSeconds:0.f;
+  PreviousPosition=Position;
+  const float EnterOrKeep=PlaybackSpeed>=1.f?2.f:4.f;
   if(FMath::IsFinite(ActualSpeed)&&ActualSpeed>=EnterOrKeep)
   {
-   bMoving=true;StopHold=.18f;MeasuredSpeed=ActualSpeed;
-   if(FMath::IsFinite(RunThreshold)&&RunThreshold>1.f)
-    bRunning=ActualSpeed>=RunThreshold*(bRunning?.9f:1.1f);
-   else bRunning=false;
+   constexpr float SpeedResponseSeconds=.05f;
+   const float Alpha=1.f-FMath::Exp(-DeltaSeconds/SpeedResponseSeconds);
+   PlaybackSpeed=FMath::Lerp(PlaybackSpeed,ActualSpeed,Alpha);
+   SpeedBeforeStop=PlaybackSpeed;
+   TimeStopped=0.f;
+   bRunning=FMath::IsFinite(RunThreshold)&&RunThreshold>1.f&&ActualSpeed>=RunThreshold*(bRunning?.9f:1.1f);
   }
-  else if(bMoving)
+  else if(PlaybackSpeed>0.f)
   {
-   StopHold=FMath::Max(0.f,StopHold-DeltaSeconds);
-   if(StopHold<=0.f){bMoving=false;bRunning=false;MeasuredSpeed=0.f;}
+   constexpr float StopSeconds=.16f;
+   TimeStopped+=DeltaSeconds;
+   const float Remaining=FMath::Max(0.f,1.f-TimeStopped/StopSeconds);
+   PlaybackSpeed=SpeedBeforeStop*FMath::Square(Remaining);
+   if(PlaybackSpeed<1.f){PlaybackSpeed=0.f;bRunning=false;}
   }
-  if(!bMoving)return 0.f;
-  // The AnimInstance accepts speed and applies its own run threshold.
-  if(FMath::IsFinite(RunThreshold)&&RunThreshold>1.f)
-   return bRunning?FMath::Max(MeasuredSpeed,RunThreshold):FMath::Max(1.f,FMath::Min(MeasuredSpeed,RunThreshold-.01f));
-  return FMath::Max(MeasuredSpeed,1.f);
+  return PlaybackSpeed;
  }
 
- bool IsRunning() const {return bMoving&&bRunning;}
+ bool IsRunning() const {return bRunning;}
+ bool IsMoving() const {return PlaybackSpeed>=1.f;}
 
 private:
  FVector PreviousPosition=FVector::ZeroVector;
- float StopHold=0.f,MeasuredSpeed=0.f;
- bool bHasPosition=false,bMoving=false,bRunning=false;
+ float PlaybackSpeed=0.f,SpeedBeforeStop=0.f,TimeStopped=0.f;
+ bool bHasPosition=false,bRunning=false;
 };

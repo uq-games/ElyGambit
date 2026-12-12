@@ -117,7 +117,7 @@ bool AEGChessUnit::InitializeUnit(UEGHeroDefinition* Definition, FGuid HeroInsta
 	}
 	Configuration = Definition;
  if(Definition->MonsterAttack)Combat->SetComponentTickInterval(0.f);
-	HeroSkill->Configure(nullptr,Level,false);
+	if(!HeroSkill->Configure(nullptr,Level,false)||IsActorBeingDestroyed())return false;
 	InstanceId = HeroInstanceId.IsValid() ? HeroInstanceId : FGuid::NewGuid();
 	Faction = NewFaction;
 	InitialAttackRange = Definition->GetAttackRange();
@@ -425,7 +425,7 @@ bool AEGChessUnit::RefreshPreparationLevel(int32 Level)
 	{
 		return false;
 	}
-	HeroSkill->Configure(nullptr,Level,false);
+	if(!HeroSkill->Configure(nullptr,Level,false)||IsActorBeingDestroyed())return false;
 	ApplyLevelAttributes(Level);
 	for (FGameplayAbilitySpecHandle Handle : {AttackHandle, UltimateHandle})
 	{

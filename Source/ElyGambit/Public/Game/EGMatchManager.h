@@ -10,6 +10,20 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FEGStagePrepared, int32, StageNumbe
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FEGBattleResolved, bool, bVictory, int32, Corruption);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FEGCorruptionChanged, int32, Current, int32, Delta);
 
+/** State owned by the match at the sixth-stage pre-route checkpoint. */
+USTRUCT()
+struct ELYGAMBIT_API FEGMatchEndgameCheckpoint
+{
+	GENERATED_BODY()
+	UPROPERTY(Transient) TObjectPtr<UEGRunDefinition> RunDefinition;
+	UPROPERTY(Transient) FGuid RunId;
+	UPROPERTY(Transient) int32 StageNumber=0;
+	UPROPERTY(Transient) int32 Corruption=0;
+	UPROPERTY(Transient) TArray<FName> StigmataOwned;
+	UPROPERTY(Transient) TMap<FName,int64> StigmataGoldEarned;
+	UPROPERTY(Transient) TMap<FName,int64> StigmataRefreshSavings;
+};
+
 UCLASS(BlueprintType)
 class ELYGAMBIT_API UEGMatchManager : public UObject
 {
@@ -29,6 +43,17 @@ public:
 	bool EnterReward();
 	bool CompleteReward();
 	int32 AddCorruption(int32 Delta);
+	/** Coordinator-only transaction API. A successful begin must be committed or aborted. */
+	bool BeginStigmataCommit(FName Id);
+	bool CommitStigmata(bool bStayInReward=false);
+	bool CommitEndgameRoute(FName Id);
+	void AbortStigmataCommit();
+	bool RecoverFailedCombatSetup();
+	bool CaptureEndgameCheckpoint(FEGMatchEndgameCheckpoint& Out) const;
+	/** The returned token belongs to the coordinator until commit or abort. */
+	bool BeginEndgameCheckpointRestore(const FEGMatchEndgameCheckpoint& Checkpoint, FGuid& OutToken);
+	bool AbortEndgameCheckpointRestore(FGuid Token);
+	bool CommitEndgameCheckpointRestore(FGuid Token);
 	UFUNCTION(BlueprintPure, Category="AutoChess|Stigmata") bool HasStigmata(FName Id) const { return StigmataOwned.Contains(Id); }
 	UFUNCTION(BlueprintPure, Category="AutoChess|Stigmata") TArray<FName> GetStigmataOwned() const { return StigmataOwned; }
 	UFUNCTION(BlueprintPure, Category="AutoChess|Stigmata") FName GetEndgameRoute() const { return EndgameRoute; }
@@ -76,14 +101,15 @@ public:
 	FEGCorruptionChanged OnCorruptionChanged;
 
 private:
-	friend class AEGDemoGameMode;
 	friend class FEGStigmataCatalogTest;
 	friend class FEGSevenStageMatchFlowTest;
-	bool BeginStigmataCommit(FName Id);
-	bool CommitStigmata(bool bStayInReward=false);
-	bool CommitEndgameRoute(FName Id);
-	void AbortStigmataCommit();
+	bool IsValidEndgameCheckpoint(const FEGMatchEndgameCheckpoint& Checkpoint) const;
 	UPROPERTY(Transient) TObjectPtr<UEGRunDefinition> RunDefinition;
+	UPROPERTY(Transient) FEGMatchEndgameCheckpoint PendingEndgameCheckpoint;
+	FGuid RunId;
+	FGuid EndgameRestoreToken;
+	bool bRestoringEndgameCheckpoint=false;
+	bool bPublishingEndgameCheckpoint=false;
 	UPROPERTY()
 	EEGMatchPhase Phase = EEGMatchPhase::Finished;
 

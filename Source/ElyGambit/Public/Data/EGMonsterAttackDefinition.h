@@ -4,6 +4,8 @@
 #include "EGMonsterAttackDefinition.generated.h"
 
 class UMaterialInterface;
+class UNiagaraSystem;
+class UStaticMesh;
 UENUM(BlueprintType)
 enum class EEGMonsterAttackType : uint8 { Melee, Projectile, Heal };
 
@@ -28,6 +30,13 @@ public:
  UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Monster|Skill",meta=(ClampMin="1")) int32 MaxActiveSeeds=6;
  UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Monster|Presentation") TSoftObjectPtr<UMaterialInterface> SkillMaterial;
  UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Monster|Presentation",meta=(ClampMin="1")) float EnhancedProjectileScale=1.65f;
+ UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Monster|Presentation|Projectile") TObjectPtr<UNiagaraSystem> ProjectileEffect;
+ UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Monster|Presentation|Projectile") TObjectPtr<UNiagaraSystem> EnhancedProjectileEffect;
+ UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Monster|Presentation|Projectile") TObjectPtr<UNiagaraSystem> ProjectileImpactEffect;
+ UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Monster|Presentation|Crystal Seed") TObjectPtr<UStaticMesh> SeedCoreMesh;
+ UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Monster|Presentation|Crystal Seed") TObjectPtr<UMaterialInterface> SeedCoreMaterial;
+ UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Monster|Presentation|Crystal Seed") TObjectPtr<UMaterialInterface> SeedWarningMaterial;
+ UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Monster|Presentation|Crystal Seed") TObjectPtr<UNiagaraSystem> SeedImpactEffect;
  UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Monster") EEGMonsterAttackType AttackType=EEGMonsterAttackType::Melee;
  UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Monster",meta=(ClampMin="1")) float BodyRadius=50.f;
  UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Monster",meta=(ClampMin="0")) float ContactTolerance=12.f;

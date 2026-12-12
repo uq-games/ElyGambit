@@ -14,8 +14,11 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/Material.h"
+#include "Animation/AnimMontage.h"
+#include "Character/EGDemoCombatUnit.h"
 #include "Presentation/EGBoardModelSizing.h"
 #include "Presentation/EGBoardLocomotion.h"
+#include "Presentation/EGCombatAnimInstance.h"
 #include "Data/EGHeroDefinition.h"
 #include "Data/EGHeroConfig.h"
 #include "Presentation/EGCombatVisual.h"
@@ -71,14 +74,77 @@ bool FEGBoardLocomotionHysteresis::RunTest(const FString&)
 {
  FEGBoardLocomotion Motion;
  TestEqual(TEXT("First sample anchors without invented movement"),Motion.Sample(FVector(0,0,100),.1f,200.f),0.f);
- TestTrue(TEXT("Horizontal movement selects run"),Motion.Sample(FVector(25,0,100),.1f,200.f)>=200.f&&Motion.IsRunning());
- TestTrue(TEXT("Run remains stable just below threshold"),Motion.Sample(FVector(44,0,100),.1f,200.f)>=200.f&&Motion.IsRunning());
- TestTrue(TEXT("Slower movement selects walk"),Motion.Sample(FVector(61,0,100),.1f,200.f)<200.f&&!Motion.IsRunning());
- TestTrue(TEXT("Short stop retains the prior gait"),Motion.Sample(FVector(61,0,100),.1f,200.f)>0.f);
- TestEqual(TEXT("Sustained stop returns idle"),Motion.Sample(FVector(61,0,100),.1f,200.f),0.f);
- TestEqual(TEXT("Vertical-only movement remains idle"),Motion.Sample(FVector(61,0,400),.1f,200.f),0.f);
+ const float FirstSpeed=Motion.Sample(FVector(25,0,100),.1f,200.f);
+ TestTrue(TEXT("Starting motion ramps up instead of jumping to full speed"),FirstSpeed>0.f&&FirstSpeed<250.f);
+ TestTrue(TEXT("Horizontal movement selects run"),Motion.IsRunning());
+ Motion.Sample(FVector(44,0,100),.1f,200.f);
+ TestTrue(TEXT("Run remains stable just below threshold"),Motion.IsRunning());
+ Motion.Sample(FVector(61,0,100),.1f,200.f);
+ TestFalse(TEXT("Slower movement selects walk"),Motion.IsRunning());
+
+ Motion.Reset();
+ Motion.Sample(FVector::ZeroVector,.02f,200.f);
+ float MovingSpeed=0.f;
+ for(int32 Step=1;Step<=25;++Step)MovingSpeed=Motion.Sample(FVector(5.f*Step,0,0),.02f,200.f);
+ const float FirstStop=Motion.Sample(FVector(125,0,0),.02f,200.f);
+ const float SecondStop=Motion.Sample(FVector(125,0,0),.02f,200.f);
+ TestTrue(TEXT("A short stop continuously reduces playback speed"),MovingSpeed>FirstStop&&FirstStop>SecondStop&&SecondStop>0.f);
+ TestTrue(TEXT("A short stop retains the prior run gait"),Motion.IsRunning());
+ const float ResumedSpeed=Motion.Sample(FVector(130,0,0),.02f,200.f);
+ TestTrue(TEXT("Resuming from a short stop smoothly accelerates"),ResumedSpeed>SecondStop&&ResumedSpeed<250.f);
+ TestTrue(TEXT("Resuming preserves the run selection"),Motion.IsRunning());
+ TestEqual(TEXT("Sustained stop returns idle"),Motion.Sample(FVector(130,0,0),.2f,200.f),0.f);
+ TestFalse(TEXT("Sustained stop clears the run gait"),Motion.IsRunning());
+ TestEqual(TEXT("Vertical-only movement remains idle"),Motion.Sample(FVector(130,0,400),.1f,200.f),0.f);
  Motion.Reset();
  TestEqual(TEXT("Reset ignores relocation on next sample"),Motion.Sample(FVector(900,0,0),.1f,200.f),0.f);
+ const float AfterReset=Motion.Sample(FVector(905,0,0),.02f,200.f);
+ TestTrue(TEXT("Reset does not inherit the previous playback speed"),AfterReset>0.f&&AfterReset<250.f);
+
+ FEGBoardLocomotion At30Hz,At60Hz;
+ At30Hz.Sample(FVector::ZeroVector,1.f/30.f,200.f);
+ At60Hz.Sample(FVector::ZeroVector,1.f/60.f,200.f);
+ float Speed30=0.f,Speed60=0.f;
+ for(int32 Step=1;Step<=3;++Step)Speed30=At30Hz.Sample(FVector(250.f*Step/30.f,0,0),1.f/30.f,200.f);
+ for(int32 Step=1;Step<=6;++Step)Speed60=At60Hz.Sample(FVector(250.f*Step/60.f,0,0),1.f/60.f,200.f);
+ TestTrue(TEXT("Equal movement over equal time produces frame-rate-stable playback speed"),FMath::IsNearlyEqual(Speed30,Speed60,.1f));
+ TestTrue(TEXT("Both frame rates select run"),At30Hz.IsRunning()&&At60Hz.IsRunning());
+ return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGBoardAnimationHandoff,
+ "ElyGambit.BoardModel.AnimationHandoff",
+ EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FEGBoardAnimationHandoff::RunTest(const FString&)
+{
+ auto* Definition=LoadObject<UEGHeroDefinition>(nullptr,TEXT("/Game/Blueprints/Characters/FuHua/Data/DA_Hua.DA_Hua"));
+ if(!TestNotNull(TEXT("Production Hua definition"),Definition)||
+    !TestNotNull(TEXT("Production attack montage"),Definition->GetPresentationMontage(EGPresentationAction::Attack)))return false;
+ TStrongObjectPtr<UGameInstance> GI(NewObject<UGameInstance>(GEngine));GI->InitializeStandalone();UWorld* W=GI->GetWorld();
+ ON_SCOPE_EXIT{W->BeginTearingDown();W->EndPlay(EEndPlayReason::Quit);GI->Shutdown();W->DestroyWorld(false);GEngine->DestroyWorldContext(W);};
+ W->InitializeActorsForPlay(FURL());W->BeginPlay();
+ auto* Unit=W->SpawnActor<AEGDemoCombatUnit>();
+ if(!TestNotNull(TEXT("Hua unit"),Unit)||!TestTrue(TEXT("Hua presentation initialized"),Unit->InitializeUnit(Definition,FGuid::NewGuid(),EEGFaction::Player,1)))return false;
+ auto* Body=Unit->GetVisiblePresentationMesh();
+ auto* Anim=Body?Cast<UEGCombatAnimInstance>(Body->GetAnimInstance()):nullptr;
+ if(!TestNotNull(TEXT("Production animation instance"),Anim)||!TestNotNull(TEXT("Run animation"),Anim->RunClip.Get())||
+    !TestNotNull(TEXT("Idle animation"),Anim->IdleClip.Get()))return false;
+
+ Anim->SetSpeed(0.f);Anim->NativeUpdateAnimation(.12f);
+ const float IdleBefore=Anim->IdleTime;
+ if(!TestTrue(TEXT("Idle pose has advanced"),IdleBefore>0.f))return false;
+ Anim->SetBoardSpeed(40.f,true);
+ TestTrue(TEXT("Explicit run stays selected at a low smoothed speed"),Anim->bRun&&!Anim->bWalk&&!Anim->bIdle);
+ if(!TestTrue(TEXT("Production attack montage starts"),Anim->PlayAction(EGPresentationAction::Attack))||
+    !TestTrue(TEXT("The selected montage is active"),Anim->IsActionActive()&&Anim->GetActionMontage()==Definition->GetPresentationMontage(EGPresentationAction::Attack)))return false;
+ Anim->StopAction();
+ TestTrue(TEXT("Stopping an ordinary action retains the underlying gait"),Anim->bRun&&!Anim->bWalk&&!Anim->bIdle&&FMath::IsNearlyEqual(Anim->Speed,40.f));
+ TestTrue(TEXT("Stopping an ordinary action retains the idle sample"),FMath::IsNearlyEqual(Anim->IdleTime,IdleBefore));
+
+ Anim->SetSourcePose(Anim->IdleClip.Get(),.2f,0);
+ Anim->SetBoardSpeed(40.f,true);
+ TestTrue(TEXT("An external source pose retains control over the gait"),Anim->bIdle&&!Anim->bRun&&!Anim->bWalk&&FMath::IsNearlyEqual(Anim->IdleTime,.2f));
+ Anim->ResetSourcePose();
  return true;
 }
 

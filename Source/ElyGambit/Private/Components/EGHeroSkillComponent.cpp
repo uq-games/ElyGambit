@@ -25,13 +25,10 @@
 #include "EGGameplayTags.h"
 #include "Skills/EGHeroSkillBehavior.h"
 #include "Skills/EGElysiaHerrscherSkillBehavior.h"
-#include "Skills/EGElysiaSkillBehavior.h"
-#include "Data/EGElysiaHerrscherSkillDefinition.h"
 #include "Presentation/EGSkillProjectile.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Presentation/EGAnimationPlayback.h"
-#include "Presentation/EGSkillNotify.h"
 #include "Presentation/EGSourceEffect.h"
 #include "AbilitySystem/Effects/EGReviveAttackEffect.h"
 #include "Presentation/EGCombatVisual.h"
@@ -39,6 +36,8 @@
 #include "Presentation/EGSourceCharacterPreview.h"
 #include "Presentation/EGChessNiagaraBurst.h"
 #include "Presentation/EGUltimateSignetVisual.h"
+#include "UObject/StrongObjectPtr.h"
+#include "Misc/ScopeExit.h"
 namespace
 {
  // Particles keep their source lifetime. The authored attack montage has
@@ -87,8 +86,7 @@ void UEGHeroSkillComponent::TickComponent(float DeltaTime,ELevelTick TickType,FA
    if(auto* Instance=Mesh?Mesh->GetAnimInstance():nullptr)if(ActiveMontage)Instance->Montage_Pause(ActiveMontage);
   }
   if(BubbleEnd>0.)BubbleEnd+=DeltaTime;
-  if(auto* Elysia=Cast<UEGElysiaSkillBehavior>(Behavior))Elysia->SuspendBattleClock(DeltaTime);
-  if(auto* Human=Cast<UEGElysiaHerrscherSkillBehavior>(Behavior))Human->SuspendBattleClock(DeltaTime);
+  if(Behavior)Behavior->SuspendBattleClock(DeltaTime);
   return;
  }
  if(bStoryHoldPaused)
@@ -152,7 +150,7 @@ void UEGHeroSkillComponent::BeginHumanBowRecovery(FGuid ExpectedAction)
 void UEGHeroSkillComponent::StartActionAssembly(){if(Presentation)Presentation->StartActionAssembly();}
 void UEGHeroSkillComponent::ClearActionAssembly(){if(Presentation)Presentation->ClearActionAssembly();}
 bool UEGHeroSkillComponent::BeginBarrierTransition(UEGSourcePreviewDefinition* Definition,FGuid Round,FGuid Token,float& OutDuration)
-{OutDuration=0.f;return Presentation&&Presentation->BeginBarrierTransition(Definition,Round,Token,OutDuration);}
+{OutDuration=0.f;return !bFinishingAction&&!bConfiguring&&!bEndingBattle&&!bEndBattlePending&&!bEndPlayStarted&&Presentation&&Presentation->BeginBarrierTransition(Definition,Round,Token,OutDuration);}
 bool UEGHeroSkillComponent::SampleBarrierTransition(FGuid Round,FGuid Token,float Position)
 {return Presentation&&Presentation->SampleBarrierTransition(Round,Token,Position);}
 void UEGHeroSkillComponent::EndBarrierTransition(FGuid Round,FGuid Token)
@@ -164,7 +162,28 @@ UAnimSequenceBase* UEGHeroSkillComponent::GetActivePresentationAsset() const
 void UEGHeroSkillComponent::BeginPlay()
 {Super::BeginPlay();Unit=Cast<AEGChessUnit>(GetOwner());if(Unit.IsValid())Unit->OnAttributeChanged.AddUniqueDynamic(this,&ThisClass::ActionAttributeChanged);}
 void UEGHeroSkillComponent::EndPlay(const EEndPlayReason::Type R)
-{if(Unit.IsValid())Unit->OnAttributeChanged.RemoveDynamic(this,&ThisClass::ActionAttributeChanged);EndBattle();ClearImpactEffects();if(Behavior){Behavior->EndBattle();Behavior=nullptr;}Battle.Reset();OnStatusChanged.Clear();Super::EndPlay(R);}
+{
+ bEndPlayStarted=true;bEndPlayPending=true;
+ if(Unit.IsValid())Unit->OnAttributeChanged.RemoveDynamic(this,&ThisClass::ActionAttributeChanged);
+ EndBattle();
+ // A synchronous EndPlay inside ActionEnded cannot destroy its behavior while
+ // that behavior is on the stack. FinishAction/EndBattle drain this before the
+ // outer call returns; no next-frame cleanup is required.
+ if(!bFinishingAction&&!bConfiguring&&!bEndingBattle)FinalizeEndPlay();
+ Super::EndPlay(R);
+}
+void UEGHeroSkillComponent::FinalizeEndPlay()
+{
+ if(!bEndPlayPending)return;
+ bEndPlayPending=false;
+ ClearImpactEffects();Behavior=nullptr;Battle.Reset();OnStatusChanged.Clear();
+}
+void UEGHeroSkillComponent::DrainDeferredTeardown()
+{
+ if(bFinishingAction||bConfiguring||bEndingBattle)return;
+ if(bEndBattlePending){bEndBattlePending=false;EndBattle();}
+ if(bEndPlayPending&&!bEndingBattle)FinalizeEndPlay();
+}
 void UEGHeroSkillComponent::ActionAttributeChanged(FName Attribute,float OldValue,float NewValue)
 {
  auto* U=Unit.Get();
@@ -177,27 +196,56 @@ void UEGHeroSkillComponent::ActionAttributeChanged(FName Attribute,float OldValu
  const float Position=ActiveMontage&&Instance?Instance->Montage_GetPosition(ActiveMontage):0.f;
  if(Asset)GetWorld()->GetTimerManager().SetTimer(Watchdog,this,&ThisClass::Finish,FMath::Max(.01f,(Asset->GetPlayLength()-Position)/Rate)+.2f,false);
 }
-void UEGHeroSkillComponent::Configure(UEGBattleContextComponent* C,int32 L,bool A)
+bool UEGHeroSkillComponent::Configure(UEGBattleContextComponent* C,int32 L,bool A)
 {
+ if(!CanConfigure())return false;
+ TStrongObjectPtr<UEGHeroSkillComponent> KeepAlive(this);
+ ON_SCOPE_EXIT{DrainDeferredTeardown();};
+ TGuardValue<bool> ConfigureGuard(bConfiguring,true);
+ TWeakObjectPtr<UEGBattleContextComponent> ExpectedBattle=C;
+ const FGuid ExpectedRound=C?C->GetRoundId():FGuid();
+ const auto StillValid=[&]()
+ {
+  return !IsBeingDestroyed()&&!bEndBattlePending&&!bEndPlayStarted&&Unit.IsValid()&&!Unit->IsActorBeingDestroyed()&&
+   (!C||(ExpectedBattle.IsValid()&&ExpectedBattle->IsBattleActive()&&ExpectedBattle->GetRoundId()==ExpectedRound));
+ };
  if(!Presentation){Presentation=NewObject<UEGSkillPresentationCoordinator>(this);Presentation->Initialize(this);}
  DeathPresentationIndex=0;bHasDeathPresentationSnapshot=false;
- Unit=Cast<AEGChessUnit>(GetOwner());CancelAction();if(Presentation)Presentation->ResetTickOrdering();ClearImpactEffects();ClearProtection();
+ Unit=Cast<AEGChessUnit>(GetOwner());CancelAction();
+ if(!StillValid())return false;
+ if(Presentation)Presentation->ResetTickOrdering();ClearImpactEffects();ClearProtection();
+ if(!StillValid())return false;
  ClearTaunt();
  if(Behavior){Behavior->EndBattle();Behavior=nullptr;}
+ if(!StillValid()||!Unit->GetDefinition())return false;
  const FGuid NewRound=C?C->GetRoundId():FGuid();
  if(NewRound!=RevivalRound){ClearRevival();bReviveSpent=false;RevivalRound=NewRound;}
  Battle=C;Level=L;bAwakened=A;
  if(UClass* Class=Unit->GetDefinition()->GetBehaviorClass()){Behavior=NewObject<UEGHeroSkillBehavior>(this,Class);Behavior->Initialize(this,C);}
  if(auto* Audio=Unit->FindComponentByClass<UEGCombatAudioComponent>())Audio->Configure(C);
  Battle=C;Level=L;bAwakened=A;bInFlight=false;AttackSequenceCursor=0;if(Unit.IsValid()){auto* ASC=Unit->GetAbilitySystemComponent();ASC->RemoveActiveGameplayEffectBySourceEffect(UEGPaintAttackEffect::StaticClass(),nullptr);ASC->RemoveActiveGameplayEffectBySourceEffect(UEGHuaArmorEffect::StaticClass(),nullptr);ASC->RemoveActiveGameplayEffectBySourceEffect(UEGMeteorStunEffect::StaticClass(),nullptr);}SourceShields.Reset();SetShield(0);
- if(Behavior)Behavior->OnBattleConfigured();OnStatusChanged.Broadcast();
+ if(Behavior)Behavior->OnBattleConfigured();
+ if(!StillValid())return false;
+ OnStatusChanged.Broadcast();
+ return StillValid();
 }
 bool UEGHeroSkillComponent::ConfigureCorruptionBoss()
 {
- if(!Unit.IsValid()||!Unit->HasAuthority()||!Battle.IsValid()||!Battle->IsBattleActive()||!Unit->GetDefinition()||Unit->GetDefinition()->HeroKind!=EEGHeroKind::Elysia)return false;
- CancelAction();if(Behavior)Behavior->EndBattle();
+ if(bFinishingAction||bConfiguring||bEndingBattle||bEndPlayStarted)return false;
+ TStrongObjectPtr<UEGHeroSkillComponent> KeepAlive(this);
+ ON_SCOPE_EXIT{DrainDeferredTeardown();};
+ TGuardValue<bool> ConfigureGuard(bConfiguring,true);
+ if(!Unit.IsValid()||Unit->IsActorBeingDestroyed()||!Unit->HasAuthority()||!Battle.IsValid()||!Battle->IsBattleActive()||!Unit->GetDefinition()||Unit->GetDefinition()->HeroKind!=EEGHeroKind::Elysia)return false;
+ const TWeakObjectPtr<UEGBattleContextComponent> ExpectedBattle=Battle;
+ const FGuid ExpectedRound=Battle->GetRoundId();
+ const auto StillValid=[&]()
+ {return !IsBeingDestroyed()&&!bEndBattlePending&&!bEndPlayStarted&&Unit.IsValid()&&!Unit->IsActorBeingDestroyed()&&ExpectedBattle.IsValid()&&Battle==ExpectedBattle&&ExpectedBattle->IsBattleActive()&&ExpectedBattle->GetRoundId()==ExpectedRound;};
+ CancelAction();
+ if(!StillValid())return false;
+ if(Behavior)Behavior->EndBattle();
+ if(!StillValid())return false;
  Behavior=NewObject<UEGCorruptionBossBehavior>(this);Behavior->Initialize(this,Battle.Get());Behavior->OnBattleConfigured();
- return true;
+ return StillValid();
 }
 bool UEGHeroSkillComponent::IsTargetable() const
 {
@@ -324,7 +372,10 @@ void UEGHeroSkillComponent::RemoveSourceShield(FName Source)
 void UEGHeroSkillComponent::RefundUncommittedUltimate()
 {
  if(!bActing||!bUltimate||!Unit.IsValid()||SpentMana<=0)return;
- Unit->RestoreMana(SpentMana);SpentMana=0;
+ // Applying the effect broadcasts attribute changes synchronously. Consume the
+ // refund before observers can reenter cancellation or request another refund.
+ const float Amount=SpentMana;SpentMana=0;
+ Unit->RestoreMana(Amount);
 }
 void UEGHeroSkillComponent::RestoreStigmataMana(float Amount)
 {
@@ -337,6 +388,7 @@ void UEGHeroSkillComponent::DiscardDeferredStigmataMana()
 {if(Battle.IsValid())if(auto* Stigmata=Battle->GetStigmata())Stigmata->DiscardDeferredMana(Unit.Get());}
 bool UEGHeroSkillComponent::CommitStigmataUltimate(FGuid Id)
 {
+ if(bActionInterruptRequested||bEndingBattle||bEndBattlePending||bEndPlayStarted)return false;
  auto* Stigmata=Battle.IsValid()?Battle->GetStigmata():nullptr;
  if(!Stigmata||!Stigmata->NeedsUltimateEvents())
  {
@@ -346,7 +398,7 @@ bool UEGHeroSkillComponent::CommitStigmataUltimate(FGuid Id)
  }
  if(!bActing||!bUltimate||SpentMana<=0||Id!=ActionId||!Unit.IsValid()||!IEGCombatant::Execute_IsAlive(Unit.Get())||!Battle.IsValid()||!Battle->IsBattleActive()||Battle->GetRoundId()!=ActionRound)return false;
  Stigmata->CommitUltimate(Unit.Get(),Id,SpentMana);
- return bActing&&bUltimate&&Id==ActionId&&Unit.IsValid()&&IEGCombatant::Execute_IsAlive(Unit.Get())&&Battle.IsValid()&&Battle->IsBattleActive()&&Battle->GetRoundId()==ActionRound;
+ return !bActionInterruptRequested&&!bEndingBattle&&!bEndBattlePending&&!bEndPlayStarted&&bActing&&bUltimate&&Id==ActionId&&Unit.IsValid()&&IEGCombatant::Execute_IsAlive(Unit.Get())&&Battle.IsValid()&&Battle->IsBattleActive()&&Battle->GetRoundId()==ActionRound;
 }
 bool UEGHeroSkillComponent::IsTauntActive() const
 {
@@ -380,6 +432,7 @@ void UEGHeroSkillComponent::SetTaunt(AEGChessUnit* Source,float Duration)
 }
 bool UEGHeroSkillComponent::BeginAction(bool Ultimate)
 {
+ if(bFinishingAction||bConfiguring||bEndingBattle||bEndBattlePending||bEndPlayStarted)return false;
  auto* U=Unit.Get();if(!U)U=Cast<AEGChessUnit>(GetOwner());Unit=U;
  if(!U||!U->HasAuthority()||U->GetAbilitySystemComponent()->HasMatchingGameplayTag(EGTags::ControlStun)||!Battle.IsValid()||!Battle->IsCombatRunning()||IsBusy()||U->GetCombat()->HasExternalActionBlock()||!IEGCombatant::Execute_IsAlive(U))return false;
  const auto* D=U->GetDefinition();if(!D||(D->HeroKind==EEGHeroKind::Generic&&!D->MonsterAttack)||(Ultimate&&!D->bCardSkillsEnabled))return false;
@@ -476,20 +529,7 @@ bool UEGHeroSkillComponent::BeginAction(bool Ultimate)
  if(!Ultimate&&D->HeroKind==EEGHeroKind::ElysiaHerrscher&&Montage)
  {
   const auto* Human=Cast<UEGElysiaHerrscherSkillBehavior>(Behavior);
-  if(Human&&Human->IsOriginActive())
-  {
-   // Origin keeps its authored motion timing instead of compressing every
-   // multi-second staff or wave animation into a single attack interval.
-   const auto* Rules=Cast<UEGElysiaHerrscherSkillDefinition>(D->SkillDefinition);
-   TimingScale=Rules&&FMath::IsFinite(Rules->OriginActionPlaybackRate)&&Rules->OriginActionPlaybackRate>0.f
-    ?Rules->OriginActionPlaybackRate:1.f;
-  }
-  else
-  {
-   // Bow attacks retain their configured one-interval release cadence.
-   for(const auto& N:Montage->Notifies)if(const auto* Notify=Cast<UEGSkillNotify>(N.Notify);Notify&&Notify->Event==TEXT("Finish")&&N.GetTime()>0.f)
-   {TimingScale=N.GetTime();break;}
-  }
+  TimingScale=UEGElysiaHerrscherSkillBehavior::BasicTimingScale(D,Human&&Human->IsOriginActive(),Montage);
  }
  const float UltimateRate=D->bUseSplitConfiguration&&D->PresentationDefinition?D->PresentationDefinition->UltimatePlaybackRate:1.f;
  const float CycleScale=(D->HeroKind==EEGHeroKind::VillV||D->HeroKind==EEGHeroKind::Elysia||D->HeroKind==EEGHeroKind::ElysiaHerrscher)?1.f:(Behavior?FMath::Max(.1f,Behavior->BasicCycleScale()):1.f);
@@ -499,24 +539,12 @@ bool UEGHeroSkillComponent::BeginAction(bool Ultimate)
  const auto* Human=Cast<UEGElysiaHerrscherSkillBehavior>(Behavior);
  if(!Ultimate&&D->HeroKind==EEGHeroKind::ElysiaHerrscher&&Montage&&Human&&!Human->IsOriginActive())
  {
-  float Hit=-1.f,Finish=-1.f;
-  for(const auto& N:Montage->Notifies)if(const auto* Notify=Cast<UEGSkillNotify>(N.Notify))
-  {if(Notify->Event==TEXT("Hit")&&Hit<0.f)Hit=N.GetTime();if(Notify->Event==TEXT("Finish")&&Finish<0.f)Finish=N.GetTime();}
-  const float AssetRate=Montage->RateScale,Speed=FMath::Max(.1f,U->GetAttributes()->GetAttackSpeed());
-  const float OldEffectiveRate=Rate*AssetRate;
-  if(FMath::IsFinite(Hit)&&FMath::IsFinite(Finish)&&FMath::IsFinite(AssetRate)&&Hit>0.f&&Finish>Hit&&AssetRate>.01f&&OldEffectiveRate>.01f)
+  FEGHumanBowRetimePlan Plan;
+  if(UEGElysiaHerrscherSkillBehavior::PlanBowRetime(Montage,Rate,U->GetAttributes()->GetAttackSpeed(),Plan))
   {
-   const float OldHitSeconds=Hit/OldEffectiveRate;
-   const float PrepareSeconds=FMath::Min(.1f/Speed,OldHitSeconds*.25f);
-   const float AimWindow=OldHitSeconds-PrepareSeconds;
-   const float Switch=Hit-AimWindow*Speed;
-   const float PrepareRate=Switch/(PrepareSeconds*AssetRate),AimRate=Speed/AssetRate;
-   if(FMath::IsFinite(PrepareRate)&&FMath::IsFinite(AimRate)&&Switch>0.f&&Switch<Hit&&AimWindow>.01f&&PrepareRate>AimRate&&PrepareRate<=40.f)
-   {
-    HumanBowRetime=EHumanBowRetime::Preparing;HumanBowRetimeAction=ActionId;
-    HumanBowSwitchPosition=Switch;HumanBowHitPosition=Hit;HumanBowPrepareRate=PrepareRate;
-    HumanBowAimRate=AimRate;HumanBowRecoveryRate=Rate;InitialRate=PrepareRate;
-   }
+   HumanBowRetime=EHumanBowRetime::Preparing;HumanBowRetimeAction=ActionId;
+   HumanBowSwitchPosition=Plan.SwitchPosition;HumanBowHitPosition=Plan.HitPosition;HumanBowPrepareRate=Plan.PrepareRate;
+   HumanBowAimRate=Plan.AimRate;HumanBowRecoveryRate=Rate;InitialRate=Plan.PrepareRate;
   }
  }
  U->SetPresentationRate(InitialRate);
@@ -526,7 +554,7 @@ bool UEGHeroSkillComponent::BeginAction(bool Ultimate)
 }
 void UEGHeroSkillComponent::AnimationEvent(FName Event)
 {
- if(!bActing||!Battle.IsValid()||!Battle->IsBattleActive()||Battle->GetRoundId()!=ActionRound||!Unit.IsValid()||!IEGCombatant::Execute_IsAlive(Unit.Get()))return;
+ if(bFinishingAction||bConfiguring||bEndingBattle||bEndBattlePending||bEndPlayStarted||!bActing||!Battle.IsValid()||!Battle->IsBattleActive()||Battle->GetRoundId()!=ActionRound||!Unit.IsValid()||!IEGCombatant::Execute_IsAlive(Unit.Get()))return;
  if(Battle->HasPresentationHold())
  {
   if(HeldAnimationAction!=ActionId||HeldAnimationRound!=ActionRound){HeldAnimationEvents.Reset();HeldAnimationAction=ActionId;HeldAnimationRound=ActionRound;}
@@ -579,14 +607,25 @@ void UEGHeroSkillComponent::Submit(FName Event)
 
 void UEGHeroSkillComponent::Finish()
 {FinishAction(false);}
-void UEGHeroSkillComponent::FinishAction(bool bCompleted)
+void UEGHeroSkillComponent::FinishAction(bool bCompleted,bool bCancelPresentation)
 {
+ if(bFinishingAction)
+ {
+  if(bCancelPresentation){bActionInterruptRequested=true;bCancelPresentationPending=true;}
+  return;
+ }
+ // EndPlay can run synchronously from a behavior/status callback. Keep the
+ // component alive until this transaction and its deferred teardown drain.
+ TStrongObjectPtr<UEGHeroSkillComponent> KeepAlive(this);
+ {
+ TGuardValue<bool> FinishGuard(bFinishingAction,true);
+ bActionInterruptRequested=false;bCancelPresentationPending=bCancelPresentation;
  HeldAnimationEvents.Reset();HeldAnimationAction.Invalidate();HeldAnimationRound.Invalidate();
  HumanBowRetime=EHumanBowRetime::None;HumanBowRetimeAction.Invalidate();
  bDeferredHumanEntryFinish=false;DeferredHumanEntryRound.Invalidate();DeferredHumanEntryAction.Invalidate();
  if(Unit.IsValid())if(auto* Audio=Unit->FindComponentByClass<UEGCombatAudioComponent>())Audio->EndAction(bCompleted);
  if(bActing&&Behavior)Behavior->ActionEnded(bCompleted);
- if(bActing&&Presentation)Presentation->FinishActionPresentation(bCompleted);
+ if(bActing&&Presentation)Presentation->FinishActionPresentation(bCompleted&&!bActionInterruptRequested);
  ClearActionAssembly();
  SetActionProtected(false);
  for(const auto& Effect:ActionEffects)if(Effect.IsValid())Effect->Destroy();
@@ -603,6 +642,11 @@ void UEGHeroSkillComponent::FinishAction(bool bCompleted)
  ActionRound.Invalidate();ActionId.Invalidate();Submitted.Reset();
  if(GetWorld())GetWorld()->GetTimerManager().ClearTimer(Watchdog);
  if(Unit.IsValid())if(auto* Devices=Unit->FindComponentByClass<UEGVillVMechanismComponent>())Devices->RestoreOperatingPresentation();
+ if(bCancelPresentationPending&&Unit.IsValid())Unit->CancelPresentationAction();
+ bCancelPresentationPending=false;
+ }
+ DrainDeferredTeardown();
+ bActionInterruptRequested=false;
 }
 void UEGHeroSkillComponent::PresentSourceEffect(UEGSourceEffectDefinition* Effect,USkeletalMeshComponent* Mesh)
 {
@@ -677,10 +721,37 @@ void UEGHeroSkillComponent::ResolveDeathPresentation(UAnimSequence*& OutAnimatio
  OutAnimation=Animation;OutAssembly=Assembly;
 }
 void UEGHeroSkillComponent::CancelAction()
-{Finish();ActionId.Invalidate();if(Unit.IsValid())Unit->CancelPresentationAction();}
+{
+ if(bFinishingAction){bActionInterruptRequested=true;bCancelPresentationPending=true;return;}
+ FinishAction(false,true);
+}
 
 void UEGHeroSkillComponent::EndBattle()
-{CancelAction();if(Unit.IsValid())Unit->GetCombat()->CancelBoardLanding();if(Unit.IsValid())Unit->GetAbilitySystemComponent()->RemoveActiveGameplayEffectBySourceEffect(UEGPaintAttackEffect::StaticClass(),nullptr);if(Unit.IsValid()){auto* ASC=Unit->GetAbilitySystemComponent();ASC->RemoveActiveGameplayEffectBySourceEffect(UEGHuaArmorEffect::StaticClass(),nullptr);ASC->RemoveActiveGameplayEffectBySourceEffect(UEGMeteorStunEffect::StaticClass(),nullptr);}SourceShields.Reset();SetShield(0);if(Unit.IsValid())if(auto* Audio=Unit->FindComponentByClass<UEGCombatAudioComponent>())Audio->Clear();if(Presentation)Presentation->ResetTickOrdering();if(Behavior)Behavior->EndBattle();ClearProtection();ClearRevival();if(!Unit.IsValid()||!IEGCombatant::Execute_IsAlive(Unit.Get()))ClearImpactEffects();ClearTaunt();OnStatusChanged.Broadcast();}
+{
+ if(bFinishingAction||bConfiguring)
+ {
+  bActionInterruptRequested=true;bCancelPresentationPending=true;bEndBattlePending=true;
+  return;
+ }
+ if(bEndingBattle)return;
+ TStrongObjectPtr<UEGHeroSkillComponent> KeepAlive(this);
+ {
+ TGuardValue<bool> EndGuard(bEndingBattle,true);
+ bEndBattlePending=false;
+ CancelAction();
+ if(Unit.IsValid())Unit->GetCombat()->CancelBoardLanding();
+ if(Unit.IsValid())Unit->GetAbilitySystemComponent()->RemoveActiveGameplayEffectBySourceEffect(UEGPaintAttackEffect::StaticClass(),nullptr);
+ if(Unit.IsValid()){auto* ASC=Unit->GetAbilitySystemComponent();ASC->RemoveActiveGameplayEffectBySourceEffect(UEGHuaArmorEffect::StaticClass(),nullptr);ASC->RemoveActiveGameplayEffectBySourceEffect(UEGMeteorStunEffect::StaticClass(),nullptr);}
+ SourceShields.Reset();SetShield(0);
+ if(Unit.IsValid())if(auto* Audio=Unit->FindComponentByClass<UEGCombatAudioComponent>())Audio->Clear();
+ if(Presentation)Presentation->ResetTickOrdering();
+ if(Behavior)Behavior->EndBattle();
+ ClearProtection();ClearRevival();
+ if(!Unit.IsValid()||!IEGCombatant::Execute_IsAlive(Unit.Get()))ClearImpactEffects();
+ ClearTaunt();OnStatusChanged.Broadcast();
+ }
+ if(bEndPlayPending)FinalizeEndPlay();
+}
 
 void UEGHeroSkillComponent::ClearIdleAssembly(){if(Presentation)Presentation->ClearIdleAssembly();}
 void UEGHeroSkillComponent::PresentIdleHit(){if(Presentation)Presentation->PresentIdleHit();}
@@ -694,6 +765,7 @@ bool UEGHeroSkillComponent::IsBusy() const
 {return bActing||bInFlight||(Unit.IsValid()&&Unit->GetCombat()->IsBoardLandingPending())||(Behavior&&Behavior->BlocksCombat());}
 bool UEGHeroSkillComponent::BeginInternalUltimateStage(int32 SequenceIndex,AEGChessUnit* Target)
 {
+ if(bFinishingAction||bConfiguring||bEndingBattle||bEndBattlePending||bEndPlayStarted)return false;
  auto* U=Unit.Get();
  if(!U||!U->HasAuthority()||!IEGCombatant::Execute_IsAlive(U)||bActing||U->GetCombat()->HasExternalActionBlock()||!Battle.IsValid()||!Battle->IsCombatRunning()||
     !U->GetDefinition()||U->GetDefinition()->HeroKind!=EEGHeroKind::ElysiaHerrscher||!U->GetCombat()->IsValidEnemy(Target))return false;

@@ -33,7 +33,11 @@ public:
     UPROPERTY(EditAnywhere,BlueprintReadWrite) FString Limitations;
 };
 
-/** Borrows the existing posed mesh without a second animation/gameplay system. */
+/** Borrows the existing posed mesh without a second animation/gameplay system.
+ * Bound mesh render data must not be rebuilt in place during the binding. For
+ * editor asset rebuilds, release the binding before rebuilding and configure it
+ * again afterwards. Reapplying the same definition does not force a rebuild.
+ */
 UCLASS(ClassGroup=Rendering, meta=(BlueprintSpawnableComponent))
 class EGNATIVERENDERER_API UEGNativeMeshPassComponent : public UActorComponent
 {
@@ -59,5 +63,7 @@ private:
     bool bReplaced=false, bOriginalMainPass=true, bOriginalDepthPass=true;
     uint64 RegistryKey=0;
     bool bSubmitted=false;
+    void SuspendSubmission();
     void SubmitBindings();
+    void RefreshSubmission();
 };

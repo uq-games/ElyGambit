@@ -69,10 +69,12 @@ class FPolishCapture final : public IAutomationLatentCommand
  float Start=0;
  bool Requested=false;
  float FlightSeen=-1.f;
+ float ImpactSeen=-1.f;
  bool HeardLaunch=false,HeardImpact=false;
  bool CastCaptured=false,HitCaptured=false;
  float DeathLength=0;
  FString Path;
+ FString CaptureDirectory;
  TWeakObjectPtr<AEGChessUnit> Source,Victim;
  TWeakObjectPtr<AEGSettlementPresentation> Settlement;
  TWeakObjectPtr<AEGArtPiece> PersistentMasters[2];
@@ -88,13 +90,14 @@ class FPolishCapture final : public IAutomationLatentCommand
   const FIntPoint Size=View->GetSizeXY();
   if(!View->ReadPixels(Pixels)||Pixels.Num()!=Size.X*Size.Y)return false;
   TArray64<uint8> Png;FImageUtils::PNGCompressImageArray(Size.X,Size.Y,Pixels,Png);
-  Path=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("BoardPolish20261109/BurstArrival/Graphics")/(FString(Name)+TEXT(".png")));
+  Path=CaptureDirectory/(FString(Name)+TEXT(".png"));
   IFileManager::Get().MakeDirectory(*FPaths::GetPath(Path),true);
   if(!FFileHelper::SaveArrayToFile(Png,*Path)){Test->AddError(TEXT("PIE viewport capture could not be saved"));return false;}
   Test->AddInfo(Path);return true;
  }
 public:
- explicit FPolishCapture(FAutomationTestBase* In):Test(In){}
+ explicit FPolishCapture(FAutomationTestBase* In):Test(In),
+  CaptureDirectory(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("BoardPolish")/FGuid::NewGuid().ToString(EGuidFormats::Digits))){}
  bool Update() override
  {
   if(!Deadline)Deadline=FPlatformTime::Seconds()+180;
@@ -125,13 +128,13 @@ public:
    // Render a warm-up instance before sampling the short portal burst, so first-use
    // Niagara/material compilation cannot consume the entire screenshot window.
    auto* Warmup=W->SpawnActor<AEGTeleportVisual>(Victim->GetActorLocation(),FRotator::ZeroRotator);
-   Warmup->Initialize(true,80.f,1.1f);
+   Warmup->Initialize(EEGTeleportStyle::Enemy,80.f,1.1f);
    Test->AddInfo(TEXT("Controlled formal-board PIE: real lethal damage receipt; explicit stage entrance and both cosmetic settlement directions. Not natural-play acceptance."));
    Start=W->GetTimeSeconds();Step=1;
   }
   else if(Step==1&&W->GetTimeSeconds()-Start>5)
   {
-   AEGTeleportVisual::GetPreloadPath().TryLoad();
+   for(const auto& AssetPath:AEGTeleportVisual::GetPreloadPaths())AssetPath.TryLoad();
    FAssetCompilingManager::Get().FinishAllCompilation();
    if(GShaderCompilingManager)GShaderCompilingManager->FinishAllCompilation();
    if(auto* Clip=Victim->GetDefinition()->GetDeathAnimation().LoadSynchronous())DeathLength=Clip->GetPlayLength();
@@ -184,7 +187,7 @@ public:
    Test->TestEqual(TEXT("Exactly one friendly master before settlement"),Counts[0],1);
    Test->TestEqual(TEXT("Exactly one enemy master before settlement"),Counts[1],1);
    auto* P=W->SpawnActor<AEGSettlementPresentation>();Settlement=P;*Impacts=0;
-   FlightSeen=-1.f;HeardLaunch=HeardImpact=false;
+   FlightSeen=ImpactSeen=-1.f;HeardLaunch=HeardImpact=false;
    CastCaptured=HitCaptured=false;
    UAudioMixerBlueprintLibrary::StartRecordingOutput(W,5.f);
    P->SetOwner(Mode);P->OnImpact.AddLambda([Count=Impacts](){++*Count;});
@@ -217,8 +220,12 @@ public:
    if(Flying&&FlightSeen<0)FlightSeen=W->GetTimeSeconds();
    if(((FlightSeen>=0&&W->GetTimeSeconds()-FlightSeen>.12f)||W->GetTimeSeconds()-Start>1.2f)&&Capture(W,Step==5?TEXT("EnemyAttack"):TEXT("FriendlyAttack"),0.f))++Step;
   }
-  else if((Step==6||Step==9)&&!HitCaptured&&W->GetTimeSeconds()-Start>1.65f)
+  else if((Step==6||Step==9)&&!HitCaptured&&*Impacts>0)
   {
+   // The two release animations hit at different times. Give Niagara a frame
+   // after the actual impact instead of sampling at a fixed sequence time.
+   if(ImpactSeen<0.f)ImpactSeen=W->GetTimeSeconds();
+   if(W->GetTimeSeconds()-ImpactSeen<.055f)return false;
    if(Settlement.IsValid())
    {
     auto* Master=Settlement->GetMasterActor(Step==6);
@@ -227,17 +234,30 @@ public:
     Test->TestTrue(TEXT("Persistent defender plays a source hit montage through its AnimBP"),
      Master&&Cast<UEGCombatAnimInstance>(Master->Body->GetAnimInstance())&&Montage&&
      Montage->SlotAnimTracks[0].AnimTrack.AnimSegments[0].GetAnimReference()->GetName()==(Step==6?TEXT("A_Elysia_Hit"):TEXT("A_Corruption_Hit")));
-
+    TArray<UNiagaraComponent*> Effects;
+    Settlement->GetComponents(Effects);
+    const auto* HitFX = Effects.FindByPredicate([](const auto* Effect)
+    {
+     return IsValid(Effect) && Effect->GetFName()==TEXT("MasterHitFX");
+    });
+    const auto* FlightFX = Effects.FindByPredicate([](const auto* Effect)
+    {
+     return IsValid(Effect) && Effect->GetFName()==TEXT("MasterProjectileFX");
+    });
+    Test->TestTrue(TEXT("Settlement hit Niagara is active at capture"),HitFX && (*HitFX)->IsActive());
+    Test->TestTrue(TEXT("Projectile reaches the impact point before it stops emitting"),
+     FlightFX && HitFX && (*FlightFX)->GetComponentLocation().Equals((*HitFX)->GetComponentLocation(),1.f));
    }
    if(Capture(W,Step==6?TEXT("EnemyImpact"):TEXT("FriendlyImpact"),0.f))HitCaptured=true;
   }
   else if((Step==6||Step==9)&&W->GetTimeSeconds()-Start>4)
   {
    Test->TestEqual(TEXT("Settlement impact occurs once"),*Impacts,1);
+   Test->TestTrue(TEXT("Settlement impact was captured"),HitCaptured);
    Test->TestTrue(TEXT("Launch sound played"),HeardLaunch);
    Test->TestTrue(TEXT("Impact sound played"),HeardImpact);
    UAudioMixerBlueprintLibrary::StopRecordingOutput(W,EAudioRecordingExportType::WavFile,
-    Step==6?TEXT("EnemySettlement"):TEXT("FriendlySettlement"),FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("BoardPolish20261109/Graphics01")));
+    Step==6?TEXT("EnemySettlement"):TEXT("FriendlySettlement"),CaptureDirectory);
    if(Settlement.IsValid())Settlement->Destroy();
    for(int32 Side=0;Side<2;++Side)
    {

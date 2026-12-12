@@ -63,6 +63,10 @@ bool AEGDemoCombatUnit::InitializeUnit(UEGHeroDefinition* Definition,FGuid Id,EE
 }
 void AEGDemoCombatUnit::BeginPlay()
 {
+ // Super starts the widget component. Resolve the authored class before it
+ // builds a native layout that InitializeUnit would immediately replace.
+ if(GetNetMode()!=NM_DedicatedServer&&Vitals->GetWidgetClass()==UEGUnitVitals::StaticClass())
+  Vitals->SetWidgetClass(UEGUnitVitals::ResolveWidgetClass());
  Super::BeginPlay();OnDamageReceived.AddUniqueDynamic(this,&ThisClass::HandleMonsterDamage);Vitals->InitWidget();
  if(auto* Layout=GetWorld()->GetSubsystem<UEGVitalsLayoutSubsystem>())Layout->Register(Vitals);
  if(auto* View=Cast<UEGUnitVitals>(Vitals->GetUserWidgetObject()))View->SetUnit(this);
@@ -180,7 +184,8 @@ bool AEGDemoCombatUnit::TryPresentAction(AEGChessUnit* Target,bool bUltimate)
  // transform/range/damage are untouched; the authored mesh transform is restored on exit.
  if(!bUltimate&&bPlayed)BeginAttackPounce();
  if(GetDefinition()&&(GetDefinition()->HeroKind!=EEGHeroKind::Generic||GetDefinition()->MonsterAttack))return true;
- if(auto* FX=AEGPresentationBurst::Spawn(GetWorld(),Target->GetActorLocation()-FVector(0,0,85),bUltimate?SkillMaterial.Get():AttackMaterial.Get(),bUltimate?2.2f:.65f))if(GetHeroSkill()->Battle.IsValid())FX->RoundId=GetHeroSkill()->Battle->GetRoundId();
+ const auto* Battle=GetHeroSkill()->Battle.Get();
+ AEGPresentationBurst::SpawnImpact(GetWorld(),Target->GetActorLocation()-FVector(0,0,85),bUltimate?2.2f:.65f,Battle?Battle->GetRoundId():FGuid());
  if(auto* Mat=bUltimate?SkillMaterial.Get():AttackMaterial.Get())Bolt->SetMaterial(0,Mat);
  BoltStart=GetActorLocation()+FVector(0,0,10);
  BoltEnd=Target->GetActorLocation()+FVector(0,0,10);
@@ -234,15 +239,26 @@ void AEGDemoCombatUnit::Tick(float DeltaSeconds)
   return;
  }
  if(IEGCombatant::Execute_GetCombatState(this)!=EEGUnitState::Fighting)
- {if(Locomotion)Locomotion->Reset();PreviousLocation=GetActorLocation();return;}
+ {
+  if(Locomotion)
+  {
+   if(Locomotion->IsMoving())FEGAnimationPlayback::Speed(PresentationMesh(),0.f);
+   Locomotion->Reset();
+  }
+  PreviousLocation=GetActorLocation();
+  return;
+ }
  const auto* VillV=FindComponentByClass<UEGVillVMechanismComponent>();
  if(auto* Target=GetCombat()->GetTarget();Target&&!VillV&&!GetHeroSkill()->IsActionProtected()&&!(GetDefinition()->MonsterAttack&&GetHeroSkill()->IsBusy()))
  {
   FVector Direction=Target->GetActorLocation()-GetActorLocation();Direction.Z=0;
-  if(GetDefinition()->HeroKind==EEGHeroKind::Knight)
+  const FVector Movement=GetActorLocation()-PreviousLocation;
+  if(!GetHeroSkill()->IsBusy()&&Movement.SizeSquared2D()>UE_KINDA_SMALL_NUMBER)
   {
-   const FVector Movement=GetActorLocation()-PreviousLocation;
-   if(!GetHeroSkill()->IsBusy()&&Movement.SizeSquared2D()>1.f)Direction=Movement.GetSafeNormal2D();
+   SetActorRotation(FMath::RInterpConstantTo(GetActorRotation(),Movement.GetSafeNormal2D().Rotation(),DeltaSeconds,540.f));
+  }
+  else if(GetDefinition()->HeroKind==EEGHeroKind::Knight)
+  {
    if(!GetHeroSkill()->IsBusy()&&!Direction.IsNearlyZero())SetActorRotation(FMath::RInterpTo(GetActorRotation(),Direction.Rotation(),DeltaSeconds,8.f));
   }
   else if(!Direction.IsNearlyZero())SetActorRotation(Direction.Rotation());
@@ -250,25 +266,21 @@ void AEGDemoCombatUnit::Tick(float DeltaSeconds)
  PreviousLocation=GetActorLocation();
  if(!Locomotion)Locomotion=MakeShared<FEGBoardLocomotion>();
  const auto* Definition=GetDefinition();
- float Speed=Locomotion->Sample(PreviousLocation,DeltaSeconds,Definition->GetRunAnimationMinSpeed());
+ const bool bAllowGait=!(Definition->MonsterAttack&&GetHeroSkill()->IsBusy());
+ const float Speed=Locomotion->Sample(PreviousLocation,DeltaSeconds,Definition->GetRunAnimationMinSpeed(),bAllowGait);
  AnimationTime-=DeltaSeconds;
- if(Definition->MonsterAttack&&GetHeroSkill()->IsBusy()){Locomotion->Reset();Speed=0.f;}
- if(AnimationTime<=0.f)
+ // Keep the gait current underneath an action so its blend-out meets the
+ // current board movement. Single-node playback is still exclusive.
+ auto* DisplayMesh=PresentationMesh();
+ const bool bRunning=Locomotion->IsRunning();
+ if(!FEGAnimationPlayback::BoardSpeed(DisplayMesh,Speed,bRunning)&&AnimationTime<=0.f)
  {
-  if(FEGAnimationPlayback::IsSupported(PresentationMesh()))
+  auto* Gait=RunAnimation&&bRunning?RunAnimation.Get():WalkAnimation.Get();
+  auto* Desired=Speed>=1.f&&Gait?Gait:IdleAnimation.Get();
+  if(Desired&&DisplayMesh->GetAnimationMode()==EAnimationMode::AnimationSingleNode)
   {
-   FEGAnimationPlayback::Speed(PresentationMesh(),Speed);
-  }
-  else
-  {
-   auto* Gait=RunAnimation&&Locomotion->IsRunning()?RunAnimation.Get():WalkAnimation.Get();
-   auto* Desired=Speed>0.f&&Gait?Gait:IdleAnimation.Get();
-   auto* DisplayMesh=PresentationMesh();
-   if(Desired&&DisplayMesh->GetAnimationMode()==EAnimationMode::AnimationSingleNode)
-   {
-    auto* Instance=DisplayMesh->GetSingleNodeInstance();
-    if(!Instance||Instance->GetCurrentAsset()!=Desired)PlayPresentation(Desired,true);
-   }
+   auto* Instance=DisplayMesh->GetSingleNodeInstance();
+   if(!Instance||Instance->GetCurrentAsset()!=Desired)PlayPresentation(Desired,true);
   }
  }
 

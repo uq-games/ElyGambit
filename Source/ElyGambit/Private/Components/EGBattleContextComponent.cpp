@@ -33,6 +33,7 @@
 #include "AbilitySystem/Effects/EGEdenManaEffect.h"
 #include "GameFramework/PlayerController.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "UObject/StrongObjectPtr.h"
 UEGBattleContextComponent::UEGBattleContextComponent(){PrimaryComponentTick.bCanEverTick=true;}
 bool UEGBattleContextComponent::BeginHumanEntryPause(AEGChessUnit* Unit,FGuid Round,FGuid Action)
 {
@@ -114,9 +115,28 @@ bool UEGBattleContextComponent::SetEnemyDamageCorruptionSnapshot(int32 Corruptio
  EnemyDamageMultiplier=!bEnabled?1.f:Corruption<40?.95f:Corruption>70?1.05f:1.f;
  return true;
 }
-void UEGBattleContextComponent::Start(const TArray<FEGHeroInstance>& Heroes)
+bool UEGBattleContextComponent::Start(const TArray<FEGHeroInstance>& Heroes)
 {
- Stop();Mode=Cast<AEGChessGameMode>(GetOwner());RoundId=FGuid::NewGuid();bActive=true;
+ if(bStarting||bStopping||bOpeningFailed||IsBeingDestroyed())return false;
+ TStrongObjectPtr<UEGBattleContextComponent> KeepAlive(this);
+ const TWeakObjectPtr<AActor> ExpectedOwner=GetOwner();
+ const TWeakObjectPtr<AEGChessGameMode> OwnerMode=Cast<AEGChessGameMode>(GetOwner());
+ const bool bHasMode=OwnerMode.IsValid();
+ const auto CanConfigureUnits=[OwnerMode,bHasMode]()
+ {
+  if(!bHasMode)return true;
+  if(!OwnerMode.IsValid()||OwnerMode->IsActorBeingDestroyed())return false;
+  for(const auto& Entry:OwnerMode->GetBattleUnits())
+   if(Entry.IsValid()&&(!Entry->GetHeroSkill()||!Entry->GetHeroSkill()->CanConfigure()))return false;
+  return true;
+ };
+ // A callback from an ending action may attempt to start a new round. Reject
+ // before stopping the current one, so no new identity can be half-configured.
+ if(!CanConfigureUnits())return false;
+ Stop();
+ if(bStopping||IsBeingDestroyed()||!ExpectedOwner.IsValid()||ExpectedOwner->IsActorBeingDestroyed()||!CanConfigureUnits())return false;
+ TGuardValue<bool> StartGuard(bStarting,true);
+ Mode=OwnerMode;RoundId=FGuid::NewGuid();const FGuid StartingRound=RoundId;bActive=true;bOpeningFailed=false;
  SummonBonus=AttackCount=0;
  SuccessfulUltimateActions.Reset();FirstUltimateBattleSeconds=-1.f;CombatStartedAtWorld=0.;
  GoldRecipients.Reset();AwardedGold=0;
@@ -128,8 +148,12 @@ void UEGBattleContextComponent::Start(const TArray<FEGHeroInstance>& Heroes)
  }
  if(!Stigmata){Stigmata=NewObject<UEGStigmataBattleComponent>(GetOwner());GetOwner()->AddInstanceComponent(Stigmata);Stigmata->RegisterComponent();}
  Stigmata->Start(this,Heroes);
+ if(IsBeingDestroyed()||!ExpectedOwner.IsValid()||ExpectedOwner->IsActorBeingDestroyed()||!bActive||RoundId!=StartingRound)return false;
  for(auto* U:Units())
  {
+  if(IsBeingDestroyed()||!ExpectedOwner.IsValid()||ExpectedOwner->IsActorBeingDestroyed()||!bActive||RoundId!=StartingRound)return false;
+  if(!IsValid(U)||U->IsActorBeingDestroyed()){Stop();return false;}
+  TWeakObjectPtr<AEGChessUnit> WeakUnit(U);
   FEGHeroInstance H;const bool Hero=IEGCombatant::Execute_GetFaction(U)==EEGFaction::Player&&Mode->GetRoster()->GetHero(U->GetInstanceId(),H);
   const int32 Level=Hero?H.Level:U->GetHeroSkill()->GetLevel();const bool Awakened=Hero&&H.bAwakened;
   const auto Kind=U->GetDefinition()?U->GetDefinition()->HeroKind:EEGHeroKind::Generic;
@@ -139,23 +163,46 @@ void UEGBattleContextComponent::Start(const TArray<FEGHeroInstance>& Heroes)
    EnqueueOpening(U,[this,Weak,Round,Level,Awakened,Hero]()
    {
     if(bActive&&RoundId==Round&&Weak.IsValid()&&IEGCombatant::Execute_IsAlive(Weak.Get()))
-     {Weak->GetHeroSkill()->Configure(this,Level,Hero?Awakened:Weak->GetHeroSkill()->bAwakened);if(Hero&&Stigmata&&Weak.IsValid()&&bActive&&RoundId==Round)Stigmata->ApplyInitialMana(Weak.Get());}
+     {
+      const bool bConfigured=Weak->GetHeroSkill()->Configure(this,Level,Hero?Awakened:Weak->GetHeroSkill()->bAwakened);
+      if(!bActive||RoundId!=Round)return;
+      if(!bConfigured||!Weak.IsValid()){FailOpening(Round);return;}
+      if(Hero&&Stigmata)Stigmata->ApplyInitialMana(Weak.Get());
+      if(bActive&&RoundId==Round&&!Weak.IsValid())FailOpening(Round);
+     }
    });
   }
-   else {U->GetHeroSkill()->Configure(this,Level,Awakened);if(Hero&&Stigmata)Stigmata->ApplyInitialMana(U);}
+   else
+   {
+    const bool bConfigured=U->GetHeroSkill()->Configure(this,Level,Awakened);
+    if(!bActive||RoundId!=StartingRound)return false;
+    if(!bConfigured||!WeakUnit.IsValid()){Stop();return false;}
+    if(Hero&&Stigmata)Stigmata->ApplyInitialMana(WeakUnit.Get());
+    if(!bActive||RoundId!=StartingRound)return false;
+    if(!WeakUnit.IsValid()){Stop();return false;}
+   }
   EnterUnit(U);
  }
  RefreshTeam();
+ return !IsBeingDestroyed()&&ExpectedOwner.IsValid()&&!ExpectedOwner->IsActorBeingDestroyed()&&bActive&&RoundId==StartingRound;
 }
 void UEGBattleContextComponent::Stop()
 {
+ if(bStopping)return;
+ TStrongObjectPtr<UEGBattleContextComponent> KeepAlive(this);
+ const TWeakObjectPtr<UWorld> EndingWorld=GetWorld();
+ TGuardValue<bool> StopGuard(bStopping,true);
+ const FGuid EndingRound=RoundId;
+ // Invalidate the old identity before any effect removal or pause-release
+ // delegate may synchronously attempt to submit another combat transaction.
+ bActive=false;RoundId.Invalidate();
  EnemyDamageMultiplier=1.f;
  PresentationHolds.Reset();
  SyncPresentationPause();
  if(bHumanPauseOwned||bHumanPausePending)EndHumanEntryPause(HumanPauseRound,HumanPauseAction);
- bRunning=false;bOpeningStarted=false;OpeningItems.Reset();OpeningIndex=0;OpeningElapsed=OpeningLastAudioTime=0;
+ bRunning=false;bOpeningStarted=false;bOpeningFailed=false;OpeningItems.Reset();OpeningIndex=0;OpeningElapsed=OpeningLastAudioTime=0;
  if(Stigmata)Stigmata->Stop();
- const FGuid EndingRound=RoundId;bActive=false;RoundId.Invalidate();CountedAttacks.Reset();Entered.Reset();DeployedIds.Reset();
+ CountedAttacks.Reset();Entered.Reset();DeployedIds.Reset();
  for(auto* U:Units())if(IsValid(U))
  {U->OnCombatResolved.RemoveDynamic(this,&ThisClass::CombatResolved);U->OnDied.RemoveDynamic(this,&ThisClass::SummonDied);if(auto* Corruption=U->FindComponentByClass<UEGCorruptionCombatComponent>())Corruption->EndCombat();}
  for(const auto& Pair:TeamSpeedEffects)if(Pair.Key.IsValid())Pair.Key->GetAbilitySystemComponent()->RemoveActiveGameplayEffect(Pair.Value);
@@ -166,10 +213,19 @@ void UEGBattleContextComponent::Stop()
  EdenSongEffects.Reset();
  for(auto* U:Units())if(IsValid(U)){U->GetHitFeedback()->ClearFeedback();U->GetHeroSkill()->EndBattle();}
  for(auto& S:Summons)if(S.IsValid()){S->OnDied.RemoveDynamic(this,&ThisClass::SummonDied);S->Destroy();}
- for(TActorIterator<AEGSkillProjectile> It(GetWorld());It;++It)if(It->Battle.Get()==this)It->Destroy();
- for(TActorIterator<AEGCorruptionSeed> It(GetWorld());It;++It)if(It->BelongsTo(this))It->Destroy();
- for(TActorIterator<AEGPresentationBurst> It(GetWorld());It;++It)if(EndingRound.IsValid()&&It->RoundId==EndingRound)It->Destroy();
+ if(EndingWorld.IsValid())
+ {
+  for(TActorIterator<AEGSkillProjectile> It(EndingWorld.Get());It;++It)if(It->Battle.Get()==this)It->Destroy();
+  for(TActorIterator<AEGCorruptionSeed> It(EndingWorld.Get());It;++It)if(It->BelongsTo(this))It->Destroy();
+  for(TActorIterator<AEGPresentationBurst> It(EndingWorld.Get());It;++It)if(EndingRound.IsValid()&&It->GetRoundId()==EndingRound)It->Destroy();
+ }
  Summons.Reset();
+}
+void UEGBattleContextComponent::FailOpening(FGuid ExpectedRound)
+{
+ if(!bActive||!bOpeningStarted||bOpeningFailed||!ExpectedRound.IsValid()||RoundId!=ExpectedRound)return;
+ bOpeningFailed=true;bOpeningStarted=false;bRunning=false;OpeningItems.Reset();
+ if(Mode.IsValid())Mode->HandleOpeningFailure(ExpectedRound);
 }
 void UEGBattleContextComponent::EnqueueOpening(AEGChessUnit* Unit,TFunction<void()> Action,bool bFirst)
 {
@@ -243,7 +299,7 @@ void UEGBattleContextComponent::EnqueueFinalOpening(TFunction<void()> Action)
 }
 void UEGBattleContextComponent::BeginOpening()
 {
- if(!bActive||bOpeningStarted)return;bOpeningStarted=true;OpeningIndex=0;
+ if(!bActive||bOpeningStarted||bOpeningFailed)return;bOpeningStarted=true;OpeningIndex=0;
  OpeningItems.StableSort([](const FOpeningItem& A,const FOpeningItem& B)
  {
   if(A.Group!=B.Group)return A.Group<B.Group;
@@ -346,7 +402,12 @@ AEGChessUnit* UEGBattleContextComponent::SpawnSummon(UEGHeroDefinition* D,FGuid 
 {return SpawnSummonConfigured(D,OwnerId,OwnerLevel,Point,InFlight,0.f,0.f);}
 AEGChessUnit* UEGBattleContextComponent::SpawnSummonConfigured(UEGHeroDefinition* D,FGuid OwnerId,int32 OwnerLevel,FVector Point,bool InFlight,float HealthRatio,float AttackRatio)
 {
- if(!bActive||!D||!Mode.IsValid())return nullptr;
+ if(!bActive||!IsValid(D)||!Mode.IsValid())return nullptr;
+ TStrongObjectPtr<UEGBattleContextComponent> KeepContext(this);
+ TStrongObjectPtr<UEGHeroDefinition> KeepDefinition(D);
+ const FGuid SpawnRound=RoundId;
+ const TWeakObjectPtr<AEGChessGameMode> SpawnMode=Mode;
+ const bool bKnight=D->HeroKind==EEGHeroKind::Knight;
  if(D->HeroKind==EEGHeroKind::Can&&FindCan(OwnerId))return nullptr;
  if(auto* L=Mode->GetBoard()->LayoutSource.Get())
  {
@@ -357,34 +418,69 @@ AEGChessUnit* UEGBattleContextComponent::SpawnSummonConfigured(UEGHeroDefinition
  }
  AEGChessUnit* Summoner=nullptr;for(auto* Candidate:Units())if(Candidate&&Candidate->GetInstanceId()==OwnerId){Summoner=Candidate;break;}
  if(!Summoner||!IEGCombatant::Execute_IsAlive(Summoner))return nullptr;
- if(D->HeroKind==EEGHeroKind::Knight)
+ const TWeakObjectPtr<AEGChessUnit> WeakSummoner=Summoner;
+ const EEGFaction Faction=IEGCombatant::Execute_GetFaction(Summoner);
+ const int32 SpawnLevel=OwnerLevel+SummonBonus;
+ // Attributes are value snapshots. No source Actor is dereferenced after a
+ // GE or spawn callback without revalidating the original round and identity.
+ const float SourceHealth=Summoner->GetAttributes()->GetMaxHealth();
+ const float SourceAttack=Summoner->GetAttributes()->GetAttackPower();
+ const auto IsCurrent=[&]()
+ {return !IsBeingDestroyed()&&bActive&&RoundId==SpawnRound&&SpawnMode.IsValid()&&!SpawnMode->IsActorBeingDestroyed()&&Mode==SpawnMode&&WeakSummoner.IsValid()&&
+   !WeakSummoner->IsActorBeingDestroyed()&&IEGCombatant::Execute_IsAlive(WeakSummoner.Get())&&WeakSummoner->GetInstanceId()==OwnerId;};
+ if(bKnight)
  {
   if(KnightOwners.Contains(OwnerId))return nullptr;
   KnightOwners.Add(OwnerId);
  }
- auto* U=Mode->SpawnBattleSummon(D,OwnerLevel+SummonBonus,Point,IEGCombatant::Execute_GetFaction(Summoner),!InFlight);
- if(!U){if(D->HeroKind==EEGHeroKind::Knight)KnightOwners.Remove(OwnerId);return nullptr;}
- auto* S=U->GetHeroSkill();S->Configure(this,OwnerLevel+SummonBonus,false);S->bSummon=true;S->SummonerId=OwnerId;S->bInFlight=InFlight;
- if(D->HeroKind==EEGHeroKind::Knight)
+ auto* U=SpawnMode->SpawnBattleSummon(D,SpawnLevel,Point,Faction,!InFlight);
+ if(!U){if(bKnight&&bActive&&RoundId==SpawnRound)KnightOwners.Remove(OwnerId);return nullptr;}
+ TWeakObjectPtr<AEGChessUnit> Spawned=U;
+ FGuid SpawnedId=Spawned.IsValid()?Spawned->GetInstanceId():FGuid();
+ const auto Reject=[&]() -> AEGChessUnit*
+ {
+  if(bActive&&RoundId==SpawnRound)
+  {
+   if(bKnight)KnightOwners.Remove(OwnerId);
+   Summons.Remove(Spawned);if(SpawnedId.IsValid())Entered.Remove(SpawnedId);
+  }
+  if(SpawnMode.IsValid())SpawnMode->DiscardBattleSummon(Spawned);else if(Spawned.IsValid())Spawned->Destroy();
+  return nullptr;
+ };
+ if(!Spawned.IsValid()||!IsCurrent())return Reject();
+ auto* S=Spawned->GetHeroSkill();
+ if(!S->Configure(this,SpawnLevel,false)||!Spawned.IsValid()||!IsCurrent())return Reject();
+ S->bSummon=true;S->SummonerId=OwnerId;S->bInFlight=InFlight;
+ if(bKnight)
  {
   if(HealthRatio>0)
   {
-   auto* ASC=U->GetAbilitySystemComponent();const float Health=Summoner->GetAttributes()->GetMaxHealth()*HealthRatio;
+   auto* ASC=U->GetAbilitySystemComponent();const float Health=SourceHealth*HealthRatio;
    ASC->SetNumericAttributeBase(UEGAttributeSet::GetMaxHealthAttribute(),Health);
+   if(!Spawned.IsValid()||!IsCurrent())return Reject();
    ASC->SetNumericAttributeBase(UEGAttributeSet::GetHealthAttribute(),Health);
-   ASC->SetNumericAttributeBase(UEGAttributeSet::GetAttackPowerAttribute(),Summoner->GetAttributes()->GetAttackPower()*AttackRatio);
-   ASC->SetNumericAttributeBase(UEGAttributeSet::GetMaxManaAttribute(),0.f);ASC->SetNumericAttributeBase(UEGAttributeSet::GetManaAttribute(),0.f);
+   if(!Spawned.IsValid()||!IsCurrent())return Reject();
+   ASC->SetNumericAttributeBase(UEGAttributeSet::GetAttackPowerAttribute(),SourceAttack*AttackRatio);
+   if(!Spawned.IsValid()||!IsCurrent())return Reject();
+   ASC->SetNumericAttributeBase(UEGAttributeSet::GetMaxManaAttribute(),0.f);
+   if(!Spawned.IsValid()||!IsCurrent())return Reject();
+   ASC->SetNumericAttributeBase(UEGAttributeSet::GetManaAttribute(),0.f);
+   if(!Spawned.IsValid()||!IsCurrent())return Reject();
   }
   U->OnDestroyed.AddUniqueDynamic(this,&ThisClass::SummonDestroyed);
  }
  U->RefreshBoardCollision();
  U->SetActorHiddenInGame(InFlight);Summons.Add(U);U->OnDied.AddUniqueDynamic(this,&ThisClass::SummonDied);
+ if(!Spawned.IsValid()||!IsCurrent())return Reject();
  if(!InFlight)
  {
-  EnterUnit(U);if(D->HeroKind!=EEGHeroKind::Knight)Visual(U,U->GetActorLocation()-FVector(0,0,88),1.8f);
+  EnterUnit(U);if(!Spawned.IsValid()||!IsCurrent())return Reject();
+  if(!bKnight)Visual(U,U->GetActorLocation()-FVector(0,0,88),1.8f);
  }
  if(Stigmata)Stigmata->ApplySummon(U);
- RefreshTeam();return U;
+ if(!Spawned.IsValid()||!IsCurrent())return Reject();
+ RefreshTeam();if(!Spawned.IsValid()||!IsCurrent())return Reject();
+ return Spawned.Get();
 }
 AEGChessUnit* UEGBattleContextComponent::SpawnKnight(AEGChessUnit* Owner,float HealthRatio,float AttackRatio)
 {
@@ -462,7 +558,10 @@ void UEGBattleContextComponent::RefreshProtectionFields()
 }
 bool UEGBattleContextComponent::Damage(AEGChessUnit* Source,AEGChessUnit* Target,float Raw,FGuid ActionId,bool bBasicAttack)
 {
- const bool Applied=bActive&&FEGCombatExecution::Damage(Source,Target,Raw,0,1,FGameplayEffectContextHandle(),ActionId,false,1.f,bBasicAttack);
+ if(!bActive)return false;
+ FEGCombatRequest Request;Request.Kind=bBasicAttack?EEGCombatRequestKind::BasicAttack:EEGCombatRequestKind::Damage;
+ Request.Source=Source;Request.Target=Target;Request.Amount=Raw;Request.ActionId=ActionId;
+ const bool Applied=FEGCombatExecution::Apply(Request);
  // The target's HitFeedback component owns contact visuals for every damage path.
  return Applied;
 }
@@ -474,9 +573,11 @@ void UEGBattleContextComponent::Heal(AEGChessUnit* Source,AEGChessUnit* Target,f
 {
  if(bActive)FEGCombatExecution::Heal(Source,Target,Amount);
 }
-void UEGBattleContextComponent::Area(AEGChessUnit* Source,FVector Point,float Radius,float Raw,bool Cone,bool Taunt,FGuid ActionId)
+void UEGBattleContextComponent::Area(AEGChessUnit* Source,FVector Point,float Radius,float Raw,bool Cone,bool Taunt,FGuid ActionId,
+ UNiagaraSystem* ImpactEffect)
 {
  if(!bActive||!Source)return;
+ const FGuid AreaRound=RoundId;
  const auto Snapshot=Units();TSet<AEGChessUnit*> Visited;
  for(auto* T:Snapshot)
  {
@@ -486,7 +587,12 @@ void UEGBattleContextComponent::Area(AEGChessUnit* Source,FVector Point,float Ra
   Damage(Source,T,Raw,ActionId);
   if(Taunt&&IsValid(T)&&IEGCombatant::Execute_IsAlive(T))T->GetHeroSkill()->SetTaunt(Source,Source->GetDefinition()->GetSkillRules().TauntDuration);
  }
- Visual(Source,Point-FVector(0,0,85),Radius,true);
+ const FVector GroundPoint=Point-FVector(0,0,85);
+ if(ImpactEffect)
+ {
+  if(bActive&&RoundId==AreaRound)AEGPresentationBurst::SpawnArea(GetWorld(),GroundPoint,Radius,AreaRound,ImpactEffect);
+ }
+ else Visual(Source,GroundPoint,Radius,true);
 }
 void UEGBattleContextComponent::BasicHit(AEGChessUnit* Source,AEGChessUnit* Target,FGuid Id)
 {
@@ -586,8 +692,8 @@ void UEGBattleContextComponent::Visual(AEGChessUnit* Source,FVector Point,float 
     Skill->PresentSourceEffectAt(Data->AreaPresentation.LoadSynchronous(),Point,Source->GetActorRotation(),Size/Data->AreaPresentationReferenceRadius);
   return;
  }
- auto* FX=AEGPresentationBurst::Spawn(GetWorld(),Point,(Area?Source->GetDefinition()->GetSkillMaterial():Source->GetDefinition()->GetAttackMaterial()).LoadSynchronous(),Area?Size/100.f:Size);
- if(FX){FX->RoundId=RoundId;if(Area)FX->FixedAreaRadius=Size;}
+ if(Area)AEGPresentationBurst::SpawnArea(GetWorld(),Point,Size,RoundId);
+ else AEGPresentationBurst::SpawnImpact(GetWorld(),Point,Size,RoundId);
 }
 
 bool UEGBattleContextComponent::AwardBattleGold(AEGChessUnit* Source,int32 Amount)

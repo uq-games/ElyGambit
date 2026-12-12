@@ -20,11 +20,11 @@ public class ElyGambit : ModuleRules
 		PrivateDependencyModuleNames.AddRange(new string[] { "AIModule", "NavigationSystem", "Slate", "KawaiiPhysics", "RHI", "RenderCore" });
 		PrivateDependencyModuleNames.Add("EGNativeRenderer");
 		PrivateDependencyModuleNames.AddRange(new string[] { "LevelSequence", "MovieScene", "MediaAssets", "MoviePlayer", "AudioMixer" });
-		PrivateDependencyModuleNames.Add("Niagara"); // Isolated Vill-V FXs source preview; no combat dependency.
+		PrivateDependencyModuleNames.Add("Niagara"); // Runtime combat effects and source presentation.
 		if (Target.Platform == UnrealTargetPlatform.Win64) PublicSystemLibraries.Add("dxgi.lib");
 		if (Target.bBuildEditor)
 		{
-            PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "Json", "MeshDescription", "SkeletalMeshDescription" });
+            PrivateDependencyModuleNames.AddRange(new string[] { "Json" });
 		}
 	}
 }

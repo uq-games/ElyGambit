@@ -37,6 +37,7 @@ public:
  bool IsInAttackReach(const AEGChessUnit* Other,float Extra=0.f) const;
  UFUNCTION(BlueprintPure,Category="AutoChess|Combat") float GetEffectiveAttackRange(const AEGChessUnit* Other) const;
  static float BodyRadius(const AEGChessUnit* Other);
+ static constexpr float BlockingRadiusCellRatio=0.40f;
  static float BlockingRadius(const AEGChessUnit* Other);
  static bool IsSpaceOccupant(const AEGChessUnit* Other);
  UFUNCTION(BlueprintPure,Category="AutoChess|Combat") bool IsValidHealingTarget(const AEGChessUnit* Other) const;
@@ -46,12 +47,17 @@ public:
  bool ResolveBoardOverlap();
  FVector FindFreeBoardLocation(FVector Desired,bool* bOutFound=nullptr) const;
  /** Same body/footprint sweep used by chase; no movement or gameplay effect. */
- bool IsBoardPathClear(FVector Start,FVector End,const AEGChessUnit* IgnoreA=nullptr,const AEGChessUnit* IgnoreB=nullptr,const AEGChessUnit** OutBlocker=nullptr,const TCHAR** OutReason=nullptr,const TArray<AEGChessUnit*>* IgnoreGroup=nullptr,bool bIgnoreBarrier=false,bool bRequireBoardBounds=true) const;
+ bool IsBoardPathClear(FVector Start,FVector End,const AEGChessUnit* IgnoreA=nullptr,const AEGChessUnit* IgnoreB=nullptr,const AEGChessUnit** OutBlocker=nullptr,const TCHAR** OutReason=nullptr,const TArray<AEGChessUnit*>* IgnoreGroup=nullptr,bool bIgnoreBarrier=false,bool bRequireBoardBounds=true,bool bKeepLandingReservations=false) const;
  /** Shared temporary-grid search; output waypoints are followed continuously. */
- bool PlanBoardRoute(const TArray<FVector>& Goals,TArray<FVector>& OutRoute,FVector& OutGoal,const AEGChessUnit* IgnoreA=nullptr,const AEGChessUnit* IgnoreB=nullptr,bool bPreferGoalOrder=false) const;
+ // With ordered goals, the first EquivalentGoals are interchangeable attack cells.
+ bool PlanBoardRoute(const TArray<FVector>& Goals,TArray<FVector>& OutRoute,FVector& OutGoal,const AEGChessUnit* IgnoreA=nullptr,const AEGChessUnit* IgnoreB=nullptr,bool bPreferGoalOrder=false,int32 EquivalentGoals=0,const TArray<AEGChessUnit*>* IgnoreGroup=nullptr) const;
  bool AdvanceBoardRoute(TArray<FVector>& Route,float Travel,const AEGChessUnit* IgnoreA=nullptr,const AEGChessUnit* IgnoreB=nullptr,float* OutRemainingTravel=nullptr,bool bRequireBoardBounds=true);
  bool IsBoardPursuitStalled(FVector Goal,float Delta);
  void ResetBoardPursuitStall();
+ bool EnsureBoardChasePlan(AEGChessUnit* Other,const TArray<AEGChessUnit*>* ActiveMovers);
+ bool IsBoardPursuitTargetValid(AEGChessUnit* Other) const;
+ bool HasReachedBoardPursuitTarget(AEGChessUnit* Other) const;
+ void OnBoardPursuitReachedTarget(AEGChessUnit* Other);
 #if WITH_DEV_AUTOMATION_TESTS
  bool GetChaseGoalForTests(FVector& OutGoal) const {if(!bHasContact)return false;OutGoal=ReservedContact;return true;}
  FString GetChaseDebugForTests() const {return FString::Printf(TEXT("contact=%d route=%d retry=%.2f reason=%s block=%s blocker=%s"),bHasContact?1:0,ChaseRoute.Num(),ReplanWait,LastPursuitReason,LastMovementBlockReason,*LastMovementBlocker.ToString());}
@@ -84,6 +90,7 @@ public:
 	void RequestChase(AEGChessUnit* Other);
 
 private:
+ friend class AEGBoard;
 	TSet<FGuid> ExternalActionBlocks;
 	UPROPERTY(Transient)
 	TObjectPtr<AEGChessUnit> Unit;
@@ -95,6 +102,7 @@ private:
  float KnightStallSeconds=0.f;
  float KnightBestDistance=MAX_flt;
  double KnightRetryTime=0;
+ float PursuitRetargetWait=0.f;
  TWeakObjectPtr<AEGChessUnit> ReservedTarget;
  FVector ReservedContact=FVector::ZeroVector;
  FVector ReservedContactOffset=FVector::ZeroVector;
@@ -126,7 +134,9 @@ private:
  FVector StallGoal=FVector::ZeroVector;
  FVector StallAnchor=FVector::ZeroVector;
  bool bHasStallGoal=false;
- bool PlanChase(AEGChessUnit* Other);
+ bool PlanChase(AEGChessUnit* Other,const TArray<AEGChessUnit*>* ActiveMovers=nullptr);
+ bool BuildBoardChasePlan(AEGChessUnit* Other,const TArray<AEGChessUnit*>* ActiveMovers,TArray<FVector>& OutRoute,FVector& OutGoal) const;
+ AEGChessUnit* FindBetterPursuitTarget() const;
  void ClearChase();
 	TSharedPtr<const FEGCombatantList> Combatants;
     float DecisionDeltaSeconds=0.f;

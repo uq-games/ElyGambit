@@ -498,6 +498,9 @@ void UEGHeroInfoWidget::SetSkillLayoutWidth(float ViewWidth)
 {
  const bool bInline=(HasSkillDetailsOpen()||bClosingSkillDetails)&&808.f>ViewWidth*.65f;
  const float ContentWidth=GetSkillDetailsWidth(ViewWidth);
+ if(auto* Surface=Cast<UEGGradientSurface>(GetWidgetFromName(TEXT("UnitInfoSurface"))))
+  Surface->SetSolidFraction(ContentWidth/(ContentWidth+140.f));
+ if(FMath::IsNearlyEqual(LastSkillLayoutViewport,ViewWidth,.1f)&&bInline==bSkillDetailsInline)return;
  const float MainWidth=FMath::Min(376.f,FMath::Max(1.f,ViewWidth));
  const float ScrollWidth=FMath::Max(104.f,FMath::Min(328.f,MainWidth-48.f));
  // Reserve room for the scroll bar so the third 104px button is not clipped
@@ -515,9 +518,6 @@ void UEGHeroInfoWidget::SetSkillLayoutWidth(float ViewWidth)
   Rows=FMath::DivideAndRoundUp(First,Columns)+FMath::DivideAndRoundUp(Second,Columns)+FMath::DivideAndRoundUp(All,Columns);GroupCount=3;
  }
  const float ActionHeight=FMath::Min(Rows*116.f+FMath::Max(0,Rows+GroupCount-1)*8.f+GroupCount*30.f,248.f);
- if(auto* Surface=Cast<UEGGradientSurface>(GetWidgetFromName(TEXT("UnitInfoSurface"))))
-  Surface->SetSolidFraction(ContentWidth/(ContentWidth+140.f));
- if(FMath::IsNearlyEqual(LastSkillLayoutViewport,ViewWidth,.1f)&&bInline==bSkillDetailsInline)return;
  const bool bWasInline=bSkillDetailsInline;
  LastSkillLayoutViewport=ViewWidth;
  bSkillDetailsInline=bInline;

@@ -107,7 +107,8 @@ public:
  /** Called by the authoritative encounter clock, in effective seconds. */
  void SetEffectiveBattleSeconds(float Seconds);
  /** Presentation notifications from the actual spawned and resolved seed; never calculate damage here. */
- void NotifySpreadStarted(AEGCorruptionSeed* Seed,FVector Location,float Radius,float Duration,FGuid DamageAction);
+ /** Returns whether the Boss presentation owns this seed's warning. */
+ bool NotifySpreadStarted(AEGCorruptionSeed* Seed,FVector Location,float Radius,float Duration,FGuid DamageAction);
  void NotifySpreadResolved(AEGCorruptionSeed* Seed,FVector Location,float Radius);
  void NotifySpreadEnded(AEGCorruptionSeed* Seed);
  /** Used by the seed before and after damage; identity includes the current round. */

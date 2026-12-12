@@ -10,6 +10,9 @@
 #include "Game/EGHeroRoster.h"
 #include "Data/EGRunDefinition.h"
 #include "Data/EGHeroDefinition.h"
+#include "Data/EGStigmataDefinition.h"
+#include "Components/EGBattleContextComponent.h"
+#include "Components/EGStigmataBattleComponent.h"
 #include "Character/EGChessUnit.h"
 #include "Placement/EGPlacementVisuals.h"
 #include "Engine/World.h"
@@ -20,7 +23,7 @@ void UEGOverlayWidgetController::BindCallbacksToDependencies()
     UnbindCallbacksFromDependencies();
     Super::BindCallbacksToDependencies();
     if(PlayerController.IsValid()&&PlayerController->GetWorld())RunSource=PlayerController->GetWorld()->GetAuthGameMode<AEGDemoGameMode>();
-    if(RunSource.IsValid()){RunSource->OnRunViewChanged.AddUniqueDynamic(this,&ThisClass::RunChanged);RunSource->OnBattleClockChanged.AddUniqueDynamic(this,&ThisClass::ClockChanged);if(auto* Roster=RunSource->GetRoster())Roster->OnHeroChanged.AddUniqueDynamic(this,&ThisClass::RosterChanged);}
+    if(RunSource.IsValid()){RunSource->OnRunViewChanged.AddUniqueDynamic(this,&ThisClass::RunChanged);RunSource->OnBattleClockChanged.AddUniqueDynamic(this,&ThisClass::ClockChanged);RunSource->OnCombatStatisticsChanged.AddUniqueDynamic(this,&ThisClass::BattleStatisticsChanged);if(auto* Roster=RunSource->GetRoster())Roster->OnHeroChanged.AddUniqueDynamic(this,&ThisClass::RosterChanged);}
     if (HandSource.IsValid())
     {
         HandSource->OnHandChanged.AddUniqueDynamic(this, &ThisClass::HandChanged);
@@ -48,11 +51,41 @@ void UEGOverlayWidgetController::UnbindCallbacksFromDependencies()
         MatchSource->OnStagePrepared.RemoveDynamic(this, &ThisClass::StagePrepared);
         MatchSource->OnCorruptionChanged.RemoveDynamic(this, &ThisClass::CorruptionChanged);
     }
-    if(RunSource.IsValid()){RunSource->OnRunViewChanged.RemoveDynamic(this,&ThisClass::RunChanged);RunSource->OnBattleClockChanged.RemoveDynamic(this,&ThisClass::ClockChanged);if(auto* Roster=RunSource->GetRoster())Roster->OnHeroChanged.RemoveDynamic(this,&ThisClass::RosterChanged);}
+    if(RunSource.IsValid()){RunSource->OnRunViewChanged.RemoveDynamic(this,&ThisClass::RunChanged);RunSource->OnBattleClockChanged.RemoveDynamic(this,&ThisClass::ClockChanged);RunSource->OnCombatStatisticsChanged.RemoveDynamic(this,&ThisClass::BattleStatisticsChanged);if(auto* Roster=RunSource->GetRoster())Roster->OnHeroChanged.RemoveDynamic(this,&ThisClass::RosterChanged);}
     RunSource.Reset();
     LastHandView.Reset();LastPlacementHint=FText::GetEmpty();bHasHandView=false;
     Super::UnbindCallbacksFromDependencies();
 }
+TArray<FEGBattleStatisticsRowView> UEGOverlayWidgetController::GetBattleStatisticsView(int32 Metric) const
+{
+    TArray<FEGBattleStatisticsRowView> View;
+    if(!RunSource.IsValid())return View;
+    if(Metric==3)
+    {
+        auto* Battle=RunSource->BattleRules.Get();
+        auto* Stigmata=Battle?Battle->GetStigmata():nullptr;
+        auto Rows=Stigmata?Stigmata->GetContributions():TArray<FEGStigmataContribution>();
+        Rows.RemoveAll([](const FEGStigmataContribution& R){return R.AdditionalDamage<=0.f;});
+        Rows.Sort([](const FEGStigmataContribution& A,const FEGStigmataContribution& B)
+        {return A.AdditionalDamage==B.AdditionalDamage?A.Id.LexicalLess(B.Id):A.AdditionalDamage>B.AdditionalDamage;});
+        for(const auto& Row:Rows)
+        {
+            auto& Item=View.AddDefaulted_GetRef();Item.StigmataId=Row.Id;Item.Value=Row.AdditionalDamage;
+            const auto* Definition=UEGStigmataCatalog::Find(Row.Id);
+            Item.Name=Definition?Definition->Name:FText::FromName(Row.Id);
+        }
+        return View;
+    }
+    auto Rows=RunSource->GetCombatStatistics();
+    const auto Value=[Metric](const FEGHeroCombatStatistics& Row){return Metric==1?Row.Taken:Metric==2?Row.Healing:Row.Damage;};
+    if(Metric!=0)Rows.Sort([&Value](const FEGHeroCombatStatistics& A,const FEGHeroCombatStatistics& B){return Value(A)>Value(B);});
+    for(const auto& Row:Rows)
+    {
+        auto& Item=View.AddDefaulted_GetRef();Item.HeroId=Row.HeroId;Item.Name=Row.Name;Item.Value=Value(Row);
+    }
+    return View;
+}
+void UEGOverlayWidgetController::BattleStatisticsChanged(){OnBattleStatisticsViewChanged.Broadcast();}
 TArray<FEGHandCardView> UEGOverlayWidgetController::GetHandView() const
 {
     TArray<FEGHandCardView> View;

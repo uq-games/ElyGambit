@@ -40,11 +40,13 @@ void Capsule(FSlateWindowElementList& Out, int32 Layer, const FGeometry& G,
 void Line(FSlateWindowElementList& Out, int32 Layer, const FGeometry& G,
 	const FVector2D& A, const FVector2D& B, float Thickness, const FLinearColor& Color, const FLinearColor& Tint)
 {
-	TArray<FVector2D> Points;
+	// Submit Slate's native float coordinates directly. The double overload
+	// otherwise allocates and converts another array for every stroke.
+	TArray<FVector2f> Points;
 	Points.Reserve(2);
-	Points.Add(A);
-	Points.Add(B);
-	FSlateDrawElement::MakeLines(Out, Layer, G.ToPaintGeometry(), Points, ESlateDrawEffect::None, Color * Tint, true, Thickness);
+	Points.Emplace(A);
+	Points.Emplace(B);
+	FSlateDrawElement::MakeLines(Out, Layer, G.ToPaintGeometry(), MoveTemp(Points), ESlateDrawEffect::None, Color * Tint, true, Thickness);
 }
 
 /** Circle as a capsule whose radius is half its size. */
@@ -60,16 +62,16 @@ void Arc(FSlateWindowElementList& Out, int32 Layer, const FGeometry& G,
 	const FLinearColor& Color, const FLinearColor& Tint, bool bClosed = false)
 {
 	if (End <= Start || Radius <= 0.f) return;
-	TArray<FVector2D> Points;
+	TArray<FVector2f> Points;
 	const int32 N = FMath::Max(3, FMath::CeilToInt((End - Start) * Radius / 2.5f));
 	Points.Reserve(N + 1);
 	for (int32 I = 0; I <= N; ++I)
 	{
 		float A = FMath::Lerp(Start, End, float(I) / float(N));
 		if (!bClosed) A -= VitPI * .5f;
-		Points.Add(Centre + FVector2D(FMath::Cos(A), FMath::Sin(A)) * Radius);
+		Points.Emplace(Centre + FVector2D(FMath::Cos(A), FMath::Sin(A)) * Radius);
 	}
-	FSlateDrawElement::MakeLines(Out, Layer, G.ToPaintGeometry(), Points, ESlateDrawEffect::None, Color * Tint, true, Thickness);
+	FSlateDrawElement::MakeLines(Out, Layer, G.ToPaintGeometry(), MoveTemp(Points), ESlateDrawEffect::None, Color * Tint, true, Thickness);
 }
 
 /** 45-degree rotated rounded square = WXQ diamond badge face. */
@@ -390,7 +392,8 @@ public:
 				}
 			}
 		}
-		// Boundary ticks.
+		// Identical stroke parameters and no intervening content. Keep the
+		// ticks in submission order on a single Slate layer.
 		for (int32 I = 0; I < Segments; ++I)
 		{
 			const float A = float(I) * Sweep;
@@ -398,8 +401,8 @@ public:
 			const float Sin = FMath::Sin(A);
 			Line(Out, Layer, G, C + FVector2D(Cos, Sin) * (ArcR - Stroke * .5f - 1.2f),
 				C + FVector2D(Cos, Sin) * (ArcR - Stroke * .5f + .2f), .8f, FLinearColor(0.f, 0.f, 0.f, .55f), Tint);
-			++Layer;
 		}
+		++Layer;
 		// Progress head gem.
 		if (W->Progress > 0.f && W->Progress < 1.f)
 		{
@@ -447,11 +450,14 @@ TSharedRef<SWidget> UEGVitalsBar::RebuildWidget()
 }
 void UEGVitalsBar::SetShieldFraction(float Value)
 {
-	ShieldFraction = FMath::Clamp(Value, 0.f, 1.f);
+	const float Fraction = FMath::Clamp(Value, 0.f, 1.f);
+	if (ShieldFraction == Fraction) return;
+	ShieldFraction = Fraction;
 	if (MyProgressBar) MyProgressBar->Invalidate(EInvalidateWidgetReason::Paint);
 }
 void UEGVitalsBar::SetHighlightColor(FLinearColor Value)
 {
+	if (HighlightColor == Value) return;
 	HighlightColor = Value;
 	if (MyProgressBar) MyProgressBar->Invalidate(EInvalidateWidgetReason::Paint);
 }

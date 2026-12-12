@@ -271,12 +271,15 @@ void UEGOpeningWidget::NativeTick(const FGeometry& Geometry, float DeltaSeconds)
     const bool bWaiting = !bError && IsValid(Presentation) && Presentation->IsWaitingForRunResources();
     // The camera move is the transition, not a loading screen. Only show a
     // loading label before it starts or if real resource work outlasts it.
-    const bool bLoading = !bError && !bAwaiting && (!bDeparting || bWaiting);
+    // Keep consuming input during the enemy portals, but don't place the
+    // title or a second loading screen over the revealed board.
+    const bool bArriving = !bError && IsValid(Presentation) && Presentation->HasCompletedDeparture();
+    const bool bLoading = !bError && !bArriving && !bAwaiting && (!bPreparing || bWaiting);
     ResourceWaitElapsed = bWaiting ? ResourceWaitElapsed + FMath::Max(0.f, DeltaSeconds) : 0.f;
     const float LoadingOpacity = bWaiting ? FMath::Clamp(ResourceWaitElapsed / .35f, 0.f, 1.f) : 1.f;
     // Fade only the menu decorations. Loading/recovery must remain visible after the camera arrives.
     SetRenderOpacity(1.f);
-    if (bDeparting)
+    if (bDeparting || bArriving)
     {
         FadeElapsed += FMath::Max(0.f, DeltaSeconds);
     }
@@ -286,7 +289,7 @@ void UEGOpeningWidget::NativeTick(const FGeometry& Geometry, float DeltaSeconds)
         SetRenderOpacity(1.f);
     }
     for(UWidget* Decoration:MenuDecoration)if(Decoration)
-        Decoration->SetRenderOpacity(bDeparting?1.f-FMath::Clamp(FadeElapsed/.4f,0.f,1.f):1.f);
+        Decoration->SetRenderOpacity(bArriving ? 0.f : 1.f-FMath::SmoothStep(0.f,.4f,FadeElapsed));
     if(StartupCover&&bStartupSceneRevealed)
     {
         // Do not flash a full-screen cover for a wait that may end next frame.
@@ -304,11 +307,12 @@ void UEGOpeningWidget::NativeTick(const FGeometry& Geometry, float DeltaSeconds)
         StatusText->SetRenderOpacity(bError ? 1.f : LoadingOpacity);
         if (bError) StatusText->SetText(FText::FromString((bStageRetry || bEndgameRetry) ? Error :
             (bMustRestart ? TEXT("开局失败，请重新进入") : TEXT("加载失败，请重试"))));
-        else
+        else if (bLoading)
         {
             const int32 Dots = FMath::FloorToInt(Elapsed * 2.f) % 4;
             const TCHAR* Text = bPreparing ? TEXT("正在加载") : TEXT("正在准备");
-            StatusText->SetText(FText::FromString(FString(Text) + FString::ChrN(Dots, TEXT('.'))));
+            const FString Label=FString(Text) + FString::ChrN(Dots, TEXT('.'));
+            if (StatusText->GetText().ToString()!=Label) StatusText->SetText(FText::FromString(Label));
         }
     }
     if (StatusLine)

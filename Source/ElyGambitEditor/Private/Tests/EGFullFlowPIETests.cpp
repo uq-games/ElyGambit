@@ -89,6 +89,7 @@ class FFullFlowNatural final : public IAutomationLatentCommand
  FAutomationTestBase* Test;
  FName Route;
  int32 RequestedSeed;
+ bool bPauseMenuOnly;
  int32 Step=0,StartedStage=0,RecordedStage=0,LastReportedStage=0,LastReportedPhase=-1;
  double StartedAt=0.,Deadline=0.,LastProgress=0.,StateSince=0.;
  FString Directory,Journal;
@@ -288,14 +289,15 @@ class FFullFlowNatural final : public IAutomationLatentCommand
   return Mode->EnterCombat();
  }
 public:
- FFullFlowNatural(FAutomationTestBase* InTest,FName InRoute,int32 InSeed):Test(InTest),Route(InRoute),RequestedSeed(InSeed){}
+ FFullFlowNatural(FAutomationTestBase* InTest,FName InRoute,int32 InSeed,bool bInPauseMenuOnly=false)
+  :Test(InTest),Route(InRoute),RequestedSeed(InSeed),bPauseMenuOnly(bInPauseMenuOnly){}
  ~FFullFlowNatural(){WritePerformance();}
  bool Update() override
  {
   const double Now=FPlatformTime::Seconds();
   if(StartedAt==0.)
   {
-   StartedAt=LastProgress=StateSince=Now;Deadline=Now+1200.;
+   StartedAt=LastProgress=StateSince=Now;Deadline=Now+(bPauseMenuOnly?180.:1200.);
    Directory=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("FullFlow20261110")/FGuid::NewGuid().ToString(EGuidFormats::Digits));
    IFileManager::Get().MakeDirectory(*Directory,true);
    Log(FString::Printf(TEXT("route=%s requested_seed=%d; natural AI, no injected resources/outcomes; viewport 1920x1080"),*Route.ToString(),RequestedSeed));
@@ -306,7 +308,7 @@ public:
   auto* HUD=Player?Cast<AEGHUD>(Player->GetHUD()):nullptr;
   auto* Match=Mode?Mode->GetMatch():nullptr;
   SamplePerformance(Now,World,Mode,Match);
-  if(Now>Deadline)return Fail(FString::Printf(TEXT("20 minute limit reached: stage=%d step=%d"),Match?Match->GetStageNumber():0,Step));
+  if(Now>Deadline)return Fail(FString::Printf(TEXT("Full-flow timeout: stage=%d step=%d"),Match?Match->GetStageNumber():0,Step));
   if(Now-LastProgress>180.)return Fail(FString::Printf(TEXT("No progress for three minutes: stage=%d step=%d"),Match?Match->GetStageNumber():0,Step));
   if(!World||!Mode||!Player||!HUD||!Match||!Mode->GetCards()||!Mode->GetRoster())return false;
   auto* Presentation=Mode->FindComponentByClass<UEGOpeningPresentation>();
@@ -348,6 +350,14 @@ public:
    const auto* Controller=Cast<AEGBoardPlayerController>(Player);
    if(!Controller||!Controller->IsPauseMenuOpen()||!World->IsPaused())
    {if(Now-StateSince>5.)return Fail(TEXT("Pause button did not open the pause menu"));return false;}
+   if(bPauseMenuOnly)
+   {
+    const auto* Pause=PauseWidget(World,Player);
+    if(!Test->TestNotNull(TEXT("Pause widget is present"),Pause)||
+       !Test->TestEqual(TEXT("Formal HUD uses the authored pause widget"),Pause->GetClass()->GetPathName(),
+        FString(TEXT("/Game/Blueprints/UI/Widgets/Board/WBP_PauseMenu.WBP_PauseMenu_C"))))return true;
+    if(!Snapshot(World,TEXT("03_PauseMenu.png")))return false;
+   }
    const auto Clock=Mode->GetPhaseClock();
    if(!Test->TestTrue(TEXT("Preparation has a countdown"),Clock.bHasCountdown))return true;
    FrozenPreparationSeconds=Clock.RemainingRealSeconds;Log(TEXT("preparation paused through the HUD button"));
@@ -367,6 +377,7 @@ public:
    if(World->IsPaused()){if(Now-StateSince>5.)return Fail(TEXT("Continue did not release the pause"));return false;}
    if(Now-StateSince<1.)return false;
    Test->TestTrue(TEXT("Preparation countdown resumes after continue"),Mode->GetPhaseClock().RemainingRealSeconds<FrozenPreparationSeconds-.25f);
+   if(bPauseMenuOnly)return true;
    Log(TEXT("preparation resumed and countdown advanced"));Step=3;LastProgress=Now;return false;
   }
   if(Step==20)
@@ -547,6 +558,20 @@ bool FEGFullFlowNaturalPIE::RunTest(const FString&)
  ADD_LATENT_AUTOMATION_COMMAND(FEditorLoadMap(DefaultMap));
  ADD_LATENT_AUTOMATION_COMMAND(FFullFlowStartPIE());
  ADD_LATENT_AUTOMATION_COMMAND(FFullFlowNatural(this,FName(*RouteString),Seed));
+ ADD_LATENT_AUTOMATION_COMMAND(FEndPlayMapCommand());
+ return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGFormalPauseMenuPIE,"ElyGambit.Integration.FullFlow.AuthoredPauseMenu",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FEGFormalPauseMenuPIE::RunTest(const FString&)
+{
+ if(!GEditor||!GUnrealEd||GEditor->PlayWorld||!FApp::CanEverRender()){AddError(TEXT("Requires an idle graphical editor"));return false;}
+ FString DefaultMap;
+ if(!GConfig||!GConfig->GetString(TEXT("/Script/EngineSettings.GameMapsSettings"),TEXT("GameDefaultMap"),DefaultMap,GEngineIni)||DefaultMap.IsEmpty())
+ {AddError(TEXT("Missing formal default game map"));return false;}
+ ADD_LATENT_AUTOMATION_COMMAND(FEditorLoadMap(DefaultMap));
+ ADD_LATENT_AUTOMATION_COMMAND(FFullFlowStartPIE());
+ ADD_LATENT_AUTOMATION_COMMAND(FFullFlowNatural(this,NAME_None,-1,true));
  ADD_LATENT_AUTOMATION_COMMAND(FEndPlayMapCommand());
  return true;
 }

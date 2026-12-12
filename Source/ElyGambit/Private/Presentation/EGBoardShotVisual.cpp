@@ -24,8 +24,8 @@ void AEGBoardShotVisual::Spawn(AEGChessUnit* Source,AEGChessUnit* Target,bool bC
  auto* Material=Source->GetDefinition()->GetAttackMaterial().LoadSynchronous();if(Material)V->Beam->SetMaterial(0,Material);
  V->SetActorLocation((Start+End)*.5f);V->SetActorRotation(FQuat::FindBetweenNormals(FVector::UpVector,Delta.GetSafeNormal()));
  V->SetActorScale3D(FVector(bCannon?.13f:.055f,bCannon?.13f:.055f,Delta.Size()/100));
- AEGPresentationBurst::SpawnContact(Source->GetWorld(),Start,Material,V->Round);
- AEGPresentationBurst::SpawnContact(Source->GetWorld(),End,Material,V->Round);
+ AEGPresentationBurst::SpawnContact(Source->GetWorld(),Start,V->Round);
+ AEGPresentationBurst::SpawnContact(Source->GetWorld(),End,V->Round);
 }
 void AEGBoardShotVisual::Tick(float DeltaSeconds)
 {

@@ -29,6 +29,7 @@ public:
 	/** Human form at resolution, captured before combat teardown resets behavior. */
 	bool WasHumanOriginAtSettlement(AEGChessUnit* Unit) const;
 	AEGChessUnit* SpawnBattleSummon(UEGHeroDefinition* Definition,int32 Level,FVector Point,EEGFaction Faction=EEGFaction::Player,bool bRequireFreeSpace=false);
+ void DiscardBattleSummon(TWeakObjectPtr<AEGChessUnit> Unit);
  AEGChessUnit* SpawnBattleEmplacement(UEGHeroDefinition* Definition,AEGChessUnit* Hero,int32 Index,FVector Point);
 	void RemoveReserveIncarnations();
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
@@ -40,6 +41,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "AutoChess|Match")
 	virtual bool EnterCombat();
+
+ /** A delayed opening item could not configure its unit; the same round must recover. */
+ virtual void HandleOpeningFailure(FGuid ExpectedRound);
 
 	UFUNCTION(BlueprintCallable, Category = "AutoChess|Match")
 	bool ResolveCombat(bool bVictory);
@@ -82,7 +86,7 @@ protected:
 	virtual void PrepareBattleOpening() {}
 	UFUNCTION() void CombatRunning(FGuid RoundId);
 	virtual void PrepareStageEnemies();
-    virtual void PrepareUnitForCombat(AEGChessUnit* Unit,const FEGHeroInstance& Hero);
+    virtual bool PrepareUnitForCombat(AEGChessUnit* Unit,const FEGHeroInstance& Hero);
 	virtual void PrepareSummonForCombat(AEGChessUnit* Unit) {}
 	const TArray<TWeakObjectPtr<AEGChessUnit>>& GetManagedUnits() const { return Units; }
 	UPROPERTY(Transient)

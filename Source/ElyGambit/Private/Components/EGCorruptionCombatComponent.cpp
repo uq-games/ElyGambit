@@ -21,6 +21,7 @@
 #include "Presentation/EGCorruptionBarrierVisual.h"
 #include "Presentation/EGCorruptionPhantomVisual.h"
 #include "Presentation/EGCorruptionBossVisual.h"
+#include "Presentation/EGCorruptionMarkVisual.h"
 #include "Presentation/EGSourceCharacterPreview.h"
 #include "Presentation/EGSkillProjectile.h"
 #include "Game/EGDemoGameMode.h"
@@ -130,7 +131,11 @@ UEGCorruptionCombatComponent* UEGCorruptionCombatComponent::AttachCopy(AEGChessU
 UEGCorruptionCombatComponent* UEGCorruptionCombatComponent::AttachBoss(AEGChessUnit* Unit,UEGBattleContextComponent* Context,float Health,float Attack,int32 Corruption)
 {
  if(!IsValid(Unit)||!Unit->HasAuthority()||!IsValid(Context)||!Context->IsBattleActive()||!FMath::IsFinite(Health)||Health<=0||!FMath::IsFinite(Attack)||Attack<=0)return nullptr;
+ const FGuid ExpectedRound=Context->GetRoundId();
+ const TWeakObjectPtr<AEGChessUnit> WeakUnit=Unit;
+ const TWeakObjectPtr<UEGBattleContextComponent> WeakContext=Context;
  if(Unit->GetDefinition()&&Unit->GetDefinition()->HeroKind==EEGHeroKind::Elysia&&!Unit->GetHeroSkill()->ConfigureCorruptionBoss())return nullptr;
+ if(!WeakUnit.IsValid()||WeakUnit->IsActorBeingDestroyed()||!WeakContext.IsValid()||!WeakContext->IsBattleActive()||WeakContext->GetRoundId()!=ExpectedRound)return nullptr;
  auto* Component=AttachCopy(Unit,Context,EEGCorruptionRole::Ranged);if(!Component)return nullptr;
  Component->bCopy=false;Component->bBoss=true;Component->bPhaseTwo=false;Component->bPhaseShieldPending=false;Component->PendingPhaseShield=0;Component->BaseMaxHealth=Health;Component->SeedClock=0;
  Component->BossPhase=EEGCorruptionBossPhase::First;Component->BarrierHealth=Component->BarrierMaxHealth=Component->BarrierRemaining=0.f;
@@ -196,7 +201,12 @@ float UEGCorruptionCombatComponent::FilterDamage(AEGChessUnit* Source,FGuid Acti
   const float Absorbed=FMath::Min(BarrierHealth,Damage*FMath::Max(1.f,ShieldDamageMultiplier));
   BarrierHealth=FMath::Max(0.f,BarrierHealth-Absorbed);
   if(OutPhaseShieldAbsorbed)*OutPhaseShieldAbsorbed=Absorbed;
-  if(IsValid(BarrierVisual))BarrierVisual->SetIntegrity(BarrierMaxHealth>0.f?BarrierHealth/BarrierMaxHealth:0.f);
+  if(IsValid(BarrierVisual))
+  {
+   TOptional<FVector> AttackerLocation;
+   if(IsValid(Source))AttackerLocation=Source->GetActorLocation();
+   BarrierVisual->SetIntegrity(BarrierMaxHealth>0.f?BarrierHealth/BarrierMaxHealth:0.f,AttackerLocation);
+  }
   return 0.f;
  }
  if(BossPhase==EEGCorruptionBossPhase::Second)return WeaknessRemaining>0.f?Damage*SafeRule(BreakDamageMultiplier,1.2f,1.f):Damage;
@@ -244,12 +254,13 @@ void UEGCorruptionCombatComponent::EndBossCast(EEGCorruptionBossCastEvent Event)
  if(auto* Unit=Cast<AEGChessUnit>(GetOwner()))Unit->GetCombat()->RemoveExternalActionBlock(Action);
  OnBossCastEvent.Broadcast(Kind,Event,Action,Duration);
 }
-void UEGCorruptionCombatComponent::NotifySpreadStarted(AEGCorruptionSeed* Seed,FVector Location,float Radius,float Duration,FGuid DamageAction)
+bool UEGCorruptionCombatComponent::NotifySpreadStarted(AEGCorruptionSeed* Seed,FVector Location,float Radius,float Duration,FGuid DamageAction)
 {
- if(!bBoss||BossPhase!=EEGCorruptionBossPhase::Second||!IsCurrentBattle()||!IsValid(Seed)||!Seed->BelongsTo(Battle.Get()))return;
+ if(!bBoss||BossPhase!=EEGCorruptionBossPhase::Second||!IsCurrentBattle()||!IsValid(Seed)||!Seed->BelongsTo(Battle.Get()))return false;
  const FGuid CastRound=RoundId;
  VisualSeed=Seed;BeginBossCast(EEGCorruptionBossCast::Spread,Duration,DamageAction);
- if(IsCurrentSpread(Seed,CastRound,DamageAction)&&Battle->IsCombatRunning()&&IsValid(BossVisual))BossVisual->ShowSpreadWarning(Location,Radius,Duration);
+ return IsCurrentSpread(Seed,CastRound,DamageAction)&&Battle->IsCombatRunning()&&IsValid(BossVisual)&&
+  BossVisual->ShowSpreadWarning(Location,Radius,Duration);
 }
 void UEGCorruptionCombatComponent::NotifySpreadResolved(AEGCorruptionSeed* Seed,FVector Location,float Radius)
 {
@@ -320,10 +331,26 @@ void UEGCorruptionCombatComponent::EnterBarrier()
  BossPhase=EEGCorruptionBossPhase::Barrier;bPhaseTwo=false;bBarrierBroken=false;
  BarrierMaxHealth=FMath::Max(1.f,OpeningMaxHealth*SafeRule(BarrierHealthRatio,.4f,.01f));BarrierHealth=BarrierMaxHealth;BarrierRemaining=SafeRule(BarrierDurationSeconds,8.f,.1f);
  BarrierIntroDuration=.7f;BarrierIntroRemaining=BarrierIntroDuration;bBarrierIntroUsesSourcePose=false;bBarrierOpenSoundPlayed=false;BarrierPushbackFallbackCount=0;WallPushbackLastElapsed=0.f;WallPushbacks.Reset();BarrierBlockToken=FGuid::NewGuid();
+ const FGuid ExpectedRound=RoundId;
+ const TWeakObjectPtr<AEGChessUnit> WeakUnit=Unit;
  Unit->GetCombat()->AddExternalActionBlock(BarrierBlockToken);
  Unit->GetHeroSkill()->CancelAction();
+ if(!IsCurrentBattle()||RoundId!=ExpectedRound||!WeakUnit.IsValid()||WeakUnit->IsActorBeingDestroyed())return;
  // Reconfiguration ends the old behavior, including an independently ticking rain.
- Unit->GetHeroSkill()->ConfigureCorruptionBoss();
+ // Synthetic or alternate non-Elysia boss definitions never installed the
+ // bow behavior and therefore do not require its phase-transition reset.
+ const bool bConfigured=!Unit->GetDefinition()||Unit->GetDefinition()->HeroKind!=EEGHeroKind::Elysia||
+  Unit->GetHeroSkill()->ConfigureCorruptionBoss();
+ if(!IsCurrentBattle()||RoundId!=ExpectedRound||!WeakUnit.IsValid()||WeakUnit->IsActorBeingDestroyed())return;
+ if(!bConfigured)
+ {
+  Unit->GetCombat()->RemoveExternalActionBlock(BarrierBlockToken);
+  BarrierBlockToken.Invalidate();BarrierIntroRemaining=BarrierIntroDuration=BarrierRemaining=BarrierHealth=0.f;
+  BossPhase=EEGCorruptionBossPhase::Finished;
+  if(auto* Demo=GetWorld()->GetAuthGameMode<AEGDemoGameMode>())Demo->RequestEncounterRecovery(ExpectedRound);
+  else EndCombat();
+  return;
+ }
  for(TActorIterator<AEGCorruptionSeed> It(GetWorld());It;++It)if(It->BelongsTo(Battle.Get()))It->Destroy();
  for(TActorIterator<AEGSkillProjectile> It(GetWorld());It;++It)
   if(It->Battle.Get()==Battle.Get()&&It->Source.Get()==Unit)It->Destroy();
@@ -582,7 +609,11 @@ void UEGCorruptionCombatComponent::FinishBarrier(bool bBroken)
  {
   const auto Targets=Battle->Units();
   for(auto* Target:Targets)if(IsCurrentBattle()&&IsValid(Target)&&Unit->GetCombat()->IsValidEnemy(Target))
-   FEGCombatExecution::Damage(Unit,Target,Target->GetAttributes()->GetMaxHealth()*SafeRule(BarrierFailureHealthRatio,.2f),0.f,1.f,FGameplayEffectContextHandle(),FGuid::NewGuid());
+  {
+   FEGCombatRequest Request;Request.Source=Unit;Request.Target=Target;
+   Request.Amount=Target->GetAttributes()->GetMaxHealth()*SafeRule(BarrierFailureHealthRatio,.2f);Request.ActionId=FGuid::NewGuid();
+   FEGCombatExecution::Apply(Request);
+  }
  }
  if(IsCurrentBattle())if(auto* Audio=UEGGameAudioComponent::FindFor(Unit))Audio->StartStoryDialogue(7,true);
  if(IsCurrentBattle()&&IEGCombatant::Execute_IsAlive(Unit))OnPhaseTwo.Broadcast(Unit);
@@ -624,8 +655,8 @@ void UEGCorruptionCombatComponent::ObserveDamage(const FEGCombatResolution& Rece
    const auto* Mode=GetWorld()->GetAuthGameMode<AEGChessGameMode>();
    const auto* Layout=Mode&&Mode->GetBoard()?Mode->GetBoard()->LayoutSource.Get():nullptr;
    const float Radius=Layout?Layout->CellWidth*Layout->GetActorScale3D().X*.7f:200.f;
-   if(IsValid(BossVisual))BossVisual->ShowMarkBurst(Hit->GetActorLocation(),Radius);
-   Battle->Area(Unit,Hit->GetActorLocation(),Radius,Unit->GetAttributes()->GetAttackPower()*SafeRule(MarkDamageMultiplier,.6f),false,false,FGuid::NewGuid());
+   auto* Impact=Unit->GetNetMode()!=NM_DedicatedServer?AEGCorruptionMarkVisual::LoadDetonationSystem():nullptr;
+   Battle->Area(Unit,Hit->GetActorLocation(),Radius,Unit->GetAttributes()->GetAttackPower()*SafeRule(MarkDamageMultiplier,.6f),false,false,FGuid::NewGuid(),Impact);
   }
   return;
  }
@@ -636,7 +667,11 @@ void UEGCorruptionCombatComponent::ObserveDamage(const FEGCombatResolution& Rece
  if(!Target)return;
  const FVector Point=Target->GetActorLocation();const auto Snapshot=Battle->Units();
  for(auto* Other:Snapshot)if(IsCurrentBattle()&&IsValid(Other)&&Other!=Target&&Unit->GetCombat()->IsValidEnemy(Other)&&FVector::DistSquared2D(Point,Other->GetActorLocation())<=FMath::Square(200.f))
-  FEGCombatExecution::Damage(Unit,Other,Effective*.4f,0,1,FGameplayEffectContextHandle(),Receipt.ActionId,true);
+ {
+  FEGCombatRequest Request;Request.Kind=EEGCombatRequestKind::LinkedDamage;
+  Request.Source=Unit;Request.Target=Other;Request.Amount=Effective*.4f;Request.ActionId=Receipt.ActionId;
+  FEGCombatExecution::Apply(Request);
+ }
 }
 void UEGCorruptionCombatComponent::TickComponent(float Delta,ELevelTick Tick,FActorComponentTickFunction* Function)
 {
@@ -942,18 +977,20 @@ void UEGCorruptionCombatComponent::TickComponent(float Delta,ELevelTick Tick,FAc
    const FGuid Id=MimicAction;
    const FVector MimicTargetPoint=Target->GetActorLocation();
    if(!IsMimicCurrent())return;
+   float MimicImpactRadius=0.f;
+   TArray<FVector,TInlineAllocator<16>> AppliedHitPoints;
    const auto MimicArea=[&](float Radius,float Raw)
    {
     if(!IsMimicCurrent()||!Unit->GetCombat()->IsValidEnemy(Target))return;
-    const FVector Point=Target->GetActorLocation();const auto Victims=Battle->Units();TSet<AEGChessUnit*> Visited;
+    MimicImpactRadius=Radius;
+    const auto Victims=Battle->Units();TSet<AEGChessUnit*> Visited;
     for(auto* Victim:Victims)
     {
      if(!IsMimicCurrent())return;
      if(!Unit->GetCombat()->IsValidEnemy(Victim)||Visited.Contains(Victim)||
-        EGCombatGeometry::PointDistanceSquared(Point,Victim)>FMath::Square(Radius))continue;
+        EGCombatGeometry::PointDistanceSquared(MimicTargetPoint,Victim)>FMath::Square(Radius))continue;
      Visited.Add(Victim);Battle->Damage(Unit,Victim,Raw,Id);
     }
-    if(IsMimicCurrent())Battle->Visual(Unit,Point-FVector(0,0,85),Radius,true);
    };
    bool bMimicShieldApplied=false;
    switch(MimicKind)
@@ -965,7 +1002,9 @@ void UEGCorruptionCombatComponent::TickComponent(float Delta,ELevelTick Tick,FAc
     for(auto* Victim:Victims)
     {
      if(!IsMimicCurrent())break;
-     if(Unit->GetCombat()->IsValidEnemy(Victim))Battle->Damage(Unit,Victim,Attack*.45f,Id);
+     if(!Unit->GetCombat()->IsValidEnemy(Victim))continue;
+     const FVector HitPoint=Victim->GetActorLocation();
+     if(Battle->Damage(Unit,Victim,Attack*.45f,Id))AppliedHitPoints.Add(HitPoint);
     }
     break;
    }
@@ -981,26 +1020,15 @@ void UEGCorruptionCombatComponent::TickComponent(float Delta,ELevelTick Tick,FAc
    if(!IsMimicCurrent())return;
    if(auto* Phantom=CurrentPhantom.Get())
    {
-    // Radius reflects only attacks with an actual area. A zero radius is a
-    // single target/all-field/shield cue, not a claimed damage boundary.
-    float CueRadius=0.f;
-    switch(MimicKind)
-    {
-    case EEGHeroKind::Sakura:CueRadius=Cell*.6f;break;
-    case EEGHeroKind::Mobius:case EEGHeroKind::Elysia:CueRadius=Cell;break;
-    case EEGHeroKind::Hua:case EEGHeroKind::Eden:CueRadius=Cell*.8f;break;
-    case EEGHeroKind::VillV:CueRadius=Cell*.7f;break;
-    case EEGHeroKind::Pardofelis:CueRadius=Cell*.65f;break;
-    case EEGHeroKind::Aponia:case EEGHeroKind::Griseo:break;
-    default:CueRadius=Cell*.75f;break;
-    }
     const auto Cue=MimicKind==EEGHeroKind::Griseo?EEGCorruptionMimicCue::SelfShield:
      MimicKind==EEGHeroKind::Aponia?EEGCorruptionMimicCue::AllTargets:EEGCorruptionMimicCue::Area;
-    Phantom->NotifyCast(MimicKind==EEGHeroKind::Griseo?Unit->GetActorLocation():MimicTargetPoint,CueRadius,Cue,
-     bMimicShieldApplied&&Unit->GetHeroSkill()->GetSourceShield(TEXT("CorruptionMimic"))>0.f);
+    Phantom->NotifyCast(MimicKind==EEGHeroKind::Griseo?Unit->GetActorLocation():MimicTargetPoint,MimicImpactRadius,Cue,
+     bMimicShieldApplied&&Unit->GetHeroSkill()->GetSourceShield(TEXT("CorruptionMimic"))>0.f,AppliedHitPoints);
    }
    else if(MimicKind==EEGHeroKind::Generic&&IsValid(BossVisual))
     BossVisual->ShowMarkBurst(MimicTargetPoint,Cell*.75f);
+   else if(MimicImpactRadius>0.f)
+    Battle->Visual(Unit,MimicTargetPoint-FVector(0,0,85),MimicImpactRadius,true);
    if(IsMimicCurrent())EndBossCast(EEGCorruptionBossCastEvent::Resolved);
   }
   else if(MimicDelay<=0.f)EndBossCast(EEGCorruptionBossCastEvent::Cancelled);

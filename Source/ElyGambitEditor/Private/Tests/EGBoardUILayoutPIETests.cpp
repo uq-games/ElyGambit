@@ -29,6 +29,7 @@
 #include "Presentation/EGBoardMasterPresentation.h"
 #include "Presentation/EGBoardModelSizing.h"
 #include "UI/HUD/EGHUD.h"
+#include "UI/EGPearlGoldLayout.h"
 #include "UI/Widget/EGWidgets.h"
 #include "UI/Widget/EGDemoPanel.h"
 #include "UI/Widget/EGGradientSurface.h"
@@ -473,8 +474,10 @@ public:
     Test->TestTrue(TEXT("Ten-card layout is inside horizontal scroll clip"),A.X>=-1.f&&B.X<=ScrollSize.X+1.f&&B.X>A.X);
     const FVector2D Top=ViewGeometry.AbsoluteToLocal(G.LocalToAbsolute(FVector2D::ZeroVector));
     const FVector2D Bottom=ViewGeometry.AbsoluteToLocal(G.LocalToAbsolute(G.GetLocalSize()));
-    Test->TestTrue(TEXT("Prepared card has full 140 by 196 logical size"),
-        FMath::IsNearlyEqual(Bottom.X-Top.X,140.f,2.f)&&FMath::IsNearlyEqual(Bottom.Y-Top.Y,196.f,2.f));
+    Test->TestTrue(TEXT("Prepared card uses the hand width and a 3:4 visible frame"),
+        FMath::IsNearlyEqual(Bottom.X-Top.X,EGPearlGold::HandCardWidth,2.f)&&FMath::IsNearlyEqual(Bottom.Y-Top.Y,(Bottom.X-Top.X)*4./3.,2.));
+    if(Face)Test->TestTrue(TEXT("Cropping the hand frame preserves the underlying 5:7 artwork"),
+        FMath::IsNearlyEqual(Face->GetHeightOverride(),Face->GetWidthOverride()*1.4f,.1f));
     Test->TestTrue(TEXT("Prepared card is fully inside viewport"),Top.X>=-1.f&&Top.Y>=-1.f&&Bottom.X<=ViewSize.X+1.f&&Bottom.Y<=ViewSize.Y+1.f);
     Test->TestTrue(TEXT("Prepared card bottom is near viewport bottom"),FMath::IsNearlyEqual(ViewSize.Y-Bottom.Y,6.f,2.f));
     Test->TestTrue(TEXT("Playable board clears the complete hand"),Top.Y>=BoardBottomPixels*ViewSize.Y/Size.Y-1.f);
@@ -606,7 +609,7 @@ public:
    {
     auto* CardSize=Cast<USizeBox>(Hover->GetWidgetFromName(TEXT("CardSize")));
     if(Test->TestNotNull(TEXT("Hover has a card size widget"),CardSize))
-     Test->TestTrue(TEXT("Hover retains full preparation dimensions"),CardSize->GetWidthOverride()>=139.f&&CardSize->GetHeightOverride()>=195.f);
+     Test->TestTrue(TEXT("Preview enlarges the original card"),CardSize->GetWidthOverride()>EGPearlGold::HandCardWidth&&CardSize->GetHeightOverride()>EGPearlGold::HandCardHeight);
    }
    Next(6);return false;
   }
@@ -630,7 +633,7 @@ public:
     const FVector2D B=G.AbsoluteToLocal(HG.LocalToAbsolute(HG.GetLocalSize()));
     const FVector2D Bounds=G.GetLocalSize();
     Test->TestTrue(TEXT("Hover card uses full size and fits inside viewport"),
-        FMath::IsNearlyEqual(B.X-A.X,140.f,2.f)&&FMath::IsNearlyEqual(B.Y-A.Y,196.f,2.f)&&
+        FMath::IsNearlyEqual(B.X-A.X,EGPearlGold::HandPreviewWidth,2.f)&&FMath::IsNearlyEqual(B.Y-A.Y,EGPearlGold::HandPreviewHeight,2.f)&&
         A.X>=-1.f&&A.Y>=-1.f&&B.X<=Bounds.X+1.f&&B.Y<=Bounds.Y+1.f);
    }
    Next(7);return false;

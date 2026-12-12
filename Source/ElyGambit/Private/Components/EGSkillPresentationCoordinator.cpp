@@ -165,11 +165,20 @@ void UEGSkillPresentationCoordinator::RefreshIdleAssembly(float DeltaTime)
   const bool Running=PassiveLocomotion.IsRunning();Index=Running?2:1;
   D=(Running?P->RunAssembly:P->WalkAssembly).LoadSynchronous();
   const float Reference=Running?P->RunReferenceSpeed:P->WalkReferenceSpeed;
-  if(Reference>1)Rate=FMath::Clamp(Speed/Reference,.35f,1.8f);
+  if(Reference>1)Rate=FMath::Clamp(Speed/Reference,.05f,1.8f);
  }
  if(!D||D->Motions.IsEmpty()){ClearIdleAssembly();return;}
  if(!IdleAssembly||IdleAssemblyIndex!=Index||IdleAssembly->Definition!=D)
  {
+  float InitialClock=0.f;
+  if(IdleAssembly&&(IdleAssemblyIndex==1||IdleAssemblyIndex==2)&&(Index==1||Index==2))
+  {
+   const auto* Previous=IdleAssembly->Definition.Get();
+   const float PreviousLength=Previous&&!Previous->Motions.IsEmpty()?Previous->Motions[0].Duration:0.f;
+   const float NewLength=D->Motions[0].Duration;
+   if(FMath::IsFinite(PreviousLength)&&PreviousLength>SMALL_NUMBER&&FMath::IsFinite(NewLength)&&NewLength>SMALL_NUMBER)
+    InitialClock=FMath::Fmod(FMath::Max(0.f,PassiveClock),PreviousLength)/PreviousLength*NewLength;
+  }
   ClearIdleAssembly();
   IdleAssembly=Owner->GetWorld()->SpawnActorDeferred<AEGCombatVisual>(AEGCombatVisual::StaticClass(),FTransform::Identity,U,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
   if(!IdleAssembly)return;
@@ -178,7 +187,7 @@ void UEGSkillPresentationCoordinator::RefreshIdleAssembly(float DeltaTime)
   IdleAssembly->AttachToComponent(U->GetRootComponent(),FAttachmentTransformRules::KeepRelativeTransform);
   IdleAssembly->SetActorRelativeTransform(FTransform(P->PresentationRotation,FVector(0,0,-88+P->PresentationGroundOffset),P->MeshScale));
   IdleAssembly->SetBoardModelScale(FEGBoardModelSizing::Resolve(U->GetDefinition(),U),P->PresentationGroundOffset);
-  IdleAssemblyIndex=Index;PassiveClock=0;
+  IdleAssemblyIndex=Index;PassiveClock=InitialClock;
   auto* Body=U->GetVisiblePresentationMesh();
   if(Body&&bHua&&(Index==1||Index==2))
   {

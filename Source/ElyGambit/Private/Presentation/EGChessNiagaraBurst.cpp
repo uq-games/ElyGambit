@@ -1,4 +1,5 @@
 #include "Presentation/EGChessNiagaraBurst.h"
+#include "Presentation/EGPresentationAuthoringService.h"
 #include "Components/EGHeroSkillComponent.h"
 #include "Components/EGBattleContextComponent.h"
 #include "NiagaraComponent.h"
@@ -9,14 +10,6 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
-#if WITH_EDITOR
-#include "NiagaraEmitter.h"
-#include "NiagaraRendererProperties.h"
-#include "NiagaraScriptSourceBase.h"
-#include "Serialization/JsonSerializer.h"
-#include "Serialization/JsonWriter.h"
-#include "UObject/UnrealType.h"
-#endif
 
 AEGChessNiagaraBurst::AEGChessNiagaraBurst()
 {
@@ -106,46 +99,6 @@ void AEGChessNiagaraBurst::EndPlay(const EEndPlayReason::Type Reason)
 }
 FString AEGChessNiagaraBurst::AuditPrivateSystem(UNiagaraSystem* System)
 {
-#if WITH_EDITOR
- TSharedRef<FJsonObject> Root=MakeShared<FJsonObject>();TArray<TSharedPtr<FJsonValue>> Rows;
- bool Good=IsValid(System)&&System->GetOutermost()->GetName().StartsWith(TEXT("/Game/Assets/FXs/Characters/"));
- if(Good)for(const auto& Handle:System->GetEmitterHandles())
- {
-  auto* Instance=Handle.GetInstance().Emitter.Get();auto* Data=Handle.GetEmitterData();
-  TSharedRef<FJsonObject> Row=MakeShared<FJsonObject>();Row->SetStringField(TEXT("id"),Handle.GetId().ToString());
-  Row->SetStringField(TEXT("name"),Handle.GetName().ToString());
-  bool Private=Instance&&Instance->IsIn(System)&&Instance->GetOutermost()==System->GetOutermost()&&Data;
-  Row->SetStringField(TEXT("emitter"),Instance?Instance->GetPathName():TEXT(""));
-  TArray<TSharedPtr<FJsonValue>> Renderers;
-  if(Data)
-  {
-   for(const auto* Renderer:Data->GetRenderers())
-   {
-    Private=Private&&Renderer&&Renderer->IsIn(System)&&Renderer->GetOutermost()==System->GetOutermost();
-    Renderers.Add(MakeShared<FJsonValueString>(Renderer?Renderer->GetPathName():TEXT("")));
-   }
-   const auto* Graph=Data->GraphSource.Get();
-   Private=Private&&Graph&&Graph->IsIn(System)&&Graph->GetOutermost()==System->GetOutermost();
-   Row->SetStringField(TEXT("graph"),Graph?Graph->GetPathName():TEXT(""));
-   const auto* GraphProperty=Graph?FindFProperty<FObjectPropertyBase>(Graph->GetClass(),TEXT("NodeGraph")):nullptr;
-   const UObject* NodeGraph=GraphProperty?GraphProperty->GetObjectPropertyValue_InContainer(Graph):nullptr;
-   Private=Private&&NodeGraph&&NodeGraph->IsIn(System)&&NodeGraph->GetOutermost()==System->GetOutermost();
-   Row->SetStringField(TEXT("node_graph"),NodeGraph?NodeGraph->GetPathName():TEXT(""));
-   if(const auto* Nodes=NodeGraph?FindFProperty<FArrayProperty>(NodeGraph->GetClass(),TEXT("Nodes")):nullptr)
-   {
-    const auto* Inner=CastField<FObjectPropertyBase>(Nodes->Inner);FScriptArrayHelper Array(Nodes,Nodes->ContainerPtrToValuePtr<void>(NodeGraph));
-    Private=Private&&Inner;
-    if(Inner)for(int32 I=0;I<Array.Num();++I)
-    {const UObject* Node=Inner->GetObjectPropertyValue(Array.GetRawPtr(I));Private=Private&&Node&&Node->IsIn(System)&&Node->GetOutermost()==System->GetOutermost();}
-   }
-   else Private=false;
-  }
-  Row->SetArrayField(TEXT("renderers"),Renderers);Row->SetBoolField(TEXT("private"),Private);Good=Good&&Private;
-  Rows.Add(MakeShared<FJsonValueObject>(Row));
- }
- Root->SetStringField(TEXT("status"),Good?TEXT("PASS"):TEXT("FAIL"));Root->SetArrayField(TEXT("emitters"),Rows);
- FString Result;auto Writer=TJsonWriterFactory<>::Create(&Result);FJsonSerializer::Serialize(Root,Writer);return Result;
-#else
- return TEXT("{\"status\":\"UNAVAILABLE_OUTSIDE_EDITOR\"}");
-#endif
+ auto* Service = IEGPresentationAuthoringService::Get();
+ return Service ? Service->AuditPrivateSystem(System) : TEXT("{\"status\":\"UNAVAILABLE_OUTSIDE_EDITOR\"}");
 }

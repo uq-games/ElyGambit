@@ -15,6 +15,7 @@
 #include "Placement/EGDeploymentBoard.h"
 #include "Skills/EGHumanArrowProjectile.h"
 #include "Presentation/EGElysiaHerrscherPresentationComponent.h"
+#include "Presentation/EGSkillNotify.h"
 #include "Engine/World.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -61,6 +62,39 @@ bool IntersectsForwardLane(const AEGDeploymentBoard* Board,const AEGChessUnit* O
  }
  return false;
 }
+}
+
+float UEGElysiaHerrscherSkillBehavior::BasicTimingScale(const UEGHeroDefinition* Definition,bool bOriginActive,const UAnimMontage* Montage)
+{
+ if(bOriginActive)
+ {
+  const auto* Rules=Definition?Cast<UEGElysiaHerrscherSkillDefinition>(Definition->SkillDefinition):nullptr;
+  return Rules&&FMath::IsFinite(Rules->OriginActionPlaybackRate)&&Rules->OriginActionPlaybackRate>0.f
+   ?Rules->OriginActionPlaybackRate:1.f;
+ }
+ if(Montage)for(const auto& Entry:Montage->Notifies)
+  if(const auto* Notify=Cast<UEGSkillNotify>(Entry.Notify);Notify&&Notify->Event==TEXT("Finish")&&Entry.GetTime()>0.f)
+   return Entry.GetTime();
+ return 1.f;
+}
+
+bool UEGElysiaHerrscherSkillBehavior::PlanBowRetime(const UAnimMontage* Montage,float Rate,float AttackSpeed,FEGHumanBowRetimePlan& OutPlan)
+{
+ if(!Montage)return false;
+ float Hit=-1.f,Finish=-1.f;
+ for(const auto& Entry:Montage->Notifies)if(const auto* Notify=Cast<UEGSkillNotify>(Entry.Notify))
+ {if(Notify->Event==TEXT("Hit")&&Hit<0.f)Hit=Entry.GetTime();if(Notify->Event==TEXT("Finish")&&Finish<0.f)Finish=Entry.GetTime();}
+ const float AssetRate=Montage->RateScale,Speed=FMath::Max(.1f,AttackSpeed);
+ const float OldEffectiveRate=Rate*AssetRate;
+ if(!(FMath::IsFinite(Hit)&&FMath::IsFinite(Finish)&&FMath::IsFinite(AssetRate)&&Hit>0.f&&Finish>Hit&&AssetRate>.01f&&OldEffectiveRate>.01f))return false;
+ const float OldHitSeconds=Hit/OldEffectiveRate;
+ const float PrepareSeconds=FMath::Min(.1f/Speed,OldHitSeconds*.25f);
+ const float AimWindow=OldHitSeconds-PrepareSeconds;
+ const float Switch=Hit-AimWindow*Speed;
+ const float PrepareRate=Switch/(PrepareSeconds*AssetRate),AimRate=Speed/AssetRate;
+ if(!(FMath::IsFinite(PrepareRate)&&FMath::IsFinite(AimRate)&&Switch>0.f&&Switch<Hit&&AimWindow>.01f&&PrepareRate>AimRate&&PrepareRate<=40.f))return false;
+ OutPlan.SwitchPosition=Switch;OutPlan.HitPosition=Hit;OutPlan.PrepareRate=PrepareRate;OutPlan.AimRate=AimRate;
+ return true;
 }
 
 void UEGElysiaHerrscherSkillBehavior::Initialize(UEGHeroSkillComponent* InSkill,UEGBattleContextComponent* InBattle)
@@ -399,7 +433,13 @@ void UEGElysiaHerrscherSkillBehavior::ActionEnded(bool Completed)
    {
     Phase=EPhase::Origin;OriginCursor=0;OriginEndTime=Unit->GetWorld()->GetTimeSeconds()+D->OriginSeconds;
     Skill->OnStatusChanged.Broadcast();
-    PublishPresentationPhase(EEGElysiaHerrscherPresentationPhase::Origin,ActiveAction);
+    // A synchronous observer may cancel, stop the round or destroy the owner.
+    // Never publish an old Origin after that interruption. The entry was
+    // already released, so returning to bow must not refund its committed cost.
+    if(IsCurrentBattle()&&Unit.IsValid()&&!Unit->IsActorBeingDestroyed()&&Skill.IsValid()&&
+       Skill->IsActionRunning()&&Skill->ActionId==ActiveAction)
+     PublishPresentationPhase(EEGElysiaHerrscherPresentationPhase::Origin,ActiveAction);
+    else if(IsCurrentBattle()&&Unit.IsValid()&&!Unit->IsActorBeingDestroyed())ReturnToBow();
    }
    else ReturnToBow();
   }

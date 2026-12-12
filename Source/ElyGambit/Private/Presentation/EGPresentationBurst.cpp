@@ -5,57 +5,95 @@
 #include "Engine/World.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "NiagaraComponent.h"
+#include "NiagaraSystem.h"
 #include "UObject/ConstructorHelpers.h"
+
+namespace
+{
+constexpr float AreaReferenceRadius = 100.f;
+constexpr float ImpactLifetime = .65f;
+}
 
 AEGPresentationBurst::AEGPresentationBurst()
 {
- PrimaryActorTick.bCanEverTick=true;
- SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
- static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane"));
- static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere"));
- static ConstructorHelpers::FObjectFinder<UMaterialInterface> RingMaterial(TEXT("/Game/Assets/Environments/Board/Materials/MI_ChessPlacementRing"));
- Ring=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Ring"));
- Ring->SetupAttachment(GetRootComponent());Ring->SetStaticMesh(Plane.Object);
- Ring->SetMaterial(0,RingMaterial.Object);Ring->SetRelativeLocation(FVector(0,0,3));
- Ring->SetCollisionEnabled(ECollisionEnabled::NoCollision);Ring->SetCastShadow(false);
- for(int32 I=0;I<8;++I)
- {
-  auto* Spark=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Spark%d"),I));
-  Spark->SetupAttachment(GetRootComponent());Spark->SetStaticMesh(Sphere.Object);
-  Spark->SetCollisionEnabled(ECollisionEnabled::NoCollision);Spark->SetCastShadow(false);
-  Spark->SetRelativeScale3D(FVector(.025f,.025f,.12f));Sparks.Add(Spark);
- }
+ SetReplicates(false);
  SetActorEnableCollision(false);
+
+ Effect = CreateDefaultSubobject<UNiagaraComponent>(TEXT("Effect"));
+ SetRootComponent(Effect);
+ Effect->SetAutoActivate(false);
+
+ static ConstructorHelpers::FObjectFinderOptional<UNiagaraSystem> Impact(
+  TEXT("/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_CombatImpact.NS_CombatImpact"));
+ static ConstructorHelpers::FObjectFinderOptional<UNiagaraSystem> Area(
+  TEXT("/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_CombatArea.NS_CombatArea"));
+ static ConstructorHelpers::FObjectFinderOptional<UNiagaraSystem> Contact(
+  TEXT("/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_ContactFlash.NS_ContactFlash"));
+ static ConstructorHelpers::FObjectFinderOptional<UNiagaraSystem> Placement(
+  TEXT("/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_PiecePlacement.NS_PiecePlacement"));
+ static ConstructorHelpers::FObjectFinderOptional<UNiagaraSystem> Merge(
+  TEXT("/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_PieceMerge.NS_PieceMerge"));
+ ImpactSystem = Impact.Get();
+ AreaSystem = Area.Get();
+ ContactSystem = Contact.Get();
+ PlacementSystem = Placement.Get();
+ MergeSystem = Merge.Get();
 }
-AEGPresentationBurst* AEGPresentationBurst::Spawn(UWorld* World,FVector Position,UMaterialInterface* Material,float Size)
+
+AEGPresentationBurst* AEGPresentationBurst::SpawnImpact(UWorld* World, FVector Position, float Scale, FGuid Round,
+ UNiagaraSystem* OverrideSystem)
 {
- if(!World||World->GetNetMode()==NM_DedicatedServer)return nullptr;
- auto* Burst=World->SpawnActor<AEGPresentationBurst>(Position,FRotator::ZeroRotator);
- if(!Burst)return nullptr;
- Burst->Radius=Size;Burst->SetLifeSpan(.65f);
- FLinearColor Color;if(Material&&Material->GetVectorParameterValue(FMaterialParameterInfo(TEXT("Color")),Color))if(auto* MID=Burst->Ring->CreateDynamicMaterialInstance(0))MID->SetVectorParameterValue(TEXT("Tint"),Color);
- for(const auto& Spark:Burst->Sparks)if(Material)Spark->SetMaterial(0,Material);
- Burst->Tick(0.f);return Burst;
+ auto* System=OverrideSystem ? OverrideSystem : GetDefault<AEGPresentationBurst>()->ImpactSystem.Get();
+ return SpawnSystem(World, Position, System, Scale, ImpactLifetime, Round);
 }
-AEGPresentationBurst* AEGPresentationBurst::SpawnContact(UWorld* World,FVector Position,UMaterialInterface* Material,FGuid Round)
+
+AEGPresentationBurst* AEGPresentationBurst::SpawnArea(UWorld* World, FVector Position, float Radius, FGuid Round,
+ UNiagaraSystem* OverrideSystem)
 {
- auto* Burst=Spawn(World,Position,Material,.55f);
- if(Burst){Burst->bContact=true;Burst->RoundId=Round;Burst->Ring->SetVisibility(false);Burst->SetLifeSpan(.18f);}
- return Burst;
+ auto* System=OverrideSystem ? OverrideSystem : GetDefault<AEGPresentationBurst>()->AreaSystem.Get();
+ return SpawnSystem(World, Position, System, Radius / AreaReferenceRadius, ImpactLifetime, Round);
 }
-void AEGPresentationBurst::Tick(float DeltaSeconds)
+
+AEGPresentationBurst* AEGPresentationBurst::SpawnContact(UWorld* World, FVector Position, FGuid Round)
 {
- Super::Tick(DeltaSeconds);Age+=DeltaSeconds;
- const float T=FMath::Clamp(Age/(bContact?.18f:.65f),0.f,1.f);
- const float Width=FixedAreaRadius>0?FixedAreaRadius/50.f:(.3f+T*1.8f)*Radius;
- Ring->SetRelativeScale3D(FVector(Width,Width,1));
- Ring->SetVisibility(!bContact&&T<.8f);
- for(int32 I=0;I<Sparks.Num();++I)
+ return SpawnSystem(World, Position, GetDefault<AEGPresentationBurst>()->ContactSystem, 1.f, .18f, Round);
+}
+
+AEGPresentationBurst* AEGPresentationBurst::SpawnPlacement(UWorld* World, FVector Position, float Scale)
+{
+ return SpawnSystem(World, Position, GetDefault<AEGPresentationBurst>()->PlacementSystem, Scale, ImpactLifetime, FGuid());
+}
+
+AEGPresentationBurst* AEGPresentationBurst::SpawnMerge(UWorld* World, FVector Position)
+{
+ return SpawnSystem(World, Position, GetDefault<AEGPresentationBurst>()->MergeSystem, 1.f, ImpactLifetime, FGuid());
+}
+
+AEGPresentationBurst* AEGPresentationBurst::SpawnSystem(UWorld* World, FVector Position, UNiagaraSystem* System,
+ float Scale, float Lifetime, FGuid Round)
+{
+ if (!IsValid(World) || World->GetNetMode() == NM_DedicatedServer || !IsValid(System) ||
+     Position.ContainsNaN() || !FMath::IsFinite(Scale) || Scale <= 0.f)
  {
-  const float Angle=I*UE_TWO_PI/Sparks.Num();
-  Sparks[I]->SetRelativeLocation(FVector(FMath::Cos(Angle),FMath::Sin(Angle),0)*(15+T*65)*Radius+FVector(0,0,15+FMath::Sin(T*UE_PI)*65*Radius));
-  Sparks[I]->SetRelativeScale3D(FVector(.035f,.035f,.13f)*(1-T)*Radius);
+  return nullptr;
  }
+
+ FActorSpawnParameters Params;
+ Params.ObjectFlags |= RF_Transient;
+ auto* Burst = World->SpawnActor<AEGPresentationBurst>(Position, FRotator::ZeroRotator, Params);
+ if (!Burst)
+ {
+  return nullptr;
+ }
+
+ Burst->RoundId = Round;
+ Burst->SetActorScale3D(FVector(Scale));
+ Burst->SetLifeSpan(Lifetime);
+ Burst->Effect->SetAsset(System);
+ if(!FMath::IsNearlyEqual(Scale,1.f))Burst->Effect->SetVariableFloat(TEXT("User.BoardScale"),Scale);
+ Burst->Effect->Activate();
+ return Burst;
 }
 
 namespace
@@ -108,6 +146,23 @@ AEGDescentRing* AEGDescentRing::SpawnTelegraph(UWorld* World,FVector Position,UM
  Ring->Outer->SetRelativeScale3D(FVector(InRadius/50.f,InRadius/50.f,1));
  Ring->Inner->SetRelativeScale3D(FVector(InRadius/50.f*.05f,InRadius/50.f*.05f,1));
  return Ring;
+}
+AEGDescentRing* AEGDescentRing::SpawnTrackedTelegraph(UWorld* World,FVector Position,UMaterialInterface* Material,float InRadius)
+{
+ if(!World||World->GetNetMode()==NM_DedicatedServer||!Material||!FMath::IsFinite(InRadius)||InRadius<=1.f)return nullptr;
+ auto* Ring=World->SpawnActor<AEGDescentRing>(Position,FRotator::ZeroRotator);
+ if(!Ring)return nullptr;
+ Ring->ProgressMaterial=Ring->Outer->CreateDynamicMaterialInstance(0,Material);
+ if(!Ring->ProgressMaterial){Ring->Destroy();return nullptr;}
+ Ring->Inner->SetVisibility(false);
+ Ring->Outer->SetRelativeScale3D(FVector(InRadius/50.f,InRadius/50.f,1));
+ Ring->SetActorTickEnabled(false);
+ Ring->SetWarningProgress(0.f);
+ return Ring;
+}
+void AEGDescentRing::SetWarningProgress(float Progress)
+{
+ if(ProgressMaterial)ProgressMaterial->SetScalarParameterValue(TEXT("WarningProgress"),FMath::Clamp(Progress,0.f,1.f));
 }
 AEGDescentRing* AEGDescentRing::SpawnShockwave(UWorld* World,FVector Position,UMaterialInterface* Material,float InRadius,float InDuration)
 {

@@ -8,8 +8,8 @@ class AEGChessUnit;
 class UAudioComponent;
 class UEGBattleContextComponent;
 class UEGMonsterSkillBehavior;
-class UMaterialInstanceDynamic;
-class UStaticMeshComponent;
+class UNiagaraComponent;
+class UNiagaraSystem;
 class USoundBase;
 enum class EEGMonsterEffectCue : uint8;
 
@@ -43,17 +43,21 @@ class ELYGAMBIT_API AEGMonsterEffectCueVisual : public AActor
  GENERATED_BODY()
 public:
  AEGMonsterEffectCueVisual();
- static AEGMonsterEffectCueVisual* Spawn(AEGChessUnit* Source,AEGChessUnit* Target,UEGBattleContextComponent* Battle,FGuid Round,EEGMonsterEffectCue Cue);
+ static AEGMonsterEffectCueVisual* Spawn(AEGChessUnit* Source,AEGChessUnit* Target,UEGBattleContextComponent* Battle,FGuid Round,
+  EEGMonsterEffectCue Cue,UNiagaraSystem* OverrideSystem=nullptr);
  virtual void Tick(float DeltaSeconds) override;
+ // Preparation queries the same class defaults as Spawn, without creating a visual.
+ UNiagaraSystem* GetCueSystem(EEGMonsterEffectCue Cue) const;
 private:
- UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Ring;
- UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Glyph;
- UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> RingMaterial;
- UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> GlyphMaterials;
+ void UpdateTargetAnchor();
+
+ UPROPERTY(Transient) TObjectPtr<UNiagaraComponent> Effect;
+ UPROPERTY() TObjectPtr<UNiagaraSystem> ShieldEffect;
+ UPROPERTY() TObjectPtr<UNiagaraSystem> HealEffect;
+ UPROPERTY() TObjectPtr<UNiagaraSystem> SpeedEffect;
  TWeakObjectPtr<AEGChessUnit> Source;
  TWeakObjectPtr<AEGChessUnit> Target;
  TWeakObjectPtr<UEGBattleContextComponent> Battle;
  FGuid Round;
- FLinearColor Color=FLinearColor::White;
  float Age=0.f;
 };

@@ -3,10 +3,7 @@
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
 #include "Presentation/EGCombatAnimInstance.h"
-#include "Character/EGChessUnit.h"
-#include "Character/EGVillVEmplacement.h"
-#include "Placement/EGPlacementVisuals.h"
-#include "Data/EGHeroDefinition.h"
+#include "Presentation/EGCombatVisualOwnerAdapter.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -192,16 +189,8 @@ void AEGCombatVisual::RebuildPreview()
 		Child->SetAbsolute(false, false, true);
 		AttachmentParents[Index] = ParentIndex;
 	}
-	const auto* Unit = Cast<AEGChessUnit>(GetOwner());
-	const auto* Piece = Cast<AEGArtPiece>(GetOwner());
-	const auto* Deployment = Cast<AEGDeployedPiece>(Piece);
-	const auto* PieceDefinition = Piece ? Piece->HeroVisualDefinition.Get() : nullptr;
-	const bool bVillVRig = Cast<AEGVillVEmplacement>(GetOwner())
-		|| (Unit && Unit->GetDefinition() && Unit->GetDefinition()->HeroKind == EEGHeroKind::VillV)
-		|| (PieceDefinition && (PieceDefinition->HeroKind == EEGHeroKind::VillV
-			|| PieceDefinition->HeroId == TEXT("VillV_Gatling") || PieceDefinition->HeroId == TEXT("VillV_Cannon")))
-		|| (Deployment && Deployment->PartRole != EEGDeploymentPart::Hero);
-	for (int32 Effect = 0; !bVillVRig && Effect < Motion->Effects.Num(); ++Effect)
+	const bool bSuppressSourceEffects = EGCombatVisualOwnerAdapter::SuppressSourceEffectTracks(GetOwner());
+	for (int32 Effect = 0; !bSuppressSourceEffects && Effect < Motion->Effects.Num(); ++Effect)
 	{
 		if (const auto* Data = Motion->Effects[Effect].Effect.Get())
 		{
@@ -265,9 +254,7 @@ void AEGCombatVisual::EvaluatePreview()
          ModelTransform.SetScale3D(ModelTransform.GetScale3D()*PartBoardScale);
          FTransform BodyTransform=ModelTransform*GetActorTransform();
          if(PartBoardScale!=1.f)BodyTransform.AddToTranslation(FVector(0,0,BoardGroundOffset));
-         if(const auto* Unit=Cast<AEGChessUnit>(GetOwner());Unit&&IEGCombatant::Execute_IsAlive(Unit))
-          if(const auto* P=Unit->GetDefinition()?Unit->GetDefinition()->PresentationDefinition.Get():nullptr;P&&(P->HoverHeight>0||P->HoverAmplitude>0))
-           BodyTransform.AddToTranslation(FVector(0,0,P->HoverHeight+P->HoverAmplitude*FMath::Sin(GetWorld()->GetTimeSeconds()*2.f*PI*P->HoverFrequency)));
+         BodyTransform.AddToTranslation(FVector(0,0,EGCombatVisualOwnerAdapter::BodyHoverOffset(GetOwner(),GetWorld())));
          Part->SetWorldTransform(BodyTransform);
         }
 		Source.ApplyRenderBindings(Part,this,Sample);
@@ -335,10 +322,8 @@ void AEGCombatVisual::EvaluatePreview()
 			}
 		}
 	}
- if(BodyMesh&&bDriveBodyPose&&BodyState==3)
-  if(const auto* Unit=Cast<AEGChessUnit>(GetOwner()))
-   if(const auto* P=Unit->GetDefinition()?Unit->GetDefinition()->PresentationDefinition.Get():nullptr;P&&P->DeathVisualHideDelay>=0.f&&SourceTime>=P->DeathVisualHideDelay)
-    BodyMesh->SetVisibility(false);
+ if(BodyMesh&&EGCombatVisualOwnerAdapter::HideDeathBody(GetOwner(),bDriveBodyPose,BodyState,SourceTime))
+  BodyMesh->SetVisibility(false);
 	EvaluateEffects(*Motion);
 }
 

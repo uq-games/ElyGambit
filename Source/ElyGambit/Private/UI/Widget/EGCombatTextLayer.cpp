@@ -200,7 +200,14 @@ void UEGCombatTextLayer::AddNumber(AEGChessUnit* Target,float Amount,bool bHeali
  Entry.bEnemyDamage=bEnemyDamage;Entry.Direction=Direction;
  ++PresentedCount;
  if(!GetWorld()->GetTimerManager().IsTimerActive(AnimationTimer))
-  GetWorld()->GetTimerManager().SetTimer(AnimationTimer,this,&ThisClass::Animate,1.f/60.f,true);
+ {
+  // Animate samples absolute world time. Catch-up callbacks after a slow
+  // frame would reproject the same entries at the same instant.
+  FTimerManagerTimerParameters Timer;
+  Timer.bLoop=true;
+  Timer.bMaxOncePerFrame=true;
+  GetWorld()->GetTimerManager().SetTimer(AnimationTimer,this,&ThisClass::Animate,1.f/60.f,Timer);
+ }
 }
 void UEGCombatTextLayer::Release(int32 Index)
 {

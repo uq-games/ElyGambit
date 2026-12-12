@@ -17,12 +17,21 @@ class USizeBox;
 class UCanvasPanel;
 class AEGChessUnit;
 class UEGHeroRoster;
+class UEGInspectionSelection;
 class UEGHeroDefinition;
 class UEGDragFeedback;
 class UEGHeroInfoWidget;
 class UEGCardDefinition;
 class USlider;
 
+// Serialized Action values are retained for existing Widget Blueprints.
+namespace EGBoardAction
+{
+ constexpr int32 BuyShopSlot=10, RefreshShop=11, ToggleShopLock=12;
+ constexpr int32 ToggleStatistics=20, SelectStatisticsMetric=23, WithdrawInspected=30;
+ constexpr int32 ToggleCatalogue=40, InspectCatalogueHero=41, CloseCatalogue=42;
+ constexpr int32 Pause=90, PreviewOffset=1000;
+}
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FEGBoardAction,int32,Action,int32,Index);
 UCLASS()
 class ELYGAMBIT_API UEGBoardButton : public UButton
@@ -33,7 +42,7 @@ public:
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Board") int32 Index=0;
  FEGBoardAction OnRequested;
  UFUNCTION() void Invoke(){OnRequested.Broadcast(Action,Index);}
- UFUNCTION() void Preview(){OnRequested.Broadcast(1000+Action,Index);}
+ UFUNCTION() void Preview(){OnRequested.Broadcast(EGBoardAction::PreviewOffset+Action,Index);}
  UFUNCTION() void Leave(){OnRequested.Broadcast(-Action,Index);}
 };
 
@@ -170,7 +179,7 @@ public:
     UFUNCTION(BlueprintCallable,Category="UI") void InspectUnit(AEGChessUnit* Unit);
     UFUNCTION(BlueprintCallable,Category="UI") void InspectHero(UEGHeroRoster* Roster,FGuid HeroId);
     UFUNCTION(BlueprintCallable,Category="UI") void CloseHeroDetails();
-    UFUNCTION(BlueprintPure,Category="UI") bool HasHeroSelection() const {return InspectedUnit.IsValid()||InspectedHero.IsValid();}
+    UFUNCTION(BlueprintPure,Category="UI") bool HasHeroSelection() const;
     UFUNCTION(BlueprintCallable,Category="UI") void SelectStagePreview(int32 StageNumber);
     UFUNCTION(BlueprintPure,Category="UI") int32 GetSelectedPreviewStage() const {return SelectedPreviewStage;}
     UFUNCTION(BlueprintCallable,Category="UI") void ToggleStagePanel();
@@ -223,7 +232,6 @@ private:
     UPROPERTY(Transient) TObjectPtr<UTextBlock> UISoundVolumeText;
     UFUNCTION() void RefreshBattleStatistics();
     UFUNCTION() void MarkBattleStatisticsDirty();
-    UPROPERTY(Transient) TWeakObjectPtr<class AEGDemoGameMode> BoardRun;
     UPROPERTY(Transient) TObjectPtr<UEGDragFeedback> DragFeedback;
     UPROPERTY(Transient) TObjectPtr<UEGHeroInfoWidget> SkillInformation;
     UPROPERTY(Transient) TObjectPtr<UEGHeroInfoWidget> CardPreviewInformation;
@@ -252,15 +260,11 @@ private:
     UFUNCTION() void CloseInformationViews();
     UFUNCTION() void SellInspectedInformation();
     void RebindInspectionSource();
-    void BindInspectedUnit(AEGChessUnit* Unit);
+    UEGInspectionSelection* EnsureInspectionSelection();
+    void InspectionActorDestroyed();
+    void InspectionSelectionInvalidated();
     void RefreshStagePreviews();
-    UFUNCTION() void InspectedActorDestroyed(AActor* Actor);
-    UFUNCTION() void InspectedAttributeChanged(FName Attribute,float OldValue,float NewValue);
-    UFUNCTION() void InspectedStatusChanged();
-    UFUNCTION() void InspectedHeroChanged(FGuid HeroId);
-    UPROPERTY(Transient) TWeakObjectPtr<AEGChessUnit> InspectedUnit;
-    UPROPERTY(Transient) TWeakObjectPtr<UEGHeroRoster> InspectedRoster;
-    FGuid InspectedHero;
+    UPROPERTY(Transient) TObjectPtr<UEGInspectionSelection> InspectionSelection;
     UPROPERTY(Transient) TArray<TObjectPtr<UEGStagePreviewButton>> PreviewButtons;
     UPROPERTY(Transient) TArray<TObjectPtr<USizeBox>> SimpleStageHosts;
     UPROPERTY(Transient) TArray<TObjectPtr<UCanvasPanel>> SimpleStageColumns;

@@ -1154,6 +1154,8 @@ bool FEGVillVSeatedFXLifecycle::RunTest(const FString&)
  TGuardValue<TObjectPtr<UEGVillVCombatFXDefinition>> ConfigGuard(Def->SourceCombatFX,TObjectPtr<UEGVillVCombatFXDefinition>());
  AEGChessUnit* Target=nullptr;
  bool bExpectV2=false,bSawGunV2=false,bSawCannonV2=false;
+ TSet<const UNiagaraSystem*> ObservedNiagara;
+ bool bSawCompleteNiagaraShot=false;
  auto Check=[&]()
  {
   int32 Effects=0,Shots=0;bool bVisibleShot=false;
@@ -1164,9 +1166,21 @@ bool FEGVillVSeatedFXLifecycle::RunTest(const FString&)
    for(const auto* Part:Parts)if(IsValid(Part)&&Part->IsVisible()&&Part->GetStaticMesh()&&
     (Part->ComponentHasTag(TEXT("VillVShotMuzzle"))||Part->ComponentHasTag(TEXT("VillVShotRelease"))||
      Part->ComponentHasTag(TEXT("VillVShotProjectile"))||Part->ComponentHasTag(TEXT("VillVShotImpact"))))bVisibleShot=true;
+   TArray<UNiagaraComponent*> Systems;It->GetComponents(Systems);
+   int32 Layers=0;
+   for(const auto* Component:Systems)
+   {
+    if(!IsValid(Component)||!Component->GetAsset()||!Component->IsRegistered())continue;
+    if(Component->ComponentHasTag(TEXT("VillVShotMuzzle")))Layers|=1;
+    else if(Component->ComponentHasTag(TEXT("VillVShotProjectile")))Layers|=2;
+    else if(Component->ComponentHasTag(TEXT("VillVShotImpact")))Layers|=4;
+    else continue;
+    ObservedNiagara.Add(Component->GetAsset());
+   }
+   bSawCompleteNiagaraShot|=Layers==7;
+   bVisibleShot|=Layers==7;
   }
   for(TActorIterator<AEGSourceEffect> It(E.W);It;++It)if(It->GetOwner()==U&&!It->IsActorBeingDestroyed())++Effects;
-  for(TActorIterator<AEGChessNiagaraBurst> It(E.W);It;++It)if(It->GetOwner()==U&&!It->IsActorBeingDestroyed())++Effects;
   for(TActorIterator<AEGCombatVisual> It(E.W);It;++It)
   {
    const auto* Owner=It->GetOwner();
@@ -1174,7 +1188,7 @@ bool FEGVillVSeatedFXLifecycle::RunTest(const FString&)
    TArray<UStaticMeshComponent*> Parts;It->GetComponents(Parts);
    for(const auto* Part:Parts)if(Part->ComponentHasTag(TEXT("EGSourcePreviewOwnedFX")))++Effects;
   }
-  TestEqual(TEXT("Retired VillV action, device, and transition effects remain absent"),Effects,0);
+  TestEqual(TEXT("Retired VillV source playback actors remain absent"),Effects,0);
   if(bExpectV2)
   {
    TestTrue(TEXT("V2 owned shot actors stay within the hard cap"),Shots<=24);
@@ -1223,6 +1237,14 @@ bool FEGVillVSeatedFXLifecycle::RunTest(const FString&)
   for(TActorIterator<AEGVillVShotVisual> It(E.W);It;++It)if(It->GetOwner()==U&&!It->IsActorBeingDestroyed())++LiveShots;
  }
  if(!TestTrue(TEXT("A real V2 shot exists before stop"),LiveShots>0))return false;
+ for(const auto& Preset:V2Config->ShotPresetsV2)
+ {
+  if(!Preset.NiagaraMuzzle.System)continue;
+  TestTrue(TEXT("Configured Niagara shot contains independent muzzle, tracer and impact"),bSawCompleteNiagaraShot);
+  TestTrue(TEXT("Observed configured muzzle in a real shot"),ObservedNiagara.Contains(Preset.NiagaraMuzzle.System.Get()));
+  TestTrue(TEXT("Observed configured tracer in a real shot"),ObservedNiagara.Contains(Preset.NiagaraTracer.System.Get()));
+  TestTrue(TEXT("Observed configured impact in a real shot"),ObservedNiagara.Contains(Preset.NiagaraImpact.System.Get()));
+ }
  M->Stop();
  int32 RemainingShots=0;for(TActorIterator<AEGVillVShotVisual> It(E.W);It;++It)if(It->GetOwner()==U&&!It->IsActorBeingDestroyed())++RemainingShots;
  TestEqual(TEXT("Stop destroys owned V2 shot actors"),RemainingShots,0);

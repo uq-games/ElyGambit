@@ -12,6 +12,7 @@
 #include "Components/EGHeroSkillComponent.h"
 #include "Components/EGBattleContextComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
 #include "Character/EGChessUnit.h"
 #include "Interaction/EGCombatant.h"
@@ -19,6 +20,9 @@
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/World.h"
+#include "Actor/EGBoard.h"
+#include "Game/EGChessGameMode.h"
+#include "Placement/EGDeploymentBoard.h"
 
 AEGVillVShotVisual::AEGVillVShotVisual()
 {
@@ -115,12 +119,29 @@ void AEGVillVShotVisual::EndPlay(const EEndPlayReason::Type Reason)
 }
 
 
+FVector AEGVillVShotVisual::TargetGround(const AEGChessUnit& Target)
+{
+    const auto* Capsule=Target.GetCapsuleComponent();
+    FVector Ground=Target.GetActorLocation();
+    const auto* Mode=Target.GetWorld()?Target.GetWorld()->GetAuthGameMode<AEGChessGameMode>():nullptr;
+    const auto* Board=Mode?Mode->GetBoard():nullptr;
+    const auto* Layout=Board?Board->LayoutSource.Get():nullptr;
+    FIntPoint Cell;
+    if(Layout&&Layout->TryWorldToCell(Ground,Cell))
+    {
+        Ground.Z=Layout->CellToWorld(Cell).Z+4.f;
+        return Ground;
+    }
+    if(Capsule)Ground.Z=Capsule->GetComponentLocation().Z-Capsule->GetScaledCapsuleHalfHeight()+4.f;
+    return Ground;
+}
+
 AEGVillVShotVisual* AEGVillVShotVisual::SpawnV2(UEGHeroSkillComponent* InSkill,AEGVillVEmplacement* InDevice,
     UEGVillVCombatFXDefinition* Config,int32 PresetIndex,int32 BarrelIndex,FName Bone,
-    const FTransform& Muzzle,const FVector& Target,const FGuid& InAction,bool bIndependent)
+    const FTransform& Muzzle,const FVector& Target,const FVector& Ground,const FGuid& InAction,bool bIndependent,float ImpactRadius)
 {
     if(!IsValid(InSkill)||!IsValid(InDevice)||!IsValid(Config)||!Config->ShotPresetsV2.IsValidIndex(PresetIndex)
-       ||!InAction.IsValid()||(!bIndependent&&InSkill->ActionId!=InAction)||Bone.IsNone()||Muzzle.ContainsNaN()||Target.ContainsNaN()
+       ||!InAction.IsValid()||(!bIndependent&&InSkill->ActionId!=InAction)||Bone.IsNone()||Muzzle.ContainsNaN()||Target.ContainsNaN()||Ground.ContainsNaN()
        ||!InSkill->Battle.IsValid()||!InSkill->Battle->IsBattleActive())return nullptr;
     auto* Unit=Cast<AEGChessUnit>(InSkill->GetOwner());
     if(!Unit||!Unit->GetWorld()||Unit->GetNetMode()==NM_DedicatedServer||!IEGCombatant::Execute_IsAlive(Unit)
@@ -140,6 +161,7 @@ AEGVillVShotVisual* AEGVillVShotVisual::SpawnV2(UEGHeroSkillComponent* InSkill,A
        ||InSkill->Battle->GetRoundId()!=ExpectedRound||(!bIndependent&&InSkill->ActionId!=InAction))
     {Shot->Destroy();return nullptr;}
     Shot->bIndependentShot=bIndependent;Shot->bV2=true;Shot->Skill=InSkill;Shot->OwnerUnit=Unit;Shot->Device=InDevice;
+    if(bIndependent)Shot->Tags.Add(TEXT("VillVAutomaticShot"));
     Shot->V2Config=Config;Shot->ActionId=InAction;Shot->MuzzleBone=Bone;
     Shot->RoundId=InSkill->Battle->GetRoundId();Shot->FrozenMuzzle=Muzzle;
     Shot->StartPoint=Muzzle.GetLocation();Shot->Destination=Target;
@@ -148,9 +170,51 @@ AEGVillVShotVisual* AEGVillVShotVisual::SpawnV2(UEGHeroSkillComponent* InSkill,A
     Shot->V2FlightTime=static_cast<float>(FMath::Clamp(Distance/Preset.FlightSpeed,0.,2.));
     Shot->Body->SetVisibility(false);Shot->Trail->SetVisibility(false);
     Shot->AddTickPrerequisiteComponent(InSkill);Shot->AddTickPrerequisiteActor(InDevice);
-    if(!Shot->InitializeV2(Config,PresetIndex,BarrelIndex)){Shot->Destroy();return nullptr;}
+    const bool bNiagara=IsValid(Preset.NiagaraMuzzle.System)&&IsValid(Preset.NiagaraTracer.System)&&IsValid(Preset.NiagaraImpact.System);
+    const bool bReady=bNiagara?Shot->InitializeNiagara(Preset,PresetIndex>=2?Ground:Target,ImpactRadius):
+        Shot->InitializeV2(Config,PresetIndex,BarrelIndex);
+    if(!bReady){Shot->Destroy();return nullptr;}
     Shot->TickV2(0.f);
     return IsValid(Shot)?Shot:nullptr;
+}
+
+UNiagaraComponent* AEGVillVShotVisual::SpawnNiagaraCue(const FEGChessFXCue& Cue,const FTransform& Anchor,FName Tag)
+{
+    if(!FMath::IsFinite(Cue.Duration)||Cue.Duration<=0.f||Cue.Scale.ContainsNaN()||Cue.Scale.GetMin()<=0.f
+       ||Cue.Rotation.ContainsNaN()||Cue.Offset.ContainsNaN())return nullptr;
+    auto* Effect=NewObject<UNiagaraComponent>(this,NAME_None,RF_Transient);
+    Effect->SetAutoActivate(false);
+    Effect->SetAutoDestroy(false);
+    Effect->SetAsset(Cue.System);
+    Effect->ComponentTags.Add(Tag);
+    AddInstanceComponent(Effect);
+    ShotNiagara.Add(Effect);
+    Effect->SetupAttachment(GetRootComponent());
+    Effect->SetAbsolute(true,true,true);
+    Effect->SetWorldTransform(FTransform(Anchor.GetRotation()*Cue.Rotation.Quaternion(),
+        Anchor.TransformPositionNoScale(Cue.Offset),Cue.Scale));
+    Effect->RegisterComponent();
+    return Effect;
+}
+
+bool AEGVillVShotVisual::InitializeNiagara(const FEGVillVShotV2Preset& Preset,const FVector& ImpactPoint,float ImpactRadius)
+{
+    const FQuat FlightRotation=(ImpactPoint-StartPoint).GetSafeNormal().ToOrientationQuat();
+    auto* Muzzle=SpawnNiagaraCue(Preset.NiagaraMuzzle,FrozenMuzzle,TEXT("VillVShotMuzzle"));
+    auto* Tracer=SpawnNiagaraCue(Preset.NiagaraTracer,FTransform(FlightRotation,StartPoint),TEXT("VillVShotProjectile"));
+    auto* Impact=SpawnNiagaraCue(Preset.NiagaraImpact,FTransform(FRotator(0,Direction.Rotation().Yaw,0),ImpactPoint),TEXT("VillVShotImpact"));
+    if(!Muzzle||!Tracer||!Impact)return false;
+    Tracer->SetVariablePosition(TEXT("User.TracerStart"),StartPoint);
+    Tracer->SetVariablePosition(TEXT("User.TracerEnd"),ImpactPoint);
+    const FNiagaraVariableBase BoardScale(FNiagaraTypeDefinition::GetFloatDef(),TEXT("User.BoardScale"));
+    if(Impact->GetAsset()->GetExposedParameters().FindParameterOffset(BoardScale))
+    {
+        const float Radius=FMath::IsFinite(ImpactRadius)?FMath::Max(0.f,ImpactRadius):0.f;
+        Impact->SetVariableFloat(BoardScale.GetName(),Radius/100.f);
+    }
+    Lifetime=FMath::Clamp(FMath::Max3(Preset.NiagaraMuzzle.Duration,Preset.NiagaraTracer.Duration,Preset.NiagaraImpact.Duration),.05f,3.f);
+    for(auto* Effect:{Muzzle,Tracer,Impact})Effect->Activate(true);
+    return true;
 }
 
 bool AEGVillVShotVisual::InitializeV2(UEGVillVCombatFXDefinition* Config,int32 PresetIndex,int32 BarrelIndex)
@@ -237,8 +301,15 @@ void AEGVillVShotVisual::TickV2(float DeltaSeconds)
     if(!IsValid(S)||!IsValid(U)||!IsValid(D)||!IEGCombatant::Execute_IsAlive(U)||!IEGCombatant::Execute_IsAlive(D)
        ||!S->Battle.IsValid()||!S->Battle->IsBattleActive()||S->Battle->GetRoundId()!=RoundId)
     {Destroy();return;}
+    if(!ShotNiagara.IsEmpty())
+    {
+        const bool bRunning=S->Battle->IsCombatRunning();
+        for(auto& Effect:ShotNiagara)if(IsValid(Effect))Effect->SetPaused(!bRunning);
+        if(!bRunning)return;
+    }
     Elapsed+=FMath::IsFinite(DeltaSeconds)?FMath::Max(0.f,DeltaSeconds):0.f;
     if(Elapsed>=Lifetime){Destroy();return;}
+    if(!ShotNiagara.IsEmpty())return;
     if(IsValid(V2Spark)&&Elapsed>=V2SparkLifetime)
     {
         V2Spark->DeactivateImmediate();RemoveInstanceComponent(V2Spark);V2Spark->DestroyComponent();V2Spark=nullptr;
@@ -308,6 +379,14 @@ void AEGVillVShotVisual::TickV2(float DeltaSeconds)
 
 void AEGVillVShotVisual::ClearV2()
 {
+    for(auto& Effect:ShotNiagara)
+    {
+        if(!IsValid(Effect))continue;
+        Effect->DeactivateImmediate();
+        RemoveInstanceComponent(Effect);
+        Effect->DestroyComponent();
+    }
+    ShotNiagara.Reset();
     if(IsValid(V2Spark)){V2Spark->DeactivateImmediate();RemoveInstanceComponent(V2Spark);V2Spark->DestroyComponent();}
     V2Spark=nullptr;
     for(FEGVillVShotV2Track& Slot:V2Tracks)

@@ -8,11 +8,13 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "StaticMeshResources.h"
 #include "Materials/Material.h"
 #include "Misc/ScopeExit.h"
 #include "UObject/StrongObjectPtr.h"
 #include "RenderingThread.h"
 #include "EGNativeRendererInternal.h"
+#include "EGNativeRendererLibrary.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGNativeRendererLifecycleTest,"ElyGambit.ElysiaNative.NativePassOwnershipAndRestore",
     EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
@@ -85,5 +87,80 @@ bool FEGNativeStaticLifecycleTest::RunTest(const FString&)
     TestTrue(TEXT("Original static main flag restored"),Mesh->bRenderInMainPass);
     TestFalse(TEXT("Original static depth flag restored"),Mesh->bRenderInDepthPass);
     Owner->Destroy();Other->Destroy();return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGNativeMeshSwapLifecycleTest,"ElyGambit.ElysiaNative.MeshSwapSuspendsAndRecovers",
+    EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FEGNativeMeshSwapLifecycleTest::RunTest(const FString&)
+{
+    auto* Plane=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Plane.Plane"));
+    if (!TestNotNull(TEXT("Engine plane fixture"),Plane) || !TestNotNull(TEXT("Plane render data"),Plane->GetRenderData())) return false;
+    // A private transient duplicate gives us a real render section on material
+    // slot 1. Never change the engine asset or shared render data in the test.
+    TStrongObjectPtr<UStaticMesh> Alternate(DuplicateObject<UStaticMesh>(Plane,GetTransientPackage()));
+    if (!TestNotNull(TEXT("Private mesh fixture"),Alternate.Get()) ||
+        !TestNotNull(TEXT("Private mesh render data"),Alternate->GetRenderData()) ||
+        !TestTrue(TEXT("Fixture owns distinct render data"),Alternate->GetRenderData()!=Plane->GetRenderData())) return false;
+    auto* Material=Plane->GetMaterial(0);
+    if (!TestNotNull(TEXT("Plane material"),Material)) return false;
+    Alternate->GetStaticMaterials().Add(FStaticMaterial(Material,TEXT("AlternateSlot")));
+    int32 ChangedSections=0;
+    for (auto& LOD:Alternate->GetRenderData()->LODResources)
+        for (auto& Section:LOD.Sections) { Section.MaterialIndex=1; ++ChangedSections; }
+    if (!TestTrue(TEXT("Fixture has render sections"),ChangedSections>0)) return false;
+
+    TStrongObjectPtr<UGameInstance> Instance(NewObject<UGameInstance>(GEngine));
+    Instance->InitializeStandalone(); UWorld* World=Instance->GetWorld();
+    ON_SCOPE_EXIT { if(World){World->BeginTearingDown();World->EndPlay(EEndPlayReason::Quit);} Instance->Shutdown();
+        if(World){World->DestroyWorld(false);GEngine->DestroyWorldContext(World);} };
+    if (!TestNotNull(TEXT("Standalone world"),World)) return false;
+    World->InitializeActorsForPlay(FURL()); World->BeginPlay();
+    auto* Owner=World->SpawnActor<AActor>(); auto* Lease=World->SpawnActor<AActor>();
+    auto* Mesh=NewObject<UStaticMeshComponent>(Owner); Owner->AddInstanceComponent(Mesh); Owner->SetRootComponent(Mesh);
+    Mesh->SetStaticMesh(Plane); Mesh->RegisterComponent(); Mesh->SetRenderInMainPass(true); Mesh->SetRenderInDepthPass(false);
+    auto* Definition=NewObject<UEGNativeMeshPassDefinition>(Owner); FEGNativeMeshPass Pass; Pass.Material=Material; Definition->Passes.Add(Pass);
+    FlushRenderingCommands(); const uint64 Before=GEGNativeRegistrationCount.load();
+    auto* Native=UEGNativeRendererLibrary::ApplySourceDefinition(Mesh,Definition,Lease);
+    if (!TestNotNull(TEXT("Initial native binding"),Native)) return false;
+    FlushRenderingCommands(); TestEqual(TEXT("Initial registration"),GEGNativeRegistrationCount.load(),Before+1);
+
+    Mesh->SetStaticMesh(Alternate.Get());
+    TestTrue(TEXT("No-section mesh retains the same lifetime lease"),UEGNativeRendererLibrary::ApplySourceDefinition(Mesh,Definition,Lease)==Native);
+    FlushRenderingCommands(); TestEqual(TEXT("No section removes the old registration"),GEGNativeRegistrationCount.load(),Before);
+    TestFalse(TEXT("Unavailable replacement never falls back to ordinary main pass"),Mesh->bRenderInMainPass);
+    TestFalse(TEXT("Unavailable replacement never falls back to ordinary depth pass"),Mesh->bRenderInDepthPass);
+    for(int32 Index=0;Index<3;++Index)
+        TestTrue(TEXT("Repeated invalid samples retain one component"),UEGNativeRendererLibrary::ApplySourceDefinition(Mesh,Definition,Lease)==Native);
+    TInlineComponentArray<UEGNativeMeshPassComponent*> Components(Owner);
+    TestEqual(TEXT("No component recreation while suspended"),Components.Num(),1);
+
+    Mesh->SetStaticMesh(Plane);
+    TestTrue(TEXT("Returning valid mesh resumes the same binding"),UEGNativeRendererLibrary::ApplySourceDefinition(Mesh,Definition,Lease)==Native);
+    FlushRenderingCommands(); TestEqual(TEXT("One registration restored"),GEGNativeRegistrationCount.load(),Before+1);
+
+    // The private fixture also lets slot 1 be valid before switching to the
+    // engine plane, which has no such slot or material.
+    Mesh->SetStaticMesh(Alternate.Get());
+    auto* SlotOne=NewObject<UEGNativeMeshPassDefinition>(Owner); Pass.MaterialSlot=1; SlotOne->Passes.Add(Pass);
+    TestTrue(TEXT("Slot-one definition configures on matching mesh"),UEGNativeRendererLibrary::ApplySourceDefinition(Mesh,SlotOne,Lease)==Native);
+    FlushRenderingCommands(); TestEqual(TEXT("Slot-one registration exists"),GEGNativeRegistrationCount.load(),Before+1);
+    Mesh->SetStaticMesh(Plane);
+    TestTrue(TEXT("Missing slot keeps its existing component"),UEGNativeRendererLibrary::ApplySourceDefinition(Mesh,SlotOne,Lease)==Native);
+    FlushRenderingCommands(); TestEqual(TEXT("Missing material slot removes old registration"),GEGNativeRegistrationCount.load(),Before);
+    TestFalse(TEXT("Missing slot does not draw replacement as an ordinary pass"),Mesh->bRenderInMainPass);
+    Mesh->SetStaticMesh(Alternate.Get()); Native->TickComponent(0.f,LEVELTICK_All,nullptr);
+    FlushRenderingCommands(); TestEqual(TEXT("Valid material slot resumes without reconfiguration"),GEGNativeRegistrationCount.load(),Before+1);
+
+    Mesh->SetStaticMesh(nullptr);
+    Native->TickComponent(0.f,LEVELTICK_All,nullptr);
+    FlushRenderingCommands(); TestEqual(TEXT("Missing mesh also removes registration"),GEGNativeRegistrationCount.load(),Before);
+    Mesh->SetStaticMesh(Alternate.Get()); Native->TickComponent(0.f,LEVELTICK_All,nullptr);
+    FlushRenderingCommands(); TestEqual(TEXT("Component tick alone resumes registration"),GEGNativeRegistrationCount.load(),Before+1);
+
+    Lease->Destroy(); Native->TickComponent(0.f,LEVELTICK_All,nullptr);
+    FlushRenderingCommands(); TestEqual(TEXT("Owner destruction removes registration"),GEGNativeRegistrationCount.load(),Before);
+    TestTrue(TEXT("Lease termination restores original main flag"),Mesh->bRenderInMainPass);
+    TestFalse(TEXT("Lease termination restores original depth flag"),Mesh->bRenderInDepthPass);
+    Owner->Destroy(); return true;
 }
 #endif

@@ -39,6 +39,7 @@
 #include "Components/EGBattleContextComponent.h"
 #include "Components/EGVillVMechanismComponent.h"
 #include "AbilitySystem/EGAttributeSet.h"
+#include "AbilitySystemComponent.h"
 
 namespace
 {
@@ -220,6 +221,7 @@ class FEGSpacingProductionScenario final : public IAutomationLatentCommand
  TMap<TWeakObjectPtr<AEGChessUnit>,FMotionObservation> Motion;
  double PursuitSeconds=0.,PursuitDistance=0.,ExpectedDistance=0.,StillSeconds=0.,LongestStop=0.;
  int32 PursuitSamples=0;
+ int32 FacingSamples=0,ForwardSamples=0;
 
  TSharedPtr<FSpacingCapture> Screenshot(UWorld* World,const TCHAR* Phase)
  {
@@ -385,6 +387,12 @@ public:
       if(Speed>1.)
       {
        ++PursuitSamples;PursuitSeconds+=Delta;PursuitDistance+=Distance;ExpectedDistance+=Speed*Delta;
+       if(Distance>1.&&Distance<=Speed*Delta*1.25)
+       {
+        const FVector Heading=(A->GetActorLocation()-Observation.Position).GetSafeNormal2D();
+        ++FacingSamples;
+        if(FVector::DotProduct(Heading,A->GetActorForwardVector())>=.7071)++ForwardSamples;
+       }
        if(Distance<Speed*Delta*.05){StillSeconds+=Delta;Observation.CurrentStop+=Delta;LongestStop=FMath::Max(LongestStop,Observation.CurrentStop);}
        else Observation.CurrentStop=0.;
       }
@@ -434,6 +442,7 @@ public:
     PursuitSamples,PursuitSeconds,PursuitDistance,PursuitDistance/PursuitSeconds,ExpectedDistance,
     ExpectedDistance>0.?100.*PursuitDistance/ExpectedDistance:0.,StillSeconds,LongestStop));
   else Test->AddInfo(TEXT("No eligible enemy pursuit samples were observed in this encounter."));
+  if(FacingSamples>0)Test->AddInfo(FString::Printf(TEXT("Pursuit facing within 45 degrees of observed displacement: %d/%d moving samples."),ForwardSamples,FacingSamples));
   if(!CombatFrameIntervalsMs.IsEmpty())
   {
    double Total=0.;for(double Ms:CombatFrameIntervalsMs)Total+=Ms;
@@ -442,6 +451,159 @@ public:
    Test->AddInfo(FString::Printf(TEXT("PIE automation wall-clock update intervals: %d samples, average %.2f ms, P95 %.2f ms, maximum %.2f ms; includes screenshot overhead, not GPU frame time or a baseline comparison."),
     Count,Total/Count,P95,CombatFrameIntervalsMs.Last()));
   }
+  return true;
+ }
+};
+
+// Four ordinary melee combatants chase one taunted enemy on the production board.
+// The lure stops the target inside the board, clear of the runners' approach ring.
+class FMovingMeleeCrowd final : public IAutomationLatentCommand
+{
+ FAutomationTestBase* Test;
+ TWeakObjectPtr<AEGChessUnit> Target, Lure;
+ struct FRunner
+ {
+  TWeakObjectPtr<AEGChessUnit> Unit;
+  FVector Previous;
+  double Distance=0.,FirstReach=-1.,Stop=0.,LongestStop=0.;
+  double FirstAdvance=-1.;
+  FVector PreviousHeading=FVector::ZeroVector;
+  int32 Reversals=0;
+ };
+ TArray<FRunner> Runners;
+ TArray<FString> Trace;
+ double StartTime=0.,LastTime=0.,Deadline=FPlatformTime::Seconds()+120.;
+ FVector TargetStart, Forward;
+ double LargestStepRatio=0.;
+ bool bStarted=false;
+ int32 Overlaps=0;
+
+ bool Arrange(AEGDemoGameMode* Mode)
+ {
+  auto* Grid=Mode->GetBoard()->LayoutSource.Get();
+  auto* Melee=LoadObject<UEGHeroDefinition>(nullptr,TEXT("/Game/Blueprints/Characters/Enemies/Melee/Data/DA_Monster_Melee"));
+  if(!Test->TestNotNull(TEXT("Board layout"),Grid)||!Test->TestNotNull(TEXT("Production melee"),Melee))return false;
+  const FVector Origin=Grid->CellToWorld({0,0})+FVector(0,0,88);
+  const FVector X=Grid->CellToWorld({1,0})-Grid->CellToWorld({0,0}),Y=Grid->CellToWorld({0,1})-Grid->CellToWorld({0,0});
+  Forward=Y.GetSafeNormal2D();
+  int32 Parked=0;
+  for(auto* Unit:Mode->GetCombatUnits())if(IsValid(Unit))
+  {
+   Unit->GetCombat()->SetComponentTickEnabled(false);
+   Unit->SetActorLocation(Origin+X*(20.+2.*Parked++)+Y*20.);
+  }
+  auto Spawn=[&](float Col,float Row,EEGFaction Faction)
+  {
+   auto* Unit=Mode->SpawnBattleSummon(Melee,1,Origin+X*Col+Y*Row,Faction);
+   if(Unit&&Unit->GetHeroSkill()->Configure(Mode->BattleRules,1,false))
+   {
+    auto* ASC=Unit->GetAbilitySystemComponent();
+    ASC->SetNumericAttributeBase(UEGAttributeSet::GetMaxHealthAttribute(),50000.f);
+    ASC->SetNumericAttributeBase(UEGAttributeSet::GetHealthAttribute(),50000.f);
+    ASC->SetNumericAttributeBase(UEGAttributeSet::GetAttackRangeAttribute(),0.f);
+   }
+   else return static_cast<AEGChessUnit*>(nullptr);
+   return Unit;
+  };
+  Target=Spawn(3.f,3.2f,EEGFaction::Enemy);Lure=Spawn(5.f,6.f,EEGFaction::Player);
+  if(!Target.IsValid()||!Lure.IsValid())return false;
+  Lure->GetCombat()->SetComponentTickEnabled(false);
+  Target->GetAbilitySystemComponent()->SetNumericAttributeBase(UEGAttributeSet::GetMoveSpeedAttribute(),260.f);
+  Target->GetAbilitySystemComponent()->SetNumericAttributeBase(UEGAttributeSet::GetAttackRangeAttribute(),
+   4.f*UEGCombatComponent::BlockingRadius(Target.Get())+100.f);
+  Target->GetHeroSkill()->SetTaunt(Lure.Get(),25.f);
+  if(!Target->GetHeroSkill()->IsTauntActive())return false;
+  for(float Row:{2.f,1.f})for(float Col:{2.f,3.f})
+  {
+   auto* Unit=Spawn(Col,Row,EEGFaction::Player);
+   if(!Unit)return false;
+   Unit->GetHeroSkill()->SetTaunt(Target.Get(),25.f);
+   Unit->GetAbilitySystemComponent()->SetNumericAttributeBase(UEGAttributeSet::GetMoveSpeedAttribute(),Row>1.f?520.f:750.f);
+   Runners.Add({Unit,Unit->GetActorLocation()});
+  }
+  TargetStart=Target->GetActorLocation();StartTime=LastTime=Mode->GetWorld()->GetTimeSeconds();
+  Trace.Add(TEXT("seconds,runner,x,y,target_x,target_y,in_reach"));
+  return true;
+ }
+public:
+ explicit FMovingMeleeCrowd(FAutomationTestBase* InTest):Test(InTest){}
+ bool Update() override
+ {
+  if(FPlatformTime::Seconds()>Deadline){Test->AddError(TEXT("Moving melee crowd timed out"));return true;}
+  UWorld* World=GEditor?GEditor->PlayWorld:nullptr;
+  auto* Mode=World?World->GetAuthGameMode<AEGDemoGameMode>():nullptr;
+  if(!Mode||!Mode->GetCards())return false;
+  if(!bStarted)
+  {
+   if(!Mode->CanPrepare()||!Mode->AreStageResourcesReady())return false;
+   const auto Hand=Mode->GetCards()->GetHand();
+   if(Hand.IsEmpty()||!Mode->GetCards()->TryDeployHandCard(Hand[0].InstanceId,{2,1})||!Mode->EnterCombat())
+   {Test->AddError(TEXT("Cannot start production combat"));return true;}
+   bStarted=true;return false;
+  }
+  if(Runners.IsEmpty())
+  {
+   if(!Mode->BattleRules->IsCombatRunning())return false;
+   return !Test->TestTrue(TEXT("Arranged two ranks of melee"),Arrange(Mode));
+  }
+  if(!Target.IsValid()||!Lure.IsValid()||!Mode->BattleRules->IsCombatRunning())
+  {Test->AddError(TEXT("Combat ended before crowd observation"));return true;}
+  const double Now=World->GetTimeSeconds(),Delta=Now-LastTime,Elapsed=Now-StartTime;
+  if(Delta<=0.)return false;
+  LastTime=Now;
+  TArray<const AEGChessUnit*,TInlineAllocator<6>> Bodies{Target.Get(),Lure.Get()};
+  const FVector Enemy=Target->GetActorLocation();
+  int32 RunnersReached=0;
+  for(int32 I=0;I<Runners.Num();++I)
+  {
+   auto& R=Runners[I];auto* Unit=R.Unit.Get();
+   if(!Unit){Test->AddError(TEXT("Melee runner lost"));return true;}
+   Bodies.Add(Unit);
+   const FVector P=Unit->GetActorLocation();
+   const double Step=FVector::Dist2D(R.Previous,P);
+   if(Step>1.)
+   {
+    const FVector Heading=(P-R.Previous).GetSafeNormal2D();
+    // A detour can gain ground while moving diagonally around the front rank.
+    if(R.FirstAdvance<0.&&FVector::DotProduct(P-R.Previous,Forward)>1.)R.FirstAdvance=Elapsed;
+    if(FVector::DotProduct(Heading,R.PreviousHeading)<-.8)++R.Reversals;
+    R.PreviousHeading=Heading;
+    LargestStepRatio=FMath::Max(LargestStepRatio,Step/(Delta*Unit->GetAttributes()->GetMoveSpeed()));
+   }
+   R.Distance+=Step;R.Previous=P;
+   const bool InReach=Unit->GetCombat()->IsInAttackRange(Target.Get());
+   if(InReach&&R.FirstReach<0.)R.FirstReach=Elapsed;
+   if(R.FirstReach>=0.)++RunnersReached;
+   R.Stop=!InReach&&Unit->GetCombat()->CanAct()&&Step<.05*Unit->GetAttributes()->GetMoveSpeed()*Delta?R.Stop+Delta:0.;
+   R.LongestStop=FMath::Max(R.Stop,R.LongestStop);
+   Trace.Add(FString::Printf(TEXT("%.4f,%d,%.2f,%.2f,%.2f,%.2f,%d"),Elapsed,I,P.X,P.Y,Enemy.X,Enemy.Y,InReach));
+  }
+  const auto* Grid=Mode->GetBoard()->LayoutSource.Get();
+  for(int32 I=0;I<Bodies.Num();++I)for(int32 J=I+1;J<Bodies.Num();++J)
+  {
+   const FVector A=Bodies[I]->GetActorLocation(),B=Bodies[J]->GetActorLocation();
+   if(FVector::Dist2D(A,B)+.1<UEGCombatComponent::BlockingRadius(Bodies[I])+UEGCombatComponent::BlockingRadius(Bodies[J]))++Overlaps;
+  }
+  if(Elapsed<12.||(Elapsed<20.&&RunnersReached<Runners.Num()))return false;
+  const double CellSpacing=FMath::Min(FVector::Dist2D(Grid->CellToWorld({0,0}),Grid->CellToWorld({1,0})),
+   FVector::Dist2D(Grid->CellToWorld({0,0}),Grid->CellToWorld({0,1})));
+  Test->TestTrue(TEXT("Taunted target moved at least one board cell"),FVector::Dist2D(Enemy,TargetStart)>CellSpacing);
+  Test->TestTrue(TEXT("Natural melee attacks damaged the chased enemy"),Target->GetAttributes()->GetHealth()<49999.f);
+  Test->TestEqual(TEXT("No overlapping melee bodies"),Overlaps,0);
+  Test->TestTrue(TEXT("Melee movement never jumps farther than the frame movement budget"),LargestStepRatio<=1.05);
+  for(int32 I=0;I<Runners.Num();++I)
+  {
+   const auto& R=Runners[I];
+   Test->AddInfo(FString::Printf(TEXT("Melee crowd runner %d first forward progress %.3f s, first reach %.2f s, travel %.1f cm, longest actionable stop %.2f s, reversals %d"),I,R.FirstAdvance,R.FirstReach,R.Distance,R.LongestStop,R.Reversals));
+   Test->TestTrue(FString::Printf(TEXT("Runner %d reached the pursued enemy"),I),R.FirstReach>=0.);
+  }
+  Test->TestTrue(TEXT("Rear rank advances promptly alongside the front rank"),
+    Runners[3].FirstAdvance>=0.&&Runners[1].FirstAdvance>=0.&&Runners[3].FirstAdvance-Runners[1].FirstAdvance<=.11);
+  const FString Dir=FPaths::ProjectSavedDir()/TEXT("Automation/MeleeCrowd");
+  IFileManager::Get().MakeDirectory(*Dir,true);
+  const FString File=Dir/(FGuid::NewGuid().ToString(EGuidFormats::Digits)+TEXT(".csv"));
+  Test->TestTrue(TEXT("Saved pursuit trajectories"),FFileHelper::SaveStringArrayToFile(Trace,*File));
+  Test->AddInfo(FString::Printf(TEXT("Moving melee trajectories: %s"),*File));
   return true;
  }
 };
@@ -463,4 +625,13 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGSpacingProduction900,"ElyGambit.CombatSpacin
 bool FEGSpacingProduction900::RunTest(const FString&){return StartSpacingPIE(this,{1600,900},true);}
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGSpacingProductionWide,"ElyGambit.CombatSpacing.ProductionOpeningWide",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FEGSpacingProductionWide::RunTest(const FString&){return StartSpacingPIE(this,{2560,1080},false);}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGMovingMeleeCrowdPIE,"ElyGambit.CombatSpacing.MovingMeleeCrowdPIE",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FEGMovingMeleeCrowdPIE::RunTest(const FString&)
+{
+ ADD_LATENT_AUTOMATION_COMMAND(FEditorLoadMap(TEXT("/Game/Assets/Maps/Gameplay/L_ElysianBoard_7x7")));
+ ADD_LATENT_AUTOMATION_COMMAND(FStartPIECommand(false));
+ ADD_LATENT_AUTOMATION_COMMAND(FMovingMeleeCrowd(this));
+ ADD_LATENT_AUTOMATION_COMMAND(FEndPlayMapCommand());
+ return true;
+}
 #endif

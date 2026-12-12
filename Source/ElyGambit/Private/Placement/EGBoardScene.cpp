@@ -237,7 +237,15 @@ bool AEGBoardPlayerController::OpenPauseMenu()
     if(GetDragState()!=EEGPlacementDragState::Idle||UWidgetBlueprintLibrary::IsDragDropping())
     {CancelActiveDrag();return false;}
     if(auto* View=GetMainHUD())View->DismissPanels();
-    if(!PauseMenu)PauseMenu=CreateWidget<UEGPauseMenuWidget>(this,UEGPauseMenuWidget::StaticClass());
+    if(!PauseMenu)
+    {
+        const auto* HUD=GetHUD<AEGHUD>();
+        const TSubclassOf<UEGPauseMenuWidget> ConfiguredClass=HUD?HUD->PauseMenuClass:nullptr;
+        if(ConfiguredClass&&!ConfiguredClass->HasAnyClassFlags(CLASS_Abstract))
+            PauseMenu=CreateWidget<UEGPauseMenuWidget>(this,ConfiguredClass);
+        if(!IsValid(PauseMenu)||!PauseMenu->HasValidLayout())
+            PauseMenu=CreateWidget<UEGPauseMenuWidget>(this,UEGPauseMenuWidget::StaticClass());
+    }
     return IsValid(PauseMenu)&&PauseMenu->OpenMenu();
 }
 

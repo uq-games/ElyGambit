@@ -12,6 +12,17 @@ DECLARE_MULTICAST_DELEGATE_ThreeParams(FEGElysiaHerrscherPresentationPhaseChange
 
 struct FActiveGameplayEffect;
 class UEGElysiaOriginKnockupComponent;
+class UAnimMontage;
+class UEGHeroDefinition;
+
+/** One attack's cosmetic timing values; the skill component owns action identity and transitions. */
+struct FEGHumanBowRetimePlan
+{
+ float SwitchPosition=0.f;
+ float HitPosition=0.f;
+ float PrepareRate=0.f;
+ float AimRate=0.f;
+};
 
 /** One combat incarnation owns the bow/origin phases and all their action tokens. */
 UCLASS()
@@ -19,13 +30,17 @@ class ELYGAMBIT_API UEGElysiaHerrscherSkillBehavior : public UEGHeroSkillBehavio
 {
  GENERATED_BODY()
 public:
+ /** Compute authored bow/origin cadence without changing the current action. */
+ static float BasicTimingScale(const UEGHeroDefinition* Definition,bool bOriginActive,const UAnimMontage* Montage);
+ /** Returns false for unsupported/malformed notify timings; caller keeps the normal playback rate. */
+ static bool PlanBowRetime(const UAnimMontage* Montage,float Rate,float AttackSpeed,FEGHumanBowRetimePlan& OutPlan);
  virtual void Initialize(UEGHeroSkillComponent* InSkill,UEGBattleContextComponent* InBattle) override;
  virtual void OnBattleConfigured() override;
  virtual void ActionStarted(const FEGSkillActionContext& Context) override;
  virtual void ActionEvent(FName Event,const FEGSkillActionContext& Context) override;
  virtual void ActionEnded(bool bCompleted) override;
  virtual void TickBattle(float DeltaSeconds) override;
- void SuspendBattleClock(float DeltaSeconds);
+ virtual void SuspendBattleClock(float DeltaSeconds) override;
  virtual void EndBattle() override;
  virtual bool AllowsAction(bool bUltimate) const override;
  virtual bool BlocksCombat() const override;
