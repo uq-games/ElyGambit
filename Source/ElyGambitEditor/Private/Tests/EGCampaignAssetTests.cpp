@@ -7,25 +7,35 @@
 #include "UObject/StrongObjectPtr.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGCampaignAssetTest, "ElyGambit.SevenStage.PrimaryCampaign",
-	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+								 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
 bool FEGCampaignAssetTest::RunTest(const FString&)
 {
 	const UEGRunDataAsset* Authored = EGGameData::Campaign();
-	if (!TestNotNull(TEXT("Configured primary campaign resolves through Asset Manager"), Authored)) return false;
+	if (!TestNotNull(TEXT("Configured primary campaign resolves through Asset Manager"), Authored))
+	{
+		return false;
+	}
 	TestTrue(TEXT("Registry ID matches main campaign"),
-		Authored->GetPrimaryAssetId() == FPrimaryAssetId(TEXT("Run"), TEXT("DA_Run_MainCampaign")));
+			 Authored->GetPrimaryAssetId() == FPrimaryAssetId(TEXT("Run"), TEXT("DA_Run_MainCampaign")));
 	FDataValidationContext Context;
 	if (!TestTrue(TEXT("Production campaign passes editor validation"),
-		Authored->IsDataValid(Context) == EDataValidationResult::Valid)) return false;
+				  Authored->IsDataValid(Context) == EDataValidationResult::Valid))
+	{
+		return false;
+	}
 
 	const float ExpectedHealth[] = {.85f, .90f, 1.f, 1.f, 1.25f, 1.10f, 12.f};
 	for (int32 Number = 1; Number <= UE_ARRAY_COUNT(ExpectedHealth); ++Number)
 	{
 		const FName Id = UEGRunDataAsset::StageId(Number);
 		const auto* Stage = Authored->CampaignStages->FindRow<FEGCampaignStageRow>(Id, TEXT("Contract"));
-		if (!TestNotNull(*Id.ToString(), Stage)) return false;
-		TestEqual(TEXT("Effective encounter health including boss multiplier"), Stage->HealthScale, ExpectedHealth[Number - 1]);
+		if (!TestNotNull(*Id.ToString(), Stage))
+		{
+			return false;
+		}
+		TestEqual(TEXT("Effective encounter health including boss multiplier"), Stage->HealthScale,
+				  ExpectedHealth[Number - 1]);
 		TestEqual(TEXT("Effective attack including boss multiplier"), Stage->AttackScale, Number == 7 ? 1.1f : 1.f);
 	}
 
@@ -41,7 +51,10 @@ bool FEGCampaignAssetTest::RunTest(const FString&)
 	Scratch->StartingCorruption = 201;
 	TestFalse(TEXT("Reject out-of-range corruption"), Scratch->CheckCampaign(Error));
 	Scratch->StartingCorruption = Authored->StartingCorruption;
-	if (!TestTrue(TEXT("Scratch formation has multiple enemies"), Formation->Enemies.Num() >= 2)) return false;
+	if (!TestTrue(TEXT("Scratch formation has multiple enemies"), Formation->Enemies.Num() >= 2))
+	{
+		return false;
+	}
 	const auto Original = *Formation;
 	Formation->Enemies[1].Cell = Formation->Enemies[0].Cell;
 	TestFalse(TEXT("Reject duplicate cells"), Scratch->CheckCampaign(Error));

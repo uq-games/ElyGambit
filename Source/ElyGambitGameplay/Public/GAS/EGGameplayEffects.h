@@ -8,185 +8,185 @@
 UCLASS(Abstract)
 class ELYGAMBITGAMEPLAY_API UGE_EGEffect : public UGameplayEffect
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 protected:
-    void CallerModifier(const FGameplayAttribute& Attribute,EGameplayModOp::Type Op,FGameplayTag Key);
-    void FixedModifier(const FGameplayAttribute& Attribute,EGameplayModOp::Type Op,float Value);
+	void CallerModifier(const FGameplayAttribute& Attribute, EGameplayModOp::Type Op, FGameplayTag Key);
+	void FixedModifier(const FGameplayAttribute& Attribute, EGameplayModOp::Type Op, float Value);
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGDamage : public UGE_EGEffect
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGDamage();
+	UGE_EGDamage();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGSacrifice final : public UGE_EGEffect
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGSacrifice();
+	UGE_EGSacrifice();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGHealing : public UGE_EGEffect
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGHealing();
+	UGE_EGHealing();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGMana : public UGE_EGEffect
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGMana();
+	UGE_EGMana();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGUltimateCost : public UGE_EGEffect
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGUltimateCost();
+	UGE_EGUltimateCost();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGUltimateRefund : public UGE_EGEffect
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGUltimateRefund();
+	UGE_EGUltimateRefund();
 };
 
 /** Tag-only timed state or the base for a single, reversible attribute change. */
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGTimed : public UGE_EGEffect
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGTimed();
+	UGE_EGTimed();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGShield : public UGE_EGTimed
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGShield();
+	UGE_EGShield();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGHaste : public UGE_EGTimed
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGHaste();
+	UGE_EGHaste();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGPower : public UGE_EGTimed
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGPower();
+	UGE_EGPower();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGAttackDelta : public UGE_EGTimed
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGAttackDelta();
+	UGE_EGAttackDelta();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGHealthBonus : public UGE_EGTimed
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGHealthBonus();
+	UGE_EGHealthBonus();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGArmor : public UGE_EGTimed
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGArmor();
+	UGE_EGArmor();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGArmorScale : public UGE_EGTimed
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGArmorScale();
+	UGE_EGArmorScale();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGPowerScale : public UGE_EGTimed
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGPowerScale();
+	UGE_EGPowerScale();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGSkillScale : public UGE_EGTimed
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGSkillScale();
+	UGE_EGSkillScale();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGShieldScale : public UGE_EGTimed
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGShieldScale();
+	UGE_EGShieldScale();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGHealScale : public UGE_EGTimed
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGHealScale();
+	UGE_EGHealScale();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGGuard : public UGE_EGTimed
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGGuard();
+	UGE_EGGuard();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGBreakScale : public UGE_EGTimed
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGBreakScale();
+	UGE_EGBreakScale();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGStride : public UGE_EGTimed
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGStride();
+	UGE_EGStride();
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGE_EGReach : public UGE_EGTimed
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGE_EGReach();
+	UGE_EGReach();
 };

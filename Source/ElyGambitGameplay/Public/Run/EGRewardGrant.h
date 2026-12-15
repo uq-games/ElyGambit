@@ -13,50 +13,56 @@
 UCLASS(Transient)
 class ELYGAMBITGAMEPLAY_API UEGRewardGrantASC final : public UAbilitySystemComponent
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UPROPERTY(Transient) TObjectPtr<const UEGRunDataAsset> Campaign;
-    UPROPERTY(Transient) TObjectPtr<const UEGStigmataDataAsset> Reward;
-    UPROPERTY(Transient) FEGInventory Proposed;
-    bool bApplied=false;
+	UPROPERTY(Transient)
+	TObjectPtr<const UEGRunDataAsset> Campaign;
+	UPROPERTY(Transient)
+	TObjectPtr<const UEGStigmataDataAsset> Reward;
+	UPROPERTY(Transient)
+	FEGInventory Proposed;
+	bool bApplied = false;
 };
 
 UCLASS(Abstract)
 class ELYGAMBITGAMEPLAY_API UGA_RunReward : public UGameplayAbility
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGA_RunReward();
-    virtual void ActivateAbility(FGameplayAbilitySpecHandle Handle,const FGameplayAbilityActorInfo* ActorInfo,
-        FGameplayAbilityActivationInfo ActivationInfo,const FGameplayEventData* Trigger) override;
+	UGA_RunReward();
+	virtual void ActivateAbility(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+								 FGameplayAbilityActivationInfo ActivationInfo,
+								 const FGameplayEventData* Trigger) override;
+
 protected:
-    virtual bool Apply(UEGRewardGrantASC& Claim,const UEGAbilitySet& Set) const PURE_VIRTUAL(UGA_RunReward::Apply,return false;);
+	virtual bool Apply(UEGRewardGrantASC& Claim, const UEGAbilitySet& Set) const
+		PURE_VIRTUAL(UGA_RunReward::Apply, return false;);
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGA_Run_Currency final : public UGA_RunReward
 {
-    GENERATED_BODY()
-    virtual bool Apply(UEGRewardGrantASC& Claim,const UEGAbilitySet& Set) const override;
+	GENERATED_BODY()
+	virtual bool Apply(UEGRewardGrantASC& Claim, const UEGAbilitySet& Set) const override;
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGA_Run_Promote final : public UGA_RunReward
 {
-    GENERATED_BODY()
-    virtual bool Apply(UEGRewardGrantASC& Claim,const UEGAbilitySet& Set) const override;
+	GENERATED_BODY()
+	virtual bool Apply(UEGRewardGrantASC& Claim, const UEGAbilitySet& Set) const override;
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGA_Run_Story final : public UGA_RunReward
 {
-    GENERATED_BODY()
-    virtual bool Apply(UEGRewardGrantASC& Claim,const UEGAbilitySet& Set) const override;
+	GENERATED_BODY()
+	virtual bool Apply(UEGRewardGrantASC& Claim, const UEGAbilitySet& Set) const override;
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGA_Run_Fusion final : public UGA_RunReward
 {
-    GENERATED_BODY()
-    virtual bool Apply(UEGRewardGrantASC& Claim,const UEGAbilitySet& Set) const override;
+	GENERATED_BODY()
+	virtual bool Apply(UEGRewardGrantASC& Claim, const UEGAbilitySet& Set) const override;
 };

@@ -1266,6 +1266,12 @@
     },
     "MI_ChessCellHighlight": {
       "refPath": "/Game/Assets/Environments/Board/Materials/MI_ChessCellHighlight.MI_ChessCellHighlight"
+    },
+    "UIInput": {
+      "refPath": "/Game/Blueprints/UI/Input/IMC_EG_UI.IMC_EG_UI"
+    },
+    "UIInputData": {
+      "refPath": "/Game/Blueprints/UI/Input/BP_EGInputData.BP_EGInputData_C"
     }
   },
   "CombatMap": {
@@ -1408,5 +1414,82 @@
     "stepSpeed": 95.4,
     "brakeDistance": 516.4,
     "brakeSeconds": 1.8
+  },
+  "Screens": {
+    "BattleStatsDrawer": {
+      "refPath": "/Game/Blueprints/UI/Board/WBP_BattleStatsDrawer.WBP_BattleStatsDrawer_C"
+    },
+    "BoardHUD": {
+      "refPath": "/Game/Blueprints/UI/Board/WBP_BoardHUD.WBP_BoardHUD_C"
+    },
+    "DamageNumber": {
+      "refPath": "/Game/Blueprints/UI/Board/WBP_DamageNumber.WBP_DamageNumber_C"
+    },
+    "HandCard": {
+      "refPath": "/Game/Blueprints/UI/Board/WBP_HandCard.WBP_HandCard_C"
+    },
+    "ShopCard": {
+      "refPath": "/Game/Blueprints/UI/Board/WBP_ShopCard.WBP_ShopCard_C"
+    },
+    "ShopDrawer": {
+      "refPath": "/Game/Blueprints/UI/Board/WBP_ShopDrawer.WBP_ShopDrawer_C"
+    },
+    "StatisticEntry": {
+      "refPath": "/Game/Blueprints/UI/Board/WBP_StatisticEntry.WBP_StatisticEntry_C"
+    },
+    "UnitInspector": {
+      "refPath": "/Game/Blueprints/UI/Board/WBP_UnitInspector.WBP_UnitInspector_C"
+    },
+    "UnitVitals": {
+      "refPath": "/Game/Blueprints/UI/Board/WBP_UnitVitals.WBP_UnitVitals_C"
+    },
+    "ActionButton": {
+      "refPath": "/Game/Blueprints/UI/Common/WBP_ActionButton.WBP_ActionButton_C"
+    },
+    "MainMenu": {
+      "refPath": "/Game/Blueprints/UI/MainMenu/WBP_MainMenu.WBP_MainMenu_C"
+    },
+    "LivePatchModal": {
+      "refPath": "/Game/Blueprints/UI/Modals/WBP_LivePatchModal.WBP_LivePatchModal_C"
+    },
+    "PauseMenu": {
+      "refPath": "/Game/Blueprints/UI/Modals/WBP_PauseMenu.WBP_PauseMenu_C"
+    },
+    "SettingsModal": {
+      "refPath": "/Game/Blueprints/UI/Modals/WBP_SettingsModal.WBP_SettingsModal_C"
+    },
+    "CinematicOverlay": {
+      "refPath": "/Game/Blueprints/UI/Overlays/WBP_CinematicOverlay.WBP_CinematicOverlay_C"
+    },
+    "DragFeedback": {
+      "refPath": "/Game/Blueprints/UI/Overlays/WBP_DragFeedback.WBP_DragFeedback_C"
+    },
+    "EncounterNotice": {
+      "refPath": "/Game/Blueprints/UI/Overlays/WBP_EncounterNotice.WBP_EncounterNotice_C"
+    },
+    "OpeningLoadingOverlay": {
+      "refPath": "/Game/Blueprints/UI/Overlays/WBP_OpeningLoadingOverlay.WBP_OpeningLoadingOverlay_C"
+    },
+    "EndgameRouteModal": {
+      "refPath": "/Game/Blueprints/UI/Rewards/WBP_EndgameRouteModal.WBP_EndgameRouteModal_C"
+    },
+    "FailureModal": {
+      "refPath": "/Game/Blueprints/UI/Rewards/WBP_FailureModal.WBP_FailureModal_C"
+    },
+    "SignetCard": {
+      "refPath": "/Game/Blueprints/UI/Rewards/WBP_SignetCard.WBP_SignetCard_C"
+    },
+    "SignetShortcut": {
+      "refPath": "/Game/Blueprints/UI/Rewards/WBP_SignetShortcut.WBP_SignetShortcut_C"
+    },
+    "StigmataChoiceModal": {
+      "refPath": "/Game/Blueprints/UI/Rewards/WBP_StigmataChoiceModal.WBP_StigmataChoiceModal_C"
+    },
+    "VictoryModal": {
+      "refPath": "/Game/Blueprints/UI/Rewards/WBP_VictoryModal.WBP_VictoryModal_C"
+    },
+    "RootLayout": {
+      "refPath": "/Game/Blueprints/UI/Root/WBP_RootLayout.WBP_RootLayout_C"
+    }
   }
 }

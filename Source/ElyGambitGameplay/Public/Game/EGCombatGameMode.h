@@ -7,9 +7,9 @@
 UCLASS()
 class ELYGAMBITGAMEPLAY_API AEGCombatGameMode final : public AGameModeBase
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    AEGCombatGameMode();
-    virtual void StartPlay() override;
-    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	AEGCombatGameMode();
+	virtual void StartPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 };

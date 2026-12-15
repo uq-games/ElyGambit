@@ -4,7 +4,7 @@
 
 ## 从庭院到终局
 
-主菜单和战役共用一张庭院地图。开始游戏后，镜头从两位棋手身旁转向棋盘。在商店购买角色，拖到己方格子，布阵后开战。棋子会自行寻敌、移动、普攻和施法。每次胜利只结算一次，再根据当前关卡领取奖励。
+主菜单和战役共用一张庭院地图。开始游戏后，镜头从两位棋手身旁转向棋盘。在商店购买角色，拖到己方格子，布阵后开战。棋子会自行寻敌、移动、普攻和施法。每场战斗只结算一次。第二、第四关后选择刻印，第六关后选择终局路线。终局失利时可回到第六关结算后的阵容，重新选路挑战。
 
 ## 从源码看一局游戏
 
@@ -14,6 +14,7 @@
 | 谁持有手牌、金币、刻印和关卡进度 | [局内子系统](Source/ElyGambitGameplay/Private/Run/) · [棋盘与寻路](Source/ElyGambitGameplay/Private/Board/) |
 | 一次施法如何产生伤害、护盾和状态 | [Gameplay Ability](Source/ElyGambitGameplay/Private/Abilities/) · [属性与结算](Source/ElyGambitGameplay/Private/GAS/) |
 | 战斗事件如何驱动动作、特效、音频与演出 | [表现层](Source/ElyGambitPresentation/Private/Presentation/) · [GameplayCue 资产](Content/Blueprints/FX/GameplayCues/) |
+| 点击和拖牌如何交给玩法，结果如何回到界面 | [CommonUI 页面栈](Source/ElyGambitUI/Private/Layout/) · [视图模型](Source/ElyGambitUI/Private/ViewModels/) · [控件蓝图](Content/Blueprints/UI/) |
 | 如何在两局之间确认并应用签名配置 | [EGLivePatch](Plugins/EGLivePatch/) · [基础版 1.0 契约和校验](Scripts/LivePatch/README.md) |
 | 如何复现一局并验证重试与清理 | [玩法契约](Source/ElyGambitGameplay/Private/Tests/) · [七关 PIE](Source/ElyGambitEditor/Private/Tests/EGFullCampaignPIE.cpp) |
 

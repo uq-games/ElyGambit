@@ -10,7 +10,7 @@ public class ElyGambitEditor : ModuleRules
         {
             "Core", "CoreUObject", "Engine", "UnrealEd", "AssetRegistry", "DataValidation",
             "ElyGambitCore", "ElyGambitGameplay", "ElyGambitPresentation", "ElyGambitUI",
-            "GameplayTags", "GameplayAbilities", "GameplayTasks", "EnhancedInput", "InputCore", "Slate", "SlateCore", "Niagara"
+            "GameplayTags", "GameplayAbilities", "GameplayTasks", "EnhancedInput", "InputCore", "Slate", "SlateCore", "Niagara", "UMG", "CommonUI", "CommonInput", "ModelViewViewModel", "FieldNotification", "UMGEditor"
         });
     }
 }

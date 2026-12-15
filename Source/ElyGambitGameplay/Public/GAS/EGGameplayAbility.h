@@ -14,42 +14,47 @@ class UAnimMontage;
 UCLASS(Abstract)
 class ELYGAMBITGAMEPLAY_API UEGLocalAbility : public UGameplayAbility
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UEGLocalAbility();
-    AEGChessUnit* Unit() const;
-    UEGBattleSubsystem* Battle() const;
-    const UEGAbilitySet* Parameters() const;
-    float Param(FName Key,float Fallback=0.f) const;
-    float TierParam(FName Key,float Fallback=0.f) const;
-    FGameplayTag CueFor(FName Key,FGameplayTag Fallback={}) const;
-    EEGTeam OpposingTeam() const;
-    bool InRound() const;
-    FGuid Round() const { return ActiveRound; }
+	UEGLocalAbility();
+	AEGChessUnit* Unit() const;
+	UEGBattleSubsystem* Battle() const;
+	const UEGAbilitySet* Parameters() const;
+	float Param(FName Key, float Fallback = 0.f) const;
+	float TierParam(FName Key, float Fallback = 0.f) const;
+	FGameplayTag CueFor(FName Key, FGameplayTag Fallback = {}) const;
+	EEGTeam OpposingTeam() const;
+	bool InRound() const;
+	FGuid Round() const { return ActiveRound; }
+
 protected:
-    FGuid ActiveRound;
+	FGuid ActiveRound;
 };
 
 /** Event-driven abilities hold no actor ownership. The ability lease removes hooks even on a forced end. */
 UCLASS(Abstract)
 class ELYGAMBITGAMEPLAY_API UEGPassiveAbility : public UEGLocalAbility, public IEGCombatDamageInterceptor
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UEGPassiveAbility();
-    virtual void ActivateAbility(FGameplayAbilitySpecHandle Handle,const FGameplayAbilityActorInfo* ActorInfo,
-        FGameplayAbilityActivationInfo ActivationInfo,const FGameplayEventData* Trigger) override;
-    virtual void EndAbility(FGameplayAbilitySpecHandle Handle,const FGameplayAbilityActorInfo* ActorInfo,
-        FGameplayAbilityActivationInfo ActivationInfo,bool bReplicateEndAbility,bool bWasCancelled) override;
+	UEGPassiveAbility();
+	virtual void ActivateAbility(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+								 FGameplayAbilityActivationInfo ActivationInfo,
+								 const FGameplayEventData* Trigger) override;
+	virtual void EndAbility(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+							FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility,
+							bool bWasCancelled) override;
+
 protected:
-    virtual void BeginPassive() {}
-    virtual void EndPassive() {}
-    void Listen(int32 Priority,EEGDamageScope Scope=EEGDamageScope::Any,FGameplayTag Filter={});
-    void Track(AEGChessUnit& Target,FActiveGameplayEffectHandle Handle);
-    bool AwardGold(FName Origin,int32 Amount);
+	virtual void BeginPassive() {}
+	virtual void EndPassive() {}
+	void Listen(int32 Priority, EEGDamageScope Scope = EEGDamageScope::Any, FGameplayTag Filter = {});
+	void Track(AEGChessUnit& Target, FActiveGameplayEffectHandle Handle);
+	bool AwardGold(FName Origin, int32 Amount);
+
 private:
-    uint64 Ticket=0;
-    TArray<TPair<TWeakObjectPtr<AEGChessUnit>,FActiveGameplayEffectHandle>> OwnedEffects;
+	uint64 Ticket = 0;
+	TArray<TPair<TWeakObjectPtr<AEGChessUnit>, FActiveGameplayEffectHandle>> OwnedEffects;
 };
 
 /**
@@ -59,93 +64,102 @@ private:
 UCLASS(Abstract)
 class ELYGAMBITGAMEPLAY_API UEGGameplayAbility : public UEGLocalAbility
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UEGGameplayAbility();
-    virtual bool CanActivateAbility(FGameplayAbilitySpecHandle Handle,const FGameplayAbilityActorInfo* ActorInfo,
-        const FGameplayTagContainer* SourceTags=nullptr,const FGameplayTagContainer* TargetTags=nullptr,
-        FGameplayTagContainer* OptionalRelevantTags=nullptr) const override;
-    virtual bool CheckCost(FGameplayAbilitySpecHandle Handle,const FGameplayAbilityActorInfo* ActorInfo,
-        FGameplayTagContainer* OptionalRelevantTags=nullptr) const override;
-    virtual void ApplyCost(FGameplayAbilitySpecHandle Handle,const FGameplayAbilityActorInfo* ActorInfo,
-        FGameplayAbilityActivationInfo ActivationInfo) const override;
-    virtual void ActivateAbility(FGameplayAbilitySpecHandle Handle,const FGameplayAbilityActorInfo* ActorInfo,
-        FGameplayAbilityActivationInfo ActivationInfo,const FGameplayEventData* Trigger) override;
-    virtual void EndAbility(FGameplayAbilitySpecHandle Handle,const FGameplayAbilityActorInfo* ActorInfo,
-        FGameplayAbilityActivationInfo ActivationInfo,bool bReplicateEndAbility,bool bWasCancelled) override;
+	UEGGameplayAbility();
+	virtual bool CanActivateAbility(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+									const FGameplayTagContainer* SourceTags = nullptr,
+									const FGameplayTagContainer* TargetTags = nullptr,
+									FGameplayTagContainer* OptionalRelevantTags = nullptr) const override;
+	virtual bool CheckCost(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+						   FGameplayTagContainer* OptionalRelevantTags = nullptr) const override;
+	virtual void ApplyCost(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+						   FGameplayAbilityActivationInfo ActivationInfo) const override;
+	virtual void ActivateAbility(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+								 FGameplayAbilityActivationInfo ActivationInfo,
+								 const FGameplayEventData* Trigger) override;
+	virtual void EndAbility(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+							FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility,
+							bool bWasCancelled) override;
 
-    AEGChessUnit* Target() const { return Focus.Get(); }
-    int32 Stroke() const { return ActionIndex; }
-    bool HasCommittedImpact() const { return bReleased; }
-    bool IsUltimate() const { return bUltimate; }
-    virtual FGameplayTag Action() const;
-    float PlaybackRate() const { return PlayRate; }
-    FVector AimPoint() const { return Location; }
-    UAnimMontage* ActiveClip() const { return Clip; }
-    /** Queued notifies may arrive during natural blend-out after Montage_IsActive becomes false. */
-    bool OwnsMontage(const UAnimSequenceBase* Montage,int32 Instance) const;
-
+	AEGChessUnit* Target() const { return Focus.Get(); }
+	int32 Stroke() const { return ActionIndex; }
+	bool HasCommittedImpact() const { return bReleased; }
+	bool IsUltimate() const { return bUltimate; }
+	virtual FGameplayTag Action() const;
+	float PlaybackRate() const { return PlayRate; }
+	FVector AimPoint() const { return Location; }
+	UAnimMontage* ActiveClip() const { return Clip; }
+	/** Queued notifies may arrive during natural blend-out after Montage_IsActive becomes false. */
+	bool OwnsMontage(const UAnimSequenceBase* Montage, int32 Instance) const;
 
 protected:
-    void ConfigureUltimate();
-    virtual bool CanStart(const AEGChessUnit& Actor) const;
-    virtual AEGChessUnit* SelectTarget(AEGChessUnit& Actor) const;
-    virtual void BeginCast() {}
-    virtual bool CanRelease(const AEGChessUnit& Actor,const AEGChessUnit* Victim) const { return true; }
-    virtual void Release(AEGChessUnit& Actor,AEGChessUnit* Victim) {}
-    virtual void FinishCast(bool bCancelled) {}
-    virtual void OnAdditionalEvent(const FGameplayEventData& Event) {}
-    virtual UAnimMontage* SelectClip(const FEGUnitPresentationProfile& Profile) const;
-    virtual float RateFor(const UAnimMontage* Montage) const;
-    virtual FName StartSection() const { return NAME_None; }
-    virtual float SimulatedDuration() const;
-    virtual FGameplayTag SimulatedEvent() const;
-    virtual FGameplayTag ActionCue() const;
-    virtual bool NeedsTarget() const { return true; }
-    void StopCast(bool bCancel);
-    UPROPERTY(Transient) TWeakObjectPtr<AEGChessUnit> Focus;
-    UPROPERTY(Transient) TObjectPtr<UAnimMontage> Clip;
-    FVector Location=FVector::ZeroVector;
-    int32 ActionIndex=0;
+	void ConfigureUltimate();
+	virtual bool CanStart(const AEGChessUnit& Actor) const;
+	virtual AEGChessUnit* SelectTarget(AEGChessUnit& Actor) const;
+	virtual void BeginCast() {}
+	virtual bool CanRelease(const AEGChessUnit& Actor, const AEGChessUnit* Victim) const { return true; }
+	virtual void Release(AEGChessUnit& Actor, AEGChessUnit* Victim) {}
+	virtual void FinishCast(bool bCancelled) {}
+	virtual void OnAdditionalEvent(const FGameplayEventData& Event) {}
+	virtual UAnimMontage* SelectClip(const FEGUnitPresentationProfile& Profile) const;
+	virtual float RateFor(const UAnimMontage* Montage) const;
+	virtual FName StartSection() const { return NAME_None; }
+	virtual float SimulatedDuration() const;
+	virtual FGameplayTag SimulatedEvent() const;
+	virtual FGameplayTag ActionCue() const;
+	virtual bool NeedsTarget() const { return true; }
+	void StopCast(bool bCancel);
+	UPROPERTY(Transient)
+	TWeakObjectPtr<AEGChessUnit> Focus;
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimMontage> Clip;
+	FVector Location = FVector::ZeroVector;
+	int32 ActionIndex = 0;
 
 private:
-    UFUNCTION() void ReceiveEvent(FGameplayEventData Event);
-    UFUNCTION() void SimulatedImpact();
-    UFUNCTION() void MontageCompleted();
-    UFUNCTION() void MontageInterrupted();
-    UFUNCTION() void Watchdog();
-    int32 MontageInstanceId=INDEX_NONE;
-    int32 NextIndex=0;
-    float PaidCost=0.f;
-    float PlayRate=1.f;
-    bool bUltimate=false;
-    bool bReleased=false;
-    bool bEnding=false;
+	UFUNCTION()
+	void ReceiveEvent(FGameplayEventData Event);
+	UFUNCTION()
+	void SimulatedImpact();
+	UFUNCTION()
+	void MontageCompleted();
+	UFUNCTION()
+	void MontageInterrupted();
+	UFUNCTION()
+	void Watchdog();
+	int32 MontageInstanceId = INDEX_NONE;
+	int32 NextIndex = 0;
+	float PaidCost = 0.f;
+	float PlayRate = 1.f;
+	bool bUltimate = false;
+	bool bReleased = false;
+	bool bEnding = false;
 };
 
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UGA_BasicAttack : public UEGGameplayAbility
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 protected:
-    virtual void Release(AEGChessUnit& Actor,AEGChessUnit* Victim) override;
-    virtual float BasicMultiplier() const;
-    virtual FGameplayTag SimulatedEvent() const override;
+	virtual void Release(AEGChessUnit& Actor, AEGChessUnit* Victim) override;
+	virtual float BasicMultiplier() const;
+	virtual FGameplayTag SimulatedEvent() const override;
 };
 
 UCLASS(Abstract)
 class ELYGAMBITGAMEPLAY_API UGA_Ultimate : public UEGGameplayAbility
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGA_Ultimate();
+	UGA_Ultimate();
 };
 
 /** Protected only while the cast task is active, including its interruption path. */
 UCLASS(Abstract)
 class ELYGAMBITGAMEPLAY_API UGA_ProtectedUltimate : public UGA_Ultimate
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UGA_ProtectedUltimate();
+	UGA_ProtectedUltimate();
 };

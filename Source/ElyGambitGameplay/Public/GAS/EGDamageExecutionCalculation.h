@@ -7,9 +7,9 @@
 UCLASS()
 class ELYGAMBITGAMEPLAY_API UEGDamageExecutionCalculation final : public UGameplayEffectExecutionCalculation
 {
-    GENERATED_BODY()
+	GENERATED_BODY()
 public:
-    UEGDamageExecutionCalculation();
-    virtual void Execute_Implementation(const FGameplayEffectCustomExecutionParameters& Params,
-        FGameplayEffectCustomExecutionOutput& Output) const override;
+	UEGDamageExecutionCalculation();
+	virtual void Execute_Implementation(const FGameplayEffectCustomExecutionParameters& Params,
+										FGameplayEffectCustomExecutionOutput& Output) const override;
 };

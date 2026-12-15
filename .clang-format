@@ -1,0 +1,35 @@
+BasedOnStyle: Microsoft
+Language: Cpp
+UseTab: Always
+TabWidth: 4
+IndentWidth: 4
+ContinuationIndentWidth: 4
+ColumnLimit: 120
+BreakBeforeBraces: Allman
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+InsertBraces: true
+SortIncludes: Never
+NamespaceIndentation: All
+AccessModifierOffset: -4
+PointerAlignment: Left
+ReferenceAlignment: Left
+IndentCaseLabels: true
+StatementMacros:
+  - GENERATED_BODY
+  - UPROPERTY
+  - UFUNCTION
+  - UCLASS
+  - USTRUCT
+  - UENUM
+  - UINTERFACE
+  - EG_ATTRIBUTE
+  - GAMEPLAYATTRIBUTE_PROPERTY_GETTER
+  - GAMEPLAYATTRIBUTE_VALUE_GETTER
+  - GAMEPLAYATTRIBUTE_VALUE_SETTER
+  - IMPLEMENT_SIMPLE_AUTOMATION_TEST
+  - IMPLEMENT_COMPLEX_AUTOMATION_TEST
+  - IMPLEMENT_MODULE
+  - IMPLEMENT_PRIMARY_GAME_MODULE
+  - DEFINE_LATENT_AUTOMATION_COMMAND_TWO_PARAMETER
