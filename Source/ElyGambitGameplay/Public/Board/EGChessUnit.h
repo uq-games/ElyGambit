@@ -7,6 +7,7 @@
 #include "EGChessUnit.generated.h"
 
 class UAbilitySystemComponent;
+class UEGAttributeSet;
 class UEGUnitAIComponent;
 class UEGBoardNavigationSubsystem;
 
@@ -14,11 +15,12 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FEGUnitChanged, class AEGChessUnit&);
 
 /** A single avatar owns the mesh, ASC and deployment identity for its entire lifetime. */
 UCLASS(BlueprintType)
-class ELYGAMBITGAMEPLAY_API AEGChessUnit final : public ACharacter, public IAbilitySystemInterface
+class ELYGAMBITGAMEPLAY_API AEGChessUnit : public ACharacter, public IAbilitySystemInterface
 {
     GENERATED_BODY()
 public:
     AEGChessUnit();
+    static UClass* ClassFor(const UEGHeroDataAsset& Definition);
     virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override { return Abilities; }
     virtual void PostInitializeComponents() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -36,12 +38,18 @@ public:
     float Radius() const;
     FVector GroundPosition() const;
     FVector Motion() const { return BoardVelocity; }
+    const UEGAttributeSet& Attributes() const { return *Stats; }
+    bool GrantSet(TEGWriteKey<UEGBattleSubsystem>,const UEGAbilitySet& Set,bool bDefer=false);
+    bool ActivateSets(TEGWriteKey<UEGBattleSubsystem>);
+    int32 GrantCount() const { return Grants.Num(); }
+    int32 Tier() const;
     UEGUnitAIComponent* Brain() const { return AI; }
     void Prepare(TEGWriteKey<UEGEconomySubsystem>, const FEGUnitSpec& Unit, FVector Position);
     void StartRound(TEGWriteKey<UEGBattleSubsystem>, const FEGUnitSpec& Unit, FVector Position);
     void FinishRound(TEGWriteKey<UEGBattleSubsystem>);
     void Eliminate(TEGWriteKey<UEGBattleSubsystem>);
     void Advance(TEGWriteKey<UEGBoardNavigationSubsystem>, FVector Destination, FVector Velocity);
+    void Warp(TEGWriteKey<UEGBoardNavigationSubsystem>,FVector Position);
     void Face(FVector Position);
 
     FEGUnitChanged OnChanged;
@@ -49,6 +57,11 @@ public:
 private:
     void Place(FVector Position);
     void ClearRound();
+    void ReleaseSets();
+    void StateChanged(const FGameplayTag Tag,int32 Count);
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UEGAttributeSet> Stats;
+    UPROPERTY(Transient) TArray<FEGAbilitySetHandles> Grants;
+    TMap<FGameplayTag,FDelegateHandle> ControlEvents;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UAbilitySystemComponent> Abilities;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UEGUnitAIComponent> AI;
     UPROPERTY(Transient) FEGUnitSpec Identity;

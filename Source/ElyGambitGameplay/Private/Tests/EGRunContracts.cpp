@@ -27,7 +27,7 @@ bool FEGProgressionContract::RunTest(const FString&)
         const bool bWin=Stage!=3;
         if (!TestTrue(TEXT("Round published"),F.ResolveRound(bWin))) return false;
         const auto* Row=F.Campaign->Stage(Stage);
-        ExpectedGold+=Row->Income;
+        ExpectedGold+=Row->Income+D.Results().Last().TotalBonusGold();
         ExpectedCorruption=FMath::Max(0,ExpectedCorruption+(bWin?-Row->CorruptionDelta:Row->CorruptionDelta));
         TestEqual(TEXT("One income receipt"),E.Wallet().Gold,ExpectedGold);
         TestEqual(TEXT("Corruption impact"),D.Corruption(),ExpectedCorruption);
@@ -71,6 +71,19 @@ bool FEGProgressionContract::RunTest(const FString&)
     Corrupted=Check;
     Corrupted.Stigmata.Acquired.Pop();
     TestFalse(TEXT("Incomplete signet ledger rejected"),D.ValidateCheckpoint(Corrupted));
+    Corrupted=Check;
+    ++Corrupted.Stigmata.GoldEarned.FindOrAdd(Duplicate);
+    TestFalse(TEXT("Duplicate payout rejected"),D.ValidateCheckpoint(Corrupted));
+    Corrupted=Check;
+    ++Corrupted.Inventory.Wallet.BonusRefreshes;
+    TestFalse(TEXT("Forged refresh allowance rejected"),D.ValidateCheckpoint(Corrupted));
+    Corrupted=Check;
+    Corrupted.Stigmata.RefreshSavings.Add(Duplicate,MAX_int32);
+    TestFalse(TEXT("Excess savings rejected"),D.ValidateCheckpoint(Corrupted));
+    Corrupted=Check;
+    Corrupted.History[0].BonusGold.Add(Duplicate,1);
+    ++Corrupted.Stigmata.GoldEarned.FindOrAdd(Duplicate);
+    TestFalse(TEXT("Reward cannot trigger before claim"),D.ValidateCheckpoint(Corrupted));
     Corrupted=Check;
     ++Corrupted.History[0].Gold;
     TestFalse(TEXT("Invalid income receipt rejected"),D.ValidateCheckpoint(Corrupted));

@@ -22,7 +22,9 @@
         "TauntDuration": 2.0,
         "ProjectileDuration": 0.3,
         "UltimateDamageMultiplier": 0.0,
-        "UltimateRadius": 1000.0
+        "UltimateRadius": 1000.0,
+        "Ranged": 1.0,
+        "CastSeconds": 1.4
       },
       "Tiers": {
         "SkillMultipliers": {
@@ -34,6 +36,61 @@
           "x": 0.15,
           "y": 0.2,
           "z": 0.25
+        }
+      },
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_BasicAttack"
+          },
+          "inputTag": {
+            "tagName": "Ability.BasicAttack"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Aponia_Verdict"
+          },
+          "inputTag": {
+            "tagName": "Ability.Ultimate"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Aponia_Discipline"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Basic": {
+          "tagName": "GameplayCue.Hero.Aponia.Basic"
+        },
+        "Ultimate": {
+          "tagName": "GameplayCue.Hero.Aponia.Ultimate"
+        },
+        "Discipline": {
+          "tagName": "GameplayCue.Hero.Aponia.Discipline"
+        },
+        "Penalty": {
+          "tagName": "GameplayCue.Hero.Aponia.Penalty"
+        },
+        "Verdict": {
+          "tagName": "GameplayCue.Hero.Aponia.Verdict"
+        },
+        "Lightning": {
+          "tagName": "GameplayCue.Hero.Aponia.Lightning"
+        },
+        "Projectile": {
+          "tagName": "GameplayCue.Hero.Aponia.Projectile"
         }
       }
     }
@@ -424,24 +481,24 @@
       },
       "Info": {
         "Roles": "远程 · 协同雷击",
-        "Summary": "升空定罪：英桀普攻命中时追加雷击（间隔0.5秒）；结束裁决全体敌人，期间无敌且不可选中。",
+        "Summary": "队友的普攻积蓄戒律，施放审判时逐层降下雷罚。",
         "Attack": {
-          "Title": "爱憎，分明无束",
-          "Description": "发出蓝紫电光攻击目标。",
+          "Title": "电光",
+          "Description": "雷光击中敌方单体。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Aponia_C1_TT_001.T_Skill_Aponia_C1_TT_001"
           }
         },
         "Passive": {
-          "Title": "此识，诸念禁绝",
-          "Description": "其他友方英雄的普攻积蓄戒律，最多6层，并为阿波尼亚回复能量。",
+          "Title": "戒律",
+          "Description": "其他友方英桀有效普攻为自身恢复 2 法力，并且积蓄一层戒律，最多 6 层。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Aponia_C1_TT_006.T_Skill_Aponia_C1_TT_006"
           }
         },
         "Ultimate": {
-          "Title": "此罪，永世难辞",
-          "Description": "升空审判并消耗戒律，逐层降下雷罚，随后发动终局宣判；期间友方英雄普攻可引发协同雷击。",
+          "Title": "终局宣判",
+          "Description": "消耗戒律，在 4 秒内逐层降下雷罚，最后裁决锁定区域。审判期间不可选中，11 级起友方英桀的普攻还会引发协同雷击。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/T_Skill_Aponia_C1_TT_004.T_Skill_Aponia_C1_TT_004"
           }
@@ -450,7 +507,14 @@
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_Aponia.DA_Set_Aponia"
       },
-      "SummonUnits": []
+      "SummonUnits": [],
+      "Echo": {
+        "Target": "AllEnemies",
+        "DamageScale": 0.45,
+        "RadiusCells": 0,
+        "ShieldFraction": 0,
+        "Mana": 0
+      }
     }
   },
   "Cards/DA_Card_Aponia": {
@@ -510,6 +574,58 @@
           "x": 0.15,
           "y": 0.2,
           "z": 0.25
+        }
+      },
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_BasicAttack"
+          },
+          "inputTag": {
+            "tagName": "Ability.BasicAttack"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_CollapsedHua_Burn"
+          },
+          "inputTag": {
+            "tagName": "Ability.Ultimate"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Hua_Rebirth"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Basic": {
+          "tagName": "GameplayCue.Hero.CollapsedHua.Basic"
+        },
+        "Ultimate": {
+          "tagName": "GameplayCue.Hero.CollapsedHua.Ultimate"
+        },
+        "Revive": {
+          "tagName": "GameplayCue.Hero.CollapsedHua.Revive"
+        },
+        "Impact": {
+          "tagName": "GameplayCue.Hero.CollapsedHua.Impact"
+        },
+        "Shield": {
+          "tagName": "GameplayCue.Hero.CollapsedHua.Shield"
+        },
+        "Burn": {
+          "tagName": "GameplayCue.Hero.CollapsedHua.Burn"
         }
       }
     }
@@ -815,24 +931,24 @@
       },
       "Info": {
         "Roles": "输出 · 承伤",
-        "Summary": "燃烧自身生命造成范围伤害，燃烧比例越高伤害越高；施法时无敌，结束恢复生命。燃烧不致死。",
+        "Summary": "燃烧生命强化范围伤害，同时保护其他英桀。",
         "Attack": {
-          "Title": "回首浮生若等闲",
-          "Description": "拳脚连续攻击敌人。",
+          "Title": "寸劲",
+          "Description": "以拳脚连续攻击敌方单体。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Fuka_C7_GM_931.T_Skill_Fuka_C7_GM_931"
           }
         },
         "Passive": {
-          "Title": "犹忆迅羽过洪波",
-          "Description": "重明：每场首次致命伤害后复生，恢复40%最大生命并提高30%攻击力至战斗结束。",
+          "Title": "重明",
+          "Description": "每场首次致命伤害后复生，恢复至 50% 最大生命，攻击力提高 25% 直至战斗结束。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Fuka_C7_GM_936.T_Skill_Fuka_C7_GM_936"
           }
         },
         "Ultimate": {
-          "Title": "沧浪翻涛云翻墨",
-          "Description": "燃烧90%当前生命（最低保留1点）造成范围伤害，燃烧比例越高伤害越高；施法时无敌，结束恢复至25%最大生命。",
+          "Title": "踏碎山河",
+          "Description": "消耗当前生命的 30%，最低保留 1 点。对周围敌人造成附加消耗值的伤害，其他英桀获得消耗值 50% 的护盾，持续 6 秒。结束时生命至少恢复到 30%。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/T_Skill_Fuka_C7_GM_934.T_Skill_Fuka_C7_GM_934"
           }
@@ -841,7 +957,14 @@
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_CollapsedHua.DA_Set_CollapsedHua"
       },
-      "SummonUnits": []
+      "SummonUnits": [],
+      "Echo": {
+        "Target": "Area",
+        "DamageScale": 0.9,
+        "RadiusCells": 0.8,
+        "ShieldFraction": 0,
+        "Mana": 0
+      }
     }
   },
   "Cards/DA_Card_CollapsedHua": {
@@ -884,7 +1007,8 @@
         "TauntDuration": 2.0,
         "ProjectileDuration": 0.3,
         "UltimateDamageMultiplier": 0.0,
-        "UltimateRadius": 650.0
+        "UltimateRadius": 650.0,
+        "Ranged": 1.0
       },
       "Tiers": {
         "SkillMultipliers": {
@@ -896,6 +1020,58 @@
           "x": 0.15,
           "y": 0.2,
           "z": 0.25
+        }
+      },
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_BasicAttack"
+          },
+          "inputTag": {
+            "tagName": "Ability.BasicAttack"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Eden_Concerto"
+          },
+          "inputTag": {
+            "tagName": "Ability.Ultimate"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Eden_Notes"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Basic": {
+          "tagName": "GameplayCue.Hero.Eden.Basic"
+        },
+        "Ultimate": {
+          "tagName": "GameplayCue.Hero.Eden.Ultimate"
+        },
+        "Note": {
+          "tagName": "GameplayCue.Hero.Eden.Note"
+        },
+        "Song": {
+          "tagName": "GameplayCue.Hero.Eden.Song"
+        },
+        "Pulse": {
+          "tagName": "GameplayCue.Hero.Eden.Pulse"
+        },
+        "Projectile": {
+          "tagName": "GameplayCue.Hero.Eden.Projectile"
         }
       }
     }
@@ -1188,24 +1364,24 @@
       },
       "Info": {
         "Roles": "远程 · 回蓝辅助",
-        "Summary": "目标周围敌人受到范围伤害，其他英桀6秒内每秒恢复3法力；施法时无敌且不可选中。",
+        "Summary": "演奏协奏曲，治疗附近友军并为其他英桀恢复法力。",
         "Attack": {
-          "Title": "随想曲：星光",
-          "Description": "双枪射击目标，每轮射击计一次普攻。",
+          "Title": "双枪齐奏",
+          "Description": "向单一目标射击，每轮计一次普攻。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Eden_C1_EL_001.T_Skill_Eden_C1_EL_001"
           }
         },
         "Passive": {
-          "Title": "安魂曲：追忆",
-          "Description": "每3次有效普攻，为其他英桀中法力比例最低且未满者恢复10法力；无人接收时保留音符。",
+          "Title": "乐章",
+          "Description": "每 3 次有效普攻，为法力比例最低的其他英桀恢复 10 法力，无人需要时保留音符。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Eden_C1_EL_006.T_Skill_Eden_C1_EL_006"
           }
         },
         "Ultimate": {
-          "Title": "幻想曲：颂世",
-          "Description": "目标周围敌人受到范围伤害，其他英桀6秒内每秒恢复3法力；施法时无敌且不可选中。",
+          "Title": "金色终曲",
+          "Description": "治疗自身周围 2 格内的友军，其他英桀 6 秒内每秒恢复 3 法力，6 级起每秒恢复 5 法力，11 级起期间音符同时作用于 2 人。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/T_Skill_Eden_C1_EL_004.T_Skill_Eden_C1_EL_004"
           }
@@ -1214,7 +1390,14 @@
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_Eden.DA_Set_Eden"
       },
-      "SummonUnits": []
+      "SummonUnits": [],
+      "Echo": {
+        "Target": "Area",
+        "DamageScale": 0.65,
+        "RadiusCells": 0.8,
+        "ShieldFraction": 0,
+        "Mana": 10
+      }
     }
   },
   "Cards/DA_Card_Eden": {
@@ -1323,7 +1506,8 @@
         "TauntDuration": 2.0,
         "ProjectileDuration": 0.3,
         "UltimateDamageMultiplier": 0.0,
-        "UltimateRadius": 500.0
+        "UltimateRadius": 500.0,
+        "Ranged": 1.0
       },
       "Tiers": {
         "RicochetTierMultipliers": {
@@ -1480,6 +1664,64 @@
           "x": 0.15,
           "y": 0.2,
           "z": 0.25
+        }
+      },
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Elysia_Basic"
+          },
+          "inputTag": {
+            "tagName": "Ability.BasicAttack"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Elysia_ArrowRain"
+          },
+          "inputTag": {
+            "tagName": "Ability.Ultimate"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Elysia_Passive"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Basic": {
+          "tagName": "GameplayCue.Hero.Elysia.Basic"
+        },
+        "Ultimate": {
+          "tagName": "GameplayCue.Hero.Elysia.Ultimate"
+        },
+        "Projectile": {
+          "tagName": "GameplayCue.Hero.Elysia.Projectile"
+        },
+        "Charged": {
+          "tagName": "GameplayCue.Hero.Elysia.Charged"
+        },
+        "Seed": {
+          "tagName": "GameplayCue.Hero.Elysia.Seed"
+        },
+        "Rain": {
+          "tagName": "GameplayCue.Hero.Elysia.Rain"
+        },
+        "Pulse": {
+          "tagName": "GameplayCue.Hero.Elysia.Pulse"
+        },
+        "Bounce": {
+          "tagName": "GameplayCue.Hero.Elysia.Bounce"
         }
       }
     }
@@ -2004,24 +2246,24 @@
       },
       "Info": {
         "Roles": "远程 · 持续输出",
-        "Summary": "花与鸟之矢：每次射击造成100%攻击力伤害。\n风与月之誓：每5次攻击改为爱之矢，造成180%攻击力伤害，更换目标不重置计数。\n你与我之始：法力达100展开6秒无瑕穹顶，攻击均为180%攻击力爱之矢；命中圈内敌人时向另一名圈内敌人弹射一次，造成60%攻击力伤害。穹顶结束重置攻击循环。",
+        "Summary": "连续射击叠加花种，向锁定区域降下箭雨。",
         "Attack": {
           "Title": "花与鸟之矢",
-          "Description": "花与鸟之矢：每次射击造成100%攻击力伤害。",
+          "Description": "向目标射出箭矢，每第 5 支箭造成 180% 攻击力伤害。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Elysia_GS_001.T_Skill_Elysia_GS_001"
           }
         },
         "Passive": {
-          "Title": "始与终之史",
-          "Description": "风与月之誓：每5次攻击改为爱之矢，造成180%攻击力伤害，更换目标不重置计数。",
+          "Title": "风与月之誓",
+          "Description": "普攻命中附加花种，最多 4 层。箭雨消耗花种，每层使该次伤害提高 20%。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Elysia_GS_006.T_Skill_Elysia_GS_006"
           }
         },
         "Ultimate": {
           "Title": "你与我之始",
-          "Description": "你与我之始：法力达100展开6秒无瑕穹顶，攻击均为180%攻击力爱之矢；命中圈内敌人时向另一名圈内敌人弹射一次，造成60%攻击力伤害。穹顶结束重置攻击循环。",
+          "Description": "锁定目标所在位置，4 秒内对半径 1.5 格的区域降下 8 波箭雨。6 级起，区域内的普攻可弹射至另一名敌人。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Elysia_GS_004.T_Skill_Elysia_GS_004"
           }
@@ -2030,7 +2272,14 @@
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_Elysia.DA_Set_Elysia"
       },
-      "SummonUnits": []
+      "SummonUnits": [],
+      "Echo": {
+        "Target": "Area",
+        "DamageScale": 0.8,
+        "RadiusCells": 1,
+        "ShieldFraction": 0,
+        "Mana": 0
+      }
     }
   },
   "Cards/DA_Card_Elysia": {
@@ -2082,7 +2331,8 @@
         "TauntDuration": 2.0,
         "ProjectileDuration": 0.3,
         "UltimateDamageMultiplier": 0.0,
-        "UltimateRadius": 0.0
+        "UltimateRadius": 0.0,
+        "Ranged": 1.0
       },
       "Tiers": {
         "SkillMultipliers": {
@@ -2094,6 +2344,71 @@
           "x": 0.15,
           "y": 0.2,
           "z": 0.25
+        }
+      },
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_BasicAttack"
+          },
+          "inputTag": {
+            "tagName": "Ability.BasicAttack"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Griseo_Paint"
+          },
+          "inputTag": {
+            "tagName": "Ability.Ultimate"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Griseo_SummonKnight"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Griseo_Bubble"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Basic": {
+          "tagName": "GameplayCue.Hero.Griseo.Basic"
+        },
+        "Ultimate": {
+          "tagName": "GameplayCue.Hero.Griseo.Ultimate"
+        },
+        "Bubble": {
+          "tagName": "GameplayCue.Hero.Griseo.Bubble"
+        },
+        "Guard": {
+          "tagName": "GameplayCue.Hero.Griseo.Guard"
+        },
+        "Knight": {
+          "tagName": "GameplayCue.Hero.Griseo.Knight"
+        },
+        "Field": {
+          "tagName": "GameplayCue.Hero.Griseo.Field"
+        },
+        "Projectile": {
+          "tagName": "GameplayCue.Hero.Griseo.Projectile"
         }
       }
     }
@@ -2467,24 +2782,24 @@
       },
       "Info": {
         "Roles": "防御辅助",
-        "Summary": "普攻·绘色：挥动画笔连续攻击。\n被动·画中守护：开战召唤1名骑士先生，自主移动、追击并攻击，承担前排伤害；骑士阵亡后本场不再召唤，本体阵亡后骑士继续战斗。开战获得1层泡泡，每5次有效普攻刷新；泡泡抵挡1次有效伤害，击破后获得30%减伤，持续3秒。泡泡持续10秒，自然消失不减伤。\n必杀·创世：绘梦境：施法位置展开6秒画境，范围内友方单位（含骑士）受到伤害降低25%，离开失效；本体阵亡时画境提前消失。释放时刷新泡泡。\n骑士生命为格蕾修最大生命100%，攻击力25%。",
+        "Summary": "骑士吸引火力，画境保护附近队友。",
         "Attack": {
-          "Title": "画家与骑士",
-          "Description": "普攻·绘色：挥动画笔连续攻击敌人。",
+          "Title": "绘色",
+          "Description": "挥动画笔攻击敌方单体。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Griseo_C1_HJ_001.T_Skill_Griseo_C1_HJ_001"
           }
         },
         "Passive": {
-          "Title": "星空·印象",
-          "Description": "被动·画中守护：开战召唤1名骑士先生，自主移动、追击并攻击，承担前排伤害；骑士阵亡后本场不再召唤，本体阵亡后骑士继续战斗。开战获得1层泡泡，每5次有效普攻刷新；泡泡抵挡1次有效伤害，击破后获得30%减伤，持续3秒。泡泡持续10秒，自然消失不减伤。",
+          "Title": "画中守护",
+          "Description": "开战召唤骑士并获得彩泡。彩泡抵挡一次伤害，破裂后减伤 30%，持续 3 秒。每 5 次有效普攻刷新彩泡。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Griseo_C1_HJ_006.T_Skill_Griseo_C1_HJ_006"
           }
         },
         "Ultimate": {
-          "Title": "创世：绘梦境",
-          "Description": "必杀·创世：绘梦境：施法位置展开6秒画境，范围内友方单位（含骑士）受到伤害降低25%，离开失效；本体阵亡时画境提前消失。释放时刷新泡泡。",
+          "Title": "创世绘梦",
+          "Description": "展开 6 秒画境并刷新彩泡。画境内友军受到的伤害降低 25%。骑士附近的友军获得护盾，11 级起画师附近的友军同时提高攻击力。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/T_Skill_Griseo_C1_HJ_004.T_Skill_Griseo_C1_HJ_004"
           }
@@ -2500,6 +2815,13 @@
       ],
       "EnhancedHeroAsset": {
         "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_GriseoAdult.DA_Hero_GriseoAdult"
+      },
+      "Echo": {
+        "Target": "Self",
+        "DamageScale": 0,
+        "RadiusCells": 0,
+        "ShieldFraction": 0.08,
+        "Mana": 0
       }
     }
   },
@@ -2561,6 +2883,55 @@
           "x": 0.15,
           "y": 0.2,
           "z": 0.25
+        }
+      },
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_BasicAttack"
+          },
+          "inputTag": {
+            "tagName": "Ability.BasicAttack"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_GriseoAdult_Meteor"
+          },
+          "inputTag": {
+            "tagName": "Ability.Ultimate"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Griseo_SummonKnight"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Basic": {
+          "tagName": "GameplayCue.Hero.GriseoAdult.Basic"
+        },
+        "Ultimate": {
+          "tagName": "GameplayCue.Hero.GriseoAdult.Ultimate"
+        },
+        "Impact": {
+          "tagName": "GameplayCue.Hero.GriseoAdult.Impact"
+        },
+        "Aura": {
+          "tagName": "GameplayCue.Hero.GriseoAdult.Aura"
+        },
+        "Knight": {
+          "tagName": "GameplayCue.Hero.GriseoAdult.Knight"
         }
       }
     }
@@ -2885,24 +3256,24 @@
       },
       "Info": {
         "Roles": "进攻辅助",
-        "Summary": "普攻·星海之剑：挥舞光剑连续攻击。\n被动·星海守护：开战召唤1名强化骑士，自主移动与攻击；骑士存活期间全体英桀攻速提高10%，相同来源不叠加。骑士阵亡后本场不再召唤、增益消失；本体阵亡后骑士继续战斗。\n必杀·澄澈的决意：向起手锁定区域降下流星，造成范围物理伤害；全体友方单位攻速提高25%，持续6秒。重复释放刷新持续时间，与星海守护叠加。\n强化骑士生命为格蕾修最大生命125%，攻击力35%。",
+        "Summary": "召唤强化骑士，用流星支援前线。",
         "Attack": {
-          "Title": "登程的行杖",
-          "Description": "普攻·星海之剑：挥舞光剑连续攻击敌人。",
+          "Title": "星海之剑",
+          "Description": "挥动光剑攻击敌方单体。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Griseo_C2_ST_941.T_Skill_Griseo_C2_ST_941"
           }
         },
         "Passive": {
-          "Title": "恒照的示灯",
-          "Description": "被动·星海守护：开战召唤1名强化骑士，自主移动与攻击；骑士存活期间全体英桀攻速提高10%，相同来源不叠加。骑士阵亡后本场不再召唤、增益消失；本体阵亡后骑士继续战斗。",
+          "Title": "星海守护",
+          "Description": "开战召唤强化骑士。骑士存活期间全体英桀攻速提高 10%。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Griseo_C2_ST_946.T_Skill_Griseo_C2_ST_946"
           }
         },
         "Ultimate": {
           "Title": "澄澈的决意",
-          "Description": "必杀·澄澈的决意：向起手锁定区域降下流星，造成范围物理伤害；全体友方单位攻速提高25%，持续6秒。重复释放刷新持续时间，与星海守护叠加。",
+          "Description": "向锁定区域降下流星，全体友方攻速提高 20%，持续 6 秒。6 级起提高 30%，11 级起流星附加 1.5 秒眩晕。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Griseo_C2_ST_944.T_Skill_Griseo_C2_ST_944"
           }
@@ -2911,7 +3282,18 @@
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_GriseoAdult.DA_Set_GriseoAdult"
       },
-      "SummonUnits": []
+      "SummonUnits": [
+        {
+          "refPath": "/Game/Blueprints/Data/Heroes/DA_Summon_Knight.DA_Summon_Knight"
+        }
+      ],
+      "Echo": {
+        "Target": "Self",
+        "DamageScale": 0,
+        "RadiusCells": 0,
+        "ShieldFraction": 0.08,
+        "Mana": 0
+      }
     }
   },
   "Cards/DA_Card_GriseoAdult": {
@@ -2953,7 +3335,9 @@
         "TauntDuration": 2.0,
         "ProjectileDuration": 0.3,
         "UltimateDamageMultiplier": 0.0,
-        "UltimateRadius": 500.0
+        "UltimateRadius": 500.0,
+        "CastSeconds": 1.55,
+        "CastPoint": 0.82
       },
       "Tiers": {
         "SkillMultipliers": {
@@ -2965,6 +3349,55 @@
           "x": 0.15,
           "y": 0.2,
           "z": 0.25
+        }
+      },
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_BasicAttack"
+          },
+          "inputTag": {
+            "tagName": "Ability.BasicAttack"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Hua_Descent"
+          },
+          "inputTag": {
+            "tagName": "Ability.Ultimate"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Hua_Rebirth"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Basic": {
+          "tagName": "GameplayCue.Hero.Hua.Basic"
+        },
+        "Ultimate": {
+          "tagName": "GameplayCue.Hero.Hua.Ultimate"
+        },
+        "Revive": {
+          "tagName": "GameplayCue.Hero.Hua.Revive"
+        },
+        "Impact": {
+          "tagName": "GameplayCue.Hero.Hua.Impact"
+        },
+        "ArmorBreak": {
+          "tagName": "GameplayCue.Hero.Hua.ArmorBreak"
         }
       }
     }
@@ -3386,24 +3819,24 @@
       },
       "Info": {
         "Roles": "输出 · 承伤",
-        "Summary": "跃向目标附近造成范围伤害；起跳后锁定落点，空中无敌且不可选中。",
+        "Summary": "飞身突入敌阵，压制落点附近的敌人。",
         "Attack": {
-          "Title": "荒虎",
-          "Description": "寸心拳法：拳脚连续攻击敌人。",
+          "Title": "寸劲",
+          "Description": "以拳脚连续攻击敌方单体。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Fuka_NL_001.T_Skill_Fuka_NL_001"
           }
         },
         "Passive": {
-          "Title": "无心",
-          "Description": "浮生：每场首次致命伤害后复生，恢复40%最大生命；复生期间无敌且不可选中。",
+          "Title": "重明",
+          "Description": "每场战斗首次受到致命伤害时进入复生，2 秒后恢复至 50% 最大生命。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Fuka_FK_006.T_Skill_Fuka_FK_006"
           }
         },
         "Ultimate": {
-          "Title": "狂龙",
-          "Description": "死劲·残月：跃向锁定落点造成范围伤害，空中无敌且不可选中。",
+          "Title": "天穹破",
+          "Description": "跃向目标附近并造成范围伤害，6 级起命中使防御降低 30%，持续 6 秒。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/T_Skill_Fuka_NL_004.T_Skill_Fuka_NL_004"
           }
@@ -3415,6 +3848,13 @@
       "SummonUnits": [],
       "EnhancedHeroAsset": {
         "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_CollapsedHua.DA_Hero_CollapsedHua"
+      },
+      "Echo": {
+        "Target": "Area",
+        "DamageScale": 0.9,
+        "RadiusCells": 0.8,
+        "ShieldFraction": 0,
+        "Mana": 0
       }
     }
   },
@@ -3481,7 +3921,11 @@
         "TauntDuration": 2.0,
         "ProjectileDuration": 0.3,
         "UltimateDamageMultiplier": 0.0,
-        "UltimateRadius": 0.0
+        "UltimateRadius": 0.0,
+        "Ranged": 1.0,
+        "DrawRate": 1.8,
+        "AimRate": 0.86,
+        "ScepterContact": 0.12
       },
       "Tiers": {
         "SkillMultipliers": {
@@ -3493,6 +3937,80 @@
           "x": 0.15,
           "y": 0.2,
           "z": 0.25
+        }
+      },
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Human_BowCharge"
+          },
+          "inputTag": {
+            "tagName": "Ability.BasicAttack"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Human_OriginTransform"
+          },
+          "inputTag": {
+            "tagName": "Ability.Ultimate"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Human_CrystalMirror"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Human_Finisher"
+          },
+          "inputTag": {
+            "tagName": "Ability.Finisher"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        }
+      ],
+      "Cues": {
+        "Basic": {
+          "tagName": "GameplayCue.Hero.Human.Basic"
+        },
+        "Ultimate": {
+          "tagName": "GameplayCue.Hero.Human.Ultimate"
+        },
+        "Bow": {
+          "tagName": "GameplayCue.Hero.Human.Bow"
+        },
+        "Arrow": {
+          "tagName": "GameplayCue.Hero.Human.Arrow"
+        },
+        "Origin": {
+          "tagName": "GameplayCue.Hero.Human.Origin"
+        },
+        "StarSea": {
+          "tagName": "GameplayCue.Hero.Human.StarSea"
+        },
+        "Scepter": {
+          "tagName": "GameplayCue.Hero.Human.Scepter"
+        },
+        "Wave": {
+          "tagName": "GameplayCue.Hero.Human.Wave"
+        },
+        "Finisher": {
+          "tagName": "GameplayCue.Hero.Human.Finisher"
+        },
+        "Manta": {
+          "tagName": "GameplayCue.Hero.Human.Manta"
         }
       }
     }
@@ -4008,24 +4526,24 @@
       },
       "Info": {
         "Roles": "远程 · 持续输出",
-        "Summary": "落花刹那，光翳明灭：弓形态每次攻击造成100%攻击力伤害；因果螺旋，踅转无限：每3击改为无瑕之矢，沿约1格宽路径贯穿，造成200%攻击力伤害。\n希冀，如星火熠熠：开战获得最大生命20%水晶冰镜护盾，进入始源时将同一护盾补足至20%；免疫眩晕、冻结、沉默与强制位移。\n命定此身，璀耀永恒：开战40/100法力，弓形态每完成一次攻击恢复20法力；满法力进入8秒始源形态，期间不回蓝。前两击权杖对主目标150%、周围1格内敌人50%；第3击约2格宽始源之灵，造成240%贯穿伤害。结束对主目标600%、其他敌人250%攻击力伤害，随后回弓。",
+        "Summary": "每五次拉弓射出贯穿箭。满能量后进入始源，刷新水晶护盾，并以权杖连续攻击，星海结束时释放全场终结技。",
         "Attack": {
           "Title": "落花刹那，光翳明灭",
-          "Description": "落花刹那，光翳明灭：弓形态每次攻击造成100%攻击力伤害；因果螺旋，踅转无限：每3击改为无瑕之矢，沿约1格宽路径贯穿，造成200%攻击力伤害。",
+          "Description": "弓形态造成160%攻击力伤害，每次蓄力完成回复10能量。每第5箭贯穿一列敌人，造成300%攻击力伤害。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Elysia_MC_001.T_Skill_Elysia_MC_001"
           }
         },
         "Passive": {
           "Title": "天眷始终，爱佑世人",
-          "Description": "希冀，如星火熠熠：开战获得最大生命20%水晶冰镜护盾，进入始源时将同一护盾补足至20%；免疫眩晕、冻结、沉默与强制位移。",
+          "Description": "开战时获得20能量和最大生命值20%的护盾。始源期间免疫控制并停止回复能量。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Elysia_MC_006.T_Skill_Elysia_MC_006"
           }
         },
         "Ultimate": {
           "Title": "命定此身，璀耀永恒",
-          "Description": "命定此身，璀耀永恒：开战40/100法力，弓形态每完成一次攻击恢复20法力；满法力进入12秒始源形态，期间不回蓝。前两击权杖对主目标150%、周围1格内敌人50%；第3击约2格宽始源之灵，造成240%贯穿伤害。结束时鳐鱼从我方半场跃向敌方半场，落地时对全场敌人造成伤害：主目标800%、其他敌人400%攻击力；击飞普通敌人，Boss免疫位移，随后回弓。",
+          "Description": "刷新水晶护盾，展开持续8秒的星海。权杖分三次打击目标与周围敌人，每第三轮释放一道冲击波。结束时对全场敌人造成700%攻击力的伤害。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Elysia_MC_004.T_Skill_Elysia_MC_004"
           }
@@ -4102,7 +4620,8 @@
         "TauntDuration": 2.0,
         "ProjectileDuration": 0.3,
         "UltimateDamageMultiplier": 0.0,
-        "UltimateRadius": 1000.0
+        "UltimateRadius": 1000.0,
+        "Ranged": 1.0
       },
       "Tiers": {
         "SkillMultipliers": {
@@ -4114,6 +4633,58 @@
           "x": 0.15,
           "y": 0.2,
           "z": 0.25
+        }
+      },
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Mobius_Basic"
+          },
+          "inputTag": {
+            "tagName": "Ability.BasicAttack"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Mobius_Storm"
+          },
+          "inputTag": {
+            "tagName": "Ability.Ultimate"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Mobius_Link"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Basic": {
+          "tagName": "GameplayCue.Hero.Mobius.Basic"
+        },
+        "Ultimate": {
+          "tagName": "GameplayCue.Hero.Mobius.Ultimate"
+        },
+        "Projectile": {
+          "tagName": "GameplayCue.Hero.Mobius.Projectile"
+        },
+        "Link": {
+          "tagName": "GameplayCue.Hero.Mobius.Link"
+        },
+        "Discharge": {
+          "tagName": "GameplayCue.Hero.Mobius.Discharge"
+        },
+        "Storm": {
+          "tagName": "GameplayCue.Hero.Mobius.Storm"
         }
       }
     }
@@ -4483,24 +5054,24 @@
       },
       "Info": {
         "Roles": "输出 · 传导",
-        "Summary": "蛇影尖刺：依次四段攻击，第二段三连出刺；每轮只结算一次普攻伤害与回蓝。\n衔尾之蛇：普攻连接目标与附近另一名敌人，持续6秒；友方对连接成员造成的生命伤害向其他成员传导20%，传导不再触发传导。必杀的群体连接不被普攻替换或延长。\n崩落无存的人心：化为巨蛇，对锁定区域释放雷暴并连接命中的存活敌人；演出结束恢复人形，强化12秒：四段普攻每轮命中引发一次范围雷暴，替代单体伤害，仍只结算一次回蓝。施法期间受保护，强化期间正常受击。",
+        "Summary": "连接敌人，让队友的伤害在目标之间传导。",
         "Attack": {
-          "Title": "侵吞诸界的郁暗",
-          "Description": "蛇影尖刺：依次四段攻击，第二段三连出刺；每轮只结算一次普攻伤害与回蓝。",
+          "Title": "蛇影尖刺",
+          "Description": "连续出刺，每轮只结算一次普攻回蓝。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Mobius_SY_001.T_Skill_Mobius_SY_001"
           }
         },
         "Passive": {
-          "Title": "永生不死的恶咒",
-          "Description": "衔尾之蛇：普攻连接目标与附近另一名敌人，持续6秒；友方对连接成员造成的生命伤害向其他成员传导20%，传导不再触发传导。必杀的群体连接不被普攻替换或延长。",
+          "Title": "衔尾之蛇",
+          "Description": "普攻连接目标与最近的另一名敌人，持续 6 秒。连接成员损失生命的 20% 会传导给其他成员，传导不再触发传导。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Mobius_SY_006.T_Skill_Mobius_SY_006"
           }
         },
         "Ultimate": {
           "Title": "崩落无存的人心",
-          "Description": "崩落无存的人心：化为巨蛇，对锁定区域释放雷暴并连接命中的存活敌人；演出结束恢复人形，强化12秒：四段普攻每轮命中引发一次范围雷暴，替代单体伤害，仍只结算一次回蓝。施法期间受保护，强化期间正常受击。",
+          "Description": "在锁定区域释放雷暴并连接命中的存活敌人。群体连接不会被普通攻击覆盖。11 级起强化普攻 6 秒，每轮引发一次范围雷暴。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/T_Skill_Mobius_SY_004.T_Skill_Mobius_SY_004"
           }
@@ -4509,7 +5080,14 @@
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_Mobius.DA_Set_Mobius"
       },
-      "SummonUnits": []
+      "SummonUnits": [],
+      "Echo": {
+        "Target": "Area",
+        "DamageScale": 0.8,
+        "RadiusCells": 1,
+        "ShieldFraction": 0,
+        "Mana": 0
+      }
     }
   },
   "Cards/DA_Card_Mobius": {
@@ -4557,6 +5135,58 @@
           "x": 0,
           "y": 0,
           "z": 0
+        }
+      },
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_BasicAttack"
+          },
+          "inputTag": {
+            "tagName": "Ability.BasicAttack"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Pardo_ThrowCan"
+          },
+          "inputTag": {
+            "tagName": "Ability.Ultimate"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Pardo_Coins"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Basic": {
+          "tagName": "GameplayCue.Hero.Pardo.Basic"
+        },
+        "Ultimate": {
+          "tagName": "GameplayCue.Hero.Pardo.Ultimate"
+        },
+        "Coin": {
+          "tagName": "GameplayCue.Hero.Pardo.Coin"
+        },
+        "Throw": {
+          "tagName": "GameplayCue.Hero.Pardo.Throw"
+        },
+        "Leap": {
+          "tagName": "GameplayCue.Hero.Pardo.Leap"
+        },
+        "Impact": {
+          "tagName": "GameplayCue.Hero.Pardo.Impact"
         }
       }
     }
@@ -5030,24 +5660,24 @@
       },
       "Info": {
         "Roles": "召唤 · 经济",
-        "Summary": "首次释放时投向敌人，造成范围伤害并使罐头独立作战；再次释放时，指挥存活的罐头扑击敌人。",
+        "Summary": "收集金币，投掷罐头并指挥它继续扑击。",
         "Attack": {
-          "Title": "能打就打",
-          "Description": "双环刃普攻，沿用有效命中计数。",
+          "Title": "双环刃",
+          "Description": "以环刃攻击敌方单体。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Pardofelis_C1_CG_741.T_Skill_Pardofelis_C1_CG_741"
           }
         },
         "Passive": {
-          "Title": "「老板」",
-          "Description": "普攻累计5次获得1金币，每战一次；罐头独立作战，帕朵存活时罐头攻速提高30%。",
+          "Title": "财运",
+          "Description": "5 次有效普攻获得 1 金币，每场限一次，结算时到账。自身存活时罐头攻速提高 30%，11 级起罐头存活时自身也获得加速。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Pardofelis_C1_CG_746.T_Skill_Pardofelis_C1_CG_746"
           }
         },
         "Ultimate": {
-          "Title": "去吧，罐头！",
-          "Description": "首次投掷罐头，后续命令同一罐头扑击；伤害与范围为临时配置。",
+          "Title": "罐头出击",
+          "Description": "首次投掷罐头造成范围伤害并让它独立作战。后续指挥存活的罐头扑向锁定区域。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/T_Skill_Pardofelis_C1_CG_744.T_Skill_Pardofelis_C1_CG_744"
           }
@@ -5060,7 +5690,14 @@
         {
           "refPath": "/Game/Blueprints/Data/Heroes/DA_Summon_Can.DA_Summon_Can"
         }
-      ]
+      ],
+      "Echo": {
+        "Target": "Area",
+        "DamageScale": 0.8,
+        "RadiusCells": 0.65,
+        "ShieldFraction": 0,
+        "Mana": 0
+      }
     }
   },
   "Cards/DA_Card_Pardo": {
@@ -5102,7 +5739,8 @@
         "TauntDuration": 2.0,
         "ProjectileDuration": 0.3,
         "UltimateDamageMultiplier": 0.0,
-        "UltimateRadius": 300.0
+        "UltimateRadius": 300.0,
+        "FanDegrees": 60.0
       },
       "Tiers": {
         "SkillMultipliers": {
@@ -5114,6 +5752,58 @@
           "x": 0.15,
           "y": 0.2,
           "z": 0.25
+        }
+      },
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Sakura_Counter"
+          },
+          "inputTag": {
+            "tagName": "Ability.BasicAttack"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Sakura_Sheath"
+          },
+          "inputTag": {
+            "tagName": "Ability.Ultimate"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Sakura_Evade"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Basic": {
+          "tagName": "GameplayCue.Hero.Sakura.Basic"
+        },
+        "Ultimate": {
+          "tagName": "GameplayCue.Hero.Sakura.Ultimate"
+        },
+        "Evade": {
+          "tagName": "GameplayCue.Hero.Sakura.Evade"
+        },
+        "Mark": {
+          "tagName": "GameplayCue.Hero.Sakura.Mark"
+        },
+        "Slash": {
+          "tagName": "GameplayCue.Hero.Sakura.Slash"
+        },
+        "Execution": {
+          "tagName": "GameplayCue.Hero.Sakura.Execution"
         }
       }
     }
@@ -5506,24 +6196,24 @@
       },
       "Info": {
         "Roles": "近战 · 处决",
-        "Summary": "每8秒闪避一次正面普通攻击，使下次普攻留下刀痕，0.35秒后结算。必杀锁定前方60°、3米扇区内敌人，留痕后延迟斩击；结算时生命不高于20%的敌人被处决。处决遵守无敌与复生规则。施法期间无敌且不可选中。",
+        "Summary": "闪避正面攻击并留下刀痕，收刀处决低生命敌人。",
         "Attack": {
-          "Title": "寒樱斩",
-          "Description": "以太刀连续斩击目标。",
+          "Title": "散华",
+          "Description": "以太刀斩击敌方单体。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Sakura_YS_001.T_Skill_Sakura_YS_001"
           }
         },
         "Passive": {
-          "Title": "虚影步",
-          "Description": "必杀：前方扇形斩击，低生命目标被斩杀。",
+          "Title": "刹那",
+          "Description": "每 8 秒可闪避一次正面普攻。下一次普攻留下刀痕，0.35 秒后造成 150% 攻击力伤害。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Sakura_YS_006.T_Skill_Sakura_YS_006"
           }
         },
         "Ultimate": {
-          "Title": "寒天狂舞",
-          "Description": "挥刀斩向前方约60°、最远3米的扇形范围，收刀时对范围内敌人造成伤害。判定前生命不高于最大生命20%的目标被斩杀；斩杀无视防御、减伤与护盾，遵守无敌及复活规则，不触发伤害传导。施法期间无敌且不可选中。",
+          "Title": "收刀",
+          "Description": "标记正面 60° 扇区内的敌人，延迟 0.35 秒结算。生命不高于 20% 的目标受到无视防御和护盾的处决伤害，仍可复生。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/T_Skill_Sakura_ZF_004.T_Skill_Sakura_ZF_004"
           }
@@ -5532,7 +6222,14 @@
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_Sakura.DA_Set_Sakura"
       },
-      "SummonUnits": []
+      "SummonUnits": [],
+      "Echo": {
+        "Target": "Area",
+        "DamageScale": 1.1,
+        "RadiusCells": 0.6,
+        "ShieldFraction": 0,
+        "Mana": 0
+      }
     }
   },
   "Cards/DA_Card_Sakura": {
@@ -5589,7 +6286,10 @@
         "TauntDuration": 2.0,
         "ProjectileDuration": 0.3,
         "UltimateDamageMultiplier": 0.0,
-        "UltimateRadius": 650.0
+        "UltimateRadius": 650.0,
+        "BurstCount": 3,
+        "BurstInterval": 0.09,
+        "LeapSeconds": 0.48
       },
       "Tiers": {
         "GatlingShot.MeshScale": {
@@ -5621,6 +6321,61 @@
           "x": 0.15,
           "y": 0.2,
           "z": 0.25
+        }
+      },
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_VillV_Artillery"
+          },
+          "inputTag": {
+            "tagName": "Ability.BasicAttack"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_VillV_MountSwitch"
+          },
+          "inputTag": {
+            "tagName": "Ability.Ultimate"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_VillV_Pilot"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Basic": {
+          "tagName": "GameplayCue.Hero.VillV.Basic"
+        },
+        "Ultimate": {
+          "tagName": "GameplayCue.Hero.VillV.Ultimate"
+        },
+        "Board": {
+          "tagName": "GameplayCue.Hero.VillV.Board"
+        },
+        "Leap": {
+          "tagName": "GameplayCue.Hero.VillV.Leap"
+        },
+        "Mounted": {
+          "tagName": "GameplayCue.Hero.VillV.Mounted"
+        },
+        "Cannon": {
+          "tagName": "GameplayCue.Hero.VillV.Cannon"
+        },
+        "Burst": {
+          "tagName": "GameplayCue.Hero.VillV.Burst"
         }
       }
     }
@@ -6536,7 +7291,17 @@
           "x": 1,
           "y": 0
         }
-      ]
+      ],
+      "DeploymentRule": {
+        "refPath": "/Script/ElyGambitGameplay.EGVillVDeploymentExt"
+      },
+      "Echo": {
+        "Target": "Area",
+        "DamageScale": 0.9,
+        "RadiusCells": 0.7,
+        "ShieldFraction": 0,
+        "Mana": 0
+      }
     }
   },
   "Cards/DA_Card_VillV": {
@@ -6601,6 +7366,33 @@
           "x": 0.15,
           "y": 0.2,
           "z": 0.25
+        }
+      },
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_BasicAttack"
+          },
+          "inputTag": {
+            "tagName": "Ability.BasicAttack"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Chest_Shield"
+          },
+          "inputTag": {
+            "tagName": "Ability.Ultimate"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        }
+      ],
+      "Cues": {
+        "Ultimate": {
+          "tagName": "GameplayCue.Monster.Chest.Shield"
         }
       }
     }
@@ -6795,7 +7587,8 @@
         "ProjectileRadius": 12.0,
         "AttackRangeCells": 3.0,
         "DeathHoldSeconds": 0.15,
-        "DissolveSeconds": 1.2
+        "DissolveSeconds": 1.2,
+        "Ranged": 1.0
       },
       "Tiers": {
         "SkillMultipliers": {
@@ -6807,6 +7600,36 @@
           "x": 0.15,
           "y": 0.2,
           "z": 0.25
+        }
+      },
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_BasicAttack"
+          },
+          "inputTag": {
+            "tagName": "Ability.BasicAttack"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Eye_EnhancedShot"
+          },
+          "inputTag": {
+            "tagName": "Ability.Ultimate"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        }
+      ],
+      "Cues": {
+        "Projectile": {
+          "tagName": "GameplayCue.Monster.Eye.Blast"
+        },
+        "Ultimate": {
+          "tagName": "GameplayCue.Monster.Eye.Blast"
         }
       }
     }
@@ -7023,6 +7846,36 @@
           "y": 0.2,
           "z": 0.25
         }
+      },
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Spore_Mend"
+          },
+          "inputTag": {
+            "tagName": "Ability.BasicAttack"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Spore_Haste"
+          },
+          "inputTag": {
+            "tagName": "Ability.Ultimate"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        }
+      ],
+      "Cues": {
+        "Ultimate": {
+          "tagName": "GameplayCue.Monster.Spore.Haste"
+        },
+        "Basic": {
+          "tagName": "GameplayCue.Combat.Heal"
+        }
       }
     }
   },
@@ -7231,7 +8084,8 @@
         "ProjectileRadius": 12.0,
         "AttackRangeCells": 2.0,
         "DeathHoldSeconds": 0.15,
-        "DissolveSeconds": 1.2
+        "DissolveSeconds": 1.2,
+        "Ranged": 1.0
       },
       "Tiers": {
         "SkillMultipliers": {
@@ -7243,6 +8097,36 @@
           "x": 0.15,
           "y": 0.2,
           "z": 0.25
+        }
+      },
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_BasicAttack"
+          },
+          "inputTag": {
+            "tagName": "Ability.BasicAttack"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Flower_CrystalSeed"
+          },
+          "inputTag": {
+            "tagName": "Ability.Ultimate"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        }
+      ],
+      "Cues": {
+        "Warning": {
+          "tagName": "GameplayCue.Monster.Flower.Seed"
+        },
+        "Pulse": {
+          "tagName": "GameplayCue.Monster.Flower.Bloom"
         }
       }
     }
@@ -7448,6 +8332,23 @@
           "y": 0.2,
           "z": 0.25
         }
+      },
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_BasicAttack"
+          },
+          "inputTag": {
+            "tagName": "Ability.BasicAttack"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        }
+      ],
+      "Cues": {
+        "Basic": {
+          "tagName": "GameplayCue.Hero.Can.Basic"
+        }
       }
     }
   },
@@ -7626,6 +8527,36 @@
           "x": 0.15,
           "y": 0.2,
           "z": 0.25
+        }
+      },
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_BasicAttack"
+          },
+          "inputTag": {
+            "tagName": "Ability.BasicAttack"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Knight_Sentry"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Basic": {
+          "tagName": "GameplayCue.Hero.Knight.Basic"
+        },
+        "Taunt": {
+          "tagName": "GameplayCue.Hero.Knight.Taunt"
         }
       }
     }
@@ -7834,27 +8765,21 @@
         "tagName": "Unit.Device.VillV_Gatling"
       },
       "Parameters": {
-        "CoinAttackThreshold": 5.0,
-        "CoinReward": 1.0,
-        "LivingCanAttackSpeed": 0.3,
-        "AreaRadius": 300.0,
-        "TauntDuration": 2.0,
-        "ProjectileDuration": 0.3,
-        "UltimateDamageMultiplier": 0.0,
-        "UltimateRadius": 0.0
+        "HullFraction": 0.5
       },
-      "Tiers": {
-        "SkillMultipliers": {
-          "x": 1.6,
-          "y": 2.3,
-          "z": 3
-        },
-        "SkillSecondary": {
-          "x": 0.15,
-          "y": 0.2,
-          "z": 0.25
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_VillV_Mechanism"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
         }
-      }
+      ]
     }
   },
   "Heroes/DA_Device_VillV_Gatling": {
@@ -7985,7 +8910,10 @@
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_VillV_Gatling.DA_Set_VillV_Gatling"
       },
-      "SummonUnits": []
+      "SummonUnits": [],
+      "AvatarClass": {
+        "refPath": "/Script/ElyGambitGameplay.EGVillVEmplacement"
+      }
     }
   },
   "AbilitySets/DA_Set_VillV_Cannon": {
@@ -7995,27 +8923,21 @@
         "tagName": "Unit.Device.VillV_Cannon"
       },
       "Parameters": {
-        "CoinAttackThreshold": 5.0,
-        "CoinReward": 1.0,
-        "LivingCanAttackSpeed": 0.3,
-        "AreaRadius": 300.0,
-        "TauntDuration": 2.0,
-        "ProjectileDuration": 0.3,
-        "UltimateDamageMultiplier": 0.0,
-        "UltimateRadius": 0.0
+        "HullFraction": 0.5
       },
-      "Tiers": {
-        "SkillMultipliers": {
-          "x": 1.6,
-          "y": 2.3,
-          "z": 3
-        },
-        "SkillSecondary": {
-          "x": 0.15,
-          "y": 0.2,
-          "z": 0.25
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_VillV_Mechanism"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
         }
-      }
+      ]
     }
   },
   "Heroes/DA_Device_VillV_Cannon": {
@@ -8146,7 +9068,10 @@
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_VillV_Cannon.DA_Set_VillV_Cannon"
       },
-      "SummonUnits": []
+      "SummonUnits": [],
+      "AvatarClass": {
+        "refPath": "/Script/ElyGambitGameplay.EGVillVEmplacement"
+      }
     }
   },
   "AbilitySets/DA_Set_Corruption": {
@@ -8156,243 +9081,128 @@
         "tagName": "Unit.Boss.Corruption"
       },
       "Parameters": {
-        "bBasicOnlyPresentation": 0.0,
-        "SeedStackLimit": 4.0,
+        "Ranged": 1.0,
         "NormalAttackMultiplier": 1.0,
-        "ChargedAttackInterval": 5.0,
-        "SeedBonusPerStack": 0.2,
-        "EmpoweredSeconds": 6.0,
-        "EmpoweredRadius": 500.0,
-        "DomeRicochetMultiplier": 0.6,
-        "bArrowRainUltimate": 1.0,
-        "ArrowRainSeconds": 4.0,
-        "ArrowRainPulses": 8.0,
-        "ArrowRainRadiusCells": 1.5,
-        "ArrowRainTotalMultiplier": 2.0,
-        "MaximumSeeds": 4.0,
-        "SeedBurstPerStack": 0.15,
-        "ChargedMultiplier": 1.8,
-        "DomeChargedBonus": 1.3,
-        "DomeDuration": 12.0,
-        "DomeRadius": 1700.0,
-        "ArrowFlightSeconds": 0.16,
-        "RicochetMultiplier": 0.25,
-        "RicochetInterval": 0.12,
-        "RicochetWaves": 2.0,
-        "MaximumRicochetTargets": 6.0,
-        "BurstPresentationScale": 1.0,
-        "bHoldDomeLastSourceFrame": 0.0,
-        "DomePresentationScale": 3.0,
-        "ArrowCue.Transform.Rotation.Pitch": 0.0,
-        "ArrowCue.Transform.Rotation.Yaw": 0.0,
-        "ArrowCue.Transform.Rotation.Roll": 0.0,
-        "ChargedArrowCue.Transform.Rotation.Pitch": 0.0,
-        "ChargedArrowCue.Transform.Rotation.Yaw": 0.0,
-        "ChargedArrowCue.Transform.Rotation.Roll": 0.0,
-        "RicochetCue.Transform.Rotation.Pitch": 0.0,
-        "RicochetCue.Transform.Rotation.Yaw": 0.0,
-        "RicochetCue.Transform.Rotation.Roll": 0.0,
-        "ImpactCue.Transform.Rotation.Pitch": 0.0,
-        "ImpactCue.Transform.Rotation.Yaw": 0.0,
-        "ImpactCue.Transform.Rotation.Roll": 0.0,
-        "ChargeCue.Transform.Rotation.Pitch": 0.0,
-        "ChargeCue.Transform.Rotation.Yaw": 0.0,
-        "ChargeCue.Transform.Rotation.Roll": 0.0,
-        "DomeEntryCue.Transform.Rotation.Pitch": 0.0,
-        "DomeEntryCue.Transform.Rotation.Yaw": 0.0,
-        "DomeEntryCue.Transform.Rotation.Roll": 0.0,
-        "DomeLoopCue.Transform.Rotation.Pitch": 0.0,
-        "DomeLoopCue.Transform.Rotation.Yaw": 0.0,
-        "DomeLoopCue.Transform.Rotation.Roll": 0.0,
-        "DomeExitCue.Transform.Rotation.Pitch": 0.0,
-        "DomeExitCue.Transform.Rotation.Yaw": 0.0,
-        "DomeExitCue.Transform.Rotation.Roll": 0.0,
-        "DomePetalCue.Transform.Rotation.Pitch": 0.0,
-        "DomePetalCue.Transform.Rotation.Yaw": 0.0,
-        "DomePetalCue.Transform.Rotation.Roll": 0.0,
-        "DomeExitPetalCue.Transform.Rotation.Pitch": 0.0,
-        "DomeExitPetalCue.Transform.Rotation.Yaw": 0.0,
-        "DomeExitPetalCue.Transform.Rotation.Roll": 0.0,
-        "RainCue.Transform.Rotation.Pitch": 0.0,
-        "RainCue.Transform.Rotation.Yaw": 0.0,
-        "RainCue.Transform.Rotation.Roll": 0.0,
-        "RainPetalCue.Transform.Rotation.Pitch": 0.0,
-        "RainPetalCue.Transform.Rotation.Yaw": 0.0,
-        "RainPetalCue.Transform.Rotation.Roll": 0.0,
-        "RainImpactCue.Transform.Rotation.Pitch": 0.0,
-        "RainImpactCue.Transform.Rotation.Yaw": 0.0,
-        "RainImpactCue.Transform.Rotation.Roll": 0.0,
-        "RainAreaCue.Transform.Rotation.Pitch": 0.0,
-        "RainAreaCue.Transform.Rotation.Yaw": 0.0,
-        "RainAreaCue.Transform.Rotation.Roll": 0.0,
-        "RainReferenceRadius": 750.0,
-        "DomeCueReferenceRadius": 500.0,
-        "DomeExitSeconds": 1.2,
-        "DomeFloorOffset": 30.0,
-        "CoinAttackThreshold": 5.0,
-        "CoinReward": 1.0,
-        "LivingCanAttackSpeed": 0.3,
-        "AreaRadius": 300.0,
-        "TauntDuration": 2.0,
         "ProjectileDuration": 0.3,
-        "UltimateDamageMultiplier": 0.0,
-        "UltimateRadius": 500.0
+        "BreakWeaknessSeconds": 4.0,
+        "BreakDamageMultiplier": 1.2,
+        "BarrierFailureHealthRatio": 0.2,
+        "BarrierDurationSeconds": 8.0,
+        "BarrierHalfDepth": 30.0,
+        "BarrierOffsetCells": 1.5,
+        "FirstPulseRadiusCells": 1.0,
+        "FirstPulseWarningSeconds": 1.0,
+        "FirstPulseDamageMultiplier": 1.8,
+        "MarkHitThreshold": 3,
+        "MarkRadiusCells": 0.7,
+        "MarkDamageMultiplier": 0.6,
+        "RageBonus": 0.1,
+        "RageInterval": 5.0,
+        "FirstSpreadDelaySeconds": 3.0,
+        "SpreadIntervalSeconds": 7.0,
+        "SpreadDamageMultiplier": 1.1,
+        "SpreadRadiusCells": 0.8,
+        "SpreadWarningSeconds": 2.0,
+        "SpecialSkillGapSeconds": 1.0,
+        "MimicWarningSeconds": 1.0,
+        "MimicDamageMultiplier": 1.0,
+        "MimicIntervalSeconds": 10.0,
+        "MimicShieldSeconds": 4.0,
+        "DefaultEchoRadius": 0.75,
+        "DefaultEchoDamage": 0.8
       },
-      "Tiers": {
-        "RicochetTierMultipliers": {
-          "x": 0.6,
-          "y": 0.8,
-          "z": 1
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_BasicAttack"
+          },
+          "inputTag": {
+            "tagName": "Ability.BasicAttack"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
         },
-        "ArrowCue.Transform.Translation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Boss_Pulse"
+          },
+          "inputTag": {
+            "tagName": "Ability.Ultimate"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
         },
-        "ArrowCue.Transform.Scale3D": {
-          "x": 1.1,
-          "y": 1.1,
-          "z": 1.1
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Boss_Phases"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
         },
-        "ChargedArrowCue.Transform.Translation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Boss_Spread"
+          },
+          "inputTag": {
+            "tagName": "Ability.Special.Spread"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
         },
-        "ChargedArrowCue.Transform.Scale3D": {
-          "x": 1.8,
-          "y": 1.8,
-          "z": 1.8
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Boss_Mimic"
+          },
+          "inputTag": {
+            "tagName": "Ability.Special.Mimic"
+          },
+          "level": 1,
+          "bActivateOnGrant": false
+        }
+      ],
+      "Cues": {
+        "Basic": {
+          "tagName": "GameplayCue.Boss.Corruption.Basic"
         },
-        "RicochetCue.Transform.Translation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
+        "Ultimate": {
+          "tagName": "GameplayCue.Boss.Corruption.Ultimate"
         },
-        "RicochetCue.Transform.Scale3D": {
-          "x": 1.2,
-          "y": 1.2,
-          "z": 1.2
+        "Seed": {
+          "tagName": "GameplayCue.Boss.Corruption.Seed"
         },
-        "ImpactCue.Transform.Translation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
+        "Spread": {
+          "tagName": "GameplayCue.Boss.Corruption.Spread"
         },
-        "ImpactCue.Transform.Scale3D": {
-          "x": 1.8,
-          "y": 1.8,
-          "z": 1.8
+        "Pulse": {
+          "tagName": "GameplayCue.Boss.Corruption.Pulse"
         },
-        "ChargeCue.Transform.Translation": {
-          "x": 0,
-          "y": 0,
-          "z": 40
+        "Mimic": {
+          "tagName": "GameplayCue.Boss.Corruption.Mimic"
         },
-        "ChargeCue.Transform.Scale3D": {
-          "x": 1.6,
-          "y": 1.6,
-          "z": 1.6
+        "Barrier": {
+          "tagName": "GameplayCue.Boss.Corruption.Barrier"
         },
-        "DomeEntryCue.Transform.Translation": {
-          "x": 0,
-          "y": 0,
-          "z": 10
+        "Break": {
+          "tagName": "GameplayCue.Boss.Corruption.Break"
         },
-        "DomeEntryCue.Transform.Scale3D": {
-          "x": 1,
-          "y": 1,
-          "z": 1
+        "Phase2": {
+          "tagName": "GameplayCue.Boss.Corruption.Phase2"
         },
-        "DomeLoopCue.Transform.Translation": {
-          "x": 0,
-          "y": 0,
-          "z": 15
+        "Rage": {
+          "tagName": "GameplayCue.Boss.Corruption.Rage"
         },
-        "DomeLoopCue.Transform.Scale3D": {
-          "x": 1,
-          "y": 1,
-          "z": 1
+        "Weakness": {
+          "tagName": "GameplayCue.Boss.Corruption.Weakness"
         },
-        "DomeExitCue.Transform.Translation": {
-          "x": 0,
-          "y": 0,
-          "z": 12
+        "Impact": {
+          "tagName": "GameplayCue.Boss.Corruption.Impact"
         },
-        "DomeExitCue.Transform.Scale3D": {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        "DomePetalCue.Transform.Translation": {
-          "x": 0,
-          "y": 0,
-          "z": 100
-        },
-        "DomePetalCue.Transform.Scale3D": {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        "DomeExitPetalCue.Transform.Translation": {
-          "x": 0,
-          "y": 0,
-          "z": 100
-        },
-        "DomeExitPetalCue.Transform.Scale3D": {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        "RainCue.Transform.Translation": {
-          "x": 0,
-          "y": 0,
-          "z": 1000
-        },
-        "RainCue.Transform.Scale3D": {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        "RainPetalCue.Transform.Translation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "RainPetalCue.Transform.Scale3D": {
-          "x": 1,
-          "y": 1,
-          "z": 0.5
-        },
-        "RainImpactCue.Transform.Translation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "RainImpactCue.Transform.Scale3D": {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        "RainAreaCue.Transform.Translation": {
-          "x": 0,
-          "y": 0,
-          "z": 0
-        },
-        "RainAreaCue.Transform.Scale3D": {
-          "x": 1,
-          "y": 1,
-          "z": 1
-        },
-        "SkillMultipliers": {
-          "x": 1.5,
-          "y": 2,
-          "z": 2.5
-        },
-        "SkillSecondary": {
-          "x": 0.15,
-          "y": 0.2,
-          "z": 0.25
+        "Projectile": {
+          "tagName": "GameplayCue.Boss.Corruption.Basic"
         }
       }
     }
@@ -8421,19 +9231,19 @@
           "curveTable": {
             "refPath": "/Game/Blueprints/Data/Tables/CT_UnitGrowth.CT_UnitGrowth"
           },
-          "rowName": "Linear"
+          "rowName": "Growth_105_090"
         },
         "Attack": {
           "curveTable": {
             "refPath": "/Game/Blueprints/Data/Tables/CT_UnitGrowth.CT_UnitGrowth"
           },
-          "rowName": "Linear"
+          "rowName": "Growth_105_090"
         },
         "Defense": {
           "curveTable": {
             "refPath": "/Game/Blueprints/Data/Tables/CT_UnitGrowth.CT_UnitGrowth"
           },
-          "rowName": "Linear"
+          "rowName": "Growth_100_080"
         }
       },
       "PresentationProfile": {
@@ -8707,14 +9517,6 @@
             "montage": {
               "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Montages/AM_Corruption_Atk_04.AM_Corruption_Atk_04"
             }
-          },
-          {
-            "animation": {
-              "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/A_Corruption_BranchLV3_BoardInPlace.A_Corruption_BranchLV3_BoardInPlace"
-            },
-            "montage": {
-              "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Montages/AM_Corruption_BranchLV3.AM_Corruption_BranchLV3"
-            }
           }
         ],
         "skillMontage": {
@@ -8760,28 +9562,19 @@
         }
       },
       "Info": {
-        "Roles": "远程 · 输出",
-        "Summary": "花与鸟之矢：每次射击造成100%攻击力伤害。\n风与月之誓：每5次攻击改为爱之矢，造成180%攻击力伤害，更换目标不重置计数。\n你与我之始：法力达100展开6秒无瑕穹顶，攻击均为180%攻击力爱之矢；命中圈内敌人时向另一名圈内敌人弹射一次，造成60%攻击力伤害。穹顶结束重置攻击循环。",
+        "Roles": "侵蚀 · 双阶段首领",
+        "Summary": "第一条生命耗尽时展开障壁。击破后进入短暂易伤，超时则对全队造成伤害。第二条生命期间会扩散侵蚀并模仿英桀。",
         "Attack": {
-          "Title": "侵蚀打击",
-          "Description": "花与鸟之矢：每次射击造成100%攻击力伤害。",
-          "Icon": {
-            "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Elysia_GS_001.T_Skill_Elysia_GS_001"
-          }
+          "Title": "侵蚀之矢",
+          "Description": "对目标射击。第二阶段中，每三次命中同一目标引爆侵蚀印记，对附近的棋子造成额外伤害。"
         },
         "Passive": {
-          "Title": "双生障壁",
-          "Description": "风与月之誓：每5次攻击改为爱之矢，造成180%攻击力伤害，更换目标不重置计数。",
-          "Icon": {
-            "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Elysia_GS_006.T_Skill_Elysia_GS_006"
-          }
+          "Title": "无尽覆写",
+          "Description": "障壁持续8秒。破墙后4秒内受到的伤害提高20%。战斗超过60秒时进入狂暴，之后每5秒继续提高伤害。"
         },
         "Ultimate": {
-          "Title": "侵蚀扩散",
-          "Description": "你与我之始：法力达100展开6秒无瑕穹顶，攻击均为180%攻击力爱之矢；命中圈内敌人时向另一名圈内敌人弹射一次，造成60%攻击力伤害。穹顶结束重置攻击循环。",
-          "Icon": {
-            "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Elysia_GS_004.T_Skill_Elysia_GS_004"
-          }
+          "Title": "侵蚀脉冲",
+          "Description": "第一阶段锁定目标位置，预警1秒后打击一格范围内的敌人。第二阶段改用扩散与模仿。"
         }
       },
       "AbilitySet": {
@@ -8800,7 +9593,24 @@
         "LoveSpeed": 0.2,
         "LoveTeamSpeed": 0.15
       },
-      "Tiers": {}
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Reward_LoveBeginning"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.LoveBeginning"
+        }
+      }
     }
   },
   "Stigmata/DA_Stigmata_LoveBeginning": {
@@ -8824,7 +9634,19 @@
       },
       "Grant": "None",
       "GrantAmount": 0,
-      "ExtraRefreshes": 0
+      "ExtraRefreshes": 0,
+      "Scope": "Heroes",
+      "Recipients": {
+        "gameplayTags": [
+          {
+            "tagName": "Unit.Hero.Human"
+          },
+          {
+            "tagName": "Unit.Hero.Elysia"
+          }
+        ]
+      },
+      "bBeforeUnitAbilities": true
     }
   },
   "AbilitySets/DA_Set_Flawless": {
@@ -8838,7 +9660,24 @@
         "FlawlessSeconds": 3.0,
         "FlawlessSkillBonus": 0.25
       },
-      "Tiers": {}
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Reward_Flawless"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.Flawless"
+        }
+      }
     }
   },
   "Stigmata/DA_Stigmata_Flawless": {
@@ -8862,7 +9701,16 @@
       },
       "Grant": "None",
       "GrantAmount": 0,
-      "ExtraRefreshes": 0
+      "ExtraRefreshes": 0,
+      "Scope": "Heroes",
+      "Recipients": {
+        "gameplayTags": [
+          {
+            "tagName": "Unit.Hero.Elysia"
+          }
+        ]
+      },
+      "bBeforeUnitAbilities": true
     }
   },
   "AbilitySets/DA_Set_OriginFlower": {
@@ -8871,10 +9719,25 @@
       "SourceTag": {
         "tagName": "Route.OriginFlower"
       },
-      "Parameters": {
-        "FusionLevelMultiplier": 2
-      },
-      "Tiers": {}
+      "Parameters": {},
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Run_Fusion"
+          },
+          "inputTag": {
+            "tagName": "Ability.Claim"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.OriginFlower"
+        }
+      }
     }
   },
   "Stigmata/DA_Route_OriginFlower": {
@@ -8901,7 +9764,9 @@
       "ExtraRefreshes": 0,
       "GrantCard": {
         "refPath": "/Game/Blueprints/Data/Cards/DA_Card_Human.DA_Card_Human"
-      }
+      },
+      "Scope": "ClaimOnly",
+      "bBeforeUnitAbilities": false
     }
   },
   "AbilitySets/DA_Set_Story": {
@@ -8911,10 +9776,26 @@
         "tagName": "Route.Story"
       },
       "Parameters": {
-        "RoutePopulation": 9,
-        "StoryMinimumLevel": 6
+        "RoutePopulation": 9
       },
-      "Tiers": {}
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Run_Story"
+          },
+          "inputTag": {
+            "tagName": "Ability.Claim"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.Story"
+        }
+      }
     }
   },
   "Stigmata/DA_Route_Story": {
@@ -8938,7 +9819,9 @@
       },
       "Grant": "AllCards",
       "GrantAmount": 6,
-      "ExtraRefreshes": 0
+      "ExtraRefreshes": 0,
+      "Scope": "ClaimOnly",
+      "bBeforeUnitAbilities": false
     }
   },
   "AbilitySets/DA_Set_Unity": {
@@ -8951,7 +9834,24 @@
         "UnityDamageBonus": 0.35,
         "UnityHealthBonus": 0.25
       },
-      "Tiers": {}
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Reward_Unity"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.Unity"
+        }
+      }
     }
   },
   "Stigmata/DA_Route_Unity": {
@@ -8975,7 +9875,9 @@
       },
       "Grant": "None",
       "GrantAmount": 0,
-      "ExtraRefreshes": 0
+      "ExtraRefreshes": 0,
+      "Scope": "Army",
+      "bBeforeUnitAbilities": true
     }
   },
   "AbilitySets/DA_Set_Deliverance": {
@@ -8988,7 +9890,24 @@
         "DeliveranceBonus": 0.5,
         "DeliveranceDuration": 8.0
       },
-      "Tiers": {}
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Reward_Deliverance"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.Deliverance"
+        }
+      }
     }
   },
   "Stigmata/DA_Stigmata_Deliverance": {
@@ -9012,7 +9931,9 @@
       },
       "Grant": "None",
       "GrantAmount": 0,
-      "ExtraRefreshes": 0
+      "ExtraRefreshes": 0,
+      "Scope": "Heroes",
+      "bBeforeUnitAbilities": false
     }
   },
   "AbilitySets/DA_Set_Discipline": {
@@ -9022,9 +9943,27 @@
         "tagName": "Stigmata.Discipline"
       },
       "Parameters": {
-        "DisciplineStep": 0.2
+        "DisciplineStep": 0.2,
+        "MaxBonuses": 3
       },
-      "Tiers": {}
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Reward_Discipline"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.Discipline"
+        }
+      }
     }
   },
   "Stigmata/DA_Stigmata_Discipline": {
@@ -9048,7 +9987,9 @@
       },
       "Grant": "None",
       "GrantAmount": 0,
-      "ExtraRefreshes": 0
+      "ExtraRefreshes": 0,
+      "Scope": "Heroes",
+      "bBeforeUnitAbilities": false
     }
   },
   "AbilitySets/DA_Set_Gold": {
@@ -9061,7 +10002,24 @@
         "GoldOpeningMana": 0.2,
         "GoldRefund": 0.35
       },
-      "Tiers": {}
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Reward_Gold"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.Gold"
+        }
+      }
     }
   },
   "Stigmata/DA_Stigmata_Gold": {
@@ -9085,7 +10043,9 @@
       },
       "Grant": "None",
       "GrantAmount": 0,
-      "ExtraRefreshes": 0
+      "ExtraRefreshes": 0,
+      "Scope": "Heroes",
+      "bBeforeUnitAbilities": false
     }
   },
   "AbilitySets/DA_Set_Helix": {
@@ -9099,7 +10059,24 @@
         "HelixDamage": 1.2,
         "HelixRadiusCells": 1.0
       },
-      "Tiers": {}
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Reward_Helix"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.Helix"
+        }
+      }
     }
   },
   "Stigmata/DA_Stigmata_Helix": {
@@ -9123,7 +10100,9 @@
       },
       "Grant": "None",
       "GrantAmount": 0,
-      "ExtraRefreshes": 0
+      "ExtraRefreshes": 0,
+      "Scope": "Heroes",
+      "bBeforeUnitAbilities": false
     }
   },
   "AbilitySets/DA_Set_Decimation": {
@@ -9137,7 +10116,24 @@
         "DecimationMaxBonus": 0.6,
         "DecimationMissingHealthScale": 1.2
       },
-      "Tiers": {}
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Reward_Decimation"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.Decimation"
+        }
+      }
     }
   },
   "Stigmata/DA_Stigmata_Decimation": {
@@ -9161,7 +10157,9 @@
       },
       "Grant": "None",
       "GrantAmount": 0,
-      "ExtraRefreshes": 0
+      "ExtraRefreshes": 0,
+      "Scope": "Heroes",
+      "bBeforeUnitAbilities": false
     }
   },
   "AbilitySets/DA_Set_Wisdom": {
@@ -9175,7 +10173,24 @@
         "WisdomDamage": 2.4,
         "WisdomRadiusCells": 1.0
       },
-      "Tiers": {}
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Reward_Wisdom"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.Wisdom"
+        }
+      }
     }
   },
   "Stigmata/DA_Stigmata_Wisdom": {
@@ -9199,7 +10214,9 @@
       },
       "Grant": "None",
       "GrantAmount": 0,
-      "ExtraRefreshes": 0
+      "ExtraRefreshes": 0,
+      "Scope": "Heroes",
+      "bBeforeUnitAbilities": false
     }
   },
   "AbilitySets/DA_Set_Setsuna": {
@@ -9213,7 +10230,24 @@
         "SetsunaSpeed": 0.4,
         "SetsunaSpeedDuration": 4.0
       },
-      "Tiers": {}
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Reward_Setsuna"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.Setsuna"
+        }
+      }
     }
   },
   "Stigmata/DA_Stigmata_Setsuna": {
@@ -9237,7 +10271,9 @@
       },
       "Grant": "None",
       "GrantAmount": 0,
-      "ExtraRefreshes": 0
+      "ExtraRefreshes": 0,
+      "Scope": "Heroes",
+      "bBeforeUnitAbilities": false
     }
   },
   "AbilitySets/DA_Set_Daybreak": {
@@ -9251,7 +10287,24 @@
         "DaybreakDuration": 3.0,
         "DaybreakShieldBonus": 0.5
       },
-      "Tiers": {}
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Reward_Daybreak"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.Daybreak"
+        }
+      }
     }
   },
   "Stigmata/DA_Stigmata_Daybreak": {
@@ -9275,7 +10328,9 @@
       },
       "Grant": "None",
       "GrantAmount": 0,
-      "ExtraRefreshes": 0
+      "ExtraRefreshes": 0,
+      "Scope": "Heroes",
+      "bBeforeUnitAbilities": false
     }
   },
   "AbilitySets/DA_Set_Infinity": {
@@ -9287,7 +10342,24 @@
       "Parameters": {
         "InfinityBonus": 0.2
       },
-      "Tiers": {}
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Reward_Infinity"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.Infinity"
+        }
+      }
     }
   },
   "Stigmata/DA_Stigmata_Infinity": {
@@ -9311,7 +10383,9 @@
       },
       "Grant": "None",
       "GrantAmount": 0,
-      "ExtraRefreshes": 0
+      "ExtraRefreshes": 0,
+      "Scope": "Army",
+      "bBeforeUnitAbilities": true
     }
   },
   "AbilitySets/DA_Set_Stars": {
@@ -9323,7 +10397,34 @@
       "Parameters": {
         "FormSkillBonus": 0.25
       },
-      "Tiers": {}
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Run_Promote"
+          },
+          "inputTag": {
+            "tagName": "Ability.Claim"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Reward_Form"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.Stars"
+        }
+      }
     }
   },
   "Stigmata/DA_Stigmata_Stars": {
@@ -9350,7 +10451,16 @@
       "ExtraRefreshes": 0,
       "GrantCard": {
         "refPath": "/Game/Blueprints/Data/Cards/DA_Card_Griseo.DA_Card_Griseo"
-      }
+      },
+      "Scope": "Selected",
+      "Recipients": {
+        "gameplayTags": [
+          {
+            "tagName": "Unit.Hero.GriseoAdult"
+          }
+        ]
+      },
+      "bBeforeUnitAbilities": true
     }
   },
   "AbilitySets/DA_Set_Vicissitude": {
@@ -9362,7 +10472,34 @@
       "Parameters": {
         "FormSkillBonus": 0.25
       },
-      "Tiers": {}
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Run_Promote"
+          },
+          "inputTag": {
+            "tagName": "Ability.Claim"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        },
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Reward_Form"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.Vicissitude"
+        }
+      }
     }
   },
   "Stigmata/DA_Stigmata_Vicissitude": {
@@ -9389,7 +10526,16 @@
       "ExtraRefreshes": 0,
       "GrantCard": {
         "refPath": "/Game/Blueprints/Data/Cards/DA_Card_Hua.DA_Card_Hua"
-      }
+      },
+      "Scope": "Selected",
+      "Recipients": {
+        "gameplayTags": [
+          {
+            "tagName": "Unit.Hero.CollapsedHua"
+          }
+        ]
+      },
+      "bBeforeUnitAbilities": true
     }
   },
   "AbilitySets/DA_Set_Reverie": {
@@ -9398,11 +10544,25 @@
       "SourceTag": {
         "tagName": "Stigmata.Reverie"
       },
-      "Parameters": {
-        "ReverieExtraFreeRefreshes": 1,
-        "ReverieGold": 3
-      },
-      "Tiers": {}
+      "Parameters": {},
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Run_Currency"
+          },
+          "inputTag": {
+            "tagName": "Ability.Claim"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.Reverie"
+        }
+      }
     }
   },
   "Stigmata/DA_Stigmata_Reverie": {
@@ -9427,7 +10587,9 @@
       "Grant": "Currency",
       "GrantAmount": 3,
       "ExtraRefreshes": 1,
-      "LastOfferStage": 2
+      "LastOfferStage": 2,
+      "Scope": "ClaimOnly",
+      "bBeforeUnitAbilities": false
     }
   },
   "AbilitySets/DA_Set_DuskStreet": {
@@ -9440,7 +10602,24 @@
         "DuskGold": 1,
         "DuskShield": 0.35
       },
-      "Tiers": {}
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Reward_DuskStreet"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.DuskStreet"
+        }
+      }
     }
   },
   "Stigmata/DA_Stigmata_DuskStreet": {
@@ -9478,7 +10657,9 @@
           }
         ]
       },
-      "MinimumHeld": 2
+      "MinimumHeld": 2,
+      "Scope": "Army",
+      "bBeforeUnitAbilities": false
     }
   },
   "AbilitySets/DA_Set_Kindred": {
@@ -9490,7 +10671,24 @@
       "Parameters": {
         "KindredDamage": 4.8
       },
-      "Tiers": {}
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Reward_Kindred"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.Kindred"
+        }
+      }
     }
   },
   "Stigmata/DA_Stigmata_Kindred": {
@@ -9525,7 +10723,16 @@
           }
         ]
       },
-      "MinimumHeld": 2
+      "MinimumHeld": 2,
+      "Scope": "Selected",
+      "Recipients": {
+        "gameplayTags": [
+          {
+            "tagName": "Unit.Hero.VillV"
+          }
+        ]
+      },
+      "bBeforeUnitAbilities": false
     }
   },
   "AbilitySets/DA_Set_LastBanquet": {
@@ -9538,7 +10745,24 @@
         "BanquetCooldown": 8.0,
         "BanquetMana": 0.3
       },
-      "Tiers": {}
+      "Tiers": {},
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Reward_LastBanquet"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Cues": {
+        "Trigger": {
+          "tagName": "GameplayCue.Reward.Signet.LastBanquet"
+        }
+      }
     }
   },
   "Stigmata/DA_Stigmata_LastBanquet": {
@@ -9576,7 +10800,34 @@
           }
         ]
       },
-      "MinimumHeld": 2
+      "MinimumHeld": 2,
+      "Scope": "Members",
+      "bBeforeUnitAbilities": false
+    }
+  },
+  "AbilitySets/DA_Set_EliteCopy": {
+    "type": "EGAbilitySet",
+    "fields": {
+      "SourceTag": {
+        "tagName": "Trait.Elite.Copy"
+      },
+      "Abilities": [
+        {
+          "ability": {
+            "refPath": "/Script/ElyGambitGameplay.GA_Elite_Copy"
+          },
+          "inputTag": {
+            "tagName": "Ability.Passive"
+          },
+          "level": 1,
+          "bActivateOnGrant": true
+        }
+      ],
+      "Parameters": {
+        "Lifesteal": 0.15,
+        "EchoRadius": 200.0,
+        "EchoFraction": 0.4
+      }
     }
   }
 }

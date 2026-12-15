@@ -69,7 +69,7 @@ struct ELYGAMBITGAMEPLAY_API FEGUnitRecord
     UPROPERTY(BlueprintReadOnly) TObjectPtr<UEGCardDataAsset> Card;
     UPROPERTY(BlueprintReadOnly) EEGLocation Location = EEGLocation::Hand;
     UPROPERTY(BlueprintReadOnly) FIntPoint Cell = FIntPoint(INDEX_NONE, INDEX_NONE);
-    UPROPERTY(BlueprintReadOnly) TArray<FIntPoint> Devices;
+    UPROPERTY(BlueprintReadOnly) TArray<FEGSubUnitPlacement> Devices;
     UPROPERTY(BlueprintReadOnly) int32 Level = 1;
     UPROPERTY(BlueprintReadOnly) int32 Copies = 1;
     UPROPERTY(BlueprintReadOnly) int64 PaidCost = 0;
@@ -134,6 +134,35 @@ struct ELYGAMBITGAMEPLAY_API FEGStigmataSnapshot
     UPROPERTY() TMap<FName, int32> RefreshSavings;
 };
 
+/** Statistics key summons and devices to their controlling card, not the last visual target. */
+USTRUCT(BlueprintType)
+struct ELYGAMBITGAMEPLAY_API FEGCombatTotals
+{
+    GENERATED_BODY()
+    UPROPERTY(BlueprintReadOnly) FGuid RosterId;
+    UPROPERTY(BlueprintReadOnly) FGameplayTag UnitTag;
+    UPROPERTY(BlueprintReadOnly) FText DisplayName;
+    UPROPERTY(BlueprintReadOnly) EEGTeam Team=EEGTeam::Allies;
+    UPROPERTY(BlueprintReadOnly) float DamageDealt=0.f;
+    UPROPERTY(BlueprintReadOnly) float DamageTaken=0.f;
+    UPROPERTY(BlueprintReadOnly) float ShieldAbsorbed=0.f;
+    UPROPERTY(BlueprintReadOnly) float Healing=0.f;
+    UPROPERTY(BlueprintReadOnly) int32 Kills=0;
+    UPROPERTY(BlueprintReadOnly) int32 BasicHits=0;
+    UPROPERTY(BlueprintReadOnly) int32 Ultimates=0;
+};
+
+USTRUCT(BlueprintType)
+struct ELYGAMBITGAMEPLAY_API FEGRewardTotals
+{
+    GENERATED_BODY()
+    UPROPERTY(BlueprintReadOnly) int32 Triggers=0;
+    UPROPERTY(BlueprintReadOnly) float BonusDamage=0.f;
+    UPROPERTY(BlueprintReadOnly) float Healing=0.f;
+    UPROPERTY(BlueprintReadOnly) float Prevention=0.f;
+    UPROPERTY(BlueprintReadOnly) float ManaRestored=0.f;
+};
+
 USTRUCT(BlueprintType)
 struct ELYGAMBITGAMEPLAY_API FEGRoundReceipt
 {
@@ -142,10 +171,15 @@ struct ELYGAMBITGAMEPLAY_API FEGRoundReceipt
     UPROPERTY(BlueprintReadOnly) int32 Stage = 0;
     UPROPERTY(BlueprintReadOnly) bool bWon = false;
     UPROPERTY(BlueprintReadOnly) float Time = 0.f;
+    UPROPERTY(BlueprintReadOnly) TMap<FName,FEGRewardTotals> RewardStats;
     UPROPERTY(BlueprintReadOnly) int32 Gold = 0;
     UPROPERTY(BlueprintReadOnly) int32 CorruptionChange = 0;
     UPROPERTY(BlueprintReadOnly) int32 Survivors = 0;
     UPROPERTY(BlueprintReadOnly) int32 Fallen = 0;
+    UPROPERTY(BlueprintReadOnly) TMap<FGuid,FEGCombatTotals> Totals;
+    UPROPERTY(BlueprintReadOnly) TMap<FName,float> RewardContributions;
+    UPROPERTY(BlueprintReadOnly) TMap<FName,int32> BonusGold;
+    int32 TotalBonusGold() const;
 };
 
 USTRUCT()
@@ -175,6 +209,8 @@ struct ELYGAMBITGAMEPLAY_API FEGUnitSpec
     UPROPERTY(BlueprintReadOnly) int32 Level = 1;
     UPROPERTY(BlueprintReadOnly) bool bAwakened = false;
     UPROPERTY(BlueprintReadOnly) bool bEliteCopy = false;
+    UPROPERTY(BlueprintReadOnly) bool bInheritsVitals = false;
+    UPROPERTY(BlueprintReadOnly) bool bInheritsAttack = false;
     UPROPERTY(BlueprintReadOnly) FEGStatBlock Stats;
     UPROPERTY(BlueprintReadOnly) int32 Part = INDEX_NONE;
     UPROPERTY(BlueprintReadOnly) FGuid CreditId;

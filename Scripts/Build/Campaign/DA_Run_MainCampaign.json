@@ -63,5 +63,8 @@
     "Boss": {
       "refPath": "/Game/Blueprints/Data/Heroes/DA_Boss_Corruption.DA_Boss_Corruption"
     }
+  },
+  "CopyAbilitySet": {
+    "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_EliteCopy.DA_Set_EliteCopy"
   }
 }

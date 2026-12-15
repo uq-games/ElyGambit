@@ -10,6 +10,9 @@ enum class EEGRewardType : uint8 { Signet, Bond, Route };
 UENUM(BlueprintType)
 enum class EEGRunGrant : uint8 { None, Currency, Promote, AllCards, FuseDeployed };
 
+UENUM(BlueprintType)
+enum class EEGRewardScope : uint8 { Heroes, Army, Members, Selected, ClaimOnly };
+
 UCLASS(BlueprintType)
 class ELYGAMBITCORE_API UEGStigmataDataAsset : public UPrimaryDataAsset
 {
@@ -24,6 +27,9 @@ public:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta=(AssetBundles="Presentation")) TSoftObjectPtr<UTexture2D> Artwork;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta=(AssetBundles="Combat")) TSoftObjectPtr<UEGAbilitySet> GrantedAbilitySet;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) FGameplayTagContainer Prerequisites;
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) EEGRewardScope Scope=EEGRewardScope::Heroes;
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) FGameplayTagContainer Recipients;
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) bool bBeforeUnitAbilities=false;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta=(ClampMin=0)) int32 MinimumHeld = 0;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta=(ClampMin=1)) int32 LastOfferStage = 6;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) EEGRunGrant Grant = EEGRunGrant::None;

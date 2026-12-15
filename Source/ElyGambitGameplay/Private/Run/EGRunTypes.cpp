@@ -61,6 +61,18 @@ bool FEGUnitSpec::IsValid() const
         Stats.AttackPower >= 0.f && FMath::IsFinite(Stats.AttackSpeed) && Stats.AttackSpeed >= 0.f;
 }
 
+int32 FEGRoundReceipt::TotalBonusGold() const
+{
+    int64 Total=0;
+    for (const auto& Item:BonusGold)
+    {
+        if (Item.Key.IsNone() || Item.Value<=0) return INDEX_NONE;
+        Total+=Item.Value;
+        if (Total>MAX_int32) return INDEX_NONE;
+    }
+    return int32(Total);
+}
+
 FText EGOrders::Describe(EEGOrderResult Reason)
 {
     switch (Reason)

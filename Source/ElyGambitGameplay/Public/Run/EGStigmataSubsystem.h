@@ -25,10 +25,12 @@ public:
     const FEGStigmataSnapshot& Read() const { return State; }
     const FEGRewardOffer& Offer() const { return Current; }
     bool Owns(FName Id) const;
+    void UsedFreeRefresh(TEGWriteKey<UEGEconomySubsystem>,const UEGRunDataAsset& Run,int32 RemainingBeforeUse);
     static bool IsEffective(const UEGStigmataDataAsset& Reward, const FEGPartySnapshot& Party);
     static bool Draw(const UEGRunDataAsset& Run, const FEGPartySnapshot& Party, int32 Stage, FGuid RunId,
         FEGStigmataSnapshot& Rewards, FEGRewardOffer& Out);
     static bool Validate(const UEGRunDataAsset& Run, const FEGStigmataSnapshot& Candidate);
+    bool PlanGrant(const UEGRunDataAsset& Campaign, const UEGStigmataDataAsset& Reward, FEGInventory& Candidate) const;
     bool Claim(const UEGRunDataAsset& Run, FName Id, FGuid RunId, int32 Stage, int64 Revision,
         FEGStigmataSnapshot& Next, FEGInventory& Inventory) const;
     void Publish(TEGWriteKey<UEGRunDirectorSubsystem>, FEGStigmataSnapshot Next, FEGRewardOffer Offer = {});

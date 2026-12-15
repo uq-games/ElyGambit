@@ -68,6 +68,7 @@ public:
     virtual FPrimaryAssetId GetPrimaryAssetId() const override;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) FText DisplayName;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) TObjectPtr<UDataTable> CampaignStages;
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) TObjectPtr<UEGAbilitySet> CopyAbilitySet;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) TObjectPtr<UDataTable> EnemyFormations;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) TObjectPtr<UDataTable> StigmataCatalog;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) int32 StartingGold = 6;

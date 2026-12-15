@@ -1,0 +1,151 @@
+#include "Combat/EGCombatObject.h"
+
+#include "Board/EGChessUnit.h"
+#include "Combat/EGBattleSubsystem.h"
+#include "Components/SceneComponent.h"
+#include "EGGameplayTags.h"
+#include "Engine/World.h"
+#include "GAS/EGCombatEffects.h"
+
+AEGCombatObject* UEGBattleSubsystem::CreateObject(AEGChessUnit& Source,TSubclassOf<AEGCombatObject> Class,FVector Location)
+{
+    if (!Class || !Running() || !Source.IsFighting() || Source.Round()!=CurrentRound ||
+        !Participants.Contains(&Source) || Location.ContainsNaN() || GetWorld()->bIsTearingDown) return nullptr;
+    FActorSpawnParameters Params;
+    Params.ObjectFlags|=RF_Transient;
+    Params.Owner=&Source;
+    Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    auto* Object=GetWorld()->SpawnActor<AEGCombatObject>(Class,Location,FRotator::ZeroRotator,Params);
+    if (!IsValid(Object)) return nullptr;
+    Object->Initialize(TEGWriteKey<UEGBattleSubsystem>(),Source);
+    RoundObjects.Add(Object);
+    return Object;
+}
+
+void UEGBattleSubsystem::ClearObjects()
+{
+    auto Old=MoveTemp(RoundObjects);
+    for (AEGCombatObject* Obj:Old) if (IsValid(Obj)) Obj->Destroy();
+}
+
+AEGCombatObject::AEGCombatObject()
+{
+    bReplicates=false;
+    PrimaryActorTick.bCanEverTick=false;
+    SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Origin")));
+    SetActorEnableCollision(false);
+}
+
+void AEGCombatObject::Initialize(TEGWriteKey<UEGBattleSubsystem>,AEGChessUnit& InOwner)
+{
+    RoundId=InOwner.Round();
+    Caster=&InOwner;
+}
+
+AEGChessUnit* AEGCombatObject::Source() const
+{
+    auto* Actor=Caster.Get();
+    return Actor && Actor->Round()==RoundId && (Actor->IsFighting() || bPersistAfterDeath) ? Actor : nullptr;
+}
+
+UEGBattleSubsystem* AEGCombatObject::Battle() const { return GetWorld()->GetSubsystem<UEGBattleSubsystem>(); }
+
+EEGTeam AEGCombatObject::Opponents() const
+{
+    return Source() && Source()->Team()==EEGTeam::Allies ? EEGTeam::Enemies : EEGTeam::Allies;
+}
+
+void AEGCombatObject::Advance(TEGWriteKey<UEGBattleSubsystem>,float DeltaTime)
+{
+    if (!Source() || !Battle()->Running() || RoundId!=Battle()->RoundId()) {Destroy();return;}
+    Elapsed+=DeltaTime;
+    Step(DeltaTime);
+}
+
+void AEGCombatProjectile::Launch(AEGChessUnit& TargetUnit,float Seconds,const FEGDamageRequest& Request,
+    float Radius,FGameplayTag Cue,FEGOnArrival Arrived,bool bHoming)
+{
+    if (bLaunched || !Source() || Round()!=TargetUnit.Round()) return;
+    bLaunched=true;
+    bTrack=bHoming;
+    Start=GetActorLocation();
+    Tracking=&TargetUnit;
+    Destination=TargetUnit.GroundPosition()+FVector(0,0,150);
+    Damage=Request;
+    Damage.ExpectedRound=Round();
+    Damage.bAllowDeadSource=true;
+    bPersistAfterDeath=true;
+    Splash=FMath::Max(0.f,Radius);
+    Flight=FMath::Max(.01f,Seconds);
+    OnArrival=MoveTemp(Arrived);
+    Trail=Cue.IsValid() ? Cue : FGameplayTag(EGTags::GameplayCueCombatProjectile);
+    FEGCombatEffects::Cue(*Source(),TargetUnit,Trail,Flight,Start);
+}
+
+float AEGCombatProjectile::Progress() const { return FMath::Clamp(Age()/Flight,0.f,1.f); }
+
+void AEGCombatProjectile::Step(float DeltaTime)
+{
+    if (!bLaunched) {Destroy();return;}
+    auto* Actor=Source();
+    auto* Victim=Tracking.Get();
+    if (!Victim || !Victim->CanBeTargeted() || Victim->Round()!=Round()) Victim=nullptr;
+    if (Victim && bTrack) Destination=Victim->GroundPosition()+FVector(0,0,150);
+    const float Alpha=Progress();
+    const FVector At=FMath::Lerp(Start,Destination,Alpha)+FVector(0,0,4.f*Alpha*(1.f-Alpha)*90.f);
+    SetActorLocationAndRotation(At,(At-GetActorLocation()).Rotation());
+    if (Alpha<1.f) return;
+    if (Splash>0.f)
+    {
+        const auto Victims=Battle()->Within(Opponents(),Destination,Splash);
+        for (auto* Other:Victims)
+        {
+            auto Request=Damage;
+            Request.bPrimaryHit=(Victim==Other);
+            FEGCombatEffects::Damage(*Actor,*Other,Request);
+        }
+    }
+    else if (Victim) FEGCombatEffects::Damage(*Actor,*Victim,Damage);
+    if (IsValid(Actor) && Actor->IsFighting() && Actor->Round()==Round())
+        OnArrival.ExecuteIfBound(*Actor,Victim,Destination-FVector(0,0,150));
+    OnArrival.Unbind();
+    Destroy();
+}
+
+void AEGDamageField::Configure(float Delay,float Every,int32 Count,float EffectRadius,const FEGDamageRequest& Request,
+    FGameplayTag Warning,FGameplayTag Pulse,bool bPersist)
+{
+    Next=FMath::Max(0.f,Delay);
+    Period=FMath::Max(.01f,Every);
+    Pulses=FMath::Max(0,Count);
+    Range=FMath::Max(0.f,EffectRadius);
+    Damage=Request;
+    Damage.ExpectedRound=Round();
+    Damage.bAllowDeadSource=bPersist;
+    bPersistAfterDeath=bPersist;
+    Telegraph=Warning;
+    Impact=Pulse;
+    if (auto* Actor=Source();Actor && Telegraph.IsValid())
+        FEGCombatEffects::Cue(*Actor,*Actor,Telegraph,Range,GetActorLocation());
+}
+
+void AEGDamageField::Step(float DeltaTime)
+{
+    while (Pulses>0 && Age()+UE_KINDA_SMALL_NUMBER>=Next)
+    {
+        auto* Actor=Source();
+        if (!Actor) break;
+        --Pulses;
+        Next+=Period;
+        if (Impact.IsValid()) FEGCombatEffects::Cue(*Actor,*Actor,Impact,Range,GetActorLocation());
+        ApplyPulse(*Actor);
+        if (IsActorBeingDestroyed()) return;
+    }
+    if (Pulses<=0) Destroy();
+}
+
+void AEGDamageField::ApplyPulse(AEGChessUnit& CasterUnit)
+{
+    for (auto* Victim:Battle()->Within(Opponents(),GetActorLocation(),Range))
+        FEGCombatEffects::Damage(CasterUnit,*Victim,Damage);
+}

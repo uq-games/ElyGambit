@@ -64,6 +64,11 @@ bool UEGRunDataAsset::CheckCampaign(FString& Error) const
 		return false;
 	}
 
+    if (!CopyAbilitySet || !CopyAbilitySet->Validate(Error))
+    {
+        if (Error.IsEmpty()) Error=TEXT("Missing elite copy ability set.");
+        return false;
+    }
     if (!StigmataCatalog || StigmataCatalog->GetRowStruct() != FEGStigmataCatalogRow::StaticStruct() ||
         StigmataCatalog->GetRowMap().Num() != 20 || RewardIds(false).Num() != 17 || RewardIds(true).Num() != 3)
     {

@@ -5,7 +5,11 @@
 #include "Board/EGChessBoard.h"
 #include "Board/EGChessUnit.h"
 #include "Combat/EGBattleSubsystem.h"
+#include "Combat/EGUnitAIComponent.h"
 #include "EGGameConfigDataAsset.h"
+#include "EGGameplayTags.h"
+#include "GAS/EGCombatEffects.h"
+#include "GAS/EGAttributeSet.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -71,6 +75,15 @@ struct FEGContractWorld
         return Deploy(First,{2,1}) && Deploy(Second,{4,2});
     }
 
+    bool ExecuteHit(AEGChessUnit& Target,FGuid ExpectedRound)
+    {
+        const auto Attackers=Battle->Team(Target.Team()==EEGTeam::Allies ? EEGTeam::Enemies : EEGTeam::Allies);
+        if (Attackers.IsEmpty()) return false;
+        FEGDamageRequest Hit(EGTags::DamageExecution,0.f,Target.Attributes().GetMaxHealth()*2.f);
+        Hit.ExpectedRound=ExpectedRound;
+        return FEGCombatEffects::Damage(*Attackers[0],Target,Hit).bLethal;
+    }
+
     // Controlled result for run transaction tests, distinct from the natural PIE regression.
     bool ResolveRound(bool bVictory)
     {
@@ -78,9 +91,15 @@ struct FEGContractWorld
         const FGuid Round=Battle->RoundId();
         if (bVictory)
         {
-            for (auto* Target:Battle->Team(EEGTeam::Enemies))
-                if (!Battle->Knockout(*Target,Round)) return false;
-            Battle->Tick(.016f);
+            // A lethal hit may consume a hull, a revival, or the first life. Do not bypass any of them.
+            for (AEGChessUnit* Member:Battle->Units()) Member->Brain()->Stop();
+            for (int32 Step=0;Step<32 && Battle->Running();++Step)
+            {
+                for (auto* Target:Battle->Team(EEGTeam::Enemies))
+                    if (Target->CanBeTargeted()) ExecuteHit(*Target,Round);
+                Battle->Tick(.125f);
+            }
+            if (Battle->Running() || !Director->Settlement().bWon) return false;
         }
         else if (!Director->Concede()) return false;
         return Director->Phase()==EEGRunPhase::Settlement && Director->FinishSettlement(Round);

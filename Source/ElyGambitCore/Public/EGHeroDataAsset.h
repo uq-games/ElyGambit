@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "EGAbilitySet.h"
+#include "EGDeploymentRule.h"
 #include "EGUnitPresentation.h"
 #include "EGUnitStats.h"
 #include "EGHeroDataAsset.generated.h"
@@ -12,6 +13,21 @@ enum class EEGUnitRole : uint8 { Hero, Monster, Boss, Summon, Device };
 
 UENUM(BlueprintType)
 enum class EEGTargetPolicy : uint8 { NearestEnemy, InjuredAlly, Stationary };
+
+UENUM(BlueprintType)
+enum class EEGEchoTarget : uint8 { Disabled, Area, AllEnemies, Self };
+
+/** What a copied action does. The actor's identity is never used as a dispatch key. */
+USTRUCT(BlueprintType)
+struct ELYGAMBITCORE_API FEGEchoPattern
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) EEGEchoTarget Target=EEGEchoTarget::Disabled;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float DamageScale=0.f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float RadiusCells=0.f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float ShieldFraction=0.f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float Mana=0.f;
+};
 
 USTRUCT(BlueprintType)
 struct ELYGAMBITCORE_API FEGSkillDescription
@@ -49,8 +65,11 @@ public:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta=(AssetBundles="Combat")) TSoftObjectPtr<UEGAbilitySet> AbilitySet;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta=(AssetBundles="Presentation")) FEGUnitPresentationProfile PresentationProfile;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) FEGUnitInfo Info;
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) FEGEchoPattern Echo;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta=(AssetBundles="Combat")) TArray<TSoftObjectPtr<UEGHeroDataAsset>> SummonUnits;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) TSoftObjectPtr<UEGHeroDataAsset> EnhancedHeroAsset;
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta=(AssetBundles="Combat")) TSoftClassPtr<UEGDeploymentRule> DeploymentRule;
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta=(AssetBundles="Combat")) TSoftClassPtr<AActor> AvatarClass;
     /** Additional deployment parts relative to the facing direction. One entry per device. */
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) TArray<FIntPoint> DeviceOffsets;
     virtual FPrimaryAssetId GetPrimaryAssetId() const override;

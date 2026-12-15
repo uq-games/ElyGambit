@@ -14,6 +14,12 @@ class ELYGAMBITGAMEPLAY_API UEGBoardNavigationSubsystem final : public UTickable
 {
     GENERATED_BODY()
 public:
+    /** A temporary divider spans the board in its local X axis. Positive local Y is the enemy side. */
+    bool RegisterDivider(AActor& Object,AEGChessUnit& Protected,float HalfDepth);
+    void RemoveDivider(const AActor& Object);
+    int32 DividerCount() const { return Dividers.Num(); }
+    FVector Contact(const AEGChessUnit& From,const AEGChessUnit& Target) const;
+    bool Allows(EEGTeam Team,FVector Position,float Padding) const;
     bool RegisterBoard(AEGChessBoard& InBoard);
     void UnregisterBoard(AEGChessBoard& Owner);
     AEGChessBoard* Board() const { return Grid.Get(); }
@@ -22,6 +28,9 @@ public:
     void CommitOccupancy(TEGWriteKey<UEGEconomySubsystem>, TMap<FIntPoint,FGuid>&& Next);
     bool FindPath(FIntPoint Start, FIntPoint Goal, const TSet<FIntPoint>& Blocked, TArray<FIntPoint>& Path) const;
     bool Reserve(AEGChessUnit& Unit, FIntPoint Cell);
+    bool Ride(AEGChessUnit& Rider, AEGChessUnit& Carrier, FVector Start, float Alpha);
+    bool Relocate(AEGChessUnit& Unit,FVector Location);
+    bool LandingCell(AEGChessUnit& Unit,FVector Destination,FIntPoint& Result) const;
     void Release(AEGChessUnit& Unit);
     bool IsOpen(FIntPoint Cell, const AEGChessUnit* Ignore = nullptr) const;
     void RegisterAgent(AEGChessUnit& Unit);
@@ -36,6 +45,16 @@ public:
     virtual TStatId GetStatId() const override;
     virtual void Deinitialize() override;
 private:
+    struct FDivider
+    {
+        TWeakObjectPtr<AActor> Owner;
+        TWeakObjectPtr<AEGChessUnit> Protected;
+        double Y=0.;
+        double Depth=0.;
+    };
+    TArray<FDivider> Dividers;
+    FVector Constrain(EEGTeam Team,FVector Position,float Padding) const;
+    bool SameRegion(FIntPoint Start,FIntPoint Next) const;
     struct FAgent
     {
         TWeakObjectPtr<AEGChessUnit> Unit;

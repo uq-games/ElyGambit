@@ -151,14 +151,14 @@ bool FEGRewardContract::RunTest(const FString&)
     const auto* Route=F.Campaign->Reward(TEXT("Story"));
     auto Snapshot=F.Economy->Snapshot();
     const int32 Gold=Snapshot.Wallet.Gold;
-    if (!TestTrue(TEXT("All cards route"),Route && UEGEconomySubsystem::PlanGrant(*F.Campaign,*Route,Snapshot))) return false;
+    if (!TestTrue(TEXT("All cards route"),Route && F.Rewards->PlanGrant(*F.Campaign,*Route,Snapshot))) return false;
     TestEqual(TEXT("Nine gifts"),Snapshot.Party.HandCount(),9);
     TestEqual(TEXT("Raised capacity"),Snapshot.Wallet.Population,9);
     for (auto Id:{TEXT("Vicissitude"),TEXT("Stars")})
     {
         const auto* Entry=F.Campaign->Reward(Id);
-        if (!TestTrue(Id,Entry && UEGEconomySubsystem::PlanGrant(*F.Campaign,*Entry,Snapshot))) return false;
-        TestFalse(TEXT("Cannot reissue promotion"),UEGEconomySubsystem::PlanGrant(*F.Campaign,*Entry,Snapshot));
+        if (!TestTrue(Id,Entry && F.Rewards->PlanGrant(*F.Campaign,*Entry,Snapshot))) return false;
+        TestFalse(TEXT("Cannot reissue promotion"),F.Rewards->PlanGrant(*F.Campaign,*Entry,Snapshot));
         const auto* Record=Snapshot.Party.Records.FindByPredicate([Entry](const FEGUnitRecord& R){return R.BaseCard==Entry->GrantCard.Get();});
         if (!TestTrue(TEXT("Existing and future copies upgraded"),Record && Record->Card==Entry->GrantCard.Get()->UpgradedCardAsset.Get() &&
             Snapshot.Party.Resolve(Record->BaseCard)==Record->Card)) return false;

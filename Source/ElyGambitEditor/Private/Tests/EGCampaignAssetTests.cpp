@@ -19,14 +19,14 @@ bool FEGCampaignAssetTest::RunTest(const FString&)
 	if (!TestTrue(TEXT("Production campaign passes editor validation"),
 		Authored->IsDataValid(Context) == EDataValidationResult::Valid)) return false;
 
-	const float ExpectedHealth[] = {.85f, .90f, 1.f, 1.f, 1.25f, 1.10f, 1.f};
+	const float ExpectedHealth[] = {.85f, .90f, 1.f, 1.f, 1.25f, 1.10f, 12.f};
 	for (int32 Number = 1; Number <= UE_ARRAY_COUNT(ExpectedHealth); ++Number)
 	{
 		const FName Id = UEGRunDataAsset::StageId(Number);
 		const auto* Stage = Authored->CampaignStages->FindRow<FEGCampaignStageRow>(Id, TEXT("Contract"));
 		if (!TestNotNull(*Id.ToString(), Stage)) return false;
-		TestEqual(TEXT("Preserved ordinary enemy health curve"), Stage->HealthScale, ExpectedHealth[Number - 1]);
-		TestEqual(TEXT("Preserved ordinary attack"), Stage->AttackScale, 1.f);
+		TestEqual(TEXT("Effective encounter health including boss multiplier"), Stage->HealthScale, ExpectedHealth[Number - 1]);
+		TestEqual(TEXT("Effective attack including boss multiplier"), Stage->AttackScale, Number == 7 ? 1.1f : 1.f);
 	}
 
 	TStrongObjectPtr<UEGRunDataAsset> Scratch(DuplicateObject<UEGRunDataAsset>(Authored, GetTransientPackage()));

@@ -81,56 +81,6 @@ bool UEGEconomySubsystem::PlanStage(const UEGRunDataAsset& Campaign, int32 Numbe
     return W.Shop.Num()==EGGameData::Balance().ShopSlots;
 }
 
-bool UEGEconomySubsystem::PlanGrant(const UEGRunDataAsset& Campaign, const UEGStigmataDataAsset& Reward,
-    FEGInventory& Candidate)
-{
-    const auto& Balance=EGGameData::Balance();
-    auto& W=Candidate.Wallet;
-    auto& P=Candidate.Party;
-    if (Reward.ExtraRefreshes < 0 || W.BonusRefreshes > MAX_int32 - Reward.ExtraRefreshes) return false;
-    switch (Reward.Grant)
-    {
-    case EEGRunGrant::Currency:
-        if (!Credit(Candidate,Reward.GrantAmount)) return false;
-        break;
-    case EEGRunGrant::Promote:
-    {
-        auto* Base=Reward.GrantCard.Get();
-        if (!Base || !Campaign.CardPool.Contains(Base) || P.Unlocked.Contains(Base->CardTag) ||
-            Base->UpgradeRequirement!=Reward.StigmataTag) return false;
-        auto* Upgraded=Base->UpgradedCardAsset.Get();
-        if (!Upgraded || !Upgraded->HeroAsset || Upgraded->HeroAsset!=Base->HeroAsset->EnhancedHeroAsset.Get()) return false;
-        P.Unlocked.Add(Base->CardTag,Upgraded);
-        for (auto& Record:P.Records) if (Record.BaseCard==Base) Record.Card=Upgraded;
-        break;
-    }
-    case EEGRunGrant::AllCards:
-        W.PopulationFloor=FMath::Max(W.PopulationFloor,Balance.RoutePopulation);
-        W.Population=FMath::Max(W.Population,W.PopulationFloor);
-        P.LevelFloor=FMath::Max(P.LevelFloor,Balance.StoryMinimumLevel);
-        for (auto& Record:P.Records) Record.Level=FMath::Max(Record.Level,P.LevelFloor);
-        for (UEGCardDataAsset* Card :Campaign.CardPool) AddCard(Candidate,Card,0);
-        break;
-    case EEGRunGrant::FuseDeployed:
-    {
-        auto* Result=Reward.GrantCard.Get();
-        if (!Result || !Result->HeroAsset || Balance.FusionLevelMultiplier<1) return false;
-        int64 Total=0;
-        for (const auto& R:P.Records) if (R.IsDeployed()) Total+=R.Level;
-        if (Total<1 || Total>MAX_int32/Balance.FusionLevelMultiplier) return false;
-        P.Records.RemoveAll([](const auto& R){return R.IsDeployed();});
-        auto& Gift=AddCard(Candidate,Result,0);
-        Gift.Level=int32(Total)*Balance.FusionLevelMultiplier;
-        Gift.bOverflowProtected=true;
-        break;
-    }
-    case EEGRunGrant::None: break;
-    default: return false;
-    }
-    W.BonusRefreshes+=Reward.ExtraRefreshes;
-    return true;
-}
-
 bool UEGEconomySubsystem::CanSell(const UEGRunDataAsset& Campaign, const FEGUnitRecord& Record)
 {
     return Record.BaseCard && !Campaign.StartingCards.Contains(Record.BaseCard);
@@ -186,7 +136,7 @@ EResult UEGEconomySubsystem::Deploy(FEGInventory& Next,FEGUnitRecord& Record,con
     {
         if (!Record.IsDeployed() || !Record.Devices.IsValidIndex(Order.Part)) return EResult::NotFound;
         if (At) return EResult::Occupied;
-        Record.Devices[Order.Part]=Order.Cell;
+        Record.Devices[Order.Part].Cell=Order.Cell;
         return EResult::Success;
     }
     if (At && At!=&Record)
@@ -201,24 +151,16 @@ EResult UEGEconomySubsystem::Deploy(FEGInventory& Next,FEGUnitRecord& Record,con
     const bool bNew=!Record.IsDeployed();
     Record.Location=EEGLocation::Board;
     Record.Cell=Order.Cell;
-    if (bNew)
+    if (bNew && !Record.Hero()->DeviceOffsets.IsEmpty())
     {
-        for (const FIntPoint Offset : Record.Hero()->DeviceOffsets)
-        {
-            const FIntPoint Desired=Record.Cell+Offset;
-            int32 Best=MAX_int32;
-            FIntPoint Available(INDEX_NONE,INDEX_NONE);
-            for (int32 Y=0; Y<Board->PlayerRows; ++Y)
-                for (int32 X=0; X<Board->Columns; ++X)
-                {
-                    const FIntPoint Candidate(X,Y);
-                    if (PartyState.FindAt(Candidate)) continue;
-                    const int32 Score=(Desired-Candidate).SizeSquared();
-                    if (Score<Best) {Best=Score;Available=Candidate;}
-                }
-            if (Best==MAX_int32) return EResult::Occupied;
-            Record.Devices.Add(Available);
-        }
+        const auto* Rule=Record.Hero()->DeploymentRule.Get();
+        if (!Rule) return EResult::InvalidCatalog;
+        TArray<FIntPoint> Available;
+        for (int32 Y=0; Y<Board->PlayerRows; ++Y)
+            for (int32 X=0; X<Board->Columns; ++X)
+                if (!PartyState.FindAt({X,Y})) Available.Emplace(X,Y);
+        if (!Rule->GetDefaultObject<UEGDeploymentRule>()->Plan(Record.Cell,1,Record.Hero()->DeviceOffsets,
+            Available,Record.Devices)) return EResult::Occupied;
     }
     return EResult::Success;
 }

@@ -68,9 +68,9 @@ bool FEGAvatarContract::RunTest(const FString&)
     F.Nav->MoveTo(*Ally,F.Grid->CellToWorld({3,3}));
     for (int32 N=0; N<8; ++N) F.Nav->Tick(.02f);
     TestTrue(TEXT("Navigation advances pawn"),FVector::Dist2D(Ally->GroundPosition(),Home)>5.);
-    TestFalse(TEXT("Stale event cannot eliminate new avatar"),F.Battle->Knockout(*Ally,FGuid::NewGuid()));
-    TestTrue(TEXT("Round-checked death"),F.Battle->Knockout(*Ally,Round));
-    TestFalse(TEXT("No double death"),F.Battle->Knockout(*Ally,Round));
+    TestFalse(TEXT("Stale event cannot eliminate new avatar"),F.ExecuteHit(*Ally,FGuid::NewGuid()));
+    TestTrue(TEXT("Round-checked death"),F.ExecuteHit(*Ally,Round));
+    TestFalse(TEXT("No double death"),F.ExecuteHit(*Ally,Round));
     TestFalse(TEXT("Dead unit cannot act"),Ally->Brain()->IsActive());
     TestTrue(TEXT("Dead unit releases claim"),F.Nav->Reserve(*Other,{3,3}));
     TestTrue(TEXT("Settle defeat"),F.Director->Concede());
@@ -142,7 +142,7 @@ bool FEGDeviceContract::RunTest(const FString&)
     auto* Entry=F.Roster->Find(Owner);
     TestEqual(TEXT("One population"),F.Economy->Party().Count(EEGLocation::Board),1);
     if (!TestTrue(TEXT("Pilot and two devices"),Entry && Entry->Devices.Num()==2 && F.Economy->BoardUnits().Num()==3)) return false;
-    for (auto Cell:Entry->Devices) TestEqual(TEXT("Group owns every device cell"),F.Nav->Occupant(Cell),Owner);
+    for (const auto& Part:Entry->Devices) TestEqual(TEXT("Group owns every device cell"),F.Nav->Occupant(Part.Cell),Owner);
     auto Part=F.Economy->NewOrder(EEGOrder::Move,Owner);
     Part.Part=1;
     Part.Cell={6,2};

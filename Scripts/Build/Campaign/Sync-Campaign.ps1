@@ -142,10 +142,36 @@ function Sync-EGPrimary([string]$Name,[string]$Type,$Fields) {
         Invoke-EGAssetTool DataAsset Create @{folderPath="/Game/Blueprints/Data/$($Name.Split('/')[0])";assetName=$Name.Split('/')[1];assetType=@{refPath="/Script/ElyGambitCore.$Type"}} | Out-Null
     }
     if ($writeAssets) {
+        # UE 5.9 accepts a resize only as a pure insert/remove. Changing the existing
+        # element AND array length requires two in-memory edits, with one final save.
+        if ($exists -and $Type -eq 'EGAbilitySet') {
+            $prior=Invoke-EGAssetTool Object GetProperties @{instance=$item;properties=@($Fields.PSObject.Properties.Name)} | ConvertFrom-Json -Depth 60
+            $clear=@{}
+            foreach ($field in 'Abilities','Effects') {
+                if ($Fields.PSObject.Properties[$field] -and $prior.$field.Count -gt 0 -and $prior.$field.Count -ne $Fields.$field.Count) {
+                    $clear[$field]=@()
+                }
+            }
+            foreach ($field in 'Parameters','Tiers','Cues') {
+                if (!$Fields.PSObject.Properties[$field]) {continue}
+                $keys=@($Fields.$field.PSObject.Properties.Name)
+                if ($prior.$field.PSObject.Properties.Name | Where-Object {$_ -notin $keys}) { $clear[$field]=@{} }
+            }
+            if ($clear.Count) {
+                Invoke-EGAssetTool Object SetProperties @{instance=$item;values=($clear | ConvertTo-Json -Depth 5 -Compress)} | Out-Null
+            }
+        }
         Invoke-EGAssetTool Object SetProperties @{instance=$item;values=($Fields | ConvertTo-Json -Depth 60 -Compress)} | Out-Null
     }
     $actual=Invoke-EGAssetTool Object GetProperties @{instance=$item;properties=@($Fields.PSObject.Properties.Name)} | ConvertFrom-Json -Depth 60
     Assert-EGValue $Fields $actual $Name
+    if ($Type -eq 'EGAbilitySet') {
+        foreach ($field in 'Parameters','Tiers','Cues') {
+            if (!$Fields.PSObject.Properties[$field]) {continue}
+            $keys=@($Fields.$field.PSObject.Properties.Name)
+            if ($actual.$field.PSObject.Properties.Name | Where-Object {$_ -notin $keys}) { throw "Residual entry in $Name.$field" }
+        }
+    }
     Save-EGData $item
     Write-Output "Verified $Name"
 }

@@ -1,6 +1,10 @@
 #include "Run/EGRunResourceSubsystem.h"
 
+#include "EGAbilitySet.h"
 #include "EGGameConfigDataAsset.h"
+#include "EGGameplayTags.h"
+#include "EGHeroDataAsset.h"
+#include "EGStigmataDataAsset.h"
 #include "EGRunDataAsset.h"
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
@@ -47,8 +51,40 @@ void UEGRunResourceSubsystem::Complete(uint64 RequestId)
     bReady=true;
     for (const auto& Path:Required)
     {
-        if (Path.ResolveObject()) continue;
-        UE_LOG(LogTemp,Error,TEXT("Required primary asset unresolved: %s"),*Path.ToString());
+        const UObject* Object=Path.ResolveObject();
+        bool bValid=Object!=nullptr;
+        if (const auto* Grant=Cast<UEGAbilitySet>(Object))
+        {
+            FString Error;
+            bValid=Grant->Validate(Error);
+            if (!bValid) UE_LOG(LogTemp,Error,TEXT("Invalid ability set %s: %s"),*Grant->GetName(),*Error);
+        }
+        else if (const auto* Form=Cast<UEGHeroDataAsset>(Object))
+        {
+            const auto* Set=Form->AbilitySet.Get();
+            bValid=Set && Set->SourceTag==Form->HeroTag && Set->HasDomain(EEGGrantDomain::Combat) &&
+                !Set->HasDomain(EEGGrantDomain::Claim);
+        }
+        else if (const auto* Reward=Cast<UEGStigmataDataAsset>(Object))
+        {
+            const auto* Set=Reward->GrantedAbilitySet.Get();
+            bValid=Set && Set->SourceTag==Reward->StigmataTag &&
+                Set->HasDomain(EEGGrantDomain::Claim)==(Reward->Grant!=EEGRunGrant::None) &&
+                Set->HasDomain(EEGGrantDomain::Combat)==(Reward->Scope!=EEGRewardScope::ClaimOnly);
+            if (bValid && Reward->Grant!=EEGRunGrant::None)
+            {
+                int32 Claims=0;
+                for (const auto& Entry:Set->Abilities)
+                {
+                    if (Entry.InputTag!=EGTags::AbilityClaim) continue;
+                    ++Claims;
+                    bValid&=Entry.bActivateOnGrant;
+                }
+                bValid=bValid && Claims==1;
+            }
+        }
+        if (bValid) continue;
+        UE_LOG(LogTemp,Error,TEXT("Required primary asset unresolved or inconsistent: %s"),*Path.ToString());
         bReady=false;
     }
     auto Handler=MoveTemp(Completion);

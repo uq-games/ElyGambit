@@ -36,7 +36,7 @@ public:
     // Pure planning functions do not touch the live roster, actors or RNG.
     static bool PlanOpening(const UEGRunDataAsset& Campaign, int32 Seed, int32 Gold, FEGInventory& Out);
     static bool PlanStage(const UEGRunDataAsset& Campaign, int32 Number, FEGInventory& Candidate);
-    static bool PlanGrant(const UEGRunDataAsset& Campaign, const UEGStigmataDataAsset& Reward, FEGInventory& Candidate);
+    static FEGUnitRecord& AddCard(FEGInventory& Inventory, UEGCardDataAsset* Base, int32 Paid);
     static bool PlanOverflow(const UEGRunDataAsset& Campaign, FEGInventory& Candidate);
     static bool Credit(FEGInventory& Candidate, int32 Amount);
     bool Validate(const UEGRunDataAsset& Campaign, const FEGInventory& Candidate) const;
@@ -45,7 +45,6 @@ public:
     virtual void Deinitialize() override;
 private:
     static void Roll(const UEGRunDataAsset& Campaign, FEGInventory& Candidate, bool bFirst);
-    static FEGUnitRecord& AddCard(FEGInventory& Inventory, UEGCardDataAsset* Base, int32 Paid);
     static bool CanSell(const UEGRunDataAsset& Campaign, const FEGUnitRecord& Record);
     EEGOrderResult Plan(const FEGOrder& Order, FEGInventory& Next) const;
     EEGOrderResult Deploy(FEGInventory& Next, FEGUnitRecord& Record, const FEGOrder& Order) const;

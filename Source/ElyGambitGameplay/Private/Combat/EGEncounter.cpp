@@ -62,22 +62,24 @@ bool UEGBattleSubsystem::PlanEncounter(const UEGRunDataAsset& Run,int32 Stage,in
             Enemy.bEliteCopy ? Row->CopyAttackScale : Row->AttackScale);
         if (!Enemy.IsValid()) return false;
         Plan.Add(Enemy);
-        for (int32 I=0; I<Enemy.Definition->DeviceOffsets.Num(); ++I)
+        if (Enemy.Definition->DeviceOffsets.IsEmpty()) continue;
+        const auto* Rule=Enemy.Definition->DeploymentRule.Get();
+        if (!Rule) return false;
+        TArray<FIntPoint> Available;
+        for (int32 Y=Board->Rows-Board->PlayerRows; Y<Board->Rows; ++Y)
+            for (int32 X=0; X<Board->Columns; ++X)
+                if (!Occupied.Contains({X,Y})) Available.Emplace(X,Y);
+        TArray<FEGSubUnitPlacement> SubUnits;
+        if (!Rule->GetDefaultObject<UEGDeploymentRule>()->Plan(Enemy.Cell,-1,Enemy.Definition->DeviceOffsets,Available,SubUnits)
+            || SubUnits.Num()!=Enemy.Definition->DeviceOffsets.Num()) return false;
+        for (const auto& Placement:SubUnits)
         {
-            if (!Enemy.Definition->SummonUnits.IsValidIndex(I)) return false;
+            const int32 I=Placement.Slot;
+            const auto Cell=Placement.Cell;
+            if (!Available.Contains(Cell) || Occupied.Contains(Cell) || !Enemy.Definition->SummonUnits.IsValidIndex(I))
+                return false;
             auto* Device=Enemy.Definition->SummonUnits[I].Get();
             if (!Device) return false;
-            int32 Best=MAX_int32;
-            FIntPoint Cell=FIntPoint::ZeroValue;
-            const auto Desired=Enemy.Cell-Enemy.Definition->DeviceOffsets[I];
-            for (int32 Y=Board->Rows-Board->PlayerRows; Y<Board->Rows; ++Y)
-                for (int32 X=0; X<Board->Columns; ++X)
-                {
-                    const FIntPoint Available(X,Y);
-                    const int32 Cost=(Desired-Available).SizeSquared();
-                    if (Cost<Best && !Occupied.Contains(Available)) { Cell=Available; Best=Cost; }
-                }
-            if (Best==MAX_int32) return false;
             Occupied.Add(Cell);
             FEGUnitSpec Part=Enemy;
             Part.OwnerId=Enemy.Id;
@@ -85,6 +87,7 @@ bool UEGBattleSubsystem::PlanEncounter(const UEGRunDataAsset& Run,int32 Stage,in
             Part.Definition=Device;
             Part.Cell=Cell;
             Part.Part=I;
+            Part.bInheritsVitals=true;
             Part.Stats=Device->EvaluateStats(Part.Level);
             Plan.Add(Part);
         }

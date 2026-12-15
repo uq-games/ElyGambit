@@ -24,7 +24,7 @@ bool FEGDataValidationContract::RunTest(const FString&)
 
     const TMap<FName, int32> Expected = {
         {TEXT("Hero"), 21}, {TEXT("Card"), 12}, {TEXT("Run"), 1},
-        {TEXT("Stigmata"), 20}, {TEXT("AbilitySet"), 41}, {TEXT("Config"), 1}
+        {TEXT("Stigmata"), 20}, {TEXT("AbilitySet"), 42}, {TEXT("Config"), 1}
     };
     TSet<FSoftObjectPath> IdPaths;
     for (const auto& Type : Expected)

@@ -87,8 +87,9 @@ bool UEGGameConfigDataAsset::Validate(FString& Error) const
         return false;
     }
     if (!(Boss.FirstLifeHealthMultiplier > 0.f && Boss.SecondLifeHealthMultiplier > 0.f &&
-        Boss.BarrierHealthRatio > 0.f && Boss.HighHealthStepSize > 0 && Boss.PhaseOneSeedInterval > 0.f &&
-        Boss.PhaseTwoSeedInterval > 0.f && Boss.PhaseThresholdRatio > 0.f && Boss.PhaseThresholdRatio < 1.f))
+        Boss.BarrierHealthRatio > 0.f && Boss.HighHealthStepSize > 0 && Boss.LowHealthMultiplier>0.f &&
+        Boss.MediumHealthMultiplier>=Boss.LowHealthMultiplier && Boss.MaximumHealthMultiplier>=Boss.MediumHealthMultiplier &&
+        Boss.HighHealthBaseMultiplier>0.f && Boss.HighHealthStepMultiplier>=0.f && Boss.SupportMana>=0.f && Boss.SupportRadius>=0.f))
     {
         Error = TEXT("Invalid boss thresholds or timers.");
         return false;

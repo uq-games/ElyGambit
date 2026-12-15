@@ -1,4 +1,5 @@
 #include "Run/EGEconomySubsystem.h"
+#include "Run/EGStigmataSubsystem.h"
 
 #include "Board/EGBoardNavigationSubsystem.h"
 #include "Board/EGChessBoard.h"
@@ -157,7 +158,10 @@ EEGOrderResult UEGEconomySubsystem::Execute(const FEGOrder& Order)
     if (Result!=EEGOrderResult::Success) return Result;
     if (!Validate(*Rules,Next)) return EEGOrderResult::Occupied;
     const auto* Service=Roster();
+    const int32 FreeSlots=State.FreeRefreshes;
     if (!Service || !Publish(*Rules,Service->GetRunId(),MoveTemp(Next))) return EEGOrderResult::SpawnFailed;
+    if (Order.Action==EEGOrder::Refresh && FreeSlots>0)
+        GetWorld()->GetSubsystem<UEGStigmataSubsystem>()->UsedFreeRefresh(TEGWriteKey<UEGEconomySubsystem>(),*Rules,FreeSlots);
     OnChanged.Broadcast(Serial,Order.Action);
     return EEGOrderResult::Success;
 }
@@ -200,11 +204,12 @@ bool UEGEconomySubsystem::Publish(const UEGRunDataAsset& Campaign,FGuid RunId,FE
             auto& Part=Planned.AddDefaulted_GetRef();
             Part.Id=DeviceId(R.Id,I);
             Part.Part=I;
+            Part.bInheritsVitals=true;
             Part.OwnerId=Part.CreditId=R.Id;
             Part.Definition=R.Hero()->SummonUnits[I].Get();
             Part.Level=R.Level;
             Part.bAwakened=R.IsAwakened();
-            Part.Cell=R.Devices[I];
+            Part.Cell=R.Devices[I].Cell;
             Part.Stats=Part.Definition->EvaluateStats(Part.Level);
             if (!Part.IsValid()) return false;
         }
@@ -221,7 +226,8 @@ bool UEGEconomySubsystem::Publish(const UEGRunDataAsset& Campaign,FGuid RunId,FE
             FActorSpawnParameters Params;
             Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
             Params.ObjectFlags|=RF_Transient;
-            Actor=World->SpawnActor<AEGChessUnit>(AEGChessUnit::StaticClass(),Board->CellToWorld(S.Cell),FRotator::ZeroRotator,Params);
+            if (UClass* Class=AEGChessUnit::ClassFor(*S.Definition))
+                Actor=World->SpawnActor<AEGChessUnit>(Class,Board->CellToWorld(S.Cell),FRotator::ZeroRotator,Params);
             if (!IsValid(Actor))
             {
                 for (auto* NewUnit:Created) NewUnit->Destroy();

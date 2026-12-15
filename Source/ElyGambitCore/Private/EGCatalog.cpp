@@ -24,9 +24,9 @@ float UEGAbilitySet::TierValue(FName Key, int32 Tier, float DefaultValue) const
 
 bool UEGAbilitySet::Validate(FString& Error) const
 {
-    if (!SourceTag.IsValid())
+    if (!SourceTag.IsValid() || !CanGrant())
     {
-        Error = TEXT("Missing grant source tag.");
+        Error = TEXT("A grant needs a source, a nonempty set and usable local abilities or effects.");
         return false;
     }
     TSet<FSoftObjectPath> Unique;
@@ -122,7 +122,7 @@ bool UEGHeroDataAsset::Validate(FString& Error) const
         }
         Offsets.Add(Device);
     }
-    if ((!DeviceOffsets.IsEmpty() && DeviceOffsets.Num() != SummonUnits.Num()) ||
+    if (DeploymentRule.IsNull()!=DeviceOffsets.IsEmpty() || (!DeviceOffsets.IsEmpty() && DeviceOffsets.Num() != SummonUnits.Num()) ||
         EnhancedHeroAsset.ToSoftObjectPath() == FSoftObjectPath(this))
     {
         Error = TEXT("An enhancement is recursive or the device layout has missing parts.");
@@ -151,6 +151,9 @@ bool UEGStigmataDataAsset::Validate(FString& Error) const
         Icon.IsNull() || Artwork.IsNull() || GrantedAbilitySet.IsNull() ||
         (RouteType == EEGRewardType::Bond && Prerequisites.Num() < 2) ||
         ((Grant == EEGRunGrant::FuseDeployed || Grant == EEGRunGrant::Promote) && GrantCard.IsNull()) ||
+        (Scope==EEGRewardScope::Selected && Recipients.IsEmpty()) ||
+        (Scope==EEGRewardScope::Members && Prerequisites.IsEmpty()) ||
+        (Scope==EEGRewardScope::ClaimOnly && Grant==EEGRunGrant::None) ||
         MinimumHeld < 0 || MinimumHeld > Prerequisites.Num() || LastOfferStage < 1 ||
         GrantAmount < 0 || ExtraRefreshes < 0)
     {

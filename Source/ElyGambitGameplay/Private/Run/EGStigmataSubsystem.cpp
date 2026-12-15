@@ -1,5 +1,24 @@
 #include "Run/EGStigmataSubsystem.h"
 #include "Run/EGEconomySubsystem.h"
+#include "EGGameConfigDataAsset.h"
+
+void UEGStigmataSubsystem::UsedFreeRefresh(TEGWriteKey<UEGEconomySubsystem>,const UEGRunDataAsset& Run,
+    int32 RemainingBeforeUse)
+{
+    if (RemainingBeforeUse<1) return;
+    // Consume the ordinary allowance first. The last free slots are funded by the acquired rewards.
+    int32 Slot=RemainingBeforeUse;
+    for (auto Id:State.Acquired)
+    {
+        const auto* Reward=Run.Reward(Id);
+        if (!Reward || Reward->ExtraRefreshes<=0) continue;
+        Slot-=Reward->ExtraRefreshes;
+        if (Slot>0) continue;
+        auto& Total=State.RefreshSavings.FindOrAdd(Id);
+        Total=int32(FMath::Min<int64>(MAX_int32,int64(Total)+EGGameData::Balance().RefreshCost));
+        return;
+    }
+}
 
 bool UEGStigmataSubsystem::Owns(FName Id) const
 {
@@ -110,7 +129,7 @@ bool UEGStigmataSubsystem::Claim(const UEGRunDataAsset& Run,FName Id,FGuid RunId
     const auto* Reward=Run.Reward(Id);
     if (!Reward || Current.bRoutes!=(Reward->RouteType==EEGRewardType::Route)) return false;
     auto Candidate=Inventory;
-    if (!UEGEconomySubsystem::PlanGrant(Run,*Reward,Candidate)) return false;
+    if (!PlanGrant(Run,*Reward,Candidate)) return false;
     auto Pending=State;
     if (Current.bRoutes) Pending.Route=Id;
     else Pending.Acquired.Add(Id);

@@ -130,7 +130,8 @@ bool UEGRunDirectorSubsystem::BeginCombat()
 {
     if (!CanTrade() || !Rules || !Resources->IsReady()) return false;
     TGuardValue<bool> Scope(bChanging,true);
-    auto Candidate=Economy->Snapshot();
+    const auto Before=Economy->Snapshot();
+    auto Candidate=Before;
     if (Candidate.Party.Count(EEGLocation::Board)==0 || !UEGEconomySubsystem::PlanOverflow(*Rules,Candidate)) return false;
     TArray<FEGUnitSpec> Enemies;
     auto Random=EncounterRandom;
@@ -141,8 +142,13 @@ bool UEGRunDirectorSubsystem::BeginCombat()
         Battle->Clear(FKey());
         return false;
     }
+    if (!Battle->Start(FKey(),StageNumber))
+    {
+        Battle->Clear(FKey());
+        if (!Economy->Install(FKey(),*Rules,RunIdentity,Before)) Fail(TEXT("Battle grant rollback failed"));
+        return false;
+    }
     EncounterRandom=Random;
-    Battle->Start(FKey(),StageNumber);
     ChangePhase(EEGRunPhase::Combat);
     return true;
 }
@@ -181,7 +187,15 @@ bool UEGRunDirectorSubsystem::FinishSettlement(FGuid RoundId)
     const bool bEnds=bFinal || After>=Limit;
     const bool bReward=!bEnds && (Row->bOfferRoute || Row->bOfferSignet);
     FEGRewardOffer Offer;
-    if (!UEGEconomySubsystem::Credit(Inventory,Pending.Gold)) return false;
+    if (!UEGEconomySubsystem::Credit(Inventory,Pending.Gold) ||
+        !UEGEconomySubsystem::Credit(Inventory,Pending.TotalBonusGold())) return false;
+    for (const auto& Bonus:Pending.BonusGold)
+    {
+        if (!Rewards.Acquired.Contains(Bonus.Key) && Rewards.Route!=Bonus.Key) continue;
+        int32& Earned=Rewards.GoldEarned.FindOrAdd(Bonus.Key);
+        if (Bonus.Value>MAX_int32-Earned) return false;
+        Earned+=Bonus.Value;
+    }
     if (bReward && !UEGStigmataSubsystem::Draw(*Rules,Inventory.Party,StageNumber,RunIdentity,Rewards,Offer)) return false;
     if (!bReward && !bEnds && !UEGEconomySubsystem::PlanStage(*Rules,StageNumber+1,Inventory)) return false;
     if (!Economy->Install(FKey(),*Rules,RunIdentity,Inventory)) return false;
@@ -254,26 +268,57 @@ bool UEGRunDirectorSubsystem::ValidateCheckpoint(const FEGRunCheckpoint& Candida
     TSet<FGuid> Rounds;
     int32 Rebuilt=Rules->StartingCorruption;
     int32 ExpectedClaims=0;
+    int64 ExpectedRefreshes=0;
+    TMap<FName,int32> Earned;
+    TMap<FName,int32> ClaimedAfter;
     for (int32 I=0; I<Candidate.History.Num(); ++I)
     {
         const auto& Result=Candidate.History[I];
         if (!Result.RoundId.IsValid() || Rounds.Contains(Result.RoundId) || Result.Stage!=I+1) return false;
         const auto* Row=Rules->Stage(Result.Stage);
-        if (!Row || !FMath::IsFinite(Result.Time) || Result.Time<0.f || Result.Gold!=Row->Income ||
+        if (!Row || !FMath::IsFinite(Result.Time) || Result.Time<0.f || Result.Gold!=Row->Income || Result.TotalBonusGold()<0 ||
             Result.Survivors<0 || Result.Fallen<0) return false;
+        for (const auto& Bonus:Result.BonusGold)
+        {
+            // Unit passives can also pay out. Only reward sources enter the signet ledger.
+            if (!Rules->Reward(Bonus.Key)) continue;
+            if (!ClaimedAfter.Contains(Bonus.Key)) return false;
+            int32& Amount=Earned.FindOrAdd(Bonus.Key);
+            if (Bonus.Value>MAX_int32-Amount) return false;
+            Amount+=Bonus.Value;
+        }
+        for (const auto& Item:Result.RewardStats)
+            if (!ClaimedAfter.Contains(Item.Key)) return false;
         const int32 After=int32(FMath::Clamp<int64>(int64(Rebuilt)+(Result.bWon ? -1ll : 1ll)*Row->CorruptionDelta,
             0,EGGameData::Balance().MaxCorruption));
         if (After>=EGGameData::Balance().MaxCorruption || Result.CorruptionChange!=After-Rebuilt) return false;
         if (Row->bOfferSignet && !Row->bOfferRoute)
         {
             if (!Candidate.Stigmata.Acquired.IsValidIndex(ExpectedClaims)) return false;
-            const auto* Reward=Rules->Reward(Candidate.Stigmata.Acquired[ExpectedClaims++]);
+            const auto Id=Candidate.Stigmata.Acquired[ExpectedClaims++];
+            const auto* Reward=Rules->Reward(Id);
             if (!Reward || Result.Stage>Reward->LastOfferStage) return false;
+            ClaimedAfter.Add(Id,Result.Stage);
+            if (Reward->Grant==EEGRunGrant::Currency)
+            {
+                Earned.Add(Id,Reward->GrantAmount);
+                ExpectedRefreshes+=Reward->ExtraRefreshes;
+            }
         }
         Rebuilt=After;
         Rounds.Add(Result.RoundId);
     }
-    return ExpectedClaims==Candidate.Stigmata.Acquired.Num() && Rebuilt==Candidate.Corruption;
+    const auto Cost=EGGameData::Balance().RefreshCost;
+    for (const auto& Savings:Candidate.Stigmata.RefreshSavings)
+    {
+        const auto* Reward=Rules->Reward(Savings.Key);
+        const auto* Claimed=ClaimedAfter.Find(Savings.Key);
+        if (!Claimed || !Reward || Reward->ExtraRefreshes<=0 || Cost<=0 || Savings.Value%Cost!=0 ||
+            Savings.Value/Cost>int64(Candidate.Stage-*Claimed)*Reward->ExtraRefreshes) return false;
+    }
+    return ExpectedClaims==Candidate.Stigmata.Acquired.Num() && Rebuilt==Candidate.Corruption &&
+        ExpectedRefreshes==Candidate.Inventory.Wallet.BonusRefreshes &&
+        Earned.OrderIndependentCompareEqual(Candidate.Stigmata.GoldEarned);
 }
 
 bool UEGRunDirectorSubsystem::CanRetryFinal() const
@@ -319,6 +364,7 @@ void UEGRunDirectorSubsystem::RestoreSpeed()
 void UEGRunDirectorSubsystem::Tick(float DeltaSeconds)
 {
     if (bChanging || !Rules || GetWorld()->IsPaused() || GetWorld()->bIsTearingDown) return;
+    if (CurrentPhase==EEGRunPhase::Combat && GetWorld()->GetSubsystem<UEGBattleSubsystem>()->Suspended()) return;
     if (CurrentPhase!=EEGRunPhase::Preparation && CurrentPhase!=EEGRunPhase::Combat &&
         CurrentPhase!=EEGRunPhase::Settlement) return;
     const auto* Settings=GetWorld()->GetWorldSettings();
