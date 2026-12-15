@@ -1,3 +1,4 @@
+#include "Tests/EGCatalogFixture.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #include "UI/Widget/EGDemoPanel.h"
@@ -24,7 +25,7 @@ bool FEGVitalsLifecycle::RunTest(const FString&)
  UWorld* W=GI->GetWorld();W->GetWorldSettings()->DefaultGameMode=AEGChessGameMode::StaticClass();
  FURL URL;W->SetGameMode(URL);W->InitializeActorsForPlay(URL);W->BeginPlay();
  auto* GM=W->GetAuthGameMode<AEGChessGameMode>();auto* Roster=GM->GetRoster();
- auto* D=NewObject<UEGHeroDefinition>(GI.Get());D->HeroId=TEXT("VitalsFixture");D->BaseStats.MaxHealth=100;D->BaseStats.MaxMana=100;
+ auto* D=NewObject<UEGHeroDefinition>(GI.Get());D->HeroId=TEXT("VitalsFixture");EGFixture::Stats(D).BaseStats.MaxHealth=100;EGFixture::Stats(D).BaseStats.MaxMana=100;
  const FGuid Id=Roster->AddHero(D);
  auto* View=CreateWidget<UEGUnitVitals>(GI.Get(),UEGUnitVitals::ResolveWidgetClass());
  if(!TestNotNull(TEXT("Saved editable vitals class loads"),View))return false;

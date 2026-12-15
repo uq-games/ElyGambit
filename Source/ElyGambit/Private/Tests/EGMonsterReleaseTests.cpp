@@ -2,7 +2,8 @@
 #include "Misc/AutomationTest.h"
 #include "UObject/StrongObjectPtr.h"
 #include "EGProductionTestAssets.h"
-#include "Data/EGSevenStageDefinition.h"
+#include "EGGameConfigDataAsset.h"
+#include "Data/EGRunDefinition.h"
 #include "Data/EGRunDefinition.h"
 #include "Data/EGHeroDefinition.h"
 #include "Data/EGMonsterAttackDefinition.h"
@@ -28,7 +29,7 @@ bool FEGMonsterProductionMotionBindings::RunTest(const FString&)
 {
  auto* Seed=EGProductionTestAssets::ResolveRun(*this);
  if(!Seed)return false;
- TStrongObjectPtr<UEGRunDefinition> Run(EGSevenStage::Build(GetTransientPackage(),Seed));
+ TStrongObjectPtr<UEGRunDefinition> Run(UEGRunDefinition::ReadCampaign(GetTransientPackage()));
  if(!TestNotNull(TEXT("Formal seven-stage run"),Run.Get())||!Run->Stages.IsValidIndex(3))return false;
  TSet<EEGMonsterUltimate> Seen;
  for(const auto& Entry:Run->Stages[3].OrdinaryMonsterDefinitions)

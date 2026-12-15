@@ -1,4 +1,5 @@
 #include "UI/Widget/EGHeroInfoWidget.h"
+#include "EGGameConfigDataAsset.h"
 #include "UI/Widget/EGWidgets.h"
 #include "UI/EGInspectionSelection.h"
 #include "UI/Widget/EGShopCard.h"
@@ -171,7 +172,7 @@ void UEGMainHUD::SetupBoardView()
     {
         auto* Host=Cast<UPanelWidget>(DrawPanel->GetWidgetFromName(FName(*FString::Printf(TEXT("ShopSlot_%d"),I))));
         if(!Host||Host->GetChildrenCount()>0)continue;
-        auto* ShopClass=LoadClass<UEGShopCard>(nullptr,TEXT("/Game/Blueprints/UI/Widgets/Board/WBP_ShopCard.WBP_ShopCard_C"));
+        auto* ShopClass=LoadClass<UEGShopCard>(nullptr,*EGGameData::Path(TEXT("WBP_ShopCard")));
         auto* Card=CreateWidget<UEGShopCard>(GetOwningPlayer(),ShopClass?ShopClass:UEGShopCard::StaticClass());
         if(!Card)continue;
         Host->AddChild(Card);

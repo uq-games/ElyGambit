@@ -1,4 +1,5 @@
 #include "Presentation/EGHumanEntranceComponent.h"
+#include "EGGameConfigDataAsset.h"
 
 #include "Actor/EGArtPiece.h"
 #include "Camera/PlayerCameraManager.h"
@@ -21,7 +22,6 @@ namespace
  constexpr float Duration=1.35f;
  constexpr float BurstStart=.08f;
  constexpr float RevealSoundStart=.08f;
- const TCHAR* const RevealSoundPath=TEXT("/Game/Assets/Characters/ElysiaHerrscherOfHuman/Entrance20261106/Audio/SW_HumanEntrance_Reveal.SW_HumanEntrance_Reveal");
 }
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -63,9 +63,9 @@ bool UEGHumanEntranceComponent::BeginPresentation(AEGArtPiece* Piece)
 #endif
  if(!Piece->GetRootComponent())return false;
  if(FParse::Param(FCommandLine::Get(),TEXT("EGHumanEntranceCandidateNiagara")))
-  BurstSystem=LoadObject<UNiagaraSystem>(nullptr,TEXT("/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/FX/NS_C2_Entry_Candidate.NS_C2_Entry_Candidate"));
+  BurstSystem=EGGameData::Load<UNiagaraSystem>(TEXT("NS_C2_Entry_Candidate"));
  auto* Plane=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Plane.Plane"));
- auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Assets/Characters/ElysiaHerrscherOfHuman/Entrance20261106/Materials/M_HumanEntranceBurst.M_HumanEntranceBurst"),nullptr,LOAD_NoWarn);
+ auto* Base=EGGameData::Load<UMaterialInterface>(TEXT("M_HumanEntranceBurst"));
  if(Plane&&Base)
  {
   BurstCard=NewObject<UStaticMeshComponent>(Piece,MakeUniqueObjectName(Piece,UStaticMeshComponent::StaticClass(),TEXT("HumanEntranceBurst")),RF_Transient);
@@ -85,7 +85,7 @@ bool UEGHumanEntranceComponent::BeginPresentation(AEGArtPiece* Piece)
    if(!BurstMaterial){BurstCard->DestroyComponent();BurstCard=nullptr;}
   }
  }
- if(auto* Sound=LoadObject<USoundBase>(nullptr,RevealSoundPath,nullptr,LOAD_NoWarn))
+ if(auto* Sound=EGGameData::Load<USoundBase>(TEXT("SW_HumanEntrance_Reveal")))
  {
   RevealAudio=NewObject<UAudioComponent>(Piece,MakeUniqueObjectName(Piece,UAudioComponent::StaticClass(),TEXT("HumanEntranceRevealAudio")),RF_Transient);
   if(RevealAudio)

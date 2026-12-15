@@ -102,6 +102,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Run", meta=(ClampMin="1")) float BattleTimeLimit = 90.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Run") FEGCardRules CardRules;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Run") TArray<FEGStageDefinition> Stages;
+	static UEGRunDefinition* ReadCampaign(UObject* Outer);
 	bool ValidateStartingCards(FString& Error) const;
 	bool ValidateConfiguration(const AEGDeploymentBoard* Board, FString& Error) const;
 	FName GetStageId(int32 Index) const;

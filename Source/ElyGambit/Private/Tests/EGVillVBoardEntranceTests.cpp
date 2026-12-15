@@ -34,7 +34,7 @@ bool FEGVillVBoardEntrance::RunTest(const FString&)
  auto* Card=LoadObject<UEGCardDefinition>(nullptr,TEXT("/Game/Blueprints/Characters/VillV/Data/DA_Card_VillV.DA_Card_VillV"));
  if(!TestNotNull(TEXT("Formal VillV card"),Card)||!TestNotNull(TEXT("Card hero"),Card->HeroDefinition.Get()))return false;
  auto* Hero=Card->HeroDefinition.Get();auto* P=Hero->PresentationDefinition.Get();
- if(!TestTrue(TEXT("Hero uses split presentation"),Hero->bUseSplitConfiguration&&P))return false;
+ if(!TestTrue(TEXT("Hero has a presentation"),P != nullptr))return false;
  TestEqual(TEXT("Formal presentation asset"),P->GetPathName(),FString(TEXT("/Game/Blueprints/Characters/VillV/Data/DA_VillV_Presentation.DA_VillV_Presentation")));
  auto* Entrance=P->PreparationEntranceAssembly.LoadSynchronous();auto* Voice=P->PreparationEntranceVoice.LoadSynchronous();
  if(!TestNotNull(TEXT("Entry assembly bound and loadable"),Entrance)||!TestNotNull(TEXT("Entry voice bound and loadable"),Voice))return false;

@@ -1,3 +1,4 @@
+#include "Tests/EGCatalogFixture.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
@@ -45,9 +46,9 @@ bool FEGFixedOverheadVitals::RunTest(const FString&)
  if(!TestNotNull(TEXT("World owns the overhead anchor subsystem"),Layout))return false;
  auto* Definition=NewObject<UEGHeroDefinition>(Instance.Get());
  Definition->HeroId=TEXT("FixedOverheadVitalsFixture");
- Definition->BaseStats.MaxHealth=100.f;
- Definition->BaseStats.MaxMana=100.f;
- Definition->VitalsAnchorHeight=250.f;
+ EGFixture::Stats(Definition).BaseStats.MaxHealth=100.f;
+ EGFixture::Stats(Definition).BaseStats.MaxMana=100.f;
+ EGFixture::Rig(Definition).VitalsAnchorHeight=250.f;
 
  FActorSpawnParameters Params;
  Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;

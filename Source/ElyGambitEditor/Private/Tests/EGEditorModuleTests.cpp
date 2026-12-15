@@ -2,7 +2,6 @@
 #include "Misc/AutomationTest.h"
 #include "Features/IModularFeatures.h"
 #include "UObject/SoftObjectPath.h"
-#include "UI/EGWidgetAuthoringService.h"
 #include "UI/EGEditorProbeService.h"
 #include "Presentation/EGPresentationAuthoringService.h"
 #include "Presentation/EGSecondaryMotion.h"
@@ -19,7 +18,6 @@
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGEditorServicesTest,"ElyGambit.Editor.AuthoringBridge",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FEGEditorServicesTest::RunTest(const FString&)
 {
- TestTrue(TEXT("Editor service registered"),IModularFeatures::Get().IsModularFeatureAvailable(IEGWidgetAuthoringService::FeatureName()));
  TestTrue(TEXT("PIE probe service registered in editor"),IModularFeatures::Get().IsModularFeatureAvailable(IEGEditorProbeService::FeatureName()));
  TestTrue(TEXT("Presentation authoring service registered in editor"),IEGPresentationAuthoringService::Get()!=nullptr);
  TestEqual(TEXT("Original UI reflection path retained"),UEGWidgetEditorLibrary::StaticClass()->GetPathName(),FString(TEXT("/Script/ElyGambit.EGWidgetEditorLibrary")));
@@ -32,9 +30,8 @@ bool FEGEditorServicesTest::RunTest(const FString&)
   if(TestNotNull(FString(TEXT("Current editor authoring class loads: "))+Name,EditorClass))
    TestEqual(TEXT("Authoring class uses its current module"),EditorClass->GetPathName(),CurrentPath);
  }
- TestNotNull(TEXT("Stable UI authoring reflection entry"),UEGWidgetEditorLibrary::StaticClass()->FindFunctionByName(TEXT("BuildWidgetAssets")));
+ TestNull(TEXT("Retired generator is not callable"),UEGWidgetEditorLibrary::StaticClass()->FindFunctionByName(TEXT("BuildWidgetAssets")));
  TestNotNull(TEXT("Stable animation authoring reflection entry"),UEGAnimationAuthoringLibrary::StaticClass()->FindFunctionByName(TEXT("CreateSourceAnimation")));
- TestFalse(TEXT("Empty migration rejected by editor service"),UEGWidgetEditorLibrary::RenamePlannedAssets({},{}));
  return true;
 }
 

@@ -46,3 +46,5 @@
 /Scripts/HotUpdate/MenuLive/build/
 /Scripts/HotUpdate/MenuLive/*.spec
 /.vsconfig
+# Local UE 5.8 migration archive. The manifest and source scripts stay on this machine.
+/Archive/UE58/

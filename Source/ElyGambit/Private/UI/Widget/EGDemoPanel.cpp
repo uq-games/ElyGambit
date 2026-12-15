@@ -1,4 +1,5 @@
 #include "UI/Widget/EGDemoPanel.h"
+#include "EGGameConfigDataAsset.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "UI/EGVisualStyle.h"
 #include "Blueprint/WidgetTree.h"
@@ -33,7 +34,7 @@ namespace
  {
   auto* T=Tree->ConstructWidget<UTextBlock>();
   T->SetText(FText::FromString(Value));T->SetAutoWrapText(false);
-  FSlateFontInfo Font(LoadObject<UFont>(nullptr,TEXT("/Game/Assets/UI/Fonts/F_UI_CJK")),Size);
+  FSlateFontInfo Font(EGGameData::Load<UFont>(TEXT("F_UI_CJK")),Size);
   T->SetFont(Font);T->SetColorAndOpacity(FSlateColor(FLinearColor(.96f,.92f,1.f)));
   return T;
  }

@@ -1,3 +1,4 @@
+#include "Tests/EGCatalogFixture.h"
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Misc/AutomationTest.h"
@@ -54,10 +55,10 @@ struct FPathfindingFixture
    Unit->SetActorLocation(FVector(10000.f+Unit->GetUniqueID()*600.f,10000.f,88.f),false,nullptr,ETeleportType::TeleportPhysics);
   }
   Definition=NewObject<UEGHeroDefinition>(Instance.Get());
-  Definition->bBoardMovement=true;
-  Definition->MoveSpeed=350.f;
-  Definition->AttackRange=150.f;
-  Definition->UltimateAbility=UEGUltimateAbility::StaticClass();
+  EGFixture::Stats(Definition).bBoardMovement=true;
+  EGFixture::Stats(Definition).MoveSpeed=350.f;
+  EGFixture::Stats(Definition).AttackRange=150.f;
+  EGFixture::Skill(Definition).UltimateAbility=UEGUltimateAbility::StaticClass();
   return true;
  }
 

@@ -1,4 +1,5 @@
 #include "Game/EGCardManager.h"
+#include "EGRunDataAsset.h"
 #include "Game/Deployment/EGVillVDeploymentPolicy.h"
 #include "Placement/EGDeploymentBoard.h"
 #include "Placement/EGPlacementVisuals.h"
@@ -13,7 +14,7 @@
 #include "Presentation/EGHumanEntranceComponent.h"
 #include "Game/EGDemoGameMode.h"
 #include "Game/EGMatchManager.h"
-#include "Data/EGStigmataBalance.h"
+#include "EGGameConfigDataAsset.h"
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
 #include "Misc/CommandLine.h"
@@ -34,25 +35,29 @@ namespace
         if(!Board)return FRotator::ZeroRotator;
         const FVector Forward=(Board->CellToWorld(FIntPoint(0,1))-Board->CellToWorld(FIntPoint(0,0))).GetSafeNormal2D();
         const FQuat Facing=Forward.IsNearlyZero()?Board->GetActorQuat():Forward.Rotation().Quaternion();
-        const FQuat Model=Hero&&(!Hero->bUseSplitConfiguration||Hero->PresentationDefinition)?
+        const FQuat Model=Hero&&(Hero->PresentationDefinition)?
             Hero->GetPresentationRotation().Quaternion():FQuat::Identity;
         return (Facing*Model).Rotator();
     }
     bool SameHero(const UEGHeroDefinition* A,const UEGHeroDefinition* B)
     {return A&&B&&(A==B||(!A->HeroId.IsNone()&&A->HeroId==B->HeroId)||A->EnhancedDefinition==B||B->EnhancedDefinition==A);}
-    const TCHAR* EvolvedCardPath(const UEGHeroDefinition* Hero)
+    const UEGCardDataAsset* UpgradeFor(const UEGHeroDefinition* Hero)
     {
-        if(!Hero)return nullptr;
-        if(Hero->HeroKind==EEGHeroKind::Hua)return TEXT("/Game/Blueprints/Characters/FuHua/FuSheng/Data/DA_Card_CollapsedHua.DA_Card_CollapsedHua");
-        if(Hero->HeroKind==EEGHeroKind::Griseo)return TEXT("/Game/Blueprints/Characters/Griseo/Adult/Data/DA_Card_GriseoAdult.DA_Card_GriseoAdult");
+        const auto* Run = EGGameData::Campaign();
+        if (!Run || !Hero) return nullptr;
+        for (const auto& Card : Run->CardPool)
+            if (Card && Card->HeroAsset && Card->HeroAsset->HeroTag.GetTagLeafName() == Hero->HeroId)
+                return Card->UpgradedCardAsset.LoadSynchronous();
         return nullptr;
     }
     UEGCardDefinition* LoadEvolvedCard(const UEGHeroDefinition* Hero)
     {
-        const TCHAR* Path=EvolvedCardPath(Hero);if(!Path)return nullptr;
-        auto* Enhanced=LoadObject<UEGCardDefinition>(nullptr,Path);
-        return Enhanced&&Enhanced->HeroDefinition==Hero->EnhancedDefinition&&!Enhanced->CardId.IsNone()&&Enhanced->PieceClass&&
-          Enhanced->HeroDefinition->GetPlacementFootprint()==Hero->GetPlacementFootprint()?Enhanced:nullptr;
+        const auto* Card = UpgradeFor(Hero);
+        if (!Card) return nullptr;
+        const FName Key(*(TEXT("CardSource_") + Card->CardTag.GetTagLeafName().ToString()));
+        auto* Enhanced = EGGameData::Load<UEGCardDefinition>(Key);
+        return Enhanced && Enhanced->HeroDefinition == Hero->EnhancedDefinition && Enhanced->PieceClass
+            && Enhanced->HeroDefinition->GetPlacementFootprint() == Hero->GetPlacementFootprint() ? Enhanced : nullptr;
     }
     FEGPlacementEvaluation Evaluation(EEGPlacementAction Action,const TCHAR* Message)
     { FEGPlacementEvaluation Result;Result.Action=Action;Result.Message=FText::FromString(Message);return Result; }
@@ -60,7 +65,7 @@ namespace
     {
         if(!IsValid(Piece))return false;
         const auto* Hero=Piece->HeroVisualDefinition.Get();
-        const auto* Presentation=Hero&&Hero->bUseSplitConfiguration?Hero->PresentationDefinition.Get():nullptr;
+        const auto* Presentation=Hero?Hero->PresentationDefinition.Get():nullptr;
         const bool bHuman=Hero&&Hero->HeroKind==EEGHeroKind::ElysiaHerrscher;
         if(Presentation&&!Presentation->PreparationEntranceAssembly.IsNull())
             Piece->PlayPreparationEntrance(Presentation->PreparationEntranceAssembly.LoadSynchronous(),
@@ -146,19 +151,19 @@ UEGCardDefinition* AEGCardManager::ResolveUnlockedCard(UEGCardDefinition* Card) 
 {
     const auto* Hero=Card?Card->HeroDefinition.Get():nullptr;
     if(!Hero||!Roster.IsValid()||!Roster->IsFormUnlocked(Hero))return Card;
-    const TCHAR* Path=EvolvedCardPath(Hero);
-    if(!Path)return Card;
+    const auto* Upgrade=UpgradeFor(Hero);
+    if(!Upgrade)return Card;
     auto* Enhanced=LoadEvolvedCard(Hero);
     if(!Enhanced)
     {
-        UE_LOG(LogTemp,Error,TEXT("Unlocked hero card unavailable or mismatched: %s"),Path);
+        UE_LOG(LogTemp,Error,TEXT("Unlocked hero card unavailable or mismatched: %s"),*Upgrade->GetName());
         return Card;
     }
     return Enhanced;
 }
 
 bool AEGCardManager::CanUnlockFormCard(const UEGHeroDefinition* Definition)
-{return Definition&&(!EvolvedCardPath(Definition)||LoadEvolvedCard(Definition)!=nullptr);}
+{return Definition&&(!Definition->EnhancedDefinition||LoadEvolvedCard(Definition)!=nullptr);}
 
 bool AEGCardManager::SynchronizeUnlockedCards()
 {
@@ -236,9 +241,10 @@ void AEGCardManager::PlayPendingDeviceEntrances()
 void AEGCardManager::Feedback(const FText& Message)
 {LastMessage=Message;OnFeedbackChanged.Broadcast();}
 bool AEGCardManager::ObtainDebugElysiaCard(){return RequestObtainCard(AvailableCardDefinition);}
-void AEGCardManager::ConfigureRoundShop(UEGRunDefinition* Definition)
+void AEGCardManager::ConfigureRoundShop(UEGRunDefinition* Definition, TOptional<int32> OpeningGold)
 {
     if(!HasAuthority()||!bInitialized||bCommitting||bEnding||IsStigmataTransactionActive())return;
+    if (OpeningGold.IsSet() && (OpeningGold.GetValue() < 0 || OpeningGold.GetValue() > 99)) return;
     if(Definition&&Definition->bUseExplicitStartingCards&&(!Roster.IsValid()||Definition->ExplicitStartingCards.IsEmpty()))return;
     FString OpeningError;
     if(Definition&&!Definition->ValidateStartingCards(OpeningError))
@@ -275,7 +281,8 @@ void AEGCardManager::ConfigureRoundShop(UEGRunDefinition* Definition)
     auto Add=[this](UEGCardDefinition* D,int32 Level=1){D=ResolveUnlockedCard(D);if(!D)return;FEGCardInstance C;C.InstanceId=FGuid::NewGuid();C.CardId=D->CardId;C.Definition=D;C.InitialLevel=FMath::Max(1,Level);Hand.Add(C);};
     if(!bAlreadyIssued)
     {
-        Gold=Definition->StartingGold;Hand.Reset();
+        Gold = OpeningGold.Get(Definition->StartingGold);
+        Hand.Reset();
         EncounterRecoveryHand.Reset();EncounterRecoveryOrder.Reset();bEncounterHandSnapshot=false;
         if(Definition->bUseExplicitStartingCards)
         {
@@ -378,7 +385,7 @@ int32 AEGCardManager::GetRefreshCost() const
     const auto* GM=GetWorld()?GetWorld()->GetAuthGameMode<AEGDemoGameMode>():nullptr;
     if(RoundShopDefinition&&RoundShopDefinition->bSevenStageRules&&GM&&GM->GetMatch()&&GM->GetMatch()->GetPhase()==EEGMatchPhase::Preparation)
     {
-        const auto& Balance=UEGStigmataBalanceSettings::Get();
+        const auto& Balance=EGGameData::Balance();
         const int64 Free=FMath::Max(0,Balance.BaseFreeRefreshesPerPreparation)+int64(GM->GetMatch()->HasStigmata(TEXT("Reverie"))?FMath::Max(0,Balance.ReverieExtraFreeRefreshes):0);
         if(FreeRefreshesUsed<Free)return 0;
     }
@@ -395,7 +402,7 @@ bool AEGCardManager::RefreshShop()
     auto* Match=GM?GM->GetMatch():nullptr;
     const bool bReverieFree=Cost==0&&RoundShopDefinition&&RoundShopDefinition->bSevenStageRules&&Match&&
         Match->GetPhase()==EEGMatchPhase::Preparation&&Match->HasStigmata(TEXT("Reverie"))&&
-        FreeRefreshesUsed>=FMath::Max(0,UEGStigmataBalanceSettings::Get().BaseFreeRefreshesPerPreparation);
+        FreeRefreshesUsed>=FMath::Max(0,EGGameData::Balance().BaseFreeRefreshesPerPreparation);
     TGuardValue<bool> Guard(bCommitting,true);Gold-=Cost;
     if(Cost==0)
     {
@@ -831,7 +838,7 @@ int64 AEGCardManager::GetSaleValue(FGuid Id) const
   const int32 Index=FindCard(Id);
   if(Index!=INDEX_NONE)Paid=Hand[Index].PaidCost;
   else {FEGHeroInstance Hero;if(Roster.IsValid()&&Roster->GetHero(Id,Hero))Paid=Hero.PaidCost;else for(const auto* P:GetPieces())if(P&&P->InstanceId==Id&&Roster.IsValid()&&Roster->GetHero(P->RosterId,Hero)){Paid=Hero.PaidCost;break;}}
-  const auto& Balance=UEGStigmataBalanceSettings::Get();
+  const auto& Balance=EGGameData::Balance();
   const int64 Denominator=FMath::Max(1,Balance.SaleRefundDenominator),Numerator=FMath::Clamp<int64>(Balance.SaleRefundNumerator,0,Denominator);
   Paid=FMath::Max<int64>(0,Paid);
   return (Paid/Denominator)*Numerator+((Paid%Denominator)*Numerator)/Denominator;

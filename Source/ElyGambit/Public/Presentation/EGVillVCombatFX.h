@@ -1,7 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Data/EGChessFXCue.h"
-#include "Presentation/EGVillVFXsPreview.h"
+#include "Presentation/EGVillVFXsLayer.h"
 #include "EGVillVCombatFX.generated.h"
 class UEGHeroSkillComponent;
 class UEGBattleContextComponent;

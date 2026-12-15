@@ -1,4 +1,5 @@
 #include "Placement/EGPlacementVisuals.h"
+#include "EGGameConfigDataAsset.h"
 #include "UI/EGVitalsLayoutSubsystem.h"
 #include "Engine/World.h"
 #include "Placement/EGDeploymentBoard.h"
@@ -6,7 +7,6 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
-#include "UObject/ConstructorHelpers.h"
 #include "Engine/StaticMesh.h"
 #include "Components/WidgetComponent.h"
 #include "UI/Widget/EGDemoPanel.h"
@@ -61,8 +61,8 @@ void AEGDeployedPiece::EndPlay(const EEndPlayReason::Type Reason)
 AEGPlacementPreview::AEGPlacementPreview()
 {
     Ring=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PlacementRing"));Ring->SetupAttachment(ArtRoot);
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane"));
-    Ring->SetStaticMesh(Plane.Object);Ring->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    auto* Plane = IsTemplate() ? nullptr : EGGameData::Load<UStaticMesh>(TEXT("Plane"));
+    Ring->SetStaticMesh(Plane);Ring->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Ring->SetCastShadow(false);Ring->SetRelativeLocation(FVector(0,0,1));
     Ring->SetRelativeScale3D(FVector(1.5,1.5,1));Ring->SetTranslucentSortPriority(3);
     // Keep the legacy component for Blueprint compatibility; the board cell is

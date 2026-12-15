@@ -1,4 +1,5 @@
 #include "Game/EGPieceTestGameMode.h"
+#include "EGGameConfigDataAsset.h"
 #include "Game/EGHeroRoster.h"
 #include "Game/EGMatchManager.h"
 #include "Actor/EGBoard.h"
@@ -6,21 +7,18 @@
 #include "Components/EGBattleContextComponent.h"
 #include "Data/EGHeroDefinition.h"
 #include "Placement/EGDeploymentBoard.h"
-#include "UI/Widget/EGPieceTestPanel.h"
 #include "EngineUtils.h"
-#include "UObject/ConstructorHelpers.h"
 
 AEGPieceTestGameMode::AEGPieceTestGameMode()
 {
  bAutoStart=false;
  PrimaryActorTick.bCanEverTick=true;PrimaryActorTick.TickInterval=.1f;
  UnitClass=AEGDemoCombatUnit::StaticClass();
- PlayerControllerClass=AEGPieceTestPlayerController::StaticClass();
- static ConstructorHelpers::FObjectFinder<UEGHeroDefinition> Slime(TEXT("/Game/Blueprints/Characters/Enemies/Melee/Data/DA_Monster_Melee"));
- static ConstructorHelpers::FObjectFinder<UEGHeroDefinition> Mushroom(TEXT("/Game/Blueprints/Characters/Enemies/Ranged/Data/DA_Monster_Ranged"));
- static ConstructorHelpers::FObjectFinder<UEGHeroDefinition> Pardo(TEXT("/Game/Blueprints/Characters/Pardofelis/Data/DA_Pardo"));
- AvailablePieces={Pardo.Object};
- FirstMonster=Slime.Object;SecondMonster=Mushroom.Object;
+ auto* Slime = IsTemplate() ? nullptr : EGGameData::Load<UEGHeroDefinition>(TEXT("DA_Monster_Melee"));
+ auto* Mushroom = IsTemplate() ? nullptr : EGGameData::Load<UEGHeroDefinition>(TEXT("DA_Monster_Ranged"));
+ auto* Pardo = IsTemplate() ? nullptr : EGGameData::Load<UEGHeroDefinition>(TEXT("DA_Pardo"));
+ AvailablePieces={Pardo};
+ FirstMonster=Slime;SecondMonster=Mushroom;
 }
 
 void AEGPieceTestGameMode::StartPlay()
@@ -85,23 +83,11 @@ void AEGPieceTestGameMode::Tick(float DeltaSeconds)
  // A failed opening has an authoritative same-round rollback queued. Do not
  // let sandbox outcome checks or review automation race that recovery.
  if(BattleRules&&BattleRules->IsOpeningFailurePending())return;
-#if !UE_BUILD_SHIPPING
- if(FParse::Param(FCommandLine::Get(),TEXT("EGMonsterReview")))TickMonsterReview();
-#endif
  if(!GetMatch()||GetMatch()->GetPhase()!=EEGMatchPhase::Combat)return;
  bool bPlayer=false,bEnemy=false;
  for(const auto& Entry:GetBattleUnits())if(Entry.IsValid()&&IEGCombatant::Execute_IsAlive(Entry.Get()))
  {if(IEGCombatant::Execute_GetFaction(Entry.Get())==EEGFaction::Player)bPlayer=true;else bEnemy=true;}
  if(!bPlayer||!bEnemy)ResolveCombat(bPlayer);
-}
-
-FString AEGPieceTestGameMode::GetTestStatus() const
-{
- if(!GetMatch()||GetBattleUnits().Num()<3)return TEXT("场景配置失败，请检查角色与怪物配置");
- const auto Phase=GetMatch()->GetPhase();
- if(Phase==EEGMatchPhase::Preparation)return TEXT("已就绪  1 名棋子 / 2 个怪物");
- if(Phase==EEGMatchPhase::Finished)return GetMatch()->DidWinRun()?TEXT("战斗胜利  可重置再测"):TEXT("战斗失败  可重置再测");
- return FString::Printf(TEXT("战斗中  普攻命中 %d"),BattleRules->GetAttackCount());
 }
 
 void AEGPieceTestGameMode::EndPlay(const EEndPlayReason::Type Reason)

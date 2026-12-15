@@ -1,5 +1,5 @@
 #include "AbilitySystem/EGCombatExecution.h"
-#include "AbilitySystem/EGCombatCalculation.h"
+#include "EGCombatMath.h"
 #include "AbilitySystem/Effects/EGDamageEffect.h"
 #include "AbilitySystem/EGAttributeSet.h"
 #include "AbilitySystemComponent.h"
@@ -12,7 +12,7 @@
 #include "EGGameplayTags.h"
 #include "Skills/EGHeroSkillBehavior.h"
 #include "Game/EGChessGameMode.h"
-#include "Data/EGStigmataBalance.h"
+#include "EGGameConfigDataAsset.h"
 #include "Engine/World.h"
 
  bool FEGCombatExecution::Apply(const FEGCombatRequest& Request)
@@ -106,8 +106,8 @@
   Receipt.bEnvironmentDamage=bEnvironment;
   Receipt.bExecution=bExecution;
   Receipt.ActionId=EffectiveAction;Receipt.RawAmount=Amount;Receipt.bHealing=bHealing;
-  const float DefenseFactor=EGCombatCalculation::DefenseFactor(UEGStigmataBalanceSettings::Get().DefenseConstant,Target->GetAttributes()->GetDefense(),DefenseScale);
-  Receipt.AfterDefense=EGCombatCalculation::AfterDefense(Amount,Minimum,DefenseFactor,bHealing||bLinkedDamage||bExecution);
+  const float DefenseFactor=FEGCombatMath::DefenseFactor(EGGameData::Balance().DefenseConstant,Target->GetAttributes()->GetDefense(),DefenseScale);
+  Receipt.AfterDefense=FEGCombatMath::AfterDefense(Amount,Minimum,DefenseFactor,bHealing||bLinkedDamage||bExecution);
   const float Before=Target->GetAttributes()->GetHealth(),Shield=Target->GetAttributes()->GetShield();
   TWeakObjectPtr<AEGChessUnit> WeakTarget(Target);
   float ProtectedAmount=(bHealing||bExecution)?Amount:Target->GetHeroSkill()->ResolveProtection(Receipt.AfterDefense,Receipt);
@@ -182,7 +182,7 @@
       bStablePhase&&PhaseShieldAbsorbed<=0.f&&!(bDaybreakShield&&Shield>0.f)&&BonusParts.Num()>0&&Receipt.BubbleAbsorbed<=0.f&&UnmodifiedAmount>0.f)
    {
     const float ProtectionFactor=Receipt.AfterDefense>0.f?FMath::Clamp(1.f-Receipt.ProtectionPrevented/Receipt.AfterDefense,0.f,1.f):0.f;
-    const auto Contributions=EGCombatCalculation::AttributeBonuses(UnmodifiedAmount,BonusParts,Amount,Minimum,DefenseFactor,ProtectionFactor,
+    const auto Contributions=FEGCombatMath::AttributeBonuses(UnmodifiedAmount,BonusParts,Amount,Minimum,DefenseFactor,ProtectionFactor,
      FMath::Max(0.f,Before)+FMath::Max(0.f,Shield),Actual);
     for(const auto& Part:Contributions)
     {

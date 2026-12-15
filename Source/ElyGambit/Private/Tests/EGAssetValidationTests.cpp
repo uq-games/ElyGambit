@@ -1,4 +1,5 @@
 #if WITH_DEV_AUTOMATION_TESTS
+#include "Tests/EGCatalogFixture.h"
 #include "Misc/AutomationTest.h"
 #include "Data/EGElysiaSkillDefinition.h"
 #include "Data/EGElysiaHerrscherSkillDefinition.h"
@@ -48,7 +49,7 @@ bool FEGSkillAssetRulesTest::RunTest(const FString&)
  Sakura->ExecuteHealthFraction=std::numeric_limits<float>::quiet_NaN();TestFalse(TEXT("Non-finite execution threshold is rejected"),Sakura->HasValidSkillRules());
  Sakura->ExecuteHealthFraction=.2f;
  auto* Hero=NewObject<UEGHeroDefinition>();Hero->HeroId=TEXT("AnimationValidationFixture");
- Hero->AnimationClass=UAnimInstance::StaticClass();
+ EGFixture::Rig(Hero).AnimationClass=UAnimInstance::StaticClass();
  FString Error;
  TestTrue(TEXT("Lightweight validation does not synchronously validate animation classes"),Hero->ValidateDefinition(Error,false));
  Error.Reset();

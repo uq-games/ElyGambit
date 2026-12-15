@@ -1,11 +1,11 @@
 #include "Placement/EGDeploymentBoard.h"
+#include "EGGameConfigDataAsset.h"
 #include "Placement/EGPlacementVisuals.h"
 #include "Camera/CameraActor.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
-#include "UObject/ConstructorHelpers.h"
 #include "Placement/EGBoardScene.h"
 #include "Game/EGChessGameMode.h"
 #include "Game/EGMatchManager.h"
@@ -20,20 +20,20 @@ AEGDeploymentBoard::AEGDeploymentBoard()
     Query->SetCollisionResponseToChannel(ECC_GameTraceChannel1,ECR_Block);
     Ghost=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Ghost"));Ghost->SetupAttachment(Query);
     Highlight=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Highlight"));Highlight->SetupAttachment(Query);
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane"));
+    auto* Plane = IsTemplate() ? nullptr : EGGameData::Load<UStaticMesh>(TEXT("Plane"));
     for(UStaticMeshComponent* Mesh:{Ghost.Get(),Highlight.Get()})
     {
-        Mesh->SetStaticMesh(Plane.Object);Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Mesh->SetStaticMesh(Plane);Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Mesh->SetCastShadow(false);Mesh->SetVisibility(false);
         Mesh->SetTranslucentSortPriority(2);
     }
-    static ConstructorHelpers::FObjectFinder<UMaterialInterface> EdgeMaterial(TEXT("/Game/Assets/Environments/Board/Materials/M_ChessBoardPerimeter.M_ChessBoardPerimeter"));
-    static ConstructorHelpers::FObjectFinder<UMaterialInterface> SurfaceMaterial(TEXT("/Game/Assets/Environments/Board/Materials/M_ElysianBoardMuted.M_ElysianBoardMuted"));
-    PerimeterMaterial=EdgeMaterial.Object;BoardSurfaceMaterial=SurfaceMaterial.Object;
+    auto* EdgeMaterial = IsTemplate() ? nullptr : EGGameData::Load<UMaterialInterface>(TEXT("M_ChessBoardPerimeter"));
+    auto* SurfaceMaterial = IsTemplate() ? nullptr : EGGameData::Load<UMaterialInterface>(TEXT("M_ElysianBoardMuted"));
+    PerimeterMaterial=EdgeMaterial;BoardSurfaceMaterial=SurfaceMaterial;
     for(int32 I=0;I<6;++I)
     {
         auto* Line=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("BoardBoundary%d"),I));
-        Line->SetupAttachment(Query);Line->SetStaticMesh(Plane.Object);
+        Line->SetupAttachment(Query);Line->SetStaticMesh(Plane);
         Line->SetCollisionEnabled(ECollisionEnabled::NoCollision);Line->SetCanEverAffectNavigation(false);
         Line->SetCastShadow(false);Line->SetVisibility(false);
         if(I<4)Perimeter.Add(Line);else FactionBoundaries.Add(Line);
@@ -41,14 +41,14 @@ AEGDeploymentBoard::AEGDeploymentBoard()
     for(int32 I=0;I<22;++I)
     {
         auto* Line=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("BoardPerimeterDetail%d"),I));
-        Line->SetupAttachment(Query);Line->SetStaticMesh(Plane.Object);
+        Line->SetupAttachment(Query);Line->SetStaticMesh(Plane);
         Line->SetCollisionEnabled(ECollisionEnabled::NoCollision);Line->SetCanEverAffectNavigation(false);
         Line->SetCastShadow(false);Line->SetVisibility(false);PerimeterDetails.Add(Line);
     }
     for(int32 I=0;I<2;++I)
     {
         auto* Pad=CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("BoardMasterPad%d"),I));
-        Pad->SetupAttachment(Query);Pad->SetStaticMesh(Plane.Object);
+        Pad->SetupAttachment(Query);Pad->SetStaticMesh(Plane);
         Pad->SetCollisionEnabled(ECollisionEnabled::NoCollision);Pad->SetCanEverAffectNavigation(false);
         Pad->SetCastShadow(false);Pad->SetVisibility(false);MasterPads.Add(Pad);
     }
@@ -123,7 +123,7 @@ void AEGDeploymentBoard::BeginPlay()
     if(BoardSurfaceMaterial)for(TActorIterator<AEGBoardSceneSettings> It(GetWorld());It;++It)
         if(It->Board==this&&IsValid(It->FramingGround))
             if(auto* Mesh=It->FramingGround->FindComponentByClass<UStaticMeshComponent>();Mesh&&Mesh->GetStaticMesh()&&
-                Mesh->GetStaticMesh()->GetPathName()==TEXT("/Game/Assets/Environments/Board/Board7x7/SM_ElysianBoard_Circular7x7_RestoredDetail.SM_ElysianBoard_Circular7x7_RestoredDetail"))
+                Mesh->GetStaticMesh()->GetPathName()==*EGGameData::Path(TEXT("SM_ElysianBoard_Circular7x7_RestoredDetail")))
                 Mesh->SetMaterial(0,BoardSurfaceMaterial);
     if(auto* Mode=GetWorld()->GetAuthGameMode<AEGChessGameMode>();Mode&&Mode->GetMatch())
     {

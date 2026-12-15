@@ -1,3 +1,4 @@
+#include "Tests/EGCatalogFixture.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
@@ -42,9 +43,9 @@ bool FEGGASRuntimeAttributes::RunTest(const FString&)
  W->GetWorldSettings()->DefaultGameMode=AGameModeBase::StaticClass();
  FURL URL;W->SetGameMode(URL);W->InitializeActorsForPlay(URL);W->BeginPlay();
  auto* Definition=NewObject<UEGHeroDefinition>(GI.Get());
- Definition->BaseStats.MaxHealth=1000.f;Definition->BaseStats.MaxMana=100.f;
- Definition->BaseStats.Defense=0.f;Definition->AttackRange=250.f;Definition->MoveSpeed=300.f;
- Definition->ManaOnHit=12.f;Definition->ManaOnDamage=7.f;
+ EGFixture::Stats(Definition).BaseStats.MaxHealth=1000.f;EGFixture::Stats(Definition).BaseStats.MaxMana=100.f;
+ EGFixture::Stats(Definition).BaseStats.Defense=0.f;EGFixture::Stats(Definition).AttackRange=250.f;EGFixture::Stats(Definition).MoveSpeed=300.f;
+ EGFixture::Stats(Definition).ManaOnHit=12.f;EGFixture::Stats(Definition).ManaOnDamage=7.f;
  auto Spawn=[&](EEGFaction Faction,FVector Location)->AEGChessUnit*
  {
   FActorSpawnParameters Params;Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -171,7 +172,7 @@ bool FEGGASMonsterRange::RunTest(const FString&)
  auto* Mode=W->GetAuthGameMode<AEGChessGameMode>();if(!TestNotNull(TEXT("game mode"),Mode))return false;
  Mode->bAutoStart=false;W->InitializeActorsForPlay(URL);W->BeginPlay();
  if(!TestNotNull(TEXT("board"),Mode->GetBoard()))return false;
- auto* Definition=NewObject<UEGHeroDefinition>(GI.Get());Definition->AttackRange=250.f;
+ auto* Definition=NewObject<UEGHeroDefinition>(GI.Get());EGFixture::Stats(Definition).AttackRange=250.f;
  auto* Attack=NewObject<UEGMonsterAttackDefinition>(Definition);Attack->AttackType=EEGMonsterAttackType::Projectile;Attack->AttackRangeCells=2.f;Definition->MonsterAttack=Attack;
  auto* U=W->SpawnActor<AEGChessUnit>();
  if(!TestTrue(TEXT("ranged monster initialized"),U&&U->InitializeUnit(Definition,FGuid::NewGuid(),EEGFaction::Enemy,1)))return false;
@@ -191,7 +192,7 @@ bool FEGGASMonsterRange::RunTest(const FString&)
  ASC->RemoveActiveGameplayEffect(Handle);
  TestTrue(TEXT("removal restores authored cell reach"),FMath::IsNearlyEqual(U->GetCombat()->GetEffectiveAttackRange(nullptr),Baseline,.01f));
  Mode->BattleRules->Start({});
- auto* SummonDefinition=NewObject<UEGHeroDefinition>(Mode);SummonDefinition->AttackRange=250.f;SummonDefinition->ManaOnHit=9.f;
+ auto* SummonDefinition=NewObject<UEGHeroDefinition>(Mode);EGFixture::Stats(SummonDefinition).AttackRange=250.f;EGFixture::Stats(SummonDefinition).ManaOnHit=9.f;
  auto* Summon=Mode->SpawnBattleSummon(SummonDefinition,1,FVector(1500,0,88),EEGFaction::Player);
  if(!TestNotNull(TEXT("battle summon"),Summon))return false;
  Summon->GetCombat()->SetComponentTickEnabled(false);Summon->GetHeroSkill()->bSummon=true;
@@ -225,7 +226,7 @@ bool FEGGASBoardMovement::RunTest(const FString&)
  W->InitializeActorsForPlay(URL);W->BeginPlay();
  if(!TestNotNull(TEXT("Movement combat board"),Mode->GetBoard()))return false;
  Mode->GetBoard()->UseLayout(Grid);
- auto* Definition=NewObject<UEGHeroDefinition>(GI.Get());Definition->bBoardMovement=true;Definition->MoveSpeed=300.f;Definition->AttackRange=150.f;
+ auto* Definition=NewObject<UEGHeroDefinition>(GI.Get());EGFixture::Stats(Definition).bBoardMovement=true;EGFixture::Stats(Definition).MoveSpeed=300.f;EGFixture::Stats(Definition).AttackRange=150.f;
  FActorSpawnParameters Params;Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
  auto* U=W->SpawnActor<AEGChessUnit>(AEGChessUnit::StaticClass(),FVector(0,0,88),FRotator::ZeroRotator,Params);
  auto* Enemy=W->SpawnActor<AEGChessUnit>(AEGChessUnit::StaticClass(),FVector(1200,0,88),FRotator::ZeroRotator,Params);

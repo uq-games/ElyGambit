@@ -1,0 +1,1580 @@
+{
+  "Style": {
+    "Foreground": {
+      "r": 0.973,
+      "g": 0.961,
+      "b": 0.937,
+      "a": 1
+    },
+    "Highlight": {
+      "r": 0.91,
+      "g": 0.874,
+      "b": 0.812,
+      "a": 1
+    },
+    "Backdrop": {
+      "r": 0.02,
+      "g": 0.03,
+      "b": 0.052,
+      "a": 0.94
+    },
+    "Positive": {
+      "r": 0.282,
+      "g": 0.718,
+      "b": 0.937,
+      "a": 1
+    },
+    "Danger": {
+      "r": 0.824,
+      "g": 0.243,
+      "b": 0.243,
+      "a": 1
+    },
+    "Fonts": {
+      "F_EG_Cinzel": {
+        "refPath": "/Game/Assets/UI/Fonts/F_EG_Cinzel.F_EG_Cinzel"
+      },
+      "F_EG_LXGWWenKai": {
+        "refPath": "/Game/Assets/UI/Fonts/F_EG_LXGWWenKai.F_EG_LXGWWenKai"
+      },
+      "F_EG_NotoSansSC": {
+        "refPath": "/Game/Assets/UI/Fonts/F_EG_NotoSansSC.F_EG_NotoSansSC"
+      },
+      "F_EG_NotoSerifSC": {
+        "refPath": "/Game/Assets/UI/Fonts/F_EG_NotoSerifSC.F_EG_NotoSerifSC"
+      },
+      "F_UI_CJK": {
+        "refPath": "/Game/Assets/UI/Fonts/F_UI_CJK.F_UI_CJK"
+      }
+    },
+    "Brushes": {
+      "M_UI_FlameMoth": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/M_UI_FlameMoth.M_UI_FlameMoth"
+      },
+      "M_UI_StigmaC_Backlight": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/M_UI_StigmaC_Backlight.M_UI_StigmaC_Backlight"
+      },
+      "M_UI_StigmaC_ProgressReveal": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/M_UI_StigmaC_ProgressReveal.M_UI_StigmaC_ProgressReveal"
+      },
+      "M_UI_StigmaPortraitClean": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/M_UI_StigmaPortraitClean.M_UI_StigmaPortraitClean"
+      },
+      "M_UI_StigmaPortraitOutline": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/M_UI_StigmaPortraitOutline.M_UI_StigmaPortraitOutline"
+      },
+      "M_UltimateSignet": {
+        "refPath": "/Game/Assets/UI/Materials/UltimateSignet20261109/M_UltimateSignet.M_UltimateSignet"
+      },
+      "T_Boss_Mark": {
+        "refPath": "/Game/Assets/UI/SkillIcons/Enemies20261110/T_EnemySkillAtlas.T_EnemySkillAtlas"
+      },
+      "T_Card_Aponia": {
+        "refPath": "/Game/Assets/Cards/Aponia/T_Card_Aponia.T_Card_Aponia"
+      },
+      "T_Card_Can": {
+        "refPath": "/Game/Assets/Cards/Can/T_Card_Can.T_Card_Can"
+      },
+      "T_Card_Chest": {
+        "refPath": "/Game/Assets/Cards/Enemies/T_Card_Chest.T_Card_Chest"
+      },
+      "T_Card_Corruption": {
+        "refPath": "/Game/Assets/Cards/Enemies/T_Card_Corruption.T_Card_Corruption"
+      },
+      "T_Card_Corruption_Phase1": {
+        "refPath": "/Game/Assets/Cards/Enemies/T_Card_Corruption_Phase1.T_Card_Corruption_Phase1"
+      },
+      "T_Card_Corruption_Phase2": {
+        "refPath": "/Game/Assets/Cards/Enemies/T_Card_Corruption_Phase2.T_Card_Corruption_Phase2"
+      },
+      "T_Card_Eden": {
+        "refPath": "/Game/Assets/Cards/Eden/T_Card_Eden.T_Card_Eden"
+      },
+      "T_Card_Elysia": {
+        "refPath": "/Game/Assets/Cards/Elysia/T_Card_Elysia.T_Card_Elysia"
+      },
+      "T_Card_ElysiaHerrscherOfHuman": {
+        "refPath": "/Game/Assets/Cards/ElysiaHerrscherOfHuman/T_Card_ElysiaHerrscherOfHuman.T_Card_ElysiaHerrscherOfHuman"
+      },
+      "T_Card_ElysiaHerrscherOfHuman_Frame": {
+        "refPath": "/Game/Assets/Cards/ElysiaHerrscherOfHuman/T_Card_ElysiaHerrscherOfHuman_Frame.T_Card_ElysiaHerrscherOfHuman_Frame"
+      },
+      "T_Card_Eye": {
+        "refPath": "/Game/Assets/Cards/Enemies/T_Card_Eye.T_Card_Eye"
+      },
+      "T_Card_Flower": {
+        "refPath": "/Game/Assets/Cards/Enemies/T_Card_Flower.T_Card_Flower"
+      },
+      "T_Card_Griseo": {
+        "refPath": "/Game/Assets/Cards/Griseo/T_Card_Griseo.T_Card_Griseo"
+      },
+      "T_Card_GriseoAdult": {
+        "refPath": "/Game/Assets/Cards/GriseoAdult/T_Card_GriseoAdult.T_Card_GriseoAdult"
+      },
+      "T_Card_Hua": {
+        "refPath": "/Game/Assets/Cards/FuHua/T_Card_Hua.T_Card_Hua"
+      },
+      "T_Card_HuaEnhanced": {
+        "refPath": "/Game/Assets/Cards/FuHuaEnhanced/T_Card_HuaEnhanced.T_Card_HuaEnhanced"
+      },
+      "T_Card_Knight": {
+        "refPath": "/Game/Assets/Cards/Knight/T_Card_Knight.T_Card_Knight"
+      },
+      "T_Card_Mobius": {
+        "refPath": "/Game/Assets/Cards/Mobius/T_Card_Mobius.T_Card_Mobius"
+      },
+      "T_Card_Pardo": {
+        "refPath": "/Game/Assets/Cards/Pardofelis/T_Card_Pardo.T_Card_Pardo"
+      },
+      "T_Card_Sakura": {
+        "refPath": "/Game/Assets/Cards/Sakura/T_Card_Sakura.T_Card_Sakura"
+      },
+      "T_Card_Spore": {
+        "refPath": "/Game/Assets/Cards/Enemies/T_Card_Spore.T_Card_Spore"
+      },
+      "T_Card_VillV": {
+        "refPath": "/Game/Assets/Cards/VillV/T_Card_VillV.T_Card_VillV"
+      },
+      "T_CorruptionFailure20261110": {
+        "refPath": "/Game/Assets/UI/Textures/Endings/T_CorruptionFailure20261110.T_CorruptionFailure20261110"
+      },
+      "T_DialogueUnderlay": {
+        "refPath": "/Game/Assets/UI/Textures/Dialogue20261106/T_DialogueUnderlay.T_DialogueUnderlay"
+      },
+      "T_EnemySkillAtlas": {
+        "refPath": "/Game/Assets/UI/SkillIcons/Enemies20261110/T_EnemySkillAtlas.T_EnemySkillAtlas"
+      },
+      "T_HonkaiEnergy": {
+        "refPath": "/Game/Assets/UI/Textures/UIExperience20261026/T_HonkaiEnergy.T_HonkaiEnergy"
+      },
+      "T_PhaseHexPlate_GPT20261103": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Panels/T_PhaseHexPlate_GPT20261103.T_PhaseHexPlate_GPT20261103"
+      },
+      "T_StigmaC_Backlight_Aponia": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_Aponia.T_StigmaC_Backlight_Aponia"
+      },
+      "T_StigmaC_Backlight_Eden": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_Eden.T_StigmaC_Backlight_Eden"
+      },
+      "T_StigmaC_Backlight_Elysia": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_Elysia.T_StigmaC_Backlight_Elysia"
+      },
+      "T_StigmaC_Backlight_Griseo": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_Griseo.T_StigmaC_Backlight_Griseo"
+      },
+      "T_StigmaC_Backlight_Hua": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_Hua.T_StigmaC_Backlight_Hua"
+      },
+      "T_StigmaC_Backlight_Human": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_Human.T_StigmaC_Backlight_Human"
+      },
+      "T_StigmaC_Backlight_Kalpas": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_Kalpas.T_StigmaC_Backlight_Kalpas"
+      },
+      "T_StigmaC_Backlight_Kevin": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_Kevin.T_StigmaC_Backlight_Kevin"
+      },
+      "T_StigmaC_Backlight_Kosma": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_Kosma.T_StigmaC_Backlight_Kosma"
+      },
+      "T_StigmaC_Backlight_Mobius": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_Mobius.T_StigmaC_Backlight_Mobius"
+      },
+      "T_StigmaC_Backlight_MobiusV2": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_MobiusV2.T_StigmaC_Backlight_MobiusV2"
+      },
+      "T_StigmaC_Backlight_Pardo": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_Pardo.T_StigmaC_Backlight_Pardo"
+      },
+      "T_StigmaC_Backlight_Sakura": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_Sakura.T_StigmaC_Backlight_Sakura"
+      },
+      "T_StigmaC_Backlight_Su": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_Su.T_StigmaC_Backlight_Su"
+      },
+      "T_StigmaC_Backlight_VillV": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_VillV.T_StigmaC_Backlight_VillV"
+      },
+      "T_StigmaC_Backlight_VillVCompleteHat": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_VillVCompleteHat.T_StigmaC_Backlight_VillVCompleteHat"
+      },
+      "T_StigmaC_Divider": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Divider.T_StigmaC_Divider"
+      },
+      "T_StigmaC_FocusGlow": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_FocusGlow.T_StigmaC_FocusGlow"
+      },
+      "T_StigmaC_Glow_Elysia": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Glow_Elysia.T_StigmaC_Glow_Elysia"
+      },
+      "T_StigmaC_Glow_Kevin": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Glow_Kevin.T_StigmaC_Glow_Kevin"
+      },
+      "T_StigmaC_Glow_Mobius": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Glow_Mobius.T_StigmaC_Glow_Mobius"
+      },
+      "T_StigmaC_InfoPlate": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_InfoPlate.T_StigmaC_InfoPlate"
+      },
+      "T_StigmaC_InfoPlateIdle": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_InfoPlateIdle.T_StigmaC_InfoPlateIdle"
+      },
+      "T_StigmaC_InfoPlateIdleV2": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_InfoPlateIdleV2.T_StigmaC_InfoPlateIdleV2"
+      },
+      "T_StigmaC_InfoPlateV2": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_InfoPlateV2.T_StigmaC_InfoPlateV2"
+      },
+      "T_StigmaC_OwnedCapsule": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_OwnedCapsule.T_StigmaC_OwnedCapsule"
+      },
+      "T_StigmaC_Portrait_HumanOfficial": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Portrait_HumanOfficial.T_StigmaC_Portrait_HumanOfficial"
+      },
+      "T_StigmaC_Portrait_VillVCompleteHat": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Portrait_VillVCompleteHat.T_StigmaC_Portrait_VillVCompleteHat"
+      },
+      "T_StigmaC_ProgressRing": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_ProgressRing.T_StigmaC_ProgressRing"
+      },
+      "T_StigmaC_ProgressRingLight": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_ProgressRingLight.T_StigmaC_ProgressRingLight"
+      },
+      "T_StigmaC_ProgressRingLightV2": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_ProgressRingLightV2.T_StigmaC_ProgressRingLightV2"
+      },
+      "T_StigmaC_SelectedCorners": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_SelectedCorners.T_StigmaC_SelectedCorners"
+      },
+      "T_StigmaC_SelectedMarker": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_SelectedMarker.T_StigmaC_SelectedMarker"
+      },
+      "T_StigmaC_SelectionLightLine": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_SelectionLightLine.T_StigmaC_SelectionLightLine"
+      },
+      "T_StigmataVeil": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_StigmataVeil.T_StigmataVeil"
+      },
+      "T_UI_Board_AvatarRing": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Chrome/T_UI_Board_AvatarRing.T_UI_Board_AvatarRing"
+      },
+      "T_UI_Board_CostBadge": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Chrome/T_UI_Board_CostBadge.T_UI_Board_CostBadge"
+      },
+      "T_UI_Board_GoldLine": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Chrome/T_UI_Board_GoldLine.T_UI_Board_GoldLine"
+      },
+      "T_UI_Board_HandTray": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Chrome/T_UI_Board_HandTray.T_UI_Board_HandTray"
+      },
+      "T_UI_Board_Panel_Dark": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Chrome/T_UI_Board_Panel_Dark.T_UI_Board_Panel_Dark"
+      },
+      "T_UI_Board_Panel_Soft": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Chrome/T_UI_Board_Panel_Soft.T_UI_Board_Panel_Soft"
+      },
+      "T_UI_Board_Paper": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Chrome/T_UI_Board_Paper.T_UI_Board_Paper"
+      },
+      "T_UI_Board_ResourceOrb": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Chrome/T_UI_Board_ResourceOrb.T_UI_Board_ResourceOrb"
+      },
+      "T_UI_Board_RoundBanner": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Chrome/T_UI_Board_RoundBanner.T_UI_Board_RoundBanner"
+      },
+      "T_UI_Board_SellZone": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Chrome/T_UI_Board_SellZone.T_UI_Board_SellZone"
+      },
+      "T_UI_CorruptionSeed": {
+        "refPath": "/Game/Assets/UI/Glass/Icons/T_UI_CorruptionSeed.T_UI_CorruptionSeed"
+      },
+      "T_UI_FlameMoth": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_FlameMoth.T_UI_FlameMoth"
+      },
+      "T_UI_Icon_Swords": {
+        "refPath": "/Game/Assets/UI/Textures/PearlLilac/T_UI_Icon_Swords.T_UI_Icon_Swords"
+      },
+      "T_UI_Pearl_AvatarRing": {
+        "refPath": "/Game/Assets/UI/Textures/PearlGold/Chrome/T_UI_Pearl_AvatarRing.T_UI_Pearl_AvatarRing"
+      },
+      "T_UI_Pearl_Button": {
+        "refPath": "/Game/Assets/UI/Textures/PearlGold/Buttons/T_UI_Pearl_Button.T_UI_Pearl_Button"
+      },
+      "T_UI_Pearl_CardFrame": {
+        "refPath": "/Game/Assets/UI/Textures/PearlGold/Cards/T_UI_Pearl_CardFrame.T_UI_Pearl_CardFrame"
+      },
+      "T_UI_Pearl_Header": {
+        "refPath": "/Game/Assets/UI/Textures/PearlGold/Chrome/T_UI_Pearl_Header.T_UI_Pearl_Header"
+      },
+      "T_UI_Pearl_Panel": {
+        "refPath": "/Game/Assets/UI/Textures/PearlGold/Panels/T_UI_Pearl_Panel.T_UI_Pearl_Panel"
+      },
+      "T_UI_Pearl_ResourceOrb": {
+        "refPath": "/Game/Assets/UI/Textures/PearlGold/Chrome/T_UI_Pearl_ResourceOrb.T_UI_Pearl_ResourceOrb"
+      },
+      "T_UI_Portrait_Aponia": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Aponia.T_UI_Portrait_Aponia"
+      },
+      "T_UI_Portrait_Eden": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Eden.T_UI_Portrait_Eden"
+      },
+      "T_UI_Portrait_Elysia": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Elysia.T_UI_Portrait_Elysia"
+      },
+      "T_UI_Portrait_Griseo": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Griseo.T_UI_Portrait_Griseo"
+      },
+      "T_UI_Portrait_Hua": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Hua.T_UI_Portrait_Hua"
+      },
+      "T_UI_Portrait_Kalpas": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Kalpas.T_UI_Portrait_Kalpas"
+      },
+      "T_UI_Portrait_Kevin": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Kevin.T_UI_Portrait_Kevin"
+      },
+      "T_UI_Portrait_Kosma": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Kosma.T_UI_Portrait_Kosma"
+      },
+      "T_UI_Portrait_Mobius": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Mobius.T_UI_Portrait_Mobius"
+      },
+      "T_UI_Portrait_Pardo": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Pardo.T_UI_Portrait_Pardo"
+      },
+      "T_UI_Portrait_Sakura": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Sakura.T_UI_Portrait_Sakura"
+      },
+      "T_UI_Portrait_Su": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Su.T_UI_Portrait_Su"
+      },
+      "T_UI_Portrait_VillV": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_VillV.T_UI_Portrait_VillV"
+      },
+      "T_UI_SM_ButtonPlate": {
+        "refPath": "/Game/Assets/UI/Textures/ShopMotion20261024/T_UI_SM_ButtonPlate.T_UI_SM_ButtonPlate"
+      },
+      "T_UI_SM_LockClosed": {
+        "refPath": "/Game/Assets/UI/Textures/ShopMotion20261024/T_UI_SM_LockClosed.T_UI_SM_LockClosed"
+      },
+      "T_UI_SM_LockOpen": {
+        "refPath": "/Game/Assets/UI/Textures/ShopMotion20261024/T_UI_SM_LockOpen.T_UI_SM_LockOpen"
+      },
+      "T_UI_SM_Refresh": {
+        "refPath": "/Game/Assets/UI/Textures/ShopMotion20261024/T_UI_SM_Refresh.T_UI_SM_Refresh"
+      },
+      "T_UI_SM_SellPlate": {
+        "refPath": "/Game/Assets/UI/Textures/ShopMotion20261024/T_UI_SM_SellPlate.T_UI_SM_SellPlate"
+      },
+      "T_UI_Signet_Aponia": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Aponia.T_UI_Signet_Aponia"
+      },
+      "T_UI_Signet_Eden": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Eden.T_UI_Signet_Eden"
+      },
+      "T_UI_Signet_Elysia": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Elysia.T_UI_Signet_Elysia"
+      },
+      "T_UI_Signet_Griseo": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Griseo.T_UI_Signet_Griseo"
+      },
+      "T_UI_Signet_Hua": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Hua.T_UI_Signet_Hua"
+      },
+      "T_UI_Signet_Kalpas": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Kalpas.T_UI_Signet_Kalpas"
+      },
+      "T_UI_Signet_Kevin": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Kevin.T_UI_Signet_Kevin"
+      },
+      "T_UI_Signet_Kosma": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Kosma.T_UI_Signet_Kosma"
+      },
+      "T_UI_Signet_Mobius": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Mobius.T_UI_Signet_Mobius"
+      },
+      "T_UI_Signet_Pardo": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Pardo.T_UI_Signet_Pardo"
+      },
+      "T_UI_Signet_Sakura": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Sakura.T_UI_Signet_Sakura"
+      },
+      "T_UI_Signet_Su": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Su.T_UI_Signet_Su"
+      },
+      "T_UI_Signet_VillV": {
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_VillV.T_UI_Signet_VillV"
+      },
+      "bar_countdown_724x15": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Bars/bar_countdown_724x15.bar_countdown_724x15"
+      },
+      "bar_divider_dark_1720x20": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Bars/bar_divider_dark_1720x20.bar_divider_dark_1720x20"
+      },
+      "bar_gloss_streak": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Bars/bar_gloss_streak.bar_gloss_streak"
+      },
+      "bar_hp_base_226": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Bars/bar_hp_base_226.bar_hp_base_226"
+      },
+      "bar_pill_183x96": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Bars/bar_pill_183x96.bar_pill_183x96"
+      },
+      "btn_blue_9slice_322x75": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_blue_9slice_322x75.btn_blue_9slice_322x75"
+      },
+      "btn_blue_medium_238": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_blue_medium_238.btn_blue_medium_238"
+      },
+      "btn_dark_295": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_dark_295.btn_dark_295"
+      },
+      "btn_gloss_overlay_468": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_gloss_overlay_468.btn_gloss_overlay_468"
+      },
+      "btn_gold_fill_317x93": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_gold_fill_317x93.btn_gold_fill_317x93"
+      },
+      "btn_gold_fill_446x80": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_gold_fill_446x80.btn_gold_fill_446x80"
+      },
+      "btn_gold_outline_317x93": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_gold_outline_317x93.btn_gold_outline_317x93"
+      },
+      "btn_gold_outline_446x80": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_gold_outline_446x80.btn_gold_outline_446x80"
+      },
+      "btn_light_large_302": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_light_large_302.btn_light_large_302"
+      },
+      "btn_light_medium_238": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_light_medium_238.btn_light_medium_238"
+      },
+      "btn_light_small_200": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_light_small_200.btn_light_small_200"
+      },
+      "btn_light_small_204": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_light_small_204.btn_light_small_204"
+      },
+      "btn_outline_blue_226": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_outline_blue_226.btn_outline_blue_226"
+      },
+      "btn_outline_blue_468": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_outline_blue_468.btn_outline_blue_468"
+      },
+      "btn_outline_white_300": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_outline_white_300.btn_outline_white_300"
+      },
+      "btn_pill_outline_120x60": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_pill_outline_120x60.btn_pill_outline_120x60"
+      },
+      "btn_plate_white_1150x320": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_plate_white_1150x320.btn_plate_white_1150x320"
+      },
+      "btn_primary_blue_295": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_primary_blue_295.btn_primary_blue_295"
+      },
+      "btn_primary_blue_wide_219": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_primary_blue_wide_219.btn_primary_blue_wide_219"
+      },
+      "btn_shadow_soft_128": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_shadow_soft_128.btn_shadow_soft_128"
+      },
+      "btn_white_plate_206x70": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_white_plate_206x70.btn_white_plate_206x70"
+      },
+      "camp_ink_daheliuyu_green": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/camp_ink_daheliuyu_green.camp_ink_daheliuyu_green"
+      },
+      "camp_ink_heluo_red": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/camp_ink_heluo_red.camp_ink_heluo_red"
+      },
+      "camp_ink_riluohai_blue": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/camp_ink_riluohai_blue.camp_ink_riluohai_blue"
+      },
+      "camp_ink_sanfenzhidi_orange": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/camp_ink_sanfenzhidi_orange.camp_ink_sanfenzhidi_orange"
+      },
+      "camp_ink_zhongli_grey": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/camp_ink_zhongli_grey.camp_ink_zhongli_grey"
+      },
+      "camp_ink_zhulu_brown": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/camp_ink_zhulu_brown.camp_ink_zhulu_brown"
+      },
+      "card_art_bg_blue": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/card_art_bg_blue.card_art_bg_blue"
+      },
+      "card_back_01": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/card_back_01.card_back_01"
+      },
+      "card_back_02": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/card_back_02.card_back_02"
+      },
+      "card_back_03": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/card_back_03.card_back_03"
+      },
+      "card_frame_01": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/card_frame_01.card_frame_01"
+      },
+      "card_frame_02": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/card_frame_02.card_frame_02"
+      },
+      "card_frame_03": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/card_frame_03.card_frame_03"
+      },
+      "card_frame_04_large": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/card_frame_04_large.card_frame_04_large"
+      },
+      "card_frame_gold_large": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/card_frame_gold_large.card_frame_gold_large"
+      },
+      "card_frame_ltq_01": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/card_frame_ltq_01.card_frame_ltq_01"
+      },
+      "card_frame_ltq_02": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/card_frame_ltq_02.card_frame_ltq_02"
+      },
+      "card_frame_thin_566": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/card_frame_thin_566.card_frame_thin_566"
+      },
+      "close_button_wide_270": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Other/close_button_wide_270.close_button_wide_270"
+      },
+      "fx_glow_dot_180": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Effects/fx_glow_dot_180.fx_glow_dot_180"
+      },
+      "fx_glow_star_1024": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Effects/fx_glow_star_1024.fx_glow_star_1024"
+      },
+      "fx_glow_star_256": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Effects/fx_glow_star_256.fx_glow_star_256"
+      },
+      "fx_glow_star_thin_512": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Effects/fx_glow_star_thin_512.fx_glow_star_thin_512"
+      },
+      "fx_holo_circle_134": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Effects/fx_holo_circle_134.fx_holo_circle_134"
+      },
+      "fx_radial_burst_1856": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Effects/fx_radial_burst_1856.fx_radial_burst_1856"
+      },
+      "icon_currency_mission_coin": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Icons/icon_currency_mission_coin.icon_currency_mission_coin"
+      },
+      "icon_energy": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Icons/icon_energy.icon_energy"
+      },
+      "icon_energy_pink": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Icons/icon_energy_pink.icon_energy_pink"
+      },
+      "icon_gem_jade": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Icons/icon_gem_jade.icon_gem_jade"
+      },
+      "icon_gem_jade_3": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Icons/icon_gem_jade_3.icon_gem_jade_3"
+      },
+      "icon_health_heart_144": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Bars/icon_health_heart_144.icon_health_heart_144"
+      },
+      "icon_health_heart_36": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Bars/icon_health_heart_36.icon_health_heart_36"
+      },
+      "icon_health_heart_64": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Bars/icon_health_heart_64.icon_health_heart_64"
+      },
+      "icon_range_atk_3": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Icons/icon_range_atk_3.icon_range_atk_3"
+      },
+      "icon_range_atk_4": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Icons/icon_range_atk_4.icon_range_atk_4"
+      },
+      "icon_range_atk_5": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Icons/icon_range_atk_5.icon_range_atk_5"
+      },
+      "icon_rank_diadem_copper": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Icons/icon_rank_diadem_copper.icon_rank_diadem_copper"
+      },
+      "icon_rank_diadem_gold": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Icons/icon_rank_diadem_gold.icon_rank_diadem_gold"
+      },
+      "icon_rank_diadem_silver": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Icons/icon_rank_diadem_silver.icon_rank_diadem_silver"
+      },
+      "icon_shield_copper": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Icons/icon_shield_copper.icon_shield_copper"
+      },
+      "icon_shield_gold": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Icons/icon_shield_gold.icon_shield_gold"
+      },
+      "icon_shield_silver": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Icons/icon_shield_silver.icon_shield_silver"
+      },
+      "mask_round_square_152": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Panels/mask_round_square_152.mask_round_square_152"
+      },
+      "mask_sidebar_tall_757": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Panels/mask_sidebar_tall_757.mask_sidebar_tall_757"
+      },
+      "mask_v9_pattern_278x155": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Panels/mask_v9_pattern_278x155.mask_v9_pattern_278x155"
+      },
+      "ornament_arc_blue": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Ornaments/ornament_arc_blue.ornament_arc_blue"
+      },
+      "ornament_arc_gold": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Ornaments/ornament_arc_gold.ornament_arc_gold"
+      },
+      "ornament_arc_red": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Ornaments/ornament_arc_red.ornament_arc_red"
+      },
+      "ornament_divider_103": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Ornaments/ornament_divider_103.ornament_divider_103"
+      },
+      "ornament_frame_round_512": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Ornaments/ornament_frame_round_512.ornament_frame_round_512"
+      },
+      "ornament_frame_small": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Ornaments/ornament_frame_small.ornament_frame_small"
+      },
+      "ornament_gloss_line_121x6": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Ornaments/ornament_gloss_line_121x6.ornament_gloss_line_121x6"
+      },
+      "ornament_glow_line_256x32": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Ornaments/ornament_glow_line_256x32.ornament_glow_line_256x32"
+      },
+      "ornament_ink_brush_blue_1720": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Ornaments/ornament_ink_brush_blue_1720.ornament_ink_brush_blue_1720"
+      },
+      "ornament_line_rarity_01": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Ornaments/ornament_line_rarity_01.ornament_line_rarity_01"
+      },
+      "ornament_line_rarity_02": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Ornaments/ornament_line_rarity_02.ornament_line_rarity_02"
+      },
+      "ornament_line_rarity_03": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Ornaments/ornament_line_rarity_03.ornament_line_rarity_03"
+      },
+      "ornament_line_rarity_04": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Ornaments/ornament_line_rarity_04.ornament_line_rarity_04"
+      },
+      "ornament_line_rarity_end": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Ornaments/ornament_line_rarity_end.ornament_line_rarity_end"
+      },
+      "ornament_sparkle_copper_small": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Ornaments/ornament_sparkle_copper_small.ornament_sparkle_copper_small"
+      },
+      "ornament_sparkle_gold_small": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Ornaments/ornament_sparkle_gold_small.ornament_sparkle_gold_small"
+      },
+      "ornament_sparkle_purple_small": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Ornaments/ornament_sparkle_purple_small.ornament_sparkle_purple_small"
+      },
+      "panel_banner_wide_503": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Panels/panel_banner_wide_503.panel_banner_wide_503"
+      },
+      "panel_bg_glow": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Panels/panel_bg_glow.panel_bg_glow"
+      },
+      "panel_bg_ink_full": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Panels/panel_bg_ink_full.panel_bg_ink_full"
+      },
+      "panel_bg_rank_gold": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Panels/panel_bg_rank_gold.panel_bg_rank_gold"
+      },
+      "panel_bg_rank_silver": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Panels/panel_bg_rank_silver.panel_bg_rank_silver"
+      },
+      "panel_dark_round_242x204": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Panels/panel_dark_round_242x204.panel_dark_round_242x204"
+      },
+      "panel_navy_round_198": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Panels/panel_navy_round_198.panel_navy_round_198"
+      },
+      "panel_plate_blue_484": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Panels/panel_plate_blue_484.panel_plate_blue_484"
+      },
+      "panel_soft_mask_256": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Panels/panel_soft_mask_256.panel_soft_mask_256"
+      },
+      "panel_tooltip_card_540": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Panels/panel_tooltip_card_540.panel_tooltip_card_540"
+      },
+      "panel_tooltip_card_590": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Panels/panel_tooltip_card_590.panel_tooltip_card_590"
+      },
+      "quality_medal_copper": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/quality_medal_copper.quality_medal_copper"
+      },
+      "quality_medal_gold": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/quality_medal_gold.quality_medal_gold"
+      },
+      "quality_medal_silver": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/quality_medal_silver.quality_medal_silver"
+      },
+      "tab_dot_27": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Other/tab_dot_27.tab_dot_27"
+      },
+      "tab_select_dot_68": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Other/tab_select_dot_68.tab_select_dot_68"
+      },
+      "tab_subsidiary_27": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Other/tab_subsidiary_27.tab_subsidiary_27"
+      },
+      "tag_banner_green_291": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/tag_banner_green_291.tag_banner_green_291"
+      },
+      "tag_banner_maroon_276": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Buttons/tag_banner_maroon_276.tag_banner_maroon_276"
+      },
+      "text_artfont_def": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Text/text_artfont_def.text_artfont_def"
+      },
+      "text_artfont_growth": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Text/text_artfont_growth.text_artfont_growth"
+      },
+      "text_numfont_1_512": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Text/text_numfont_1_512.text_numfont_1_512"
+      },
+      "text_numfont_2_512": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Text/text_numfont_2_512.text_numfont_2_512"
+      },
+      "text_title_changan": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Text/text_title_changan.text_title_changan"
+      },
+      "text_title_cloud": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Text/text_title_cloud.text_title_cloud"
+      },
+      "text_title_ink": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Text/text_title_ink.text_title_ink"
+      },
+      "ui_white_12": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Other/ui_white_12.ui_white_12"
+      },
+      "ui_white_128": {
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Other/ui_white_128.ui_white_128"
+      }
+    }
+  },
+  "Balance": {
+    "DefenseConstant": 100.0,
+    "InitialHeroMana": 0.2,
+    "LoveTeamSpeed": 0.15,
+    "LoveSpeed": 0.2,
+    "FlawlessSkillBonus": 0.25,
+    "FlawlessSeconds": 3.0,
+    "FlawlessFinisherMultiplier": 1.5,
+    "DeliveranceBonus": 0.5,
+    "DeliveranceDuration": 8.0,
+    "DisciplineStep": 0.2,
+    "GoldOpeningMana": 0.2,
+    "GoldRefund": 0.35,
+    "HelixCharges": 3,
+    "HelixDamage": 1.2,
+    "HelixRadiusCells": 1.0,
+    "DecimationMissingHealthScale": 1.2,
+    "DecimationMaxBonus": 0.6,
+    "DecimationLifesteal": 0.1,
+    "WisdomAttacks": 6,
+    "WisdomDamage": 2.4,
+    "WisdomRadiusCells": 1.0,
+    "SetsunaSpeed": 0.4,
+    "SetsunaSpeedDuration": 4.0,
+    "SetsunaCooldown": 6.0,
+    "DaybreakDamage": 0.5,
+    "DaybreakDuration": 3.0,
+    "DaybreakShieldBonus": 0.5,
+    "InfinityBonus": 0.2,
+    "FormSkillBonus": 0.25,
+    "DuskShield": 0.35,
+    "DuskGold": 1,
+    "KindredDamage": 4.8,
+    "BanquetMana": 0.3,
+    "BanquetCooldown": 8.0,
+    "UnityDamageBonus": 0.35,
+    "UnityHealthBonus": 0.25,
+    "StoryMinimumLevel": 6,
+    "BaseFreeRefreshesPerPreparation": 1,
+    "ReverieExtraFreeRefreshes": 1,
+    "ReverieGold": 3,
+    "SaleRefundNumerator": 2,
+    "SaleRefundDenominator": 3,
+    "CopyLevelBonusLow": 0,
+    "CopyLevelBonusMid": 1,
+    "CopyLevelBonusHigh": 2,
+    "CopyLevelCap": 11,
+    "PreparationRealSeconds": 45.0,
+    "BossNormalRealSeconds": 25.0,
+    "OvertimeRealSeconds": 15.0,
+    "OvertimeSpeed": 1.5,
+    "RefreshCost": 1,
+    "ShopSlots": 4,
+    "LowCorruption": 40,
+    "HighCorruption": 70,
+    "MaxCorruption": 200,
+    "RoutePopulation": 9,
+    "FusionLevelMultiplier": 2
+  },
+  "Boss": {
+    "LowHealthMultiplier": 0.75,
+    "MediumHealthMultiplier": 0.85,
+    "HighHealthBaseMultiplier": 0.85,
+    "HighHealthStepMultiplier": 0.01,
+    "MaximumHealthMultiplier": 1.0,
+    "HighHealthStepSize": 10,
+    "FirstLifeHealthMultiplier": 1.4,
+    "SecondLifeHealthMultiplier": 3.5,
+    "BarrierHealthRatio": 0.3,
+    "PhaseThresholdRatio": 0.5,
+    "PhaseOneSeedInterval": 8.0,
+    "PhaseTwoSeedInterval": 6.0,
+    "PhaseShieldHealthRatio": 0.15,
+    "SupportMana": 10.0,
+    "SupportRadius": 300.0
+  },
+  "Audio": {
+    "Preparation": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/SW_EG_Preparation.SW_EG_Preparation"
+        }
+      ]
+    },
+    "CombatIntro": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/SW_EG_CombatIntro.SW_EG_CombatIntro"
+        }
+      ]
+    },
+    "Battle": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/SW_EG_Battle.SW_EG_Battle"
+        }
+      ]
+    },
+    "Boss": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/SW_EG_Boss.SW_EG_Boss"
+        }
+      ]
+    },
+    "Victory": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/SW_EG_Victory.SW_EG_Victory"
+        }
+      ]
+    },
+    "Defeat": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/SW_EG_Defeat.SW_EG_Defeat"
+        }
+      ]
+    },
+    "Hover": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/UI/Audio/Elysian20261104/SW_EG_Hover.SW_EG_Hover"
+        }
+      ]
+    },
+    "Drag": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/UI/Audio/Elysian20261104/SW_EG_Drag.SW_EG_Drag"
+        }
+      ]
+    },
+    "ValidTarget": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/UI/Audio/Elysian20261104/SW_EG_ValidTarget.SW_EG_ValidTarget"
+        }
+      ]
+    },
+    "Place": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/UI/Audio/Elysian20261104/SW_EG_Place.SW_EG_Place"
+        }
+      ]
+    },
+    "SellZone": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/UI/Audio/Elysian20261104/SW_EG_SellZone.SW_EG_SellZone"
+        }
+      ]
+    },
+    "Sell": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/UI/Audio/Elysian20261104/SW_EG_Sell.SW_EG_Sell"
+        }
+      ]
+    },
+    "Refresh": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/UI/Audio/Elysian20261104/SW_EG_Refresh.SW_EG_Refresh"
+        }
+      ]
+    },
+    "Lock": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/UI/Audio/Elysian20261104/SW_EG_Lock.SW_EG_Lock"
+        }
+      ]
+    },
+    "Unlock": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/UI/Audio/Elysian20261104/SW_EG_Unlock.SW_EG_Unlock"
+        }
+      ]
+    },
+    "Cancel": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/UI/Audio/Elysian20261104/SW_EG_Cancel.SW_EG_Cancel"
+        }
+      ]
+    },
+    "Merge": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/UI/Audio/Elysian20261104/SW_EG_Merge.SW_EG_Merge"
+        }
+      ]
+    },
+    "StigmaHover": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/UI/Audio/StigmataSelectionC20261105/SW_Stigma_Hover.SW_Stigma_Hover"
+        }
+      ]
+    },
+    "StigmaDetails": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/UI/Audio/StigmataSelectionC20261105/SW_Stigma_Details.SW_Stigma_Details"
+        }
+      ]
+    },
+    "StigmaHold": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/UI/Audio/StigmataSelectionC20261105/SW_Stigma_Hold.SW_Stigma_Hold"
+        }
+      ]
+    },
+    "StigmaConfirm": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/UI/Audio/StigmataSelectionC20261105/SW_Stigma_Confirm.SW_Stigma_Confirm"
+        }
+      ]
+    },
+    "StigmaLift": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/UI/Audio/StigmataSelectionC20261105/SW_Stigma_Lift.SW_Stigma_Lift"
+        }
+      ]
+    },
+    "StigmaLand": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/UI/Audio/StigmataSelectionC20261105/SW_Stigma_Land.SW_Stigma_Land"
+        }
+      ]
+    },
+    "StigmaTransition": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/UI/Audio/StigmataSelectionC20261105/SW_Stigma_Transition.SW_Stigma_Transition"
+        }
+      ]
+    },
+    "ElysiaVictoryVoices": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/MasterVoices20261105/SW_Master_Elysia_Victory_01.SW_Master_Elysia_Victory_01"
+        },
+        {
+          "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/MasterVoices20261105/SW_Master_Elysia_Victory_07.SW_Master_Elysia_Victory_07"
+        },
+        {
+          "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/MasterVoices20261105/SW_Master_Elysia_Victory_08.SW_Master_Elysia_Victory_08"
+        }
+      ]
+    },
+    "ElysiaDefeatVoices": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/MasterVoices20261105/SW_Master_Elysia_Defeat_02.SW_Master_Elysia_Defeat_02"
+        },
+        {
+          "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/MasterVoices20261105/SW_Master_Elysia_Defeat_09.SW_Master_Elysia_Defeat_09"
+        }
+      ]
+    },
+    "CorruptionVictoryVoices": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/MasterVoices20261105/SW_Master_Corruption_Victory_03.SW_Master_Corruption_Victory_03"
+        },
+        {
+          "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/MasterVoices20261105/SW_Master_Corruption_Victory_04.SW_Master_Corruption_Victory_04"
+        }
+      ]
+    },
+    "CorruptionDefeatVoices": {
+      "Variations": [
+        {
+          "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/MasterVoices20261105/SW_Master_Corruption_Defeat_05.SW_Master_Corruption_Defeat_05"
+        },
+        {
+          "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/MasterVoices20261105/SW_Master_Corruption_Defeat_06.SW_Master_Corruption_Defeat_06"
+        }
+      ]
+    }
+  },
+  "SceneAssets": {
+    "A_C1_Idle_BoardInPlace": {
+      "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Animations/A_C1_Idle_BoardInPlace.A_C1_Idle_BoardInPlace"
+    },
+    "A_C1_Standby_BoardInPlace": {
+      "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Animations/A_C1_Standby_BoardInPlace.A_C1_Standby_BoardInPlace"
+    },
+    "A_C1_Walk_InPlace": {
+      "refPath": "/Game/Assets/Characters/Elysia/Opening20261108/Animations/A_C1_Walk_InPlace.A_C1_Walk_InPlace"
+    },
+    "A_C2_Idle_Ultra_BoardInPlace": {
+      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/Animations/A_C2_Idle_Ultra_BoardInPlace.A_C2_Idle_Ultra_BoardInPlace"
+    },
+    "A_Corruption_Hit": {
+      "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/Settlement20261109/A_Corruption_Hit.A_Corruption_Hit"
+    },
+    "A_Corruption_Idle": {
+      "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/Settlement20261109/A_Corruption_Idle.A_Corruption_Idle"
+    },
+    "A_Corruption_Local_SitIdleLoop": {
+      "refPath": "/Game/Assets/Characters/ElysiaCorruption/Opening20261108/LocalMocap20261109/ReferencePose/A_Corruption_Local_SitIdleLoop.A_Corruption_Local_SitIdleLoop"
+    },
+    "A_Corruption_Local_WalkLoop": {
+      "refPath": "/Game/Assets/Characters/ElysiaCorruption/Opening20261108/LocalMocap20261109/ReferencePose/A_Corruption_Local_WalkLoop.A_Corruption_Local_WalkLoop"
+    },
+    "A_Corruption_Standby_BoardInPlace": {
+      "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/A_Corruption_Standby_BoardInPlace.A_Corruption_Standby_BoardInPlace"
+    },
+    "A_Corruption_SummonWall_BoardCandidate": {
+      "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/SourceWall20261108/A_Corruption_SummonWall_BoardCandidate.A_Corruption_SummonWall_BoardCandidate"
+    },
+    "A_Corruption_UncrossStand_NativeBase": {
+      "refPath": "/Game/Assets/Characters/ElysiaCorruption/Opening20261108/Animations/A_Corruption_UncrossStand_NativeBase.A_Corruption_UncrossStand_NativeBase"
+    },
+    "A_Elysia_Hit": {
+      "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Animations/Settlement20261109/A_Elysia_Hit.A_Elysia_Hit"
+    },
+    "CardSource_Aponia": {
+      "refPath": "/Game/Blueprints/Characters/Aponia/Data/DA_Card_Aponia.DA_Card_Aponia"
+    },
+    "CardSource_CollapsedHua": {
+      "refPath": "/Game/Blueprints/Characters/FuHua/FuSheng/Data/DA_Card_CollapsedHua.DA_Card_CollapsedHua"
+    },
+    "CardSource_Eden": {
+      "refPath": "/Game/Blueprints/Characters/Eden/Data/DA_Card_Eden.DA_Card_Eden"
+    },
+    "CardSource_Elysia": {
+      "refPath": "/Game/Blueprints/Characters/Elysia/Data/Combat20261025/DA_Card_Elysia.DA_Card_Elysia"
+    },
+    "CardSource_Griseo": {
+      "refPath": "/Game/Blueprints/Characters/Griseo/Data/DA_Card_Griseo.DA_Card_Griseo"
+    },
+    "CardSource_GriseoAdult": {
+      "refPath": "/Game/Blueprints/Characters/Griseo/Adult/Data/DA_Card_GriseoAdult.DA_Card_GriseoAdult"
+    },
+    "CardSource_Hua": {
+      "refPath": "/Game/Blueprints/Characters/FuHua/Data/DA_Card_Hua.DA_Card_Hua"
+    },
+    "CardSource_Human": {
+      "refPath": "/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Data/ThreeUnits20261101/DA_Card_Human.DA_Card_Human"
+    },
+    "CardSource_Mobius": {
+      "refPath": "/Game/Blueprints/Characters/Mobius/Data/DA_Card_Mobius.DA_Card_Mobius"
+    },
+    "CardSource_Pardo": {
+      "refPath": "/Game/Blueprints/Characters/Pardofelis/Data/DA_Card_Pardo.DA_Card_Pardo"
+    },
+    "CardSource_Sakura": {
+      "refPath": "/Game/Blueprints/Characters/Sakura/Data/DA_Card_Sakura.DA_Card_Sakura"
+    },
+    "CardSource_VillV": {
+      "refPath": "/Game/Blueprints/Characters/VillV/Data/DA_Card_VillV.DA_Card_VillV"
+    },
+    "Cube": {
+      "refPath": "/Engine/BasicShapes/Cube.Cube"
+    },
+    "Cylinder": {
+      "refPath": "/Engine/BasicShapes/Cylinder.Cylinder"
+    },
+    "DA_Card_CollapsedHua": {
+      "refPath": "/Game/Blueprints/Characters/FuHua/FuSheng/Data/DA_Card_CollapsedHua.DA_Card_CollapsedHua"
+    },
+    "DA_Card_GriseoAdult": {
+      "refPath": "/Game/Blueprints/Characters/Griseo/Adult/Data/DA_Card_GriseoAdult.DA_Card_GriseoAdult"
+    },
+    "DA_Card_Human": {
+      "refPath": "/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Data/ThreeUnits20261101/DA_Card_Human.DA_Card_Human"
+    },
+    "DA_CollapsedHua": {
+      "refPath": "/Game/Blueprints/Characters/FuHua/FuSheng/Data/DA_CollapsedHua.DA_CollapsedHua"
+    },
+    "DA_Corruption": {
+      "refPath": "/Game/Blueprints/Characters/ElysiaCorruption/Data/ThreeUnits20261101/DA_Corruption.DA_Corruption"
+    },
+    "DA_Corruption_SKL02": {
+      "refPath": "/Game/Blueprints/Characters/ElysiaCorruption/Data/ThreeUnits20261101/Assemblies/DA_Corruption_SKL02.DA_Corruption_SKL02"
+    },
+    "DA_Corruption_SummonWall_Assembly": {
+      "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/SourceWall20261108/DA_Corruption_SummonWall_Assembly.DA_Corruption_SummonWall_Assembly"
+    },
+    "DA_EGVictoryEnding": {
+      "refPath": "/Game/Blueprints/Game/Endings/DA_EGVictoryEnding.DA_EGVictoryEnding"
+    },
+    "DA_Eden": {
+      "refPath": "/Game/Blueprints/Characters/Eden/Data/DA_Eden.DA_Eden"
+    },
+    "DA_Elysia": {
+      "refPath": "/Game/Blueprints/Characters/Elysia/Data/Combat20261025/DA_Elysia.DA_Elysia"
+    },
+    "DA_Hua": {
+      "refPath": "/Game/Blueprints/Characters/FuHua/Data/DA_Hua.DA_Hua"
+    },
+    "DA_Mobius_Basic01_Accent_V2": {
+      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic01_Accent_V2.DA_Mobius_Basic01_Accent_V2"
+    },
+    "DA_Mobius_Basic01_Source_V2": {
+      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic01_Source_V2.DA_Mobius_Basic01_Source_V2"
+    },
+    "DA_Mobius_Basic02_Accent_V2": {
+      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic02_Accent_V2.DA_Mobius_Basic02_Accent_V2"
+    },
+    "DA_Mobius_Basic02_Extra_Source_V2": {
+      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic02_Extra_Source_V2.DA_Mobius_Basic02_Extra_Source_V2"
+    },
+    "DA_Mobius_Basic02_Triple_Source_V2": {
+      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic02_Triple_Source_V2.DA_Mobius_Basic02_Triple_Source_V2"
+    },
+    "DA_Mobius_Basic03_Accent_V2": {
+      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic03_Accent_V2.DA_Mobius_Basic03_Accent_V2"
+    },
+    "DA_Mobius_Basic04_Accent_V2": {
+      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic04_Accent_V2.DA_Mobius_Basic04_Accent_V2"
+    },
+    "DA_Mobius_Basic04_Source_V2": {
+      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic04_Source_V2.DA_Mobius_Basic04_Source_V2"
+    },
+    "DA_Mobius_EmpoweredImpact_Accent_V2": {
+      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_EmpoweredImpact_Accent_V2.DA_Mobius_EmpoweredImpact_Accent_V2"
+    },
+    "DA_Mobius_UltimateImpact_Accent_V2": {
+      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_UltimateImpact_Accent_V2.DA_Mobius_UltimateImpact_Accent_V2"
+    },
+    "DA_Monster_Melee": {
+      "refPath": "/Game/Blueprints/Characters/Enemies/Melee/Data/DA_Monster_Melee.DA_Monster_Melee"
+    },
+    "DA_Monster_Ranged": {
+      "refPath": "/Game/Blueprints/Characters/Enemies/Ranged/Data/DA_Monster_Ranged.DA_Monster_Ranged"
+    },
+    "DA_Pardo": {
+      "refPath": "/Game/Blueprints/Characters/Pardofelis/Data/DA_Pardo.DA_Pardo"
+    },
+    "MI_ChessPlacementRing": {
+      "refPath": "/Game/Assets/Environments/Board/Materials/MI_ChessPlacementRing.MI_ChessPlacementRing"
+    },
+    "MI_CorruptionCrystal": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Materials/MI_CorruptionCrystal.MI_CorruptionCrystal"
+    },
+    "MI_CorruptionPulseWarning": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Telegraphs20261210/MI_CorruptionPulseWarning.MI_CorruptionPulseWarning"
+    },
+    "MI_CorruptionSpreadWarning": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Telegraphs20261210/MI_CorruptionSpreadWarning.MI_CorruptionSpreadWarning"
+    },
+    "MI_ShieldSphere_Inst": {
+      "refPath": "/Game/Assets/FXs/ARPGVFXPack02/Material_Inst/MI_ShieldSphere_Inst.MI_ShieldSphere_Inst"
+    },
+    "M_C2_StarSea_Border": {
+      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/Materials/M_C2_StarSea_Border.M_C2_StarSea_Border"
+    },
+    "M_ChessBoardPerimeter": {
+      "refPath": "/Game/Assets/Environments/Board/Materials/M_ChessBoardPerimeter.M_ChessBoardPerimeter"
+    },
+    "M_CorruptionBossOverlay": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Materials/M_CorruptionBossOverlay.M_CorruptionBossOverlay"
+    },
+    "M_CorruptionDigitalWall": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Materials/M_CorruptionDigitalWall.M_CorruptionDigitalWall"
+    },
+    "M_CorruptionExternalScanWall": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Materials/M_CorruptionExternalScanWall.M_CorruptionExternalScanWall"
+    },
+    "M_CorruptionMarkCounter": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/MarkFeedback20261210/M_CorruptionMarkCounter.M_CorruptionMarkCounter"
+    },
+    "M_CorruptionPhantom": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Materials/M_CorruptionPhantom.M_CorruptionPhantom"
+    },
+    "M_CorruptionSourceStyleWall": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Materials/M_CorruptionSourceStyleWall.M_CorruptionSourceStyleWall"
+    },
+    "M_ElysianBoardMuted": {
+      "refPath": "/Game/Assets/Environments/Board/Materials/M_ElysianBoardMuted.M_ElysianBoardMuted"
+    },
+    "M_HumanEntranceBurst": {
+      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Entrance20261106/Materials/M_HumanEntranceBurst.M_HumanEntranceBurst"
+    },
+    "M_Mobius_HeadProjection": {
+      "refPath": "/Game/Assets/FXs/Characters/Mobius/FiveHeroRework20261108/Materials/M_Mobius_HeadProjection.M_Mobius_HeadProjection"
+    },
+    "NS_ArrivalFloorV3": {
+      "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_ArrivalFloorV3.NS_ArrivalFloorV3"
+    },
+    "NS_C2_Entry_Candidate": {
+      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/FX/NS_C2_Entry_Candidate.NS_C2_Entry_Candidate"
+    },
+    "NS_CombatArea": {
+      "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_CombatArea.NS_CombatArea"
+    },
+    "NS_CombatImpact": {
+      "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_CombatImpact.NS_CombatImpact"
+    },
+    "NS_ContactFlash": {
+      "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_ContactFlash.NS_ContactFlash"
+    },
+    "NS_CorruptionAreaBurst": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Niagara/NS_CorruptionAreaBurst.NS_CorruptionAreaBurst"
+    },
+    "NS_CorruptionBrokenWavefront": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Niagara/NS_CorruptionBrokenWavefront.NS_CorruptionBrokenWavefront"
+    },
+    "NS_CorruptionDissolve": {
+      "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/CorruptionManifestation20261210/NS_CorruptionDissolve.NS_CorruptionDissolve"
+    },
+    "NS_CorruptionFlash_R2": {
+      "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CorruptionFlash_R2.NS_CorruptionFlash_R2"
+    },
+    "NS_CorruptionHit_R2": {
+      "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CorruptionHit_R2.NS_CorruptionHit_R2"
+    },
+    "NS_CorruptionManifest": {
+      "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/CorruptionManifestation20261210/NS_CorruptionManifest.NS_CorruptionManifest"
+    },
+    "NS_CorruptionMarkDetonation": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/MarkFeedback20261210/NS_CorruptionMarkDetonation.NS_CorruptionMarkDetonation"
+    },
+    "NS_CorruptionMimicArea": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/MimicImpact20261210/NS_CorruptionMimicArea.NS_CorruptionMimicArea"
+    },
+    "NS_CorruptionMimicTrace": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/MimicImpact20261210/NS_CorruptionMimicTrace.NS_CorruptionMimicTrace"
+    },
+    "NS_CorruptionMimicVictim": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/MimicImpact20261210/NS_CorruptionMimicVictim.NS_CorruptionMimicVictim"
+    },
+    "NS_CorruptionMimicWard": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/MimicImpact20261210/NS_CorruptionMimicWard.NS_CorruptionMimicWard"
+    },
+    "NS_CorruptionProjectile_R2": {
+      "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CorruptionProjectile_R2.NS_CorruptionProjectile_R2"
+    },
+    "NS_CorruptionPulseImpact": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Telegraphs20261210/NS_CorruptionPulseImpact.NS_CorruptionPulseImpact"
+    },
+    "NS_CorruptionSpreadImpact": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/NS_CorruptionSpreadImpact.NS_CorruptionSpreadImpact"
+    },
+    "NS_CorruptionStageArrival": {
+      "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/EnemyArrival20261210/NS_CorruptionStageArrival.NS_CorruptionStageArrival"
+    },
+    "NS_CorruptionWallBreak": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/BarrierFeedback20261210/NS_CorruptionWallBreak.NS_CorruptionWallBreak"
+    },
+    "NS_CorruptionWallHit": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/BarrierFeedback20261210/NS_CorruptionWallHit.NS_CorruptionWallHit"
+    },
+    "NS_CorruptionWallReveal": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/BarrierFeedback20261210/NS_CorruptionWallReveal.NS_CorruptionWallReveal"
+    },
+    "NS_CorruptionWallTimeout": {
+      "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/BarrierFeedback20261210/NS_CorruptionWallTimeout.NS_CorruptionWallTimeout"
+    },
+    "NS_CrystalFlash_R2": {
+      "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalFlash_R2.NS_CrystalFlash_R2"
+    },
+    "NS_CrystalHit_R2": {
+      "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalHit_R2.NS_CrystalHit_R2"
+    },
+    "NS_CrystalProjectile_R2": {
+      "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalProjectile_R2.NS_CrystalProjectile_R2"
+    },
+    "NS_EnemyStageArrival": {
+      "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/EnemyArrival20261210/NS_EnemyStageArrival.NS_EnemyStageArrival"
+    },
+    "NS_KillSkywardV3": {
+      "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_KillSkywardV3.NS_KillSkywardV3"
+    },
+    "NS_MonsterHeal": {
+      "refPath": "/Game/Assets/FXs/Shared/MonsterSupport20261210/NS_MonsterHeal.NS_MonsterHeal"
+    },
+    "NS_MonsterShield": {
+      "refPath": "/Game/Assets/FXs/Shared/MonsterSupport20261210/NS_MonsterShield.NS_MonsterShield"
+    },
+    "NS_MonsterTeamSpeed": {
+      "refPath": "/Game/Assets/FXs/Shared/MonsterSupport20261210/NS_MonsterTeamSpeed.NS_MonsterTeamSpeed"
+    },
+    "NS_PersonalShieldBreak": {
+      "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/ShieldImpact20261210/NS_PersonalShieldBreak.NS_PersonalShieldBreak"
+    },
+    "NS_PersonalShieldImpact": {
+      "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/ShieldImpact20261210/NS_PersonalShieldImpact.NS_PersonalShieldImpact"
+    },
+    "NS_PieceMerge": {
+      "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_PieceMerge.NS_PieceMerge"
+    },
+    "NS_PiecePlacement": {
+      "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_PiecePlacement.NS_PiecePlacement"
+    },
+    "NS_StageArrivalV3": {
+      "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_StageArrivalV3.NS_StageArrivalV3"
+    },
+    "Plane": {
+      "refPath": "/Engine/BasicShapes/Plane.Plane"
+    },
+    "SC_Block": {
+      "refPath": "/Game/Assets/FXs/UltraFXWarrior/Demo/Resource/Sounds/SoundCue/SC_Block.SC_Block"
+    },
+    "SC_Heal": {
+      "refPath": "/Game/Assets/FXs/UltraFXWarrior/Demo/Resource/Sounds/SoundCue/SC_Heal.SC_Heal"
+    },
+    "SM_Crystal_01": {
+      "refPath": "/Game/Assets/FXs/CreystalPack/StaticMesh/SM_Crystal_01.SM_Crystal_01"
+    },
+    "SM_ElysianBoard_Circular7x7_RestoredDetail": {
+      "refPath": "/Game/Assets/Environments/Board/Board7x7/SM_ElysianBoard_Circular7x7_RestoredDetail.SM_ElysianBoard_Circular7x7_RestoredDetail"
+    },
+    "SM_Stage_ElysionC_Euro_Area_Stair_LOD0": {
+      "refPath": "/Game/Assets/Environments/HI3ElysiaDuelArena/Meshes/SM_Stage_ElysionC_Euro_Area_Stair_LOD0.SM_Stage_ElysionC_Euro_Area_Stair_LOD0"
+    },
+    "SW_Corruption_Eternal_PV": {
+      "refPath": "/Game/Assets/Shared/Audio/Endings20261110/SW_Corruption_Eternal_PV.SW_Corruption_Eternal_PV"
+    },
+    "SW_Corruption_FailureWrong_01": {
+      "refPath": "/Game/Assets/Shared/Audio/Endings20261110/SW_Corruption_FailureWrong_01.SW_Corruption_FailureWrong_01"
+    },
+    "SW_Corruption_FailureWrong_02": {
+      "refPath": "/Game/Assets/Shared/Audio/Endings20261110/SW_Corruption_FailureWrong_02.SW_Corruption_FailureWrong_02"
+    },
+    "SW_Corruption_Stage03_01": {
+      "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/CorruptionStory20261106/SW_Corruption_Stage03_01.SW_Corruption_Stage03_01"
+    },
+    "SW_Corruption_Stage06_01": {
+      "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/CorruptionStory20261106/SW_Corruption_Stage06_01.SW_Corruption_Stage06_01"
+    },
+    "SW_Corruption_Stage06_02": {
+      "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/CorruptionStory20261106/SW_Corruption_Stage06_02.SW_Corruption_Stage06_02"
+    },
+    "SW_Corruption_Stage07_01": {
+      "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/CorruptionStory20261106/SW_Corruption_Stage07_01.SW_Corruption_Stage07_01"
+    },
+    "SW_Elysia_Disappointed_PV": {
+      "refPath": "/Game/Assets/Shared/Audio/Endings20261110/SW_Elysia_Disappointed_PV.SW_Elysia_Disappointed_PV"
+    },
+    "SW_HumanEntrance_Gather": {
+      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Entrance20261106/Audio/SW_HumanEntrance_Gather.SW_HumanEntrance_Gather"
+    },
+    "SW_HumanEntrance_Reveal": {
+      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Entrance20261106/Audio/SW_HumanEntrance_Reveal.SW_HumanEntrance_Reveal"
+    },
+    "SW_Master_Corruption_Defeat_05": {
+      "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/MasterVoices20261105/SW_Master_Corruption_Defeat_05.SW_Master_Corruption_Defeat_05"
+    },
+    "SW_Master_Corruption_Defeat_06": {
+      "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/MasterVoices20261105/SW_Master_Corruption_Defeat_06.SW_Master_Corruption_Defeat_06"
+    },
+    "SW_Master_Corruption_Victory_03": {
+      "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/MasterVoices20261105/SW_Master_Corruption_Victory_03.SW_Master_Corruption_Victory_03"
+    },
+    "SW_Master_Corruption_Victory_04": {
+      "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/MasterVoices20261105/SW_Master_Corruption_Victory_04.SW_Master_Corruption_Victory_04"
+    },
+    "SW_Master_Elysia_Defeat_02": {
+      "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/MasterVoices20261105/SW_Master_Elysia_Defeat_02.SW_Master_Elysia_Defeat_02"
+    },
+    "SW_Master_Elysia_Defeat_09": {
+      "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/MasterVoices20261105/SW_Master_Elysia_Defeat_09.SW_Master_Elysia_Defeat_09"
+    },
+    "SW_Master_Elysia_Victory_01": {
+      "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/MasterVoices20261105/SW_Master_Elysia_Victory_01.SW_Master_Elysia_Victory_01"
+    },
+    "SW_Master_Elysia_Victory_07": {
+      "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/MasterVoices20261105/SW_Master_Elysia_Victory_07.SW_Master_Elysia_Victory_07"
+    },
+    "SW_Master_Elysia_Victory_08": {
+      "refPath": "/Game/Assets/Shared/Audio/Elysian20261104/MasterVoices20261105/SW_Master_Elysia_Victory_08.SW_Master_Elysia_Victory_08"
+    },
+    "SW_Whoosh": {
+      "refPath": "/Game/Assets/FXs/UltraFXWarrior/Demo/Resource/Sounds/SoundWave/SW_Whoosh.SW_Whoosh"
+    },
+    "SW_impact_star": {
+      "refPath": "/Game/Assets/FXs/UltraFXWarrior/Demo/Resource/Sounds/SoundWave/SW_impact_star.SW_impact_star"
+    },
+    "Sphere": {
+      "refPath": "/Engine/BasicShapes/Sphere.Sphere"
+    },
+    "UnitSource_Aponia": {
+      "refPath": "/Game/Blueprints/Characters/Aponia/Data/DA_Aponia.DA_Aponia"
+    },
+    "UnitSource_Can": {
+      "refPath": "/Game/Blueprints/Characters/Pardofelis/Summons/Can/Data/DA_Can.DA_Can"
+    },
+    "UnitSource_Chest": {
+      "refPath": "/Game/Blueprints/Characters/Enemies/Melee/Data/DA_Monster_Melee.DA_Monster_Melee"
+    },
+    "UnitSource_CollapsedHua": {
+      "refPath": "/Game/Blueprints/Characters/FuHua/FuSheng/Data/DA_CollapsedHua.DA_CollapsedHua"
+    },
+    "UnitSource_Corruption": {
+      "refPath": "/Game/Blueprints/Characters/ElysiaCorruption/Data/ThreeUnits20261101/DA_Corruption.DA_Corruption"
+    },
+    "UnitSource_Eden": {
+      "refPath": "/Game/Blueprints/Characters/Eden/Data/DA_Eden.DA_Eden"
+    },
+    "UnitSource_Elysia": {
+      "refPath": "/Game/Blueprints/Characters/Elysia/Data/Combat20261025/DA_Elysia.DA_Elysia"
+    },
+    "UnitSource_Eye": {
+      "refPath": "/Game/Blueprints/Characters/Enemies/Ranged/Data/DA_Monster_Ranged.DA_Monster_Ranged"
+    },
+    "UnitSource_Flower": {
+      "refPath": "/Game/Blueprints/Characters/Enemies/Support/Data/DA_Monster_Support.DA_Monster_Support"
+    },
+    "UnitSource_Griseo": {
+      "refPath": "/Game/Blueprints/Characters/Griseo/Data/DA_Griseo.DA_Griseo"
+    },
+    "UnitSource_GriseoAdult": {
+      "refPath": "/Game/Blueprints/Characters/Griseo/Adult/Data/DA_GriseoAdult.DA_GriseoAdult"
+    },
+    "UnitSource_Hua": {
+      "refPath": "/Game/Blueprints/Characters/FuHua/Data/DA_Hua.DA_Hua"
+    },
+    "UnitSource_Human": {
+      "refPath": "/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Data/ThreeUnits20261101/DA_Human.DA_Human"
+    },
+    "UnitSource_Knight": {
+      "refPath": "/Game/Blueprints/Characters/Griseo/Summons/Knight/Data/DA_Knight.DA_Knight"
+    },
+    "UnitSource_Mobius": {
+      "refPath": "/Game/Blueprints/Characters/Mobius/Data/DA_Mobius.DA_Mobius"
+    },
+    "UnitSource_Pardo": {
+      "refPath": "/Game/Blueprints/Characters/Pardofelis/Data/DA_Pardo.DA_Pardo"
+    },
+    "UnitSource_Sakura": {
+      "refPath": "/Game/Blueprints/Characters/Sakura/Data/DA_Sakura.DA_Sakura"
+    },
+    "UnitSource_Spore": {
+      "refPath": "/Game/Blueprints/Characters/Enemies/Support/Data/DA_Monster_Support.DA_Monster_Support"
+    },
+    "UnitSource_VillV": {
+      "refPath": "/Game/Blueprints/Characters/VillV/Data/DA_VillV.DA_VillV"
+    },
+    "UnitSource_VillV_Cannon": {
+      "refPath": "/Game/Blueprints/Characters/VillV/Data/DualDevices/DA_VillV_Cannon.DA_VillV_Cannon"
+    },
+    "UnitSource_VillV_Gatling": {
+      "refPath": "/Game/Blueprints/Characters/VillV/Data/DualDevices/DA_VillV_Gatling.DA_VillV_Gatling"
+    },
+    "WBP_HeroSkillTooltip": {
+      "refPath": "/Game/Blueprints/UI/Widgets/Board/WBP_HeroSkillTooltip.WBP_HeroSkillTooltip_C"
+    },
+    "WBP_ShopCard": {
+      "refPath": "/Game/Blueprints/UI/Widgets/Board/WBP_ShopCard.WBP_ShopCard_C"
+    },
+    "WBP_UnitVitals": {
+      "refPath": "/Game/Blueprints/UI/Widgets/WBP_UnitVitals.WBP_UnitVitals_C"
+    },
+    "UnitData_Aponia": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Aponia.DA_Hero_Aponia"
+    },
+    "UnitData_CollapsedHua": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_CollapsedHua.DA_Hero_CollapsedHua"
+    },
+    "UnitData_Eden": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Eden.DA_Hero_Eden"
+    },
+    "UnitData_Elysia": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Elysia.DA_Hero_Elysia"
+    },
+    "UnitData_Griseo": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Griseo.DA_Hero_Griseo"
+    },
+    "UnitData_GriseoAdult": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_GriseoAdult.DA_Hero_GriseoAdult"
+    },
+    "UnitData_Hua": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Hua.DA_Hero_Hua"
+    },
+    "UnitData_ElysiaHerrscherOfHuman": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Human.DA_Hero_Human"
+    },
+    "UnitData_Mobius": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Mobius.DA_Hero_Mobius"
+    },
+    "UnitData_Pardo": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Pardo.DA_Hero_Pardo"
+    },
+    "UnitData_Sakura": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Sakura.DA_Hero_Sakura"
+    },
+    "UnitData_VillV": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_VillV.DA_Hero_VillV"
+    },
+    "UnitData_Monster_Melee": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Monster_Chest.DA_Monster_Chest"
+    },
+    "UnitData_Monster_Ranged": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Monster_Eye.DA_Monster_Eye"
+    },
+    "UnitData_Monster_Support": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Monster_Spore.DA_Monster_Spore"
+    },
+    "UnitData_Can": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Summon_Can.DA_Summon_Can"
+    },
+    "UnitData_Knight": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Summon_Knight.DA_Summon_Knight"
+    },
+    "UnitData_VillV_Gatling": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Device_VillV_Gatling.DA_Device_VillV_Gatling"
+    },
+    "UnitData_VillV_Cannon": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Device_VillV_Cannon.DA_Device_VillV_Cannon"
+    },
+    "UnitData_ElysiaCorruption": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Boss_Corruption.DA_Boss_Corruption"
+    }
+  },
+  "MenuMap": {
+    "refPath": "/Game/Assets/Maps/Gameplay/L_ElyMainMenu.L_ElyMainMenu"
+  },
+  "CombatMap": {
+    "refPath": "/Game/Assets/Maps/Gameplay/L_ElysianBoard_7x7.L_ElysianBoard_7x7"
+  }
+}

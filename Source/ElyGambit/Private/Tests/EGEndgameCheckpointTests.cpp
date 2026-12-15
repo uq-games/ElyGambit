@@ -4,7 +4,8 @@
 #include "Tests/EGProductionTestAssets.h"
 #include "Tests/EGMatchCheckpointProbe.h"
 #include "UObject/StrongObjectPtr.h"
-#include "Data/EGSevenStageDefinition.h"
+#include "EGGameConfigDataAsset.h"
+#include "Data/EGRunDefinition.h"
 #include "Data/EGCardDefinition.h"
 #include "Data/EGHeroDefinition.h"
 #include "Game/EGDemoGameMode.h"
@@ -114,7 +115,7 @@ bool FEGEndgameCheckpointTest::RunTest(const FString&)
  ON_SCOPE_EXIT {World->BeginTearingDown();World->EndPlay(EEndPlayReason::Quit);Instance->Shutdown();World->DestroyWorld(false);GEngine->DestroyWorldContext(World);};
  World->GetWorldSettings()->DefaultGameMode=AEGDemoGameMode::StaticClass();FURL URL;World->SetGameMode(URL);
  auto* Mode=World->GetAuthGameMode<AEGDemoGameMode>();if(!TestNotNull(TEXT("Mode"),Mode))return false;
- Mode->RunDefinition=EGSevenStage::Build(Mode,Seed);
+ Mode->RunDefinition=UEGRunDefinition::ReadCampaign(Mode);
  auto* Scene=World->SpawnActor<AEGBoardSceneSettings>();auto* Grid=World->SpawnActor<AEGDeploymentBoard>();
  auto* Cards=World->SpawnActor<AEGCardManager>();auto* Board=World->SpawnActor<AEGBoard>();
  if(!Scene||!Grid||!Cards||!Board||!Mode->RunDefinition)return false;
@@ -245,7 +246,7 @@ bool FEGEndgameCheckpointTransactionsTest::RunTest(const FString&)
  ON_SCOPE_EXIT {World->BeginTearingDown();World->EndPlay(EEndPlayReason::Quit);Instance->Shutdown();World->DestroyWorld(false);GEngine->DestroyWorldContext(World);};
  World->GetWorldSettings()->DefaultGameMode=AEGDemoGameMode::StaticClass();FURL URL;World->SetGameMode(URL);
  auto* Mode=World->GetAuthGameMode<AEGDemoGameMode>();if(!TestNotNull(TEXT("Mode"),Mode))return false;
- Mode->RunDefinition=EGSevenStage::Build(Mode,Seed);
+ Mode->RunDefinition=UEGRunDefinition::ReadCampaign(Mode);
  auto* Scene=World->SpawnActor<AEGBoardSceneSettings>();auto* Grid=World->SpawnActor<AEGDeploymentBoard>();
  auto* Cards=World->SpawnActor<AEGCardManager>();auto* Board=World->SpawnActor<AEGBoard>();
  if(!Scene||!Grid||!Cards||!Board||!Mode->RunDefinition)return false;

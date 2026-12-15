@@ -1,4 +1,5 @@
 #include "Presentation/EGSettlementPresentation.h"
+#include "EGGameConfigDataAsset.h"
 
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimSingleNodeInstance.h"
@@ -80,7 +81,7 @@ bool CanProxySettlementBody(AEGChessUnit* Unit, USkeletalMeshComponent* Body, UA
      !BodyPart->Transform.Equals(FTransform::Identity, .001f) || !FMath::IsNearlyZero(BodyPart->StartTime) ||
      BodyPart->bLoop || !BodyPart->bVisible || BodyPart->Visibility ||
      !BodyPart->ParentPartId.IsNone() || !BodyPart->AttachBone.IsNone() || BodyPart->bUseSourceRenderBindings ||
-     BodyPart->NativePassDefinition || !BodyPart->SectionVisibility.IsEmpty() ||
+     !BodyPart->SectionVisibility.IsEmpty() ||
      (BodyPart->Duration > 0.f && BodyPart->Duration < Clip->GetPlayLength())) return false;
  for (TActorIterator<AEGCombatVisual> It(Body->GetWorld()); It; ++It)
   if (IsValid(*It) && !It->IsActorBeingDestroyed() &&
@@ -267,18 +268,18 @@ AEGSettlementPresentation::AEGSettlementPresentation()
   FX->SetAutoActivate(false);
   FX->SetAutoDestroy(false);
  }
- FriendlyProjectileSystem=FSoftObjectPath(TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalProjectile_R2.NS_CrystalProjectile_R2"));
- FriendlyHitSystem=FSoftObjectPath(TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalHit_R2.NS_CrystalHit_R2"));
- FriendlyFlashSystem=FSoftObjectPath(TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalFlash_R2.NS_CrystalFlash_R2"));
- EnemyProjectileSystem=FSoftObjectPath(TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CorruptionProjectile_R2.NS_CorruptionProjectile_R2"));
- EnemyHitSystem=FSoftObjectPath(TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CorruptionHit_R2.NS_CorruptionHit_R2"));
- EnemyFlashSystem=FSoftObjectPath(TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CorruptionFlash_R2.NS_CorruptionFlash_R2"));
+ FriendlyProjectileSystem=EGGameData::Resolve(TEXT("NS_CrystalProjectile_R2"));
+ FriendlyHitSystem=EGGameData::Resolve(TEXT("NS_CrystalHit_R2"));
+ FriendlyFlashSystem=EGGameData::Resolve(TEXT("NS_CrystalFlash_R2"));
+ EnemyProjectileSystem=EGGameData::Resolve(TEXT("NS_CorruptionProjectile_R2"));
+ EnemyHitSystem=EGGameData::Resolve(TEXT("NS_CorruptionHit_R2"));
+ EnemyFlashSystem=EGGameData::Resolve(TEXT("NS_CorruptionFlash_R2"));
  LaunchAudio=CreateDefaultSubobject<UAudioComponent>(TEXT("LaunchAudio"));
  ImpactAudio=CreateDefaultSubobject<UAudioComponent>(TEXT("ImpactAudio"));
  for(auto* Audio:{LaunchAudio.Get(),ImpactAudio.Get()})
  {Audio->SetupAttachment(Root);Audio->bAutoActivate=false;Audio->bAutoDestroy=false;Audio->bIsUISound=true;Audio->bAllowSpatialization=false;}
- LaunchSound=FSoftObjectPath(TEXT("/Game/Assets/FXs/UltraFXWarrior/Demo/Resource/Sounds/SoundWave/SW_Whoosh.SW_Whoosh"));
- ImpactSound=FSoftObjectPath(TEXT("/Game/Assets/FXs/UltraFXWarrior/Demo/Resource/Sounds/SoundWave/SW_impact_star.SW_impact_star"));
+ LaunchSound=EGGameData::Resolve(TEXT("SW_Whoosh"));
+ ImpactSound=EGGameData::Resolve(TEXT("SW_impact_star"));
  Projectile->SetCollisionEnabled(ECollisionEnabled::NoCollision);
  Projectile->SetVisibility(false);
 }
@@ -286,10 +287,10 @@ AEGSettlementPresentation::AEGSettlementPresentation()
 TArray<FSoftObjectPath> AEGSettlementPresentation::GetPreloadPaths()
 {
  TArray<FSoftObjectPath> Paths={
-  FSoftObjectPath(TEXT("/Game/Blueprints/Characters/Elysia/Data/Combat20261025/DA_Elysia.DA_Elysia")),
-  FSoftObjectPath(TEXT("/Game/Blueprints/Characters/ElysiaCorruption/Data/ThreeUnits20261101/DA_Corruption.DA_Corruption")),
-  FSoftObjectPath(TEXT("/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/FX/NS_C2_Entry_Candidate.NS_C2_Entry_Candidate")),
-  FSoftObjectPath(TEXT("/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/Animations/A_C2_Idle_Ultra_BoardInPlace.A_C2_Idle_Ultra_BoardInPlace")),
+  EGGameData::Resolve(TEXT("DA_Elysia")),
+  EGGameData::Resolve(TEXT("DA_Corruption")),
+  EGGameData::Resolve(TEXT("NS_C2_Entry_Candidate")),
+  EGGameData::Resolve(TEXT("A_C2_Idle_Ultra_BoardInPlace")),
   FSoftObjectPath(TEXT("/Engine/BasicShapes/Plane.Plane")),FSoftObjectPath(TEXT("/Engine/BasicShapes/Sphere.Sphere"))};
  Paths.Append(GetDuelPreloadPaths());
  return Paths;
@@ -337,10 +338,10 @@ void AEGSettlementPresentation::StartPresentation(const TArray<AEGChessUnit*>& U
  // The master is a separate character from every combat piece. In particular,
  // neither a deployed C1 nor a transformed C2 may change its appearance.
  (void)Elysia;
- UEGHeroDefinition* ElysiaDef = LoadObject<UEGHeroDefinition>(nullptr, TEXT("/Game/Blueprints/Characters/Elysia/Data/Combat20261025/DA_Elysia.DA_Elysia"));
- if (ElysiaDef && ElysiaDef->bUseSplitConfiguration && !ElysiaDef->PresentationDefinition) ElysiaDef = nullptr;
- UEGHeroDefinition* CorruptionDef = LoadObject<UEGHeroDefinition>(nullptr, TEXT("/Game/Blueprints/Characters/ElysiaCorruption/Data/ThreeUnits20261101/DA_Corruption.DA_Corruption"));
- if (CorruptionDef && CorruptionDef->bUseSplitConfiguration && !CorruptionDef->PresentationDefinition) CorruptionDef = nullptr;
+ UEGHeroDefinition* ElysiaDef = EGGameData::Load<UEGHeroDefinition>(TEXT("DA_Elysia"));
+ if (ElysiaDef && !ElysiaDef->PresentationDefinition) ElysiaDef = nullptr;
+ UEGHeroDefinition* CorruptionDef = EGGameData::Load<UEGHeroDefinition>(TEXT("DA_Corruption"));
+ if (CorruptionDef && !CorruptionDef->PresentationDefinition) CorruptionDef = nullptr;
  const FVector PlayerLocation = FriendlyAnchor;
  FriendlyMaster=MasterPresentation.IsValid()?MasterPresentation->GetMaster(true):nullptr;
  EnemyMaster=MasterPresentation.IsValid()?MasterPresentation->GetMaster(false):nullptr;
@@ -434,7 +435,7 @@ void AEGSettlementPresentation::StartPresentation(const TArray<AEGChessUnit*>& U
   if (!Unit->IsAlive_Implementation()) continue;
   const UEGHeroDefinition* Def = Unit->GetDefinition();
   USkeletalMeshComponent* Original = Unit->GetVisiblePresentationMesh();
-  if (!Def || !Original || (Def->bUseSplitConfiguration && !Def->PresentationDefinition)) continue;
+  if (!Def || !Original || (!Def->PresentationDefinition)) continue;
   UAnimSequence* Clip = nullptr;
   const auto* Presentation = Def->PresentationDefinition.Get();
   UEGSourcePreviewDefinition* SettlementAssembly=nullptr;
@@ -450,7 +451,7 @@ void AEGSettlementPresentation::StartPresentation(const TArray<AEGChessUnit*>& U
     SettlementAssembly=Variant.Assembly.LoadSynchronous();
    }
    if(Form==1&&!Compatible(Original,Clip))
-    Clip=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/Animations/A_C2_Idle_Ultra_BoardInPlace.A_C2_Idle_Ultra_BoardInPlace"));
+    Clip=EGGameData::Load<UAnimSequence>(TEXT("A_C2_Idle_Ultra_BoardInPlace"));
    bFormClip=Compatible(Original,Clip);
   }
   if (!Compatible(Original,Clip))

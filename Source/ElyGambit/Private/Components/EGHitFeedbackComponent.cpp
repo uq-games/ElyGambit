@@ -1,4 +1,5 @@
 #include "Components/EGHitFeedbackComponent.h"
+#include "EGGameConfigDataAsset.h"
 #include "Character/EGChessUnit.h"
 #include "Character/EGVillVEmplacement.h"
 #include "Data/EGHeroDefinition.h"
@@ -22,14 +23,12 @@ namespace
 constexpr int32 FeedbackSlots=4;
 constexpr float ShieldContactLifetime=.36f;
 constexpr float ShieldBreakLifetime=.45f;
-const FSoftObjectPath ShieldContactPath(TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/ShieldImpact20261210/NS_PersonalShieldImpact.NS_PersonalShieldImpact"));
-const FSoftObjectPath ShieldBreakPath(TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/ShieldImpact20261210/NS_PersonalShieldBreak.NS_PersonalShieldBreak"));
 }
 
 UEGHitFeedbackComponent::UEGHitFeedbackComponent()
 {PrimaryComponentTick.bCanEverTick=true;PrimaryComponentTick.bStartWithTickEnabled=false;}
 TArray<FSoftObjectPath> UEGHitFeedbackComponent::GetShieldPreloadPaths()
-{return {ShieldContactPath,ShieldBreakPath};}
+{return {EGGameData::Resolve(TEXT("NS_PersonalShieldImpact")),EGGameData::Resolve(TEXT("NS_PersonalShieldBreak"))};}
 void UEGHitFeedbackComponent::BeginPlay()
 {
  Super::BeginPlay();Unit=Cast<AEGChessUnit>(GetOwner());
@@ -75,7 +74,7 @@ bool UEGHitFeedbackComponent::BuildPool()
 }
 bool UEGHitFeedbackComponent::PlayShieldEffect(int32 Slot,FVector Point,float Scale,const FEGCombatResolution& Receipt)
 {
- const auto& Path=Receipt.bPersonalShieldDepleted?ShieldBreakPath:ShieldContactPath;
+ const auto& Path=Receipt.bPersonalShieldDepleted?EGGameData::Resolve(TEXT("NS_PersonalShieldBreak")):EGGameData::Resolve(TEXT("NS_PersonalShieldImpact"));
  auto* System=TSoftObjectPtr<UNiagaraSystem>(Path).LoadSynchronous();
  auto* Target=Unit.Get();
  if(!IsValid(System)||!Target||!Target->GetRootComponent())return false;

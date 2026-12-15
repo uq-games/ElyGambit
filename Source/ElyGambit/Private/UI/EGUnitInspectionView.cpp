@@ -1,4 +1,5 @@
 #include "UI/EGUnitInspectionView.h"
+#include "EGGameConfigDataAsset.h"
 #include "UI/EGUnitInformation.h"
 #include "Character/EGChessUnit.h"
 #include "Components/EGHeroSkillComponent.h"
@@ -98,7 +99,7 @@ FEGUnitInspectionView FEGUnitInspectionView::Capture(const AEGChessUnit* Unit,co
    const auto Phase=Attached&&Attached->IsBoss()?Boss->GetBossPhase():EEGCorruptionBossPhase::First;
    View.BossArtworkPhase=(Phase==EEGCorruptionBossPhase::Second||(Phase==EEGCorruptionBossPhase::Finished&&Boss->IsPhaseTwo()))?2:1;
    auto Add=[&View](const TCHAR* Id,const TCHAR* Title,const FString& Description,const TCHAR* Icon)
-   {View.EnemySkills.Add({FName(Id),FText::FromString(Title),FText::FromString(Description),FString(TEXT("/Game/Assets/UI/SkillIcons/Enemies20261110/"))+Icon});};
+   {View.EnemySkills.Add({FName(Id),FText::FromString(Title),FText::FromString(Description),FString(Icon)});};
    Add(TEXT("arrow"),TEXT("射击"),BossBasicText,TEXT("T_Boss_Arrow"));
    Add(TEXT("pulse"),TEXT("侵蚀脉冲"),FString::Printf(TEXT("锁定目标，预警%.1f秒后对目标周围%.1f格内的对手造成%.0f%%攻击力伤害。"),Boss->FirstPulseWarningSeconds,Boss->FirstPulseRadiusCells,Boss->FirstPulseDamageMultiplier*100.f),TEXT("T_Boss_Pulse"));
    Add(TEXT("barrier"),TEXT("侵蚀壁垒"),FString::Printf(TEXT("第一条生命耗尽时展开壁垒，耐久为该生命的%.0f%%，持续%.1f秒。打破后%.1f秒内受到伤害提高%.0f%%；超时对敌方队伍造成各自最大生命%.0f%%的伤害。"),Boss->BarrierHealthRatio*100.f,Boss->BarrierDurationSeconds,Boss->BreakWeaknessSeconds,(Boss->BreakDamageMultiplier-1.f)*100.f,Boss->BarrierFailureHealthRatio*100.f),TEXT("T_Boss_Barrier"));
@@ -111,7 +112,7 @@ FEGUnitInspectionView FEGUnitInspectionView::Capture(const AEGChessUnit* Unit,co
   {
    const auto* Monster=View.Definition->MonsterAttack.Get();
    auto Add=[&View](const TCHAR* Id,EEGSkillInfoKind Kind,const FString& Description,const TCHAR* Icon)
-   {View.EnemySkills.Add({FName(Id),View.Definition->GetPlayerFacingSkillSectionName(Kind),FText::FromString(Description),FString(TEXT("/Game/Assets/UI/SkillIcons/Enemies20261110/"))+Icon});};
+   {View.EnemySkills.Add({FName(Id),View.Definition->GetPlayerFacingSkillSectionName(Kind),FText::FromString(Description),FString(Icon)});};
    FString Basic;
    if(Monster->AttackType==EEGMonsterAttackType::Heal)Basic=FString::Printf(TEXT("治疗同阵营目标，恢复其最大生命的%.0f%%。"),Monster->HealHealthRatio*100.f);
    else Basic=Monster->AttackType==EEGMonsterAttackType::Melee?TEXT("近战攻击目标，造成攻击力等量的伤害。"):TEXT("向目标发射投射物，造成攻击力等量的伤害。");
@@ -129,7 +130,7 @@ FEGUnitInspectionView FEGUnitInspectionView::Capture(const AEGChessUnit* Unit,co
     }
     Add(TEXT("ultimate"),EEGSkillInfoKind::Ultimate,Ultimate,Monster->Ultimate==EEGMonsterUltimate::Shield?TEXT("T_Enemy_Shield"):Monster->Ultimate==EEGMonsterUltimate::EnhancedShot?TEXT("T_Enemy_EnhancedShot"):Monster->Ultimate==EEGMonsterUltimate::TeamSpeed?TEXT("T_Enemy_Speed"):TEXT("T_Enemy_Seed"));
    }
-   if(View.Definition->bEliteEnemy)Add(TEXT("elite"),EEGSkillInfoKind::Passive,View.Definition->GetPlayerFacingSkillSection(EEGSkillInfoKind::Passive).ToString(),TEXT("T_Enemy_Shield"));
+   if(Unit->IsElite())Add(TEXT("elite"),EEGSkillInfoKind::Passive,View.Definition->GetPlayerFacingSkillSection(EEGSkillInfoKind::Passive).ToString(),TEXT("T_Enemy_Shield"));
   }
   else if(View.bEnemy)
   {
@@ -147,7 +148,7 @@ FEGUnitInspectionView FEGUnitInspectionView::Capture(const AEGChessUnit* Unit,co
      if(Description.IsEmpty())continue;
      const TCHAR* Id=Kind==EEGSkillInfoKind::Basic?TEXT("copy_basic"):Kind==EEGSkillInfoKind::Ultimate?TEXT("copy_ultimate"):TEXT("copy_passive");
      const TCHAR* Icon=Kind==EEGSkillInfoKind::Basic?TEXT("T_Enemy_Shot"):Kind==EEGSkillInfoKind::Ultimate?TEXT("T_Boss_Pulse"):TEXT("T_Enemy_Shield");
-     View.EnemySkills.Add({FName(Id),View.Definition->GetPlayerFacingSkillSectionName(Kind),Description,FString(TEXT("/Game/Assets/UI/SkillIcons/Enemies20261110/"))+Icon});
+     View.EnemySkills.Add({FName(Id),View.Definition->GetPlayerFacingSkillSectionName(Kind),Description,FString(Icon)});
     }
     FString RoleText;
     if(Copy)switch(Copy->GetCopyRole())
@@ -156,7 +157,7 @@ FEGUnitInspectionView FEGUnitInspectionView::Capture(const AEGChessUnit* Unit,co
      case EEGCorruptionRole::Ranged:RoleText=TEXT("大招造成伤害时，对目标周围其他对手追加相当于该伤害40%的伤害。");break;
      case EEGCorruptionRole::Support:RoleText=FString::Printf(TEXT("大招释放后，为周围其他同阵营单位回复%.0f点法力。"),Copy->SupportMana);break;
     }
-    if(!RoleText.IsEmpty())View.EnemySkills.Add({TEXT("copy_role"),FText::FromString(TEXT("侵蚀特性")),FText::FromString(RoleText),TEXT("/Game/Assets/UI/SkillIcons/Enemies20261110/T_Boss_Mark")});
+    if(!RoleText.IsEmpty())View.EnemySkills.Add({TEXT("copy_role"),FText::FromString(TEXT("侵蚀特性")),FText::FromString(RoleText),*EGGameData::Path(TEXT("T_Boss_Mark"))});
    }
   }
  }

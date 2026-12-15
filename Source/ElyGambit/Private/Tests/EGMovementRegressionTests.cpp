@@ -1,3 +1,4 @@
+#include "Tests/EGCatalogFixture.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
@@ -29,7 +30,7 @@ bool FEGMovingTargetContinuity::RunTest(const FString&)
  Grid->Columns=20;Grid->Rows=8;Grid->PlayerRows=3;Grid->CellWidth=500.f;Grid->CellDepth=500.f;
  W->InitializeActorsForPlay(URL);W->BeginPlay();if(!TestNotNull(TEXT("Board"),Mode->GetBoard()))return false;
  Mode->GetBoard()->UseLayout(Grid);
- auto* Definition=NewObject<UEGHeroDefinition>(GI.Get());Definition->bBoardMovement=true;Definition->MoveSpeed=300.f;Definition->AttackRange=150.f;
+ auto* Definition=NewObject<UEGHeroDefinition>(GI.Get());EGFixture::Stats(Definition).bBoardMovement=true;EGFixture::Stats(Definition).MoveSpeed=300.f;EGFixture::Stats(Definition).AttackRange=150.f;
  FActorSpawnParameters Params;Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
  auto* Mover=W->SpawnActor<AEGChessUnit>(AEGChessUnit::StaticClass(),FVector(0,0,88),FRotator::ZeroRotator,Params);
  auto* Enemy=W->SpawnActor<AEGChessUnit>(AEGChessUnit::StaticClass(),FVector(1400,0,88),FRotator::ZeroRotator,Params);

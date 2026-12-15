@@ -27,7 +27,7 @@ FString UEGResourceAuditLibrary::TextureSourceId(UTexture2D* Texture)
 bool UEGResourceAuditLibrary::PrepareCardCompression(UTexture2D* Texture)
 {
 #if WITH_EDITOR
- if(!Texture||!Texture->GetPathName().StartsWith(TEXT("/Game/Assets/Cards/")))return false;
+ if(!Texture||!Texture->GetName().StartsWith(TEXT("T_Card_")))return false;
  Texture->Modify();Texture->CompressionSettings=TC_BC7;Texture->CompressionNone=false;
  Texture->DeferCompression=false;Texture->PostEditChange();return true;
 #else
@@ -85,7 +85,7 @@ FString UEGResourceAuditLibrary::CaptureMemorySample(const FString& Label,bool b
   {
    auto* T=*It;if(T->HasAnyFlags(RF_ClassDefaultObject)||!T->GetResource())continue;
    const uint64 Bytes=T->CalcTextureMemorySizeEnum(TMC_ResidentMips);
-   const bool bSpecial=T->LODGroup==TEXTUREGROUP_UI||T->GetPathName().StartsWith(TEXT("/Game/Assets/UI/"))||T->CompressionSettings==TC_Masks||T->Filter==TF_Nearest;
+   const bool bSpecial=T->LODGroup==TEXTUREGROUP_UI||T->GetName().StartsWith(TEXT("T_UI_"))||T->CompressionSettings==TC_Masks||T->Filter==TF_Nearest;
    const FString Flag=T->GetSizeX()>2048||T->GetSizeY()>2048?TEXT("large"):
     (T->NeverStream&&!bSpecial?TEXT("review_nonstreaming"):
      (T->GetNumMips()<=1&&!bSpecial&&FMath::Max(T->GetSizeX(),T->GetSizeY())>=512?TEXT("review_no_mips"):TEXT("")));

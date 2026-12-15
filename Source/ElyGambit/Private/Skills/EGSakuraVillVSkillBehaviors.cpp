@@ -345,7 +345,7 @@ void UEGSakuraSkillBehavior::ResolvePending(FPendingSlash Pending)
   {
    const auto* Attributes=Target->GetAttributes();
    if(!Attributes||!FMath::IsFinite(Attributes->GetHealth())||!FMath::IsFinite(Attributes->GetMaxHealth())||Attributes->GetMaxHealth()<=0.f)continue;
-   if(Target->GetDefinition()->HeroKind==EEGHeroKind::Generic&&!Target->GetDefinition()->bEliteEnemy
+   if(Target->GetDefinition()->HeroKind==EEGHeroKind::Generic&&!Target->IsElite()
       &&!Target->FindComponentByClass<UEGCorruptionCombatComponent>()
       &&Attributes->GetHealth()<=Attributes->GetMaxHealth()*D->ExecuteHealthFraction)
    {

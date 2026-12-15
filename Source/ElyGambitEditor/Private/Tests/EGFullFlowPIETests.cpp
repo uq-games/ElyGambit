@@ -38,6 +38,8 @@
 #include "Data/EGCardDefinition.h"
 #include "Data/EGHeroDefinition.h"
 #include "Data/EGRunDefinition.h"
+#include "Data/EGStigmataDefinition.h"
+#include "UI/Widget/EGDemoPanel.h"
 #include "Presentation/EGOpeningPresentation.h"
 #include "UI/HUD/EGHUD.h"
 #include "UI/Widget/EGOpeningWidget.h"
@@ -431,6 +433,21 @@ public:
    if(HUD->ShouldHideFinalResult()){Step=4;StateSince=Now;return false;}
    if(Now-StateSince<.4)return false;
    if(!Snapshot(World,TEXT("03_NaturalVictory.png")))return false;
+   const auto* Panel = HUD->GetRunPanel();
+   const auto* Summary = Panel ? Cast<UTextBlock>(Panel->GetWidgetFromName(TEXT("Text_RunHelp"))) : nullptr;
+   const auto* RouteInfo = UEGStigmataCatalog::Find(Route);
+   if (!Summary || !Summary->IsVisible() || !RouteInfo)
+    return Fail(TEXT("Final campaign summary or route is missing"));
+   const FString Displayed = Summary->GetText().ToString();
+   if (!Displayed.Contains(RouteInfo->Name.ToString()) || !Displayed.Contains(TEXT("7 / 7")) ||
+       !Displayed.Contains(FString::Printf(TEXT("侵蚀度 %d"), Match->GetCorruption())))
+    return Fail(TEXT("Final campaign summary does not match the settled run"));
+   for (const FName Id : Match->GetStigmataOwned())
+   {
+    const auto* Mark = UEGStigmataCatalog::Find(Id);
+    if (!Mark || !Displayed.Contains(Mark->Name.ToString()))
+     return Fail(TEXT("Missing owned stigmata in the final campaign summary"));
+   }
    Log(FString::Printf(TEXT("OUTCOME=natural_victory stage=%d route=%s corruption=%d"),Match->GetStageNumber(),*Route.ToString(),Match->GetCorruption()));
    if(!Test->TestEqual(TEXT("Final victory belongs to stage seven"),Match->GetStageNumber(),7))return true;
    VictoryWorld=World;VictoryMode=Mode;

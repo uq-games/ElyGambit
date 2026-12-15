@@ -1,4 +1,5 @@
 #if WITH_DEV_AUTOMATION_TESTS
+#include "Tests/EGCatalogFixture.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
 #include "Blueprint/WidgetTree.h"
@@ -143,9 +144,9 @@ bool FEGInspectionSkillTextContract::RunTest(const FString&)
  for(const EEGSkillInfoKind Kind:{EEGSkillInfoKind::Basic,EEGSkillInfoKind::Ultimate,EEGSkillInfoKind::Passive})
   TestTrue(TEXT("Combined Human description preserves each current section"), Hero->GetPlayerFacingSkillEffect().ToString().Contains(Hero->GetPlayerFacingSkillSection(Kind).ToString()));
  Hero->HeroKind=EEGHeroKind::Generic; Hero->SkillDefinition=nullptr;
- Hero->BasicDescription=FText::FromString(TEXT("普通攻击说明"));
- Hero->UltimateDescription=FText::GetEmpty();
- Hero->PassiveDescription=FText::FromString(TEXT("被动说明"));
+ EGFixture::Skill(Hero).BasicDescription=FText::FromString(TEXT("普通攻击说明"));
+ EGFixture::Skill(Hero).UltimateDescription=FText::GetEmpty();
+ EGFixture::Skill(Hero).PassiveDescription=FText::FromString(TEXT("被动说明"));
  TestEqual(TEXT("Other heroes retain authored basic text"), Hero->GetPlayerFacingSkillSection(EEGSkillInfoKind::Basic).ToString(), FString(TEXT("普通攻击说明")));
  TestTrue(TEXT("Missing ultimate description remains unknown rather than asserting absent skill"), Hero->GetPlayerFacingSkillSection(EEGSkillInfoKind::Ultimate).IsEmpty());
  TestEqual(TEXT("Other heroes retain authored passive text"), Hero->GetPlayerFacingSkillSection(EEGSkillInfoKind::Passive).ToString(), FString(TEXT("被动说明")));
@@ -224,8 +225,8 @@ bool FEGInspectionDetailsLayoutContract::RunTest(const FString&)
  CheckInspectionTree(*this,Saved->WidgetTree,TEXT("Saved"));
  const TSharedRef<SWidget> KeepSlate=Saved->TakeWidget();
  TStrongObjectPtr<UEGHeroDefinition> Hero(NewObject<UEGHeroDefinition>());
- Hero->HeroKind=EEGHeroKind::Generic;Hero->BasicDescription=FText::FromString(TEXT("普攻测试"));
- Hero->UltimateDescription=FText::FromString(TEXT("大招测试"));Hero->PassiveDescription=FText::FromString(TEXT("被动测试"));
+ Hero->HeroKind=EEGHeroKind::Generic;EGFixture::Skill(Hero).BasicDescription=FText::FromString(TEXT("普攻测试"));
+ EGFixture::Skill(Hero).UltimateDescription=FText::FromString(TEXT("大招测试"));EGFixture::Skill(Hero).PassiveDescription=FText::FromString(TEXT("被动测试"));
  Saved->Present(Hero.Get(),FText::GetEmpty());
  auto* Basic=Cast<UButton>(Saved->GetWidgetFromName(TEXT("Button_BasicInfo")));
  auto* Ultimate=Cast<UButton>(Saved->GetWidgetFromName(TEXT("Button_UltimateInfo")));

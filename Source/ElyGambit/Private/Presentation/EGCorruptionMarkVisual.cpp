@@ -1,4 +1,5 @@
 #include "Presentation/EGCorruptionMarkVisual.h"
+#include "EGGameConfigDataAsset.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "Character/EGChessUnit.h"
@@ -14,8 +15,6 @@
 
 namespace
 {
-const FSoftObjectPath CounterPath(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/MarkFeedback20261210/M_CorruptionMarkCounter.M_CorruptionMarkCounter"));
-const FSoftObjectPath DetonationPath(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/MarkFeedback20261210/NS_CorruptionMarkDetonation.NS_CorruptionMarkDetonation"));
 }
 
 AEGCorruptionMarkVisual::AEGCorruptionMarkVisual()
@@ -34,12 +33,12 @@ AEGCorruptionMarkVisual::AEGCorruptionMarkVisual()
 
 TArray<FSoftObjectPath> AEGCorruptionMarkVisual::GetPreloadPaths()
 {
- return {CounterPath,DetonationPath};
+ return {EGGameData::Resolve(TEXT("M_CorruptionMarkCounter")),EGGameData::Resolve(TEXT("NS_CorruptionMarkDetonation"))};
 }
 
 UNiagaraSystem* AEGCorruptionMarkVisual::LoadDetonationSystem()
 {
- return TSoftObjectPtr<UNiagaraSystem>(DetonationPath).LoadSynchronous();
+ return TSoftObjectPtr<UNiagaraSystem>(EGGameData::Resolve(TEXT("NS_CorruptionMarkDetonation"))).LoadSynchronous();
 }
 
 AEGCorruptionMarkVisual* AEGCorruptionMarkVisual::Spawn(AEGChessUnit& Source,AEGChessUnit& Target,
@@ -49,7 +48,7 @@ AEGCorruptionMarkVisual* AEGCorruptionMarkVisual::Spawn(AEGChessUnit& Source,AEG
  if(!World||World!=Target.GetWorld()||World->GetNetMode()==NM_DedicatedServer||
     !Round.IsValid()||Battle.GetRoundId()!=Round||!Battle.IsCombatRunning()||
     !IEGCombatant::Execute_IsAlive(&Source)||!IEGCombatant::Execute_IsAlive(&Target))return nullptr;
- auto* Material=TSoftObjectPtr<UMaterialInterface>(CounterPath).LoadSynchronous();
+ auto* Material=TSoftObjectPtr<UMaterialInterface>(EGGameData::Resolve(TEXT("M_CorruptionMarkCounter"))).LoadSynchronous();
  if(!Material)return nullptr;
 
  FActorSpawnParameters Params;

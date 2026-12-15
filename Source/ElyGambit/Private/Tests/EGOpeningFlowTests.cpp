@@ -4,7 +4,8 @@
 #include "EGProductionTestAssets.h"
 #include "Data/EGCardDefinition.h"
 #include "Data/EGHeroDefinition.h"
-#include "Data/EGSevenStageDefinition.h"
+#include "EGGameConfigDataAsset.h"
+#include "Data/EGRunDefinition.h"
 #include "Game/EGDemoGameMode.h"
 #include "Game/EGCardManager.h"
 #include "Game/EGMatchManager.h"
@@ -36,7 +37,7 @@ struct FOpeningFlowWorld
   FURL URL;if(bOpening)URL.AddOption(TEXT("EGOpening=1"));World->SetGameMode(URL);
   Mode=World->GetAuthGameMode<AEGDemoGameMode>();
   if(!Test.TestNotNull(TEXT("Opening fixture game mode"),Mode))return false;
-  Mode->RunDefinition=EGSevenStage::Build(Mode,Seed);
+  Mode->RunDefinition=UEGRunDefinition::ReadCampaign(Mode);
   auto* Scene=World->SpawnActor<AEGBoardSceneSettings>();
   auto* Grid=World->SpawnActor<AEGDeploymentBoard>();
   Cards=World->SpawnActor<AEGCardManager>();auto* Board=World->SpawnActor<AEGBoard>();

@@ -7,7 +7,8 @@
 #include "GameFramework/WorldSettings.h"
 #include "UObject/StrongObjectPtr.h"
 #include "EGProductionTestAssets.h"
-#include "Data/EGSevenStageDefinition.h"
+#include "EGGameConfigDataAsset.h"
+#include "Data/EGRunDefinition.h"
 #include "Data/EGCardDefinition.h"
 #include "Data/EGHeroDefinition.h"
 #include "Game/EGCardManager.h"
@@ -33,7 +34,7 @@ bool FEGEvolvedCardsRunTest::RunTest(const FString&)
  Grid->Columns=7;Grid->Rows=7;Grid->PlayerRows=3;Grid->NeutralRows=1;Cards->Board=Grid;
  World->InitializeActorsForPlay(URL);World->BeginPlay();
  auto* Roster=Mode->GetRoster();auto* Match=Mode->GetMatch();
- TStrongObjectPtr<UEGRunDefinition> Run(EGSevenStage::Build(GetTransientPackage(),Seed));
+ TStrongObjectPtr<UEGRunDefinition> Run(UEGRunDefinition::ReadCampaign(GetTransientPackage()));
  if(!TestNotNull(TEXT("Roster"),Roster)||!TestNotNull(TEXT("Match"),Match)||!TestNotNull(TEXT("Production card pool"),Run.Get()))return false;
  Cards->ConfigureRules(Run->CardRules,Roster);Cards->ConfigureRoundShop(Run.Get());
  UEGCardDefinition *Hua=nullptr,*Griseo=nullptr;

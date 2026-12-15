@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "EGUnitStats.h"
 #include "EGChessTypes.generated.h"
 
 class UEGHeroDefinition;
@@ -38,14 +39,6 @@ enum class EEGUnitState : uint8
 	Reviving
 };
 UENUM(BlueprintType)
-enum class EEGGrowthType : uint8
-{
-	Frontline,
-	Backline,
-	Support
-};
-
-UENUM(BlueprintType)
 enum class EEGHeroKind : uint8 { Generic=0, Pardofelis=1, Hua=3, Can=6, Mobius=8, CollapsedHua=9, Sakura=10, VillV=11, Eden=12, Aponia=13, Griseo=14, Knight=15, Elysia=16, GriseoAdult=17, ElysiaHerrscher=18 };
 UENUM(BlueprintType)
 enum class EEGHeroForm : uint8 { Base, Enhanced };
@@ -77,26 +70,6 @@ struct ELYGAMBIT_API FEGCombatResolution
    UPROPERTY(BlueprintReadOnly) bool bPeriodicDamage=false;
  /** Threshold execution is a distinct hit type and must not propagate through damage links. */
  UPROPERTY(BlueprintReadOnly) bool bExecution=false;
-};
-
-USTRUCT(BlueprintType)
-struct ELYGAMBIT_API FEGStatBlock
-{
-	GENERATED_BODY()
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AutoChess|Data")
-	float MaxHealth = 100.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AutoChess|Data")
-	float MaxMana = 100.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AutoChess|Data")
-	float AttackPower = 10.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AutoChess|Data")
-	float AttackSpeed = 1.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AutoChess|Data")
-	float Defense = 0.f;
 };
 
 UENUM(BlueprintType)

@@ -1,4 +1,5 @@
 #include "UI/EGCardPresentation.h"
+#include "EGGameConfigDataAsset.h"
 #include "UI/EGVisualStyle.h"
 #include "Data/EGHeroDefinition.h"
 #include "Data/EGMonsterAttackDefinition.h"
@@ -26,8 +27,7 @@ const FCardIdentity Identities[]={
 UTexture2D* CardTexture(FName Key)
 {
  if(Key.IsNone())return nullptr;
- const FString Folder=Key==TEXT("Pardo")?TEXT("Pardofelis"):Key==TEXT("Hua")?TEXT("FuHua"):Key==TEXT("HuaEnhanced")?TEXT("FuHuaEnhanced"):Key.ToString();
- return FEGVisualStyle::Texture(*(FString(TEXT("/Game/Assets/Cards/"))+Folder+TEXT("/T_Card_")+Key.ToString()));
+ return EGGameData::Load<UTexture2D>(FName(*(TEXT("T_Card_")+Key.ToString())));
 }
 
 // Missing optional artwork should not cause synchronous disk loads on every
@@ -46,8 +46,8 @@ int32 CorruptionPhaseForImage(const UImage* Image)
  const auto* Texture=Image?Cast<UTexture2D>(Image->GetBrush().GetResourceObject()):nullptr;
  if(!Texture)return 0;
  const FString Path=Texture->GetPathName();
- if(Path==TEXT("/Game/Assets/Cards/Enemies/T_Card_Corruption_Phase1.T_Card_Corruption_Phase1"))return 1;
- if(Path==TEXT("/Game/Assets/Cards/Enemies/T_Card_Corruption_Phase2.T_Card_Corruption_Phase2"))return 2;
+ if(Path==*EGGameData::Path(TEXT("T_Card_Corruption_Phase1")))return 1;
+ if(Path==*EGGameData::Path(TEXT("T_Card_Corruption_Phase2")))return 2;
  return 0;
 }
 
@@ -93,7 +93,7 @@ void ApplyCorruptionPhase(UWidgetTree* Tree,UImage* Image)
   Badge->SetBrush(FEGVisualStyle::Rounded(FLinearColor(.026f,.012f,.052f,.95f),30.f,FLinearColor(.73f,.56f,.32f,1.f),1.f));
   Badge->SetVisibility(ESlateVisibility::HitTestInvisible);Place(Badge,FAnchors(.04f,.03f,.18f,.13f),3);
   auto* Mark=Tree->ConstructWidget<UImage>(UImage::StaticClass(),FName(*(Prefix+TEXT("Mark"))));
-  FSlateBrush MarkBrush;MarkBrush.DrawAs=ESlateBrushDrawType::Image;MarkBrush.SetResourceObject(FEGVisualStyle::Texture(TEXT("/Game/Assets/UI/SkillIcons/Enemies20261110/T_EnemySkillAtlas")));
+  FSlateBrush MarkBrush;MarkBrush.DrawAs=ESlateBrushDrawType::Image;MarkBrush.SetResourceObject(FEGVisualStyle::Texture(*EGGameData::Path(TEXT("T_EnemySkillAtlas"))));
   MarkBrush.SetUVRegion(FBox2D(FVector2D(.75f,.75f),FVector2D(1.f,1.f)));Mark->SetBrush(MarkBrush);
   Mark->SetVisibility(ESlateVisibility::HitTestInvisible);Place(Mark,FAnchors(.055f,.04f,.165f,.12f),4);
  }
@@ -130,7 +130,7 @@ void ApplyCorruptionAspect(UWidgetTree* Tree,UImage* Image)
 {
  if(!Tree||!Image)return;
  const auto* Texture=Cast<UTexture2D>(Image->GetBrush().GetResourceObject());
- const bool bSpecial=Texture&&Texture->GetPathName()==TEXT("/Game/Assets/Cards/Enemies/T_Card_Corruption.T_Card_Corruption");
+ const bool bSpecial=Texture&&Texture->GetPathName()==*EGGameData::Path(TEXT("T_Card_Corruption"));
  const FName BackplateName(*(Image->GetName()+TEXT("_AspectBackplate")));
  auto* Backplate=Cast<UImage>(Tree->FindWidget(BackplateName));
  if(!bSpecial&&!Backplate)return;
@@ -206,26 +206,26 @@ UTexture2D* FEGCardPresentation::ArtworkForHero(const UEGHeroDefinition* Definit
  // copied Elysia use their own HeroId and retain their existing card art.
  if(Definition->HeroId==FName(TEXT("ElysiaCorruption")))
  {
-  if(auto* Art=OptionalArtwork(TEXT("/Game/Assets/Cards/Enemies/T_Card_Corruption_Phase1")))return Art;
-  if(auto* Art=OptionalArtwork(TEXT("/Game/Assets/Cards/Enemies/T_Card_Corruption")))return Art;
+  if(auto* Art=OptionalArtwork(*EGGameData::Path(TEXT("T_Card_Corruption_Phase1"))))return Art;
+  if(auto* Art=OptionalArtwork(*EGGameData::Path(TEXT("T_Card_Corruption"))))return Art;
  }
  if(const auto* Monster=Definition->MonsterAttack.Get())
  {
-  const TCHAR* Path=nullptr;
+  FString Path;
   switch(Monster->Ultimate)
   {
-   case EEGMonsterUltimate::Shield:Path=TEXT("/Game/Assets/Cards/Enemies/T_Card_Chest");break;
-   case EEGMonsterUltimate::EnhancedShot:Path=TEXT("/Game/Assets/Cards/Enemies/T_Card_Eye");break;
-   case EEGMonsterUltimate::TeamSpeed:Path=TEXT("/Game/Assets/Cards/Enemies/T_Card_Spore");break;
-   case EEGMonsterUltimate::CrystalSeed:Path=TEXT("/Game/Assets/Cards/Enemies/T_Card_Flower");break;
+   case EEGMonsterUltimate::Shield:Path=*EGGameData::Path(TEXT("T_Card_Chest"));break;
+   case EEGMonsterUltimate::EnhancedShot:Path=*EGGameData::Path(TEXT("T_Card_Eye"));break;
+   case EEGMonsterUltimate::TeamSpeed:Path=*EGGameData::Path(TEXT("T_Card_Spore"));break;
+   case EEGMonsterUltimate::CrystalSeed:Path=*EGGameData::Path(TEXT("T_Card_Flower"));break;
    default:break;
   }
-  if(Path)if(auto* Art=OptionalArtwork(Path))return Art;
+  if(!Path.IsEmpty())if(auto* Art=OptionalArtwork(Path))return Art;
  }
  else if(auto* Art=CardTexture(CharacterKey(Definition)))return Art;
  // Runtime variants without an approved identity can carry authored form art.
  // Guard incomplete split definitions before calling their checked accessor.
- if(!Definition->bUseSplitConfiguration||Definition->PresentationDefinition)
+ if(Definition->PresentationDefinition)
   return OptionalArtwork(Definition->GetFormArtwork().ToSoftObjectPath().ToString());
  return nullptr;
 }

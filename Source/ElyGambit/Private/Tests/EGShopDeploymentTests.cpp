@@ -61,6 +61,15 @@ bool FEGShopDeploymentTransactions::RunTest(const FString&)
  Cards->SetPreparationEnabled(false);const int32 CombatRevision=Cards->GetShopSlotRevision(0);
  TestFalse(TEXT("No direct deployment outside preparation"),Cards->TryBuyShopAndDeploy(0,CombatRevision,{3,0}));
  TestTrue(TEXT("Ordinary hand purchase still allowed"),Cards->BuyShopSlotExpected(0,CombatRevision));
+ // A new run may choose a different balance without editing its definition.
+ const int64 PreviousBalance = Cards->GetGold();
+ Cards->ConfigureRoundShop(Run, TOptional<int32>(100));
+ TestEqual(TEXT("Invalid override leaves the previous transaction intact"), Cards->GetGold(), PreviousBalance);
+ Cards->ConfigureRoundShop(Run, TOptional<int32>(17));
+ TestEqual(TEXT("Shop consumes the captured opening balance"), Cards->GetGold(), int64(17));
+ TestEqual(TEXT("The authored economy remains reusable"), Run->StartingGold, 0);
+ Cards->ConfigureRoundShop(Run);
+ TestEqual(TEXT("A later unpatched run receives the authored balance"), Cards->GetGold(), int64(0));
  return true;
 }
 #endif

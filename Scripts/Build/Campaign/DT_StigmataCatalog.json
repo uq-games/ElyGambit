@@ -1,0 +1,142 @@
+{
+  "LoveBeginning": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Stigmata_LoveBeginning.DA_Stigmata_LoveBeginning"
+    },
+    "SortOrder": 1,
+    "Weight": 1
+  },
+  "Flawless": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Stigmata_Flawless.DA_Stigmata_Flawless"
+    },
+    "SortOrder": 2,
+    "Weight": 1
+  },
+  "OriginFlower": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Route_OriginFlower.DA_Route_OriginFlower"
+    },
+    "SortOrder": 3,
+    "Weight": 1
+  },
+  "Story": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Route_Story.DA_Route_Story"
+    },
+    "SortOrder": 4,
+    "Weight": 1
+  },
+  "Unity": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Route_Unity.DA_Route_Unity"
+    },
+    "SortOrder": 5,
+    "Weight": 1
+  },
+  "Deliverance": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Stigmata_Deliverance.DA_Stigmata_Deliverance"
+    },
+    "SortOrder": 6,
+    "Weight": 1
+  },
+  "Discipline": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Stigmata_Discipline.DA_Stigmata_Discipline"
+    },
+    "SortOrder": 7,
+    "Weight": 1
+  },
+  "Gold": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Stigmata_Gold.DA_Stigmata_Gold"
+    },
+    "SortOrder": 8,
+    "Weight": 1
+  },
+  "Helix": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Stigmata_Helix.DA_Stigmata_Helix"
+    },
+    "SortOrder": 9,
+    "Weight": 1
+  },
+  "Decimation": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Stigmata_Decimation.DA_Stigmata_Decimation"
+    },
+    "SortOrder": 10,
+    "Weight": 1
+  },
+  "Wisdom": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Stigmata_Wisdom.DA_Stigmata_Wisdom"
+    },
+    "SortOrder": 11,
+    "Weight": 1
+  },
+  "Setsuna": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Stigmata_Setsuna.DA_Stigmata_Setsuna"
+    },
+    "SortOrder": 12,
+    "Weight": 1
+  },
+  "Daybreak": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Stigmata_Daybreak.DA_Stigmata_Daybreak"
+    },
+    "SortOrder": 13,
+    "Weight": 1
+  },
+  "Infinity": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Stigmata_Infinity.DA_Stigmata_Infinity"
+    },
+    "SortOrder": 14,
+    "Weight": 1
+  },
+  "Stars": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Stigmata_Stars.DA_Stigmata_Stars"
+    },
+    "SortOrder": 15,
+    "Weight": 1
+  },
+  "Vicissitude": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Stigmata_Vicissitude.DA_Stigmata_Vicissitude"
+    },
+    "SortOrder": 16,
+    "Weight": 1
+  },
+  "Reverie": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Stigmata_Reverie.DA_Stigmata_Reverie"
+    },
+    "SortOrder": 17,
+    "Weight": 1
+  },
+  "DuskStreet": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Stigmata_DuskStreet.DA_Stigmata_DuskStreet"
+    },
+    "SortOrder": 18,
+    "Weight": 1
+  },
+  "Kindred": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Stigmata_Kindred.DA_Stigmata_Kindred"
+    },
+    "SortOrder": 19,
+    "Weight": 1
+  },
+  "LastBanquet": {
+    "Reward": {
+      "refPath": "/Game/Blueprints/Data/Stigmata/DA_Stigmata_LastBanquet.DA_Stigmata_LastBanquet"
+    },
+    "SortOrder": 20,
+    "Weight": 1
+  }
+}

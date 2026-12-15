@@ -438,6 +438,16 @@ bool AEGChessUnit::RefreshPreparationLevel(int32 Level)
 	return true;
 }
 
+void AEGChessUnit::ApplyEncounterScaling(int32 Level, float HealthScale, float AttackScale, bool bAsElite)
+{
+    if (!Configuration || !AbilitySystem || !HasAuthority()) return;
+    const auto Stats = Configuration->EvaluateStats(Level);
+    bEncounterElite = bAsElite;
+    AbilitySystem->SetNumericAttributeBase(UEGAttributeSet::GetMaxHealthAttribute(), Stats.MaxHealth * HealthScale);
+    AbilitySystem->SetNumericAttributeBase(UEGAttributeSet::GetHealthAttribute(), Stats.MaxHealth * HealthScale);
+    AbilitySystem->SetNumericAttributeBase(UEGAttributeSet::GetAttackPowerAttribute(), Stats.AttackPower * AttackScale);
+}
+
 void AEGChessUnit::ApplyLevelAttributes(int32 Level)
 {
 	const FEGStatBlock Stats = Configuration->EvaluateStats(Level);

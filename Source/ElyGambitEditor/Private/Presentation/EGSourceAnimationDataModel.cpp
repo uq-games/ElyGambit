@@ -1,4 +1,5 @@
 #include "Presentation/EGSourceAnimationDataModel.h"
+#include "Validation/EGAuthoringScope.h"
 
 #if WITH_EDITOR
 #include "Animation/AnimData/AnimDataModel.h"
@@ -20,15 +21,15 @@ public:
 		if (Animation && Animation->IsA<UAnimSequence>())
 		{
 			const FString Path = Animation->GetPathName();
-			if (Path.StartsWith(TEXT("/Game/Assets/Characters/")) && !Path.Contains(TEXT("/Dependencies/")) &&
+			if (Path.StartsWith(EGAuthoringScope::Get(TEXT("AssetsCharacters"))) && !Path.Contains(TEXT("/Dependencies/")) &&
 				(Path.Contains(TEXT("/Animations/NormalAttack/")) || Path.Contains(TEXT("/Animations/Ultimate/")) ||
 				 Path.Contains(TEXT("/Animations/Combined/NormalAttack/")) || Path.Contains(TEXT("/Animations/Combined/Ultimate/")) ||
 				 Path.Contains(TEXT("/Animations/Idle/")) || Path.Contains(TEXT("/Animations/Boss/")) ||
 				 Path.Contains(TEXT("/Animations/NativeLocomotion20261024/")) ||
-				 Path.StartsWith(TEXT("/Game/Assets/Characters/Elysia/Animations/C1/")) ||
-				 Path.StartsWith(TEXT("/Game/Assets/Characters/Elysia/Animations/C1/")) ||
-				 Path.StartsWith(TEXT("/Game/Assets/Characters/Griseo/Animations/Combat/")) ||
-				 (Path.StartsWith(TEXT("/Game/Assets/Characters/VillV/Animations/")) &&
+				 Path.StartsWith(EGAuthoringScope::Get(TEXT("AnimationsC1"))) ||
+				 Path.StartsWith(EGAuthoringScope::Get(TEXT("AnimationsC1"))) ||
+				 Path.StartsWith(EGAuthoringScope::Get(TEXT("Combat"))) ||
+				 (Path.StartsWith(EGAuthoringScope::Get(TEXT("Animations"))) &&
 				  (Path.Contains(TEXT("/Gatling/")) || Path.Contains(TEXT("/Cannon/"))))))
 			{
 				UE_LOG(LogTemp, Verbose, TEXT("HI3 original bone-name model: %s"), *Path);

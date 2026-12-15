@@ -267,7 +267,7 @@ public:
    {
     Unit->GetCombat()->SetComponentTickEnabled(false);
     Unit->GetHeroSkill()->SetComponentTickEnabled(false);
-    if(Unit->GetDefinition()&&Unit->GetDefinition()->bEliteEnemy)Copies.Add(Unit);
+    if(Unit->GetDefinition()&&Unit->IsElite())Copies.Add(Unit);
    }
    if(!Test->TestTrue(TEXT("Encounter has an elite copy"),!Copies.IsEmpty()))return true;
    Round=Mode->BattleRules->GetRoundId();
@@ -1317,7 +1317,7 @@ public:
     auto& Enemy=Enemies.AddDefaulted_GetRef();
     Enemy.Unit=Unit;Enemy.Foot=Unit->GetActorLocation();
     Enemy.Foot.Z=Board->CellToWorld({0,0}).Z-Board->UnitCenterHeight+5.f;
-    Enemy.System=(Profile&&!Source->bEliteEnemy)?TEXT("NS_EnemyStageArrival"):TEXT("NS_CorruptionStageArrival");
+    Enemy.System=(Profile&&!Unit->IsElite())?TEXT("NS_EnemyStageArrival"):TEXT("NS_CorruptionStageArrival");
     Enemy.Radius=FMath::Clamp(Profile?Profile->BodyRadius:FMath::Max(90.f,Source->GetPresentationPickRadius()),36.f,200.f);
     Enemy.bWasHidden=Unit->IsHidden();
    }

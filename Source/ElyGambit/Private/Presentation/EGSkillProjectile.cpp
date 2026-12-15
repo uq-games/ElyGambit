@@ -1,4 +1,5 @@
 #include "Presentation/EGSkillProjectile.h"
+#include "EGGameConfigDataAsset.h"
 #include "Presentation/EGChessNiagaraBurst.h"
 #include "Components/EGCombatAudioComponent.h"
 #include "Components/EGBattleContextComponent.h"
@@ -17,7 +18,6 @@
 #include "Engine/StaticMesh.h"
 #include "NiagaraComponent.h"
 #include "NiagaraSystem.h"
-#include "UObject/ConstructorHelpers.h"
 namespace
 {
  FVector SampleSummonOffset(const UEGSourceSummonDefinition* Motion,float Alpha)
@@ -32,7 +32,7 @@ namespace
 AEGSkillProjectile::AEGSkillProjectile()
 {
  PrimaryActorTick.bCanEverTick=true;Visual=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Visual"));SetRootComponent(Visual);
- static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere"));Visual->SetStaticMesh(Sphere.Object);
+ auto* Sphere = IsTemplate() ? nullptr : EGGameData::Load<UStaticMesh>(TEXT("Sphere"));Visual->SetStaticMesh(Sphere);
  Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);Visual->SetRelativeScale3D(FVector(.09));SetActorEnableCollision(false);
 }
 FEGThrownSummonFlightState AEGSkillProjectile::CaptureThrownSummonFlight() const

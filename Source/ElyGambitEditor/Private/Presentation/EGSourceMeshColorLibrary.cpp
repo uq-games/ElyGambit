@@ -1,4 +1,5 @@
-﻿#include "Presentation/EGSourceMeshColorLibrary.h"
+#include "Presentation/EGSourceMeshColorLibrary.h"
+#include "Validation/EGAuthoringScope.h"
 #include "Engine/StaticMesh.h"
 #if WITH_EDITOR
 #include "MeshDescription.h"
@@ -9,7 +10,7 @@ bool UEGSourceMeshColorLibrary::RestoreSourceVertexColors(UStaticMesh* Mesh,cons
  const TArray<FVector2D>& UVs,const TArray<FLinearColor>& Colors,bool bNormalizeTransport,FString& Result)
 {
 #if WITH_EDITOR
- if(!Mesh || !Mesh->GetPathName().StartsWith(TEXT("/Game/Assets/Characters/"))
+ if(!Mesh || !Mesh->GetPathName().StartsWith(EGAuthoringScope::Get(TEXT("AssetsCharacters")))
   || !Mesh->GetPathName().Contains(TEXT("/Effects/Meshes/")) || Positions.IsEmpty()
   || (!UVs.IsEmpty() && Positions.Num()!=UVs.Num()) || Positions.Num()!=Colors.Num()) {Result=TEXT("Invalid owned FX mesh or source attribute counts");return false;}
  for(int32 I=0;I<Positions.Num();++I)

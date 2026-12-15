@@ -1,3 +1,4 @@
+#include "Tests/EGCatalogFixture.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
@@ -31,7 +32,7 @@ bool FEGDifficultyCorruptionDamageTest::RunTest(const FString&)
  if(!TestNotNull(TEXT("Fixture game mode"),Mode))return false;
  Mode->bAutoStart=false;World->InitializeActorsForPlay(URL);World->BeginPlay();
  auto* Definition=NewObject<UEGHeroDefinition>(GI.Get());
- Definition->BaseStats.MaxHealth=1000.f;Definition->BaseStats.MaxMana=100.f;Definition->BaseStats.Defense=0.f;
+ EGFixture::Stats(Definition).BaseStats.MaxHealth=1000.f;EGFixture::Stats(Definition).BaseStats.MaxMana=100.f;EGFixture::Stats(Definition).BaseStats.Defense=0.f;
  auto Spawn=[&](EEGFaction Faction,FVector Location)->AEGChessUnit*
  {
   FActorSpawnParameters Params;Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;

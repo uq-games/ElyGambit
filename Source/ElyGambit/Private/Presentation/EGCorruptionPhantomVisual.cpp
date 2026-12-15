@@ -1,4 +1,5 @@
 #include "Presentation/EGCorruptionPhantomVisual.h"
+#include "EGGameConfigDataAsset.h"
 #include "Character/EGChessUnit.h"
 #include "Components/EGBattleContextComponent.h"
 #include "Components/EGCorruptionCombatComponent.h"
@@ -28,19 +29,14 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
-#include "UObject/ConstructorHelpers.h"
 
 namespace
 {
-const FSoftObjectPath TracePath(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/MimicImpact20261210/NS_CorruptionMimicTrace.NS_CorruptionMimicTrace"));
-const FSoftObjectPath AreaPath(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/MimicImpact20261210/NS_CorruptionMimicArea.NS_CorruptionMimicArea"));
-const FSoftObjectPath VictimPath(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/MimicImpact20261210/NS_CorruptionMimicVictim.NS_CorruptionMimicVictim"));
-const FSoftObjectPath WardPath(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/MimicImpact20261210/NS_CorruptionMimicWard.NS_CorruptionMimicWard"));
 }
 
 TArray<FSoftObjectPath> AEGCorruptionPhantomVisual::GetImpactPreloadPaths()
 {
- return {TracePath, AreaPath, VictimPath, WardPath};
+ return {EGGameData::Resolve(TEXT("NS_CorruptionMimicTrace")), EGGameData::Resolve(TEXT("NS_CorruptionMimicArea")), EGGameData::Resolve(TEXT("NS_CorruptionMimicVictim")), EGGameData::Resolve(TEXT("NS_CorruptionMimicWard"))};
 }
 
 AEGCorruptionPhantomVisual::AEGCorruptionPhantomVisual()
@@ -50,11 +46,11 @@ AEGCorruptionPhantomVisual::AEGCorruptionPhantomVisual()
  Body=CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("PhantomBody"));Body->SetupAttachment(GetRootComponent());
  Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);Body->SetGenerateOverlapEvents(false);
  Body->SetCanEverAffectNavigation(false);Body->SetCastShadow(false);
- static ConstructorHelpers::FObjectFinder<UMaterialInterface> Ghost(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Materials/M_CorruptionPhantom"));
- PhantomMaterial=Ghost.Object;
- static ConstructorHelpers::FObjectFinderOptional<USoundBase> ImpactSound(TEXT("/Game/Assets/FXs/UltraFXWarrior/Demo/Resource/Sounds/SoundWave/SW_impact_star.SW_impact_star"));
- static ConstructorHelpers::FObjectFinderOptional<USoundBase> ShieldSound(TEXT("/Game/Assets/FXs/UltraFXWarrior/Demo/Resource/Sounds/SoundCue/SC_Block.SC_Block"));
- MimicImpactSound=ImpactSound.Get();MimicShieldSound=ShieldSound.Get();
+ auto* Ghost = IsTemplate() ? nullptr : EGGameData::Load<UMaterialInterface>(TEXT("M_CorruptionPhantom"));
+ PhantomMaterial=Ghost;
+ auto* ImpactSound = IsTemplate() ? nullptr : EGGameData::Load<USoundBase>(TEXT("SW_impact_star"));
+ auto* ShieldSound = IsTemplate() ? nullptr : EGGameData::Load<USoundBase>(TEXT("SC_Block"));
+ MimicImpactSound=ImpactSound;MimicShieldSound=ShieldSound;
 }
 AEGCorruptionPhantomVisual* AEGCorruptionPhantomVisual::Spawn(AEGChessUnit* Boss,const UEGHeroDefinition* BaseDefinition,FVector Location,FRotator Facing,float WindupDuration,FGuid ActionId)
 {
@@ -191,7 +187,7 @@ void AEGCorruptionPhantomVisual::SpawnTrace(FVector TargetLocation)
  const FVector Start=GetActorLocation()+FVector(0,0,76.f);
  const FVector Delta=TargetLocation-Start;
  if(Delta.SizeSquared()<=FMath::Square(10.f))return;
- if(auto* Trace=CreateCue(TSoftObjectPtr<UNiagaraSystem>(TracePath).LoadSynchronous(),*GetRootComponent(),Start))
+ if(auto* Trace=CreateCue(TSoftObjectPtr<UNiagaraSystem>(EGGameData::Resolve(TEXT("NS_CorruptionMimicTrace"))).LoadSynchronous(),*GetRootComponent(),Start))
  {
   // The beam module rotates its relative endpoint through the component basis.
   Trace->SetWorldRotation(FRotator::ZeroRotator);
@@ -219,13 +215,13 @@ void AEGCorruptionPhantomVisual::NotifyCast(FVector TargetLocation,float Radius,
  {
  case EEGCorruptionMimicCue::SelfShield:
  {
-  auto* Ward=TSoftObjectPtr<UNiagaraSystem>(WardPath).LoadSynchronous();
+  auto* Ward=TSoftObjectPtr<UNiagaraSystem>(EGGameData::Resolve(TEXT("NS_CorruptionMimicWard"))).LoadSynchronous();
   AEGMonsterEffectCueVisual::Spawn(Source.Get(),Source.Get(),Battle.Get(),Round,EEGMonsterEffectCue::Shield,Ward);
   break;
  }
  case EEGCorruptionMimicCue::AllTargets:
  {
-  auto* Burst=TSoftObjectPtr<UNiagaraSystem>(VictimPath).LoadSynchronous();
+  auto* Burst=TSoftObjectPtr<UNiagaraSystem>(EGGameData::Resolve(TEXT("NS_CorruptionMimicVictim"))).LoadSynchronous();
   for(const FVector& Point:HitPoints)
    SpawnFootprint(Burst,*GetRootComponent(),FEGCorruptionManifestation::GroundPoint(*GetWorld(),Point),1.f);
   break;
@@ -234,7 +230,7 @@ void AEGCorruptionPhantomVisual::NotifyCast(FVector TargetLocation,float Radius,
   if(Radius>0.f)
   {
    SpawnTrace(TargetLocation);
-   auto* Area=TSoftObjectPtr<UNiagaraSystem>(AreaPath).LoadSynchronous();
+   auto* Area=TSoftObjectPtr<UNiagaraSystem>(EGGameData::Resolve(TEXT("NS_CorruptionMimicArea"))).LoadSynchronous();
    SpawnFootprint(Area,*GetRootComponent(),FEGCorruptionManifestation::GroundPoint(*GetWorld(),TargetLocation),Radius/100.f);
   }
   break;

@@ -4,7 +4,8 @@
 #include "HAL/PlatformProcess.h"
 #include "Tests/EGProductionTestAssets.h"
 #include "UObject/StrongObjectPtr.h"
-#include "Data/EGSevenStageDefinition.h"
+#include "EGGameConfigDataAsset.h"
+#include "Data/EGRunDefinition.h"
 #include "Data/EGCardDefinition.h"
 #include "Data/EGHeroDefinition.h"
 #include "Game/EGDemoGameMode.h"
@@ -45,7 +46,7 @@ bool FEGSevenStageBossWaveRetryTest::RunTest(const FString&)
   ON_SCOPE_EXIT{World->BeginTearingDown();World->EndPlay(EEndPlayReason::Quit);Instance->Shutdown();World->DestroyWorld(false);GEngine->DestroyWorldContext(World);};
   World->GetWorldSettings()->DefaultGameMode=AEGDemoGameMode::StaticClass();FURL URL;World->SetGameMode(URL);
   auto* Mode=World->GetAuthGameMode<AEGDemoGameMode>();if(!TestNotNull(TEXT("Fixture mode"),Mode))return false;
-  Mode->RunDefinition=EGSevenStage::Build(Mode,Seed);if(!TestNotNull(TEXT("Production seven-stage run"),Mode->RunDefinition.Get()))return false;
+  Mode->RunDefinition=UEGRunDefinition::ReadCampaign(Mode);if(!TestNotNull(TEXT("Production seven-stage run"),Mode->RunDefinition.Get()))return false;
   auto* Scene=World->SpawnActor<AEGBoardSceneSettings>();auto* Grid=World->SpawnActor<AEGDeploymentBoard>();
   auto* Cards=World->SpawnActor<AEGCardManager>();auto* Board=World->SpawnActor<AEGBoard>();
   if(!TestNotNull(TEXT("Scene"),Scene)||!TestNotNull(TEXT("Grid"),Grid)||!TestNotNull(TEXT("Cards"),Cards)||!TestNotNull(TEXT("Board"),Board))return false;
@@ -118,7 +119,7 @@ bool FEGSevenStageEncounterRecoveryTest::RunTest(const FString&)
  ON_SCOPE_EXIT{World->BeginTearingDown();World->EndPlay(EEndPlayReason::Quit);Instance->Shutdown();World->DestroyWorld(false);GEngine->DestroyWorldContext(World);};
  World->GetWorldSettings()->DefaultGameMode=AEGDemoGameMode::StaticClass();FURL URL;World->SetGameMode(URL);
  auto* Mode=World->GetAuthGameMode<AEGDemoGameMode>();if(!TestNotNull(TEXT("Recovery fixture mode"),Mode))return false;
- Mode->RunDefinition=EGSevenStage::Build(Mode,Seed);if(!TestNotNull(TEXT("Production seven-stage run"),Mode->RunDefinition.Get()))return false;
+ Mode->RunDefinition=UEGRunDefinition::ReadCampaign(Mode);if(!TestNotNull(TEXT("Production seven-stage run"),Mode->RunDefinition.Get()))return false;
  auto* Scene=World->SpawnActor<AEGBoardSceneSettings>();auto* Grid=World->SpawnActor<AEGDeploymentBoard>();
  auto* Cards=World->SpawnActor<AEGCardManager>();auto* Board=World->SpawnActor<AEGBoard>();
  if(!TestNotNull(TEXT("Scene"),Scene)||!TestNotNull(TEXT("Grid"),Grid)||!TestNotNull(TEXT("Cards"),Cards)||!TestNotNull(TEXT("Board"),Board))return false;

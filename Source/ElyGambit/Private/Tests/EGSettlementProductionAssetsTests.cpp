@@ -68,7 +68,7 @@ bool FEGSettlementProductionAssets::RunTest(const FString&)
   auto* Presentation=Hero->PresentationDefinition.Get();
   if(!TestNotNull(Label(TEXT("hero's actual presentation")),Presentation))continue;
   TestEqual(Label(TEXT("formal card resolves the intended hero kind")),Hero->HeroKind,C.Kind);
-  TestTrue(Label(TEXT("formal hero uses its split presentation")),Hero->bUseSplitConfiguration);
+  TestTrue(Label(TEXT("formal hero has a presentation")),Hero->PresentationDefinition != nullptr);
   auto* Clip=Presentation->SettlementIdleAnimation.LoadSynchronous();
   if(!TestNotNull(Label(TEXT("configured settlement clip loads")),Clip))continue;
   TestTrue(Label(TEXT("configured settlement reference resolves to the loaded clip")),Presentation->SettlementIdleAnimation.ToSoftObjectPath()==FSoftObjectPath(Clip));

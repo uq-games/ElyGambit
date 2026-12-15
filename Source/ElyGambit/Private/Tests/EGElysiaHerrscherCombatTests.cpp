@@ -443,9 +443,9 @@ bool FEGHumanArrowContact::RunTest(const FString&)
  {
   FHumanWorld E(*this);if(!TestTrue(TEXT("Human production fixture"),E.Ready()))return false;
   auto* Main=E.Enemies[0];auto* Behind=E.Enemies[1];
-  auto* Stats=E.Human->GetDefinition()->StatsDefinition.Get();
+  auto* Stats=E.Human->GetDefinition()->CatalogUnit()->FindStats();
   if(!TestNotNull(TEXT("Human independent stats"),Stats))return false;
-  TGuardValue<float> MisconfiguredHitMana(Stats->ManaOnHit,7.f);
+  TGuardValue<float> MisconfiguredHitMana(const_cast<FEGUnitStatsRow*>(Stats)->ManaOnHit,7.f);
   const FVector Direction=(Main->GetActorLocation()-E.Human->GetActorLocation()).GetSafeNormal2D();
   Behind->SetActorLocation(Main->GetActorLocation()+Direction*500.f);
   for(int32 I=2;I<E.Enemies.Num();++I)E.Enemies[I]->SetActorLocation(Main->GetActorLocation()+FVector(0,1500,0));

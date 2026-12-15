@@ -1,4 +1,5 @@
 #include "Presentation/EGHumanOriginAuthoringLibrary.h"
+#include "Validation/EGAuthoringScope.h"
 
 #include "Presentation/EGCombatAnimInstance.h"
 #include "Presentation/EGSkillNotify.h"
@@ -50,7 +51,7 @@ bool UEGHumanOriginAuthoringLibrary::AddCandidateClothToPrivateBlueprint(
 {
  Error.Reset();
  auto Fail = [&Error](const TCHAR* Message) { Error = Message; return false; };
- constexpr const TCHAR* PrivatePrefix = TEXT("/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/");
+ const FString PrivatePrefix=EGAuthoringScope::Get(TEXT("HumanOriginRebuild20261107"));
  if (!Blueprint || !Mesh || !Blueprint->GetOutermost()->GetName().StartsWith(PrivatePrefix))
   return Fail(TEXT("Expected the new private HumanOrigin AnimBlueprint and a skeletal mesh."));
  if (!Blueprint->ParentClass || !Blueprint->ParentClass->IsChildOf(UEGCombatAnimInstance::StaticClass()) ||
@@ -179,7 +180,7 @@ bool UEGHumanOriginAuthoringLibrary::InstallOnTransientArtPiece(
 {
  Error.Reset();
  auto Fail = [&Error](const TCHAR* Message) { Error = Message; return false; };
- constexpr const TCHAR* PrivatePrefix = TEXT("/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/");
+ const FString PrivatePrefix=EGAuthoringScope::Get(TEXT("HumanOriginRebuild20261107"));
  UWorld* World = Body ? Body->GetWorld() : nullptr;
  if (!World || World->WorldType != EWorldType::PIE || !Body->GetOwner() ||
      !Body->GetOwner()->IsA<AEGArtPiece>() || !Body->GetOwner()->ActorHasTag(TEXT("HumanOriginClothProbe")) || !Candidate || !Hero ||

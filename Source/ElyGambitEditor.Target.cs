@@ -8,9 +8,9 @@ public class ElyGambitEditorTarget : TargetRules
 	public ElyGambitEditorTarget( TargetInfo Target) : base(Target)
 	{
 		Type = TargetType.Editor;
-		DefaultBuildSettings = BuildSettingsVersion.V7;
-		IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_8;
-		ExtraModuleNames.Add("ElyGambit");
+		DefaultBuildSettings = BuildSettingsVersion.Latest;
+		IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_9;
+		ExtraModuleNames.AddRange(new[] { "ElyGambitCore", "ElyGambitGameplay", "ElyGambitPresentation", "ElyGambitUI", "ElyGambit" });
 		ExtraModuleNames.Add("ElyGambitEditor");
 	}
 }

@@ -11,7 +11,6 @@ class UMaterialInstanceDynamic;
 class UEGHeroSkillComponent;
 class USkeletalMeshComponent;
 class UCurveFloat;
-class UEGNativeMeshPassDefinition;
 
 /** Deterministic samples of a supported source emitter; no gameplay or collision data. */
 USTRUCT(BlueprintType)
@@ -46,14 +45,11 @@ struct FEGSourceEffectTrack
  /** Original signed distortion-buffer pass. Its encoded data is never visible
      scene color; a per-world source composite owns the accumulation target. */
  UPROPERTY(EditAnywhere,BlueprintReadOnly) bool bSourceDistortion=false;
- /** Optional original fixed-function passes. Existing converted effects keep this empty. */
- UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UEGNativeMeshPassDefinition> NativePassDefinition;
  /** Source clip scalar/channel curves, named for the live native shader parameter. */
  UPROPERTY(EditAnywhere,BlueprintReadOnly) TMap<FName,TObjectPtr<UCurveFloat>> MaterialCurves;
  UPROPERTY(EditAnywhere,BlueprintReadOnly) TObjectPtr<UCurveFloat> VisibilityCurve;
  UPROPERTY(EditAnywhere,BlueprintReadOnly) TArray<FEGSourceEffectSample> Samples;
  bool IsSourceVisible(float Time) const;
- bool ApplyNativeRendering(UStaticMeshComponent* Component,UObject* LifetimeOwner,float Time) const;
 };
 
 /** Convert the sampled source rotation back into its view-plane axes before

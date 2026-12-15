@@ -1,4 +1,5 @@
 #include "Presentation/EGElysiaNativeAuthoringLibrary.h"
+#include "Validation/EGAuthoringScope.h"
 #include "Animation/AnimBoneCompressionCodec.h"
 #include "Animation/AnimBoneCompressionSettings.h"
 #include "UObject/UnrealType.h"
@@ -29,8 +30,8 @@ FString UEGElysiaNativeAuthoringLibrary::StageFormalPresentationPackage(UEGHeroD
 {
 #if WITH_EDITOR
     if(!IsRunningCommandlet()||!Hero||!Presentation
-        ||Hero->GetPathName()!=TEXT("/Game/Blueprints/Characters/Elysia/Data/Combat20261025/DA_Elysia.DA_Elysia")
-        ||Presentation->GetPathName()!=TEXT("/Game/Blueprints/Characters/Elysia/Data/Presentation/DA_C1_Presentation.DA_C1_Presentation")
+        ||Hero->GetPathName()!=EGAuthoringScope::Get(TEXT("DA_Elysia"))
+        ||Presentation->GetPathName()!=EGAuthoringScope::Get(TEXT("DA_C1_Presentation"))
         ||Hero->GetOutermost()->IsDirty())return FString();
     const FString Folder=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("ElysiaNative20261025/PendingFormal"))
         /FString::Printf(TEXT("%s_%u"),*FDateTime::Now().ToString(TEXT("%Y%m%d_%H%M%S")),FPlatformProcess::GetCurrentProcessId());
@@ -51,7 +52,7 @@ FString UEGElysiaNativeAuthoringLibrary::StageFormalPresentationPackage(UEGHeroD
 UStaticMesh* UEGElysiaNativeAuthoringLibrary::CreatePrivateStaticSourceMesh(const FString& PackageName,const FString& Document)
 {
 #if WITH_EDITOR
-    if (!PackageName.StartsWith(TEXT("/Game/Assets/Characters/Elysia/Effects/C1/Meshes/NativeDome/"))
+    if (!PackageName.StartsWith(EGAuthoringScope::Get(TEXT("NativeDome")))
         || !FPackageName::IsValidLongPackageName(PackageName) || FPackageName::DoesPackageExist(PackageName)
         || FindPackage(nullptr,*PackageName)) return nullptr;
     UPackage* Package=CreatePackage(*PackageName);
@@ -68,7 +69,7 @@ FString UEGElysiaNativeAuthoringLibrary::BuildPrivateStaticSourceMesh(UStaticMes
 {
 #if WITH_EDITOR
     // Existing extracted libraries and previously built candidates are immutable.
-    if (!Mesh || !Mesh->GetPathName().StartsWith(TEXT("/Game/Assets/Characters/Elysia/Effects/C1/Meshes/NativeDome/"))
+    if (!Mesh || !Mesh->GetPathName().StartsWith(EGAuthoringScope::Get(TEXT("NativeDome")))
         || Mesh->GetNumSourceModels()!=0) return TEXT("REJECTED_NONEMPTY_OR_NONPRIVATE_MESH");
     TSharedPtr<FJsonObject> Json;
     if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Document),Json) || !Json) return TEXT("INVALID_JSON");
@@ -139,7 +140,7 @@ bool UEGElysiaNativeAuthoringLibrary::SetPrivateCompressionPrecision(UObject* Co
 #if WITH_EDITOR
     if (!Cast<UAnimBoneCompressionCodec>(Codec) || !FMath::IsFinite(ErrorThreshold)
         || ErrorThreshold <= 0.f || ErrorThreshold > .001f
-        || !Codec->GetOutermost()->GetName().StartsWith(TEXT("/Game/Assets/Characters/Elysia/Animations/C1/"))) return false;
+        || !Codec->GetOutermost()->GetName().StartsWith(EGAuthoringScope::Get(TEXT("AnimationsC1")))) return false;
     // These codec classes expose editor properties to C++, but Python wraps them as
     // their base class and cannot resolve the subclass's ErrorThreshold property.
     FFloatProperty* Property = FindFProperty<FFloatProperty>(Codec->GetClass(), TEXT("ErrorThreshold"));
@@ -156,7 +157,7 @@ bool UEGElysiaNativeAuthoringLibrary::SetPrivateCompressionPrecision(UObject* Co
 FString UEGElysiaNativeAuthoringLibrary::AuditPrivateRendererFrames(USkeletalMesh* Mesh)
 {
 #if WITH_EDITOR
-    if (!Mesh || !Mesh->GetPathName().StartsWith(TEXT("/Game/Assets/Characters/Elysia/Meshes/C1/"))) return TEXT("{}");
+    if (!Mesh || !Mesh->GetPathName().StartsWith(EGAuthoringScope::Get(TEXT("MeshesC1")))) return TEXT("{}");
     const FMeshDescription* MD = Mesh->GetMeshDescription(0);
     if (!MD) return TEXT("{}");
     FSkeletalMeshConstAttributes Attr(*MD);
@@ -190,7 +191,7 @@ FString UEGElysiaNativeAuthoringLibrary::AuditPrivateRendererFrames(USkeletalMes
 bool UEGElysiaNativeAuthoringLibrary::ApplyPrivateSourceBindDocument(USkeletalMesh* Mesh, const FString& Document)
 {
 #if WITH_EDITOR
-    const FString Target=TEXT("/Game/Assets/Characters/Elysia/Meshes/C1/CorrectedParts/SK_C1_Body_A.SK_C1_Body_A");
+    const FString Target=EGAuthoringScope::Get(TEXT("SK_C1_Body_A"));
     if (!Mesh || Mesh->GetPathName()!=Target || Mesh->GetMorphTargets().Num()!=0 || Mesh->GetLODNum()!=1) return false;
     TSharedPtr<FJsonObject> Doc;
     if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Document),Doc) || !Doc.IsValid()) return false;
@@ -258,8 +259,8 @@ bool UEGElysiaNativeAuthoringLibrary::ApplyPrivateSourceBindDocument(USkeletalMe
 FString UEGElysiaNativeAuthoringLibrary::SamplePrivateSourcePose(UAnimSequence* Animation, USkeletalMesh* Mesh, double Time, bool bCompressed)
 {
 #if WITH_EDITOR
-    const FString AnimationPrefix=TEXT("/Game/Assets/Characters/Elysia/Animations/C1/");
-    const FString MeshPrefix=TEXT("/Game/Assets/Characters/Elysia/Meshes/C1/");
+    const FString AnimationPrefix=EGAuthoringScope::Get(TEXT("AnimationsC1"));
+    const FString MeshPrefix=EGAuthoringScope::Get(TEXT("MeshesC1"));
     if(!Animation || !Mesh || !Animation->GetPathName().StartsWith(AnimationPrefix) || !Mesh->GetPathName().StartsWith(MeshPrefix)
         || Animation->GetSkeleton()!=Mesh->GetSkeleton() || Animation->IsValidAdditive()
         || !FMath::IsFinite(Time) || Time<0. || Time>Animation->GetPlayLength()+.00001) return TEXT("{}");
@@ -303,7 +304,7 @@ FString UEGElysiaNativeAuthoringLibrary::SamplePrivateSourcePose(UAnimSequence* 
 UObject* UEGElysiaNativeAuthoringLibrary::ConfigurePrivateSafeCompression(UAnimBoneCompressionSettings* Settings, float ErrorThreshold)
 {
 #if WITH_EDITOR
-    if(!Settings || !Settings->GetPathName().StartsWith(TEXT("/Game/Assets/Characters/Elysia/Animations/C1/"))
+    if(!Settings || !Settings->GetPathName().StartsWith(EGAuthoringScope::Get(TEXT("AnimationsC1")))
         || !FMath::IsFinite(ErrorThreshold) || ErrorThreshold<=0.f || ErrorThreshold>.001f)return nullptr;
     UClass* Safe=LoadClass<UAnimBoneCompressionCodec>(nullptr,TEXT("/Script/ACLPlugin.AnimBoneCompressionCodec_ACLSafe"));
     if(!Safe)return nullptr;

@@ -5,8 +5,9 @@
 #include "Components/EGBattleContextComponent.h"
 #include "Components/EGCombatComponent.h"
 #include "Components/EGCorruptionCombatComponent.h"
-#include "Data/EGStigmataBalance.h"
-#include "Data/EGHeroGrowthSettings.h"
+#include "EGGameConfigDataAsset.h"
+#include "EGRunDataAsset.h"
+#include "EGGameConfigDataAsset.h"
 #include "Components/EGGameAudioComponent.h"
 #include "Components/EGHeroSkillComponent.h"
 #include "Components/EGVillVMechanismComponent.h"
@@ -158,6 +159,9 @@ bool AEGDemoGameMode::TransformEncounterCopies()
     }
     TSet<EEGHeroKind> Picked;
     const int32 E = GetMatch()->GetCorruption();
+    const auto* Campaign = EGGameData::Campaign();
+    const auto* StageTuning = Campaign ? Campaign->Stage(GetMatch()->GetStageNumber()) : nullptr;
+    if (!StageTuning) return false;
     const FRandomStream Before = EncounterRandom;
     for (int32 SlotIndex=0;SlotIndex<Slots.Num();++SlotIndex)
     {
@@ -175,12 +179,13 @@ bool AEGDemoGameMode::TransformEncounterCopies()
             const auto Hero = Candidates[Index];
             Definition = BaseHero(*RunDefinition,Hero.Definition->HeroKind);
             Picked.Add(Definition->HeroKind);
-            const auto& Tuning=UEGHeroGrowthSettings::Get();
-            Level=Tuning.ResolveEliteLevel(GetMatch()->GetStageNumber(),Hero.Level,E);
-            Definition=Tuning.MakeEliteDefinition(this,Definition,GetMatch()->GetStageNumber());
+            const auto& Price = EGGameData::Balance();
+            const int32 Bonus = E < Price.LowCorruption ? Price.CopyLevelBonusLow :
+                E <= Price.HighCorruption ? Price.CopyLevelBonusMid : Price.CopyLevelBonusHigh;
+            Level = int32(FMath::Clamp<int64>(int64(Hero.Level) + StageTuning->CopyExtraLevel + Bonus,
+                StageTuning->CopyMinimumLevel, MAX_int32));
             Candidates.RemoveAt(Index);
         }
-        if(!bCopy&&Definition){Definition=DuplicateObject<UEGHeroDefinition>(Definition,this);Definition->bEliteEnemy=true;}
         auto* Unit = Definition ? SpawnEnemy(Definition,Level,CopyCell(*Board,*Definition,Slot.Cell.X)) : nullptr;
         if (!Unit)
         {
@@ -192,6 +197,8 @@ bool AEGDemoGameMode::TransformEncounterCopies()
             EncounterRandom = Before;
             return false;
         }
+        Unit->ApplyEncounterScaling(Level, bCopy ? StageTuning->CopyHealthScale : StageTuning->HealthScale,
+            bCopy ? StageTuning->CopyAttackScale : StageTuning->AttackScale, true);
         EncounterCopies.Add(Unit);
         Unit->SetActorHiddenInGame(true);
         EncounterDisguises.Add(Unit->GetInstanceId(),Disguises[SlotIndex]);

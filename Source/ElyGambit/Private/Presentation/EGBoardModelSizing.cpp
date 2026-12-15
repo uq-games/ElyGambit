@@ -1,4 +1,5 @@
 #include "Presentation/EGBoardModelSizing.h"
+#include "EGGameConfigDataAsset.h"
 #include "Actor/EGBoard.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
@@ -242,7 +243,7 @@ float FEGBoardModelSizing::Resolve(const UEGHeroDefinition* Definition,const UOb
  if(Definition->HeroKind==EEGHeroKind::Elysia||Definition->HeroKind==EEGHeroKind::ElysiaHerrscher)
  {
   static TWeakObjectPtr<UEGHeroDefinition> AdultReference;
-  if(!AdultReference.IsValid())AdultReference=LoadObject<UEGHeroDefinition>(nullptr,TEXT("/Game/Blueprints/Characters/Eden/Data/DA_Eden.DA_Eden"));
+  if(!AdultReference.IsValid())AdultReference=EGGameData::Load<UEGHeroDefinition>(TEXT("DA_Eden"));
   float ReferenceWidth=0.f,ReferenceHeight=0.f,ReferenceTorso=0.f,ReferenceBodyHeight=0.f;
   float ElysiaTorso=0.f,ElysiaBodyHeight=0.f;
   if(AdultReference.IsValid()&&IdleBodySize(AdultReference.Get(),ReferenceWidth,ReferenceHeight)
@@ -264,7 +265,7 @@ float FEGBoardModelSizing::Resolve(const UEGHeroDefinition* Definition,const UOb
  else if(Definition->HeroKind==EEGHeroKind::CollapsedHua&&Definition->HeroId==TEXT("CollapsedHua"))
  {
   static TWeakObjectPtr<UEGHeroDefinition> HuaReference;
-  if(!HuaReference.IsValid())HuaReference=LoadObject<UEGHeroDefinition>(nullptr,TEXT("/Game/Blueprints/Characters/FuHua/Data/DA_Hua.DA_Hua"));
+  if(!HuaReference.IsValid())HuaReference=EGGameData::Load<UEGHeroDefinition>(TEXT("DA_Hua"));
   float ReferenceWidth=0.f,ReferenceHeight=0.f,ReferenceTorso=0.f,ReferenceBodyHeight=0.f;
   float FormTorso=0.f,FormBodyHeight=0.f;
   if(HuaReference.IsValid()&&IdleBodySize(HuaReference.Get(),ReferenceWidth,ReferenceHeight)
@@ -306,8 +307,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGCollapsedHuaBoardHeight,
  EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FEGCollapsedHuaBoardHeight::RunTest(const FString&)
 {
- auto* Hua=LoadObject<UEGHeroDefinition>(nullptr,TEXT("/Game/Blueprints/Characters/FuHua/Data/DA_Hua.DA_Hua"));
- auto* Form=LoadObject<UEGHeroDefinition>(nullptr,TEXT("/Game/Blueprints/Characters/FuHua/FuSheng/Data/DA_CollapsedHua.DA_CollapsedHua"));
+ auto* Hua=EGGameData::Load<UEGHeroDefinition>(TEXT("DA_Hua"));
+ auto* Form=EGGameData::Load<UEGHeroDefinition>(TEXT("DA_CollapsedHua"));
  if(!TestNotNull(TEXT("Production Hua"),Hua)||!TestNotNull(TEXT("Production collapsed Hua"),Form))return false;
  TestEqual(TEXT("Production upgraded form identity"),Form->HeroId,FName(TEXT("CollapsedHua")));
  float HuaTorso=0.f,HuaHeight=0.f,FormTorso=0.f,FormHeight=0.f;

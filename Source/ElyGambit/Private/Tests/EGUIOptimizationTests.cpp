@@ -1,3 +1,4 @@
+#include "Tests/EGCatalogFixture.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
@@ -32,7 +33,7 @@ bool FEGUIVitalsDetails::RunTest(const FString&)
  auto* GM=W->GetAuthGameMode<AEGChessGameMode>();auto* Roster=GM?GM->GetRoster():nullptr;
  if(!TestNotNull(TEXT("Roster"),Roster))return false;
  auto* Definition=NewObject<UEGHeroDefinition>(GI.Get());Definition->HeroId=TEXT("UIDetailsFixture");Definition->DisplayName=FText::FromString(TEXT("Fixture"));
- Definition->BaseStats.MaxHealth=100;Definition->BaseStats.MaxMana=50;
+ EGFixture::Stats(Definition).BaseStats.MaxHealth=100;EGFixture::Stats(Definition).BaseStats.MaxMana=50;
  auto* Info=NewObject<UEGHeroCardInfoDefinition>(Definition);Info->Effect=FText::FromString(TEXT("Static skill effect"));Definition->CardInformation=Info;
  const FGuid HeroId=Roster->AddHero(Definition);
  if(!TestTrue(TEXT("Fixture roster identity"),HeroId.IsValid()))return false;

@@ -1,4 +1,5 @@
 #include "UI/Widget/EGResultDialogueWidget.h"
+#include "EGGameConfigDataAsset.h"
 
 #include "Blueprint/WidgetTree.h"
 #include "Brushes/SlateColorBrush.h"
@@ -39,6 +40,7 @@ void UEGResultDialogueWidget::NativeOnInitialized()
     // Use only the subtle faded portion of the original underlay, with a
     // restrained fallback if the optional texture cannot be loaded.
     UTexture2D* Underlay = nullptr;
+    if (UnderlayTexture.IsNull()) UnderlayTexture = TSoftObjectPtr<UTexture2D>(EGGameData::Resolve(TEXT("T_DialogueUnderlay")));
     if (FPackageName::DoesPackageExist(UnderlayTexture.ToSoftObjectPath().GetLongPackageName()))
         Underlay = UnderlayTexture.LoadSynchronous();
     if (Underlay)

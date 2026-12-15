@@ -1,4 +1,5 @@
 #include "UI/Widget/EGDragFeedback.h"
+#include "EGGameConfigDataAsset.h"
 #include "UI/EGVisualStyle.h"
 #include "UI/EGCardPresentation.h"
 #include "UI/EGPearlGoldLayout.h"
@@ -49,7 +50,7 @@ void UEGDragFeedback::NativeOnInitialized()
     ForceVolatile(true);
     auto* Root = WidgetTree->ConstructWidget<UCanvasPanel>();
     WidgetTree->RootWidget = Root;
-    auto* Font = LoadObject<UFont>(nullptr, TEXT("/Game/Assets/UI/Fonts/F_UI_CJK"));
+    auto* Font = EGGameData::Load<UFont>(TEXT("F_UI_CJK"));
 
     InfoPanel = WidgetTree->ConstructWidget<UBorder>();
     InfoPanel->SetBrush(FEGVisualStyle::PearlPanel());

@@ -1,0 +1,275 @@
+{
+  "Campaign_01": {
+    "Enemies": [
+      {
+        "Pawn": "Chest",
+        "Cell": {
+          "X": 2,
+          "Y": 4
+        }
+      },
+      {
+        "Pawn": "Chest",
+        "Cell": {
+          "X": 4,
+          "Y": 4
+        }
+      },
+      {
+        "Pawn": "Eye",
+        "Cell": {
+          "X": 3,
+          "Y": 5
+        }
+      }
+    ],
+    "RemoveIndex": 1,
+    "Extra": {
+      "Pawn": "Chest",
+      "Cell": {
+        "X": 6,
+        "Y": 4
+      }
+    }
+  },
+  "Campaign_02": {
+    "Enemies": [
+      {
+        "Pawn": "Chest",
+        "Cell": {
+          "X": 2,
+          "Y": 4
+        }
+      },
+      {
+        "Pawn": "Chest",
+        "Cell": {
+          "X": 4,
+          "Y": 4
+        }
+      },
+      {
+        "Pawn": "Eye",
+        "Cell": {
+          "X": 3,
+          "Y": 5
+        }
+      },
+      {
+        "Pawn": "Spore",
+        "Cell": {
+          "X": 1,
+          "Y": 6
+        }
+      }
+    ],
+    "RemoveIndex": 0,
+    "Extra": {
+      "Pawn": "Eye",
+      "Cell": {
+        "X": 6,
+        "Y": 5
+      }
+    }
+  },
+  "Campaign_03": {
+    "Enemies": [
+      {
+        "Pawn": "Copy",
+        "Cell": {
+          "X": 3,
+          "Y": 5
+        }
+      },
+      {
+        "Pawn": "Chest",
+        "Cell": {
+          "X": 1,
+          "Y": 4
+        }
+      },
+      {
+        "Pawn": "Eye",
+        "Cell": {
+          "X": 5,
+          "Y": 5
+        }
+      }
+    ],
+    "RemoveIndex": 1,
+    "Extra": {
+      "Pawn": "Chest",
+      "Cell": {
+        "X": 6,
+        "Y": 4
+      }
+    }
+  },
+  "Campaign_04": {
+    "Enemies": [
+      {
+        "Pawn": "Chest",
+        "Cell": {
+          "X": 3,
+          "Y": 4
+        }
+      },
+      {
+        "Pawn": "Eye",
+        "Cell": {
+          "X": 1,
+          "Y": 5
+        }
+      },
+      {
+        "Pawn": "Eye",
+        "Cell": {
+          "X": 5,
+          "Y": 5
+        }
+      },
+      {
+        "Pawn": "Spore",
+        "Cell": {
+          "X": 2,
+          "Y": 6
+        }
+      },
+      {
+        "Pawn": "Flower",
+        "Cell": {
+          "X": 4,
+          "Y": 6
+        }
+      }
+    ],
+    "RemoveIndex": 2,
+    "Extra": {
+      "Pawn": "Eye",
+      "Cell": {
+        "X": 6,
+        "Y": 5
+      }
+    }
+  },
+  "Campaign_05": {
+    "Enemies": [
+      {
+        "Pawn": "Chest",
+        "Cell": {
+          "X": 2,
+          "Y": 4
+        }
+      },
+      {
+        "Pawn": "Chest",
+        "Cell": {
+          "X": 4,
+          "Y": 4
+        }
+      },
+      {
+        "Pawn": "Eye",
+        "Cell": {
+          "X": 1,
+          "Y": 5
+        }
+      },
+      {
+        "Pawn": "Eye",
+        "Cell": {
+          "X": 5,
+          "Y": 5
+        }
+      },
+      {
+        "Pawn": "Spore",
+        "Cell": {
+          "X": 3,
+          "Y": 6
+        }
+      },
+      {
+        "Pawn": "Flower",
+        "Cell": {
+          "X": 0,
+          "Y": 6
+        }
+      },
+      {
+        "Pawn": "Flower",
+        "Cell": {
+          "X": 6,
+          "Y": 6
+        }
+      }
+    ],
+    "RemoveIndex": 1,
+    "Extra": {
+      "Pawn": "Chest",
+      "Cell": {
+        "X": 6,
+        "Y": 4
+      }
+    }
+  },
+  "Campaign_06": {
+    "Enemies": [
+      {
+        "Pawn": "Copy",
+        "Cell": {
+          "X": 2,
+          "Y": 5
+        }
+      },
+      {
+        "Pawn": "Copy",
+        "Cell": {
+          "X": 4,
+          "Y": 5
+        }
+      },
+      {
+        "Pawn": "Chest",
+        "Cell": {
+          "X": 3,
+          "Y": 4
+        }
+      },
+      {
+        "Pawn": "Spore",
+        "Cell": {
+          "X": 1,
+          "Y": 6
+        }
+      }
+    ],
+    "RemoveIndex": 2,
+    "Extra": {
+      "Pawn": "Eye",
+      "Cell": {
+        "X": 6,
+        "Y": 5
+      }
+    }
+  },
+  "Campaign_07": {
+    "Enemies": [
+      {
+        "Pawn": "Boss",
+        "Cell": {
+          "X": 3,
+          "Y": 6
+        }
+      }
+    ],
+    "RemoveIndex": -1,
+    "Extra": {
+      "Pawn": "Chest",
+      "Cell": {
+        "X": 6,
+        "Y": 4
+      }
+    }
+  }
+}

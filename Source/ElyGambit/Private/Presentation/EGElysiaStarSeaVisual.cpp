@@ -1,4 +1,5 @@
 #include "Presentation/EGElysiaStarSeaVisual.h"
+#include "EGGameConfigDataAsset.h"
 
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -9,7 +10,6 @@
 #include "Placement/EGDeploymentBoard.h"
 #include "Placement/EGBoardScene.h"
 #include "EngineUtils.h"
-#include "UObject/ConstructorHelpers.h"
 #include "NiagaraComponent.h"
 #include "NiagaraSystem.h"
 
@@ -34,14 +34,14 @@ AEGElysiaStarSeaVisual::AEGElysiaStarSeaVisual()
 	BorderMeshes.Add(CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BorderSouth")));
 	BorderMeshes.Add(CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BorderNorth")));
 
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane"));
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube"));
+	auto* Plane = IsTemplate() ? nullptr : EGGameData::Load<UStaticMesh>(TEXT("Plane"));
+	auto* Cube = IsTemplate() ? nullptr : EGGameData::Load<UStaticMesh>(TEXT("Cube"));
 	DomainSurface->SetupAttachment(SceneRoot);
-	DomainSurface->SetStaticMesh(Plane.Object);
+	DomainSurface->SetStaticMesh(Plane);
 	for (UStaticMeshComponent* Border : BorderMeshes)
 	{
 		Border->SetupAttachment(SceneRoot);
-		Border->SetStaticMesh(Cube.Object);
+		Border->SetStaticMesh(Cube);
 	}
 
 	TArray<UStaticMeshComponent*> Meshes;

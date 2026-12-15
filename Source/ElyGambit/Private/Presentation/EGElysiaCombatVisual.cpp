@@ -1,4 +1,5 @@
 #include "Presentation/EGElysiaCombatVisual.h"
+#include "EGGameConfigDataAsset.h"
 #include "Presentation/EGCombatVisual.h"
 #include "Presentation/EGSourceCharacterPreview.h"
 #include "Character/EGChessUnit.h"
@@ -93,7 +94,7 @@ AEGElysiaCombatVisual* AEGElysiaCombatVisual::Spawn(AEGChessUnit* Source,AEGChes
   {
    Visual->AddInstanceComponent(Visual->DomeShell);Visual->DomeShell->SetupAttachment(Visual->SourceRoot);
    Visual->DomeShell->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere")));
-   Visual->DomeShell->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Assets/FXs/ARPGVFXPack02/Material_Inst/MI_ShieldSphere_Inst.MI_ShieldSphere_Inst")));
+   Visual->DomeShell->SetMaterial(0,EGGameData::Load<UMaterialInterface>(TEXT("MI_ShieldSphere_Inst")));
    Visual->DomeShell->SetCollisionEnabled(ECollisionEnabled::NoCollision);Visual->DomeShell->SetGenerateOverlapEvents(false);
    Visual->DomeShell->SetCanEverAffectNavigation(false);Visual->DomeShell->SetCastShadow(false);Visual->DomeShell->SetVisibility(false);
    Visual->DomeShell->SetTranslucentSortPriority(1);Visual->DomeShell->RegisterComponent();

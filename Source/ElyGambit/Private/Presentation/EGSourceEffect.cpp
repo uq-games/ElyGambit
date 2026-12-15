@@ -1,4 +1,5 @@
 #include "Presentation/EGSourceEffect.h"
+#include "EGMaterialCurves.h"
 #include "Presentation/EGSourceDistortionPass.h"
 #include "Components/EGHeroSkillComponent.h"
 #include "Components/EGBattleContextComponent.h"
@@ -13,26 +14,12 @@
 #include "Kismet/GameplayStatics.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Curves/CurveFloat.h"
-#include "EGNativeRendererLibrary.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 
 bool FEGSourceEffectTrack::IsSourceVisible(float Time) const
 {
  return !VisibilityCurve || VisibilityCurve->GetFloatValue(Time)>.5f;
 }
-bool FEGSourceEffectTrack::ApplyNativeRendering(UStaticMeshComponent* Component,UObject* LifetimeOwner,float Time) const
-{
- if(NativePassDefinition.IsNull())return true;
- // Distortion buffers and depth-only carriers have different consumers. A
- // source definition must contain all its own passes rather than combining them.
- if(bSourceDistortion||bSourceDepthOnly)return false;
- auto* Native=UEGNativeRendererLibrary::ApplySourceDefinition(Component,NativePassDefinition.LoadSynchronous(),LifetimeOwner);
- if(!Native)return false;
- for(const auto& Curve:MaterialCurves)if(Curve.Value)Native->SetNativeScalarParameter(Curve.Key,Curve.Value->GetFloatValue(Time));
- Native->SetNativeScalarParameter(TEXT("SourceTimeline"),Time);
- return true;
-}
-
 FQuat EGSourceBillboardRotation(const FQuat& SampleRotation,const FVector& FacingNormal,const FVector& CameraRight)
 {
  // prepare_source_effects.py: C = [[-1,0,0],[0,0,1],[0,1,0]].
@@ -140,7 +127,6 @@ void AEGSourceEffect::Tick(float DeltaSeconds)
   if(RejectedDistortionTracks.Contains(I)){Parts[I]->SetVisibility(false);continue;}
   const auto& Track=Data->Tracks[I];const float Time=Age-Track.StartTime;
   const bool Visible=Time>=0&&Time<Track.Duration&&Track.IsSourceVisible(Time);Parts[I]->SetVisibility(Visible);if(!Visible)continue;
-  if(!Track.ApplyNativeRendering(Parts[I],this,Time)){Parts[I]->SetVisibility(false);continue;}
   const float Frame=FMath::Clamp(Time/Track.Duration,0.f,1.f)*(Track.Samples.Num()-1);
   const int32 Low=FMath::FloorToInt(Frame),High=FMath::Min(Low+1,Track.Samples.Num()-1);const float Alpha=Frame-Low;
   FTransform Transform;Transform.Blend(Track.Samples[Low].Transform,Track.Samples[High].Transform,Alpha);
@@ -162,6 +148,7 @@ void AEGSourceEffect::Tick(float DeltaSeconds)
    Materials[I]->SetVectorParameterValue(TEXT("SourceCustom1"),FMath::Lerp(Track.Samples[Low].CustomData1,Track.Samples[High].CustomData1,Alpha));
    Materials[I]->SetVectorParameterValue(TEXT("SourceCustom2"),FMath::Lerp(Track.Samples[Low].CustomData2,Track.Samples[High].CustomData2,Alpha));
    Materials[I]->SetScalarParameterValue(TEXT("SourceAge"),Time);
+   EGMaterialCurves::Apply(Track, *Materials[I], Time);
    Materials[I]->SetScalarParameterValue(TEXT("SourceTimeline"),Age);
   }
  }

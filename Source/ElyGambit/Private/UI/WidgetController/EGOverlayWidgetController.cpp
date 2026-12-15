@@ -172,6 +172,24 @@ FEGMatchView UEGOverlayWidgetController::GetMatchView() const
         View.RunAction=FText::FromString(View.Phase==EEGMatchPhase::Preparation?TEXT("开始作战"):View.Phase==EEGMatchPhase::Combat?TEXT("作战中…"):View.Phase==EEGMatchPhase::Resolution?TEXT("继续  下一关"):TEXT("重新开始"));
         View.bRoundShopRun=Run->bRoundShopRules;
         View.bLastVictory=RunSource->WasVictory();
+        if (Run->bSevenStageRules && View.Phase == EEGMatchPhase::Finished && MatchSource.IsValid())
+        {
+            // Use the settled match snapshot. A retry can restore an earlier
+            // checkpoint and must not inherit the previous route or marks.
+            FString Summary = FString::Printf(TEXT("第 %d / %d 关     ·     侵蚀度 %d"),
+                View.StageNumber, View.StageCount, MatchSource->GetCorruption());
+            if (const auto* Route = UEGStigmataCatalog::Find(MatchSource->GetEndgameRoute()))
+            {
+                Summary += TEXT("     ·     ") + Route->Name.ToString();
+            }
+            TArray<FString> Marks;
+            for (const FName Id : MatchSource->GetStigmataOwned())
+            {
+                if (const auto* Mark = UEGStigmataCatalog::Find(Id)) Marks.Add(Mark->Name.ToString());
+            }
+            if (!Marks.IsEmpty()) Summary += TEXT("\n本局刻印    ") + FString::Join(Marks, TEXT("  ·  "));
+            View.RunHint = FText::FromString(Summary);
+        }
         if(View.bRoundShopRun)
         {
             if(View.Phase==EEGMatchPhase::Finished)View.RunAction=FText::FromString(TEXT("重新开始"));

@@ -1,4 +1,5 @@
 #include "Presentation/EGCorruptionManifestation.h"
+#include "EGGameConfigDataAsset.h"
 
 #include "Actor/EGBoard.h"
 #include "Character/EGChessUnit.h"
@@ -15,26 +16,23 @@
 
 namespace
 {
-const FSoftObjectPath RevealPath(TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/CorruptionManifestation20261210/NS_CorruptionManifest.NS_CorruptionManifest"));
-const FSoftObjectPath DissolvePath(TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/CorruptionManifestation20261210/NS_CorruptionDissolve.NS_CorruptionDissolve"));
 const FSoftObjectPath MarkerMesh(TEXT("/Engine/BasicShapes/Plane.Plane"));
-const FSoftObjectPath MarkerMaterial(TEXT("/Game/Assets/Environments/Board/Materials/MI_ChessPlacementRing.MI_ChessPlacementRing"));
 const FName MarkerTag(TEXT("EGCorruptionCopyMarker"));
 }
 
 TArray<FSoftObjectPath> FEGCorruptionManifestation::GetPreloadPaths()
 {
- return {RevealPath, DissolvePath, MarkerMesh, MarkerMaterial};
+ return {EGGameData::Resolve(TEXT("NS_CorruptionManifest")), EGGameData::Resolve(TEXT("NS_CorruptionDissolve")), MarkerMesh, EGGameData::Resolve(TEXT("MI_ChessPlacementRing"))};
 }
 
 UNiagaraSystem* FEGCorruptionManifestation::LoadRevealSystem()
 {
- return TSoftObjectPtr<UNiagaraSystem>(RevealPath).LoadSynchronous();
+ return TSoftObjectPtr<UNiagaraSystem>(EGGameData::Resolve(TEXT("NS_CorruptionManifest"))).LoadSynchronous();
 }
 
 UNiagaraSystem* FEGCorruptionManifestation::LoadDissolveSystem()
 {
- return TSoftObjectPtr<UNiagaraSystem>(DissolvePath).LoadSynchronous();
+ return TSoftObjectPtr<UNiagaraSystem>(EGGameData::Resolve(TEXT("NS_CorruptionDissolve"))).LoadSynchronous();
 }
 
 FVector FEGCorruptionManifestation::GroundPoint(const UWorld& World, FVector UnitCenter)
@@ -65,7 +63,7 @@ void FEGCorruptionManifestation::PresentEncounterCopy(AEGChessUnit& Unit, FGuid 
  // Preserve the persistent team-readable indicator on converted hero copies.
  if (Definition->MonsterAttack || !Unit.GetComponentsByTag(UStaticMeshComponent::StaticClass(), MarkerTag).IsEmpty()) return;
  auto* Plane = TSoftObjectPtr<UStaticMesh>(MarkerMesh).LoadSynchronous();
- auto* Ring = TSoftObjectPtr<UMaterialInterface>(MarkerMaterial).LoadSynchronous();
+ auto* Ring = TSoftObjectPtr<UMaterialInterface>(EGGameData::Resolve(TEXT("MI_ChessPlacementRing"))).LoadSynchronous();
  if (!Plane || !Ring) return;
 
  auto* Marker = NewObject<UStaticMeshComponent>(&Unit, NAME_None, RF_Transient);

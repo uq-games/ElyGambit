@@ -32,7 +32,6 @@
 #include "EngineUtils.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/StrongObjectPtr.h"
-#include "EGNativeRendererLibrary.h"
 #include "RenderingThread.h"
 
 namespace ElysiaNativeVisibility
@@ -165,51 +164,6 @@ bool FEGElysiaNativeVisibilityActorsTest::RunTest(const FString&)
  TestEqual(TEXT("Ending source action restores original sorting"),Body->TranslucencySortPriority,3);TestTrue(TEXT("Ending source action restores original material reference"),Body->GetMaterial(0)==OriginalMaterial);
  BodyOwner->Destroy();return true;
 }
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGElysiaNativePersistentPassTest,
- "ElyGambit.ElysiaNative.PersistentPassFollowsActionLifetime",
- EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
-bool FEGElysiaNativePersistentPassTest::RunTest(const FString&)
-{
- auto* Hero=ElysiaNativeVisibility::ProductionHero(*this);if(!Hero)return false;
- auto* Mesh=Hero->GetMesh().LoadSynchronous();
- if(!TestNotNull(TEXT("Production body"),Mesh))return false;
- TStrongObjectPtr<UGameInstance> Instance(NewObject<UGameInstance>(GEngine));Instance->InitializeStandalone();auto* World=Instance->GetWorld();
- ON_SCOPE_EXIT{Instance->Shutdown();World->DestroyWorld(false);GEngine->DestroyWorldContext(World);};
- World->InitializeActorsForPlay(FURL());World->BeginPlay();
- auto* Owner=World->SpawnActor<AActor>();
- auto* Body=NewObject<USkeletalMeshComponent>(Owner);Owner->AddInstanceComponent(Body);Owner->SetRootComponent(Body);Body->SetSkeletalMesh(Mesh);Body->RegisterComponent();
- Body->SetRenderInMainPass(true);Body->SetRenderInDepthPass(false);
- auto* Material=Body->GetMaterial(0);
- TStrongObjectPtr<UEGNativeMeshPassDefinition> Native(NewObject<UEGNativeMeshPassDefinition>());
- FEGNativeMeshPass Pass;Pass.Material=Material;Native->Passes.Add(Pass);
- TStrongObjectPtr<UEGSourcePreviewDefinition> Definition(NewObject<UEGSourcePreviewDefinition>());
- FEGSourcePreviewMotion Motion;Motion.Duration=1.f;
- FEGSourcePreviewPart Part;Part.PartId=TEXT("Body");Part.Mesh=Mesh;Part.Duration=1.f;Part.NativePassDefinition=Native.Get();
- Motion.Parts.Add(Part);Definition->Motions.Add(Motion);
- auto* Action=World->SpawnActor<AEGCombatVisual>();Action->bAutoPlay=false;Action->Definition=Definition.Get();Action->BindBody(Body,false);
- if(!Action->HasActorBegunPlay())Action->DispatchBeginPlay();
- TestTrue(TEXT("Native lifetime probe actor is initialized"),Action->IsActorInitialized());
- TestTrue(TEXT("Native lifetime probe entered BeginPlay"),Action->HasActorBegunPlay());
- Action->SetSourceTime(.1f);
- TInlineComponentArray<UEGNativeMeshPassComponent*> Components(Owner);
- if(!TestEqual(TEXT("Data-driven action creates exactly one native attachment"),Components.Num(),1))return false;
- auto* Binding=Components[0];
- TestTrue(TEXT("Action is lifetime owner while chess Actor still owns the component"),Binding->IsBindingOwnedBy(Action)&&Binding->GetOwner()==Owner);
- for(int32 Sample=0;Sample<5;++Sample)Action->SetSourceTime(.1f*Sample);
- TInlineComponentArray<UEGNativeMeshPassComponent*> AfterSamples(Owner);
- TestTrue(TEXT("Repeated samples reuse the same attachment and mesh"),AfterSamples.Num()==1&&AfterSamples[0]==Binding&&Action->BodyMesh==Body);
- TestFalse(TEXT("Native body suppresses ordinary color"),Body->bRenderInMainPass);
- UEGNativeRendererLibrary::ReleaseSourceDefinition(Body,Owner);
- TestTrue(TEXT("Foreign lifetime cannot release action rendering"),IsValid(Binding));
- Action->Destroy();FlushRenderingCommands();
- TInlineComponentArray<UEGNativeMeshPassComponent*> AfterEnd(Owner);
- TestEqual(TEXT("Ending action releases borrowed-body native attachment"),AfterEnd.Num(),0);
- TestTrue(TEXT("Ending action restores chess main draw"),Body->bRenderInMainPass);
- TestFalse(TEXT("Ending action restores original depth flag after native cleanup"),Body->bRenderInDepthPass);
- TestTrue(TEXT("Ending action preserves actual chess component and material"),IsValid(Body)&&Body->GetMaterial(0)==Material&&Body->GetOwner()==Owner);
- Owner->Destroy();return true;
-}
-
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGElysiaReimportBodyCancellationTest,
  "ElyGambit.ElysiaReimport.ProductionBodySurvivesAttackCancel",
  EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)

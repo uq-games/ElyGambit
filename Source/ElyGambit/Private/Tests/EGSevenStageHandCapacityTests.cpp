@@ -3,7 +3,8 @@
 #include "Misc/ScopeExit.h"
 #include "UObject/StrongObjectPtr.h"
 #include "Tests/EGProductionTestAssets.h"
-#include "Data/EGSevenStageDefinition.h"
+#include "EGGameConfigDataAsset.h"
+#include "Data/EGRunDefinition.h"
 #include "Data/EGCardDefinition.h"
 #include "Game/EGCardManager.h"
 #include "Game/EGDemoGameMode.h"
@@ -33,7 +34,7 @@ bool FEGSevenStageHandCapacityTest::RunTest(const FString& Parameters)
     FURL URL;World->SetGameMode(URL);
     auto* Mode=World->GetAuthGameMode<AEGDemoGameMode>();
     if(!TestNotNull(TEXT("Mode"),Mode))return false;
-    Mode->RunDefinition=EGSevenStage::Build(Mode,Seed);
+    Mode->RunDefinition=UEGRunDefinition::ReadCampaign(Mode);
     if(!TestNotNull(TEXT("Campaign"),Mode->RunDefinition.Get()))return false;
     auto* Scene=World->SpawnActor<AEGBoardSceneSettings>();
     auto* Grid=World->SpawnActor<AEGDeploymentBoard>();

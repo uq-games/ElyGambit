@@ -135,12 +135,3 @@ private:
     void CancelPendingShopDeployment();
     void ApplicationActivationChanged(bool bActive);
 };
-
-/** Isolated prototype entry: deliberately does not start the combat/GAS mode. */
-UCLASS(Blueprintable)
-class ELYGAMBIT_API AEGBoardGameMode : public AGameModeBase
-{
-    GENERATED_BODY()
-public:
-    AEGBoardGameMode();
-};

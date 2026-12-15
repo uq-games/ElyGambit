@@ -298,12 +298,12 @@ bool FEGSakuraOffenseRework::RunTest(const FString&)
   FSakuraColdIaiWorld E(*this);if(!TestTrue(TEXT("Sakura fixture"),E.Ready()))return false;E.ResetEnemies();
   auto* U=E.Sakura;auto* S=U->GetHeroSkill();S->ApplyPersistentLevel(Level);U->SetActorRotation(FRotator::ZeroRotator);
   auto* T=E.Enemies[0];T->SetActorLocation(U->GetActorLocation()+FVector(150,0,0));
-  auto* D=const_cast<UEGHeroDefinition*>(T->GetDefinition());
+
   const float Attack=U->GetAttributes()->GetAttackPower();
-  {TGuardValue<bool> Elite(D->bEliteEnemy,true);T->GetAbilitySystemComponent()->SetNumericAttributeBase(UEGAttributeSet::GetHealthAttribute(),2000.f);
+  {T->ApplyEncounterScaling(1, 1.f, 1.f, true);T->GetAbilitySystemComponent()->SetNumericAttributeBase(UEGAttributeSet::GetHealthAttribute(),2000.f);
    if(!TestTrue(TEXT("Elite test cast"),E.Cast()))return false;S->AnimationEvent(TEXT("Slash"));S->GetBehavior()->TickBattle(.4f);
    TestFalse(TEXT("Elite does not receive execution"),T->LastCombatResolution.bExecution);
-   TestTrue(TEXT("Elite receives ordinary tier damage"),FMath::IsNearlyEqual(2000.f-T->GetAttributes()->GetHealth(),Attack*(Level>=6?4.5f:3.f),.05f));}
+   TestTrue(TEXT("Elite receives ordinary tier damage"),FMath::IsNearlyEqual(2000.f-T->GetAttributes()->GetHealth(),Attack*(Level>=6?4.5f:3.f),.05f)); T->ApplyEncounterScaling(1, 1.f, 1.f, false);}
   S->CancelAction();T->GetAbilitySystemComponent()->SetNumericAttributeBase(UEGAttributeSet::GetHealthAttribute(),100.f);
   auto* T2=E.Enemies[1];T2->SetActorLocation(U->GetActorLocation()+FVector(200,0,0));T2->GetAbilitySystemComponent()->SetNumericAttributeBase(UEGAttributeSet::GetHealthAttribute(),100.f);
   if(!E.Cast())return false;S->AnimationEvent(TEXT("Slash"));S->GetBehavior()->TickBattle(.4f);

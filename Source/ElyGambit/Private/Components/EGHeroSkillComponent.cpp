@@ -459,7 +459,7 @@ bool UEGHeroSkillComponent::BeginAction(bool Ultimate)
  if(!Animation)return false;
  UAnimMontage* Montage=D->GetAnimationClass().IsNull()?nullptr:D->GetPresentationMontage(Ultimate?EGPresentationAction::Skill:EGPresentationAction::Attack);
  int32 BasicIndex=INDEX_NONE,VisualIndex=INDEX_NONE;
- if(!Ultimate&&Montage&&D->bUseSplitConfiguration&&D->PresentationDefinition&&!D->PresentationDefinition->AttackSequence.IsEmpty())
+ if(!Ultimate&&Montage&&D->PresentationDefinition&&!D->PresentationDefinition->AttackSequence.IsEmpty())
  {
   const auto& Sequence=D->PresentationDefinition->AttackSequence;
   BasicIndex=Behavior?Behavior->PresentationIndex(false,AttackSequenceCursor%Sequence.Num()):AttackSequenceCursor%Sequence.Num();
@@ -531,7 +531,7 @@ bool UEGHeroSkillComponent::BeginAction(bool Ultimate)
   const auto* Human=Cast<UEGElysiaHerrscherSkillBehavior>(Behavior);
   TimingScale=UEGElysiaHerrscherSkillBehavior::BasicTimingScale(D,Human&&Human->IsOriginActive(),Montage);
  }
- const float UltimateRate=D->bUseSplitConfiguration&&D->PresentationDefinition?D->PresentationDefinition->UltimatePlaybackRate:1.f;
+ const float UltimateRate=D->PresentationDefinition?D->PresentationDefinition->UltimatePlaybackRate:1.f;
  const float CycleScale=(D->HeroKind==EEGHeroKind::VillV||D->HeroKind==EEGHeroKind::Elysia||D->HeroKind==EEGHeroKind::ElysiaHerrscher)?1.f:(Behavior?FMath::Max(.1f,Behavior->BasicCycleScale()):1.f);
  const float Rate=Ultimate?FMath::Clamp(UltimateRate,.1f,4.f):FMath::Max(.1f,U->GetAttributes()->GetAttackSpeed()*TimingScale/CycleScale);
  float InitialRate=Rate;
@@ -684,7 +684,7 @@ void UEGHeroSkillComponent::PresentSummonImpact(FGuid Token,FGuid Round,FVector 
  // summoner has finished the throw and begun another basic attack.
  if(!U||!U->HasAuthority()||!IEGCombatant::Execute_IsAlive(U)||!Token.IsValid()||Ground.ContainsNaN()
     ||!Battle.IsValid()||!Battle->IsBattleActive()||Battle->GetRoundId()!=Round||LandedImpactIds.Contains(Token)||!U->GetDefinition()
-    ||!U->GetDefinition()->bUseSplitConfiguration||!U->GetDefinition()->PresentationDefinition)return;
+    ||!U->GetDefinition()->PresentationDefinition)return;
  auto* Effect=U->GetDefinition()->PresentationDefinition->SummonImpactEffect.LoadSynchronous();
  if(!Effect||!Effect->bTargetGround)return;
  if(auto* Visual=AEGSourceEffect::Spawn(this,U->GetVisiblePresentationMesh(),Effect,1.f,true))

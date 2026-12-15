@@ -1,4 +1,5 @@
 #include "Presentation/EGOpeningPresentation.h"
+#include "EGGameConfigDataAsset.h"
 
 #include "Actor/EGArtPiece.h"
 #include "Actor/EGBoard.h"
@@ -18,6 +19,8 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
+#include "Engine/Texture2D.h"
+#include "Materials/MaterialInterface.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
@@ -126,17 +129,17 @@ UEGOpeningPresentation::UEGOpeningPresentation()
 {
  PrimaryComponentTick.bCanEverTick=true;
  PrimaryComponentTick.bStartWithTickEnabled=true;
- ElysiaDefinitionAsset=FSoftObjectPath(TEXT("/Game/Blueprints/Characters/Elysia/Data/Combat20261025/DA_Elysia.DA_Elysia"));
- ElysiaIdleAsset=FSoftObjectPath(TEXT("/Game/Assets/Characters/Elysia/Combat20261101/Animations/A_C1_Standby_BoardInPlace.A_C1_Standby_BoardInPlace"));
- SoloElysia=FSoftObjectPath(TEXT("/Game/Assets/Characters/Elysia/Combat20261101/Animations/A_C1_Idle_BoardInPlace.A_C1_Idle_BoardInPlace"));
- SoloCorruption=FSoftObjectPath(TEXT("/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/A_Corruption_Standby_BoardInPlace.A_Corruption_Standby_BoardInPlace"));
- ElysiaWalkAsset=FSoftObjectPath(TEXT("/Game/Assets/Characters/Elysia/Opening20261108/Animations/A_C1_Walk_InPlace.A_C1_Walk_InPlace"));
- CorruptionSitAsset=FSoftObjectPath(TEXT("/Game/Assets/Characters/ElysiaCorruption/Opening20261108/LocalMocap20261109/ReferencePose/A_Corruption_Local_SitIdleLoop.A_Corruption_Local_SitIdleLoop"));
- CorruptionRiseAsset=FSoftObjectPath(TEXT("/Game/Assets/Characters/ElysiaCorruption/Opening20261108/Animations/A_Corruption_UncrossStand_NativeBase.A_Corruption_UncrossStand_NativeBase"));
- CorruptionWalkAsset=FSoftObjectPath(TEXT("/Game/Assets/Characters/ElysiaCorruption/Opening20261108/LocalMocap20261109/ReferencePose/A_Corruption_Local_WalkLoop.A_Corruption_Local_WalkLoop"));
- CorruptionWalkLoopAsset=FSoftObjectPath(TEXT("/Game/Assets/Characters/ElysiaCorruption/Opening20261108/LocalMocap20261109/ReferencePose/A_Corruption_Local_WalkLoop.A_Corruption_Local_WalkLoop"));
- CorruptionStandAsset=FSoftObjectPath(TEXT("/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/Settlement20261109/A_Corruption_Idle.A_Corruption_Idle"));
- StairAsset=FSoftObjectPath(TEXT("/Game/Assets/Environments/HI3ElysiaDuelArena/Meshes/SM_Stage_ElysionC_Euro_Area_Stair_LOD0.SM_Stage_ElysionC_Euro_Area_Stair_LOD0"));
+ ElysiaDefinitionAsset=EGGameData::Resolve(TEXT("DA_Elysia"));
+ ElysiaIdleAsset=EGGameData::Resolve(TEXT("A_C1_Standby_BoardInPlace"));
+ SoloElysia=EGGameData::Resolve(TEXT("A_C1_Idle_BoardInPlace"));
+ SoloCorruption=EGGameData::Resolve(TEXT("A_Corruption_Standby_BoardInPlace"));
+ ElysiaWalkAsset=EGGameData::Resolve(TEXT("A_C1_Walk_InPlace"));
+ CorruptionSitAsset=EGGameData::Resolve(TEXT("A_Corruption_Local_SitIdleLoop"));
+ CorruptionRiseAsset=EGGameData::Resolve(TEXT("A_Corruption_UncrossStand_NativeBase"));
+ CorruptionWalkAsset=EGGameData::Resolve(TEXT("A_Corruption_Local_WalkLoop"));
+ CorruptionWalkLoopAsset=EGGameData::Resolve(TEXT("A_Corruption_Local_WalkLoop"));
+ CorruptionStandAsset=EGGameData::Resolve(TEXT("A_Corruption_Idle"));
+ StairAsset=EGGameData::Resolve(TEXT("SM_Stage_ElysionC_Euro_Area_Stair_LOD0"));
 }
 
 UEGOpeningPresentation* UEGOpeningPresentation::Install(AEGDemoGameMode* Mode)
@@ -218,8 +221,8 @@ bool UEGOpeningPresentation::InitializeScene(bool bSynchronous)
   State=EEGOpeningPresentationState::Failed;
   return false;
  }
- if((ElysiaDefinition->bUseSplitConfiguration&&!ElysiaDefinition->PresentationDefinition)||
-    (EnemyDefinition->bUseSplitConfiguration&&!EnemyDefinition->PresentationDefinition))
+ if((!ElysiaDefinition->PresentationDefinition)||
+    (!EnemyDefinition->PresentationDefinition))
  {FailOpening(TEXT("开场角色表现配置不完整，请检查资源。"));return false;}
  if(!PuppetLoad.IsValid())
  {
@@ -327,6 +330,21 @@ bool UEGOpeningPresentation::InitializeScene(bool bSynchronous)
  Elysia->Body->SetPlayRate(ElysiaIdlePlayRate);
  PlayClip(Corruption,CorruptionStand,true);
  Corruption->Body->SetPlayRate(CorruptionIdlePlayRate);
+ // The title cuts directly to a close-up. Request just the two visible
+ // bodies for a short window without stalling compilation or deprioritizing
+ // world streaming. Normal texture budgeting resumes as the camera pulls out.
+ if (!GUsingNullRHI && !IsRunningCommandlet() && World->GetGameViewport())
+ {
+  TArray<UTexture*> Textures;
+  for (const AEGArtPiece* Piece : { Elysia.Get(), Corruption.Get() })
+  {
+   Textures.Reset();
+   Piece->Body->GetUsedTextures(Textures, GetCurrentMaterialQualityLevelChecked());
+   for (UTexture* Texture : Textures)
+    if (UTexture2D* Image = Cast<UTexture2D>(Texture); Image && Image->GetNumMips() > 1 && !Image->ShouldMipLevelsBeForcedResident())
+     Image->SetForceMipLevelsToBeResident(6.f);
+  }
+ }
  auto* Lens=Camera->GetCameraComponent();Lens->bConstrainAspectRatio=true;Lens->AspectRatio=16.f/9.f;
  Lens->PostProcessSettings.bOverride_ColorSaturation=true;Lens->PostProcessSettings.ColorSaturation=FVector4(.90,.90,.94,1.);
  Lens->PostProcessSettings.bOverride_VignetteIntensity=true;Lens->PostProcessSettings.VignetteIntensity=.28f;
@@ -696,10 +714,9 @@ void UEGOpeningPresentation::TickComponent(float DeltaTime,ELevelTick TickType,F
    UEGHeroDefinition* OpeningDefinition=DuplicateObject<UEGHeroDefinition>(Piece->HeroVisualDefinition,Piece);
    if(OpeningDefinition&&OpeningDefinition->PresentationDefinition)
     OpeningDefinition->PresentationDefinition=DuplicateObject<UEGHeroPresentationDefinition>(OpeningDefinition->PresentationDefinition,OpeningDefinition);
-   if(!OpeningDefinition||(OpeningDefinition->bUseSplitConfiguration&&!OpeningDefinition->PresentationDefinition))
+   if(!OpeningDefinition||(!OpeningDefinition->PresentationDefinition))
    {Piece->Destroy();FailOpening(TEXT("开场角色动作配置无法创建，请重试。"));return;}
-   if(OpeningDefinition->bUseSplitConfiguration)OpeningDefinition->PresentationDefinition->IdleAnimation=CorruptionStand;
-   else OpeningDefinition->IdleAnimation=CorruptionStand;
+   OpeningDefinition->PresentationDefinition->IdleAnimation=CorruptionStand;
    if(!FEGAnimationPlayback::Configure(Piece->Body,OpeningDefinition)||!Cast<UEGCombatAnimInstance>(Piece->Body->GetAnimInstance()))
    {Piece->Destroy();FailOpening(TEXT("开场角色动作无法衔接，请检查动画配置。"));return;}
    Piece->Body->UpdateComponentToWorld();Piece->Body->UpdateBounds();
@@ -857,7 +874,7 @@ void UEGOpeningPresentation::TickComponent(float DeltaTime,ELevelTick TickType,F
       Foot.Z-Unit->GetSimpleCollisionHalfHeight()+5.f;
      const auto* Definition=Unit->GetDefinition();
      const auto* Monster=Definition?Definition->MonsterAttack.Get():nullptr;
-     const bool bCorruption=Definition&&(Definition->bEliteEnemy||!Monster);
+     const bool bCorruption=Definition&&(Unit->IsElite()||!Monster);
      const float Radius=Monster?Monster->BodyRadius:Definition?FMath::Max(90.f,Definition->GetPresentationPickRadius()):80.f;
      SpawnArrival(Foot,bCorruption?EEGTeleportStyle::Corruption:EEGTeleportStyle::Enemy,Radius);
     }

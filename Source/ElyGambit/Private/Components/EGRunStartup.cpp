@@ -145,9 +145,14 @@ void UEGRunResourceComponent::PollBackgroundResources()
  }
  if(bWaiting)
  {
-  // At the first poll, gather resident roots while the explicit audio and
-  // shared FX are still loading. No access to partially loaded data assets.
-  if(bFormalOpeningPreload&&bDirty&&!PendingBackgroundRoots.IsEmpty())DiscoverOpeningDependencies(true);
+  // Newly resident definitions expose more soft dependencies. Start those
+  // requests before the slowest package in the previous wave completes.
+  // A stalled handle cannot trigger repeated walks. Final validation below
+  // still requires all requests, including runtime assets, to finish.
+  constexpr int32 DiscoveryStride=128;
+  if(bFormalOpeningPreload&&!PendingBackgroundRoots.IsEmpty()&&
+     (bDirty||CompletedResourceCount-LastOpeningDiscoveryCount>=DiscoveryStride))
+   DiscoverOpeningDependencies(true);
   return;
  }
  for(const auto& H:Handles)if(!H.Key.ResolveObject())--CompletedResourceCount;

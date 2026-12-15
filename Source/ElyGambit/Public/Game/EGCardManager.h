@@ -122,7 +122,7 @@ public:
     void ConfigureRules(const FEGCardRules& InRules, UEGHeroRoster* InRoster);
     void SetPreparationEnabled(bool bEnabled);
     bool ResetCards(int32 InitialGold,int32 InitialCards,UEGCardDefinition* Definition);
-    void ConfigureRoundShop(UEGRunDefinition* Definition);
+    void ConfigureRoundShop(UEGRunDefinition* Definition, TOptional<int32> OpeningGold = {});
     UFUNCTION(BlueprintPure,Category="Board") bool UsesRoundShopRules() const {return RoundShopDefinition!=nullptr;}
     UFUNCTION(BlueprintPure,Category="Board") TArray<UEGCardDefinition*> GetShop() const;
     UFUNCTION(BlueprintPure,Category="Board") bool IsCorruptionShopSlot(int32 Index) const {return Index==CorruptionShopSlot;}

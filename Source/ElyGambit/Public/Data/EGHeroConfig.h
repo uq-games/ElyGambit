@@ -12,27 +12,6 @@ class UEGSourcePreviewDefinition;
 class USoundAttenuation;
 class USoundConcurrency;
 
-/** Authoritative stats configuration shared by hero definitions. */
-UCLASS(BlueprintType)
-class ELYGAMBIT_API UEGHeroStatsDefinition : public UPrimaryDataAsset
-{
- GENERATED_BODY()
-public:
- UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Stats") EEGGrowthType GrowthType= EEGGrowthType::Frontline;
- UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Stats") FEGStatBlock BaseStats;
- UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Stats") FEGStatBlock GrowthPerLevel= ZeroGrowth();
- UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Stats") float AttackRange= 150.f;
- UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Stats") float MoveSpeed= 350.f;
- UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Stats") bool bBoardMovement= false;
- UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Stats") float AwakenedUltimateBonus=1.25f;
- UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Stats") int32 SameNameLevelGain=5;
- UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Stats") int32 AwakeningCardCount=3;
- UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Stats") int32 SkillTierStep=5;
- UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Stats") float ManaOnHit= 10.f;
- UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Stats") float ManaOnDamage= 5.f;
- static FEGStatBlock ZeroGrowth(){ FEGStatBlock S;S.MaxHealth=S.MaxMana=S.AttackPower=S.AttackSpeed=S.Defense=0;return S;}
-};
-
 /** A death pose and its cosmetic parts must describe the same source motion. */
 USTRUCT(BlueprintType)
 struct ELYGAMBIT_API FEGDeathPresentationVariant

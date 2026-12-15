@@ -1,4 +1,5 @@
 #include "Actor/EGCorruptionMine.h"
+#include "EGGameConfigDataAsset.h"
 #include "Data/EGEnvironmentTrapDefinition.h"
 #include "Character/EGChessUnit.h"
 #include "Components/EGHeroSkillComponent.h"
@@ -9,16 +10,15 @@
 #include "Engine/StaticMesh.h"
 #include "AbilitySystem/EGCombatExecution.h"
 #include "Presentation/EGPresentationBurst.h"
-#include "UObject/ConstructorHelpers.h"
 AEGCorruptionMine::AEGCorruptionMine()
 {
  PrimaryActorTick.bCanEverTick=true;SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
- static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere"));
- static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane"));
- static ConstructorHelpers::FObjectFinder<UMaterialInterface> Ring(TEXT("/Game/Assets/Environments/Board/Materials/MI_ChessPlacementRing"));
- Body=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Core"));Body->SetupAttachment(GetRootComponent());Body->SetStaticMesh(Sphere.Object);Body->SetRelativeLocation(FVector(0,0,18));Body->SetRelativeScale3D(FVector(.7f,.7f,.3f));
+ auto* Sphere = IsTemplate() ? nullptr : EGGameData::Load<UStaticMesh>(TEXT("Sphere"));
+ auto* Plane = IsTemplate() ? nullptr : EGGameData::Load<UStaticMesh>(TEXT("Plane"));
+ auto* Ring = IsTemplate() ? nullptr : EGGameData::Load<UMaterialInterface>(TEXT("MI_ChessPlacementRing"));
+ Body=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Core"));Body->SetupAttachment(GetRootComponent());Body->SetStaticMesh(Sphere);Body->SetRelativeLocation(FVector(0,0,18));Body->SetRelativeScale3D(FVector(.7f,.7f,.3f));
  TriggerRing=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TriggerRange"));DangerRing=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ExplosionRange"));
- for(auto* C:{TriggerRing.Get(),DangerRing.Get()}){C->SetupAttachment(GetRootComponent());C->SetStaticMesh(Plane.Object);C->SetMaterial(0,Ring.Object);C->SetRelativeLocation(FVector(0,0,C==TriggerRing?6:4));}
+ for(auto* C:{TriggerRing.Get(),DangerRing.Get()}){C->SetupAttachment(GetRootComponent());C->SetStaticMesh(Plane);C->SetMaterial(0,Ring);C->SetRelativeLocation(FVector(0,0,C==TriggerRing?6:4));}
  for(auto* C:{Body.Get(),TriggerRing.Get(),DangerRing.Get()})
  {
   C->SetCollisionEnabled(ECollisionEnabled::NoCollision);

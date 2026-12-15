@@ -25,7 +25,7 @@
 #include "TimerManager.h"
 #include "AbilitySystem/EGAttributeSet.h"
 #include "Engine/GameInstance.h"
-#include "UI/EGWidgetEditorLibrary.h"
+#include "EGViewportProjection.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/WidgetComponent.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
@@ -472,7 +472,7 @@ bool AEGBoardPlayerController::BeginHandCardDragForOperation(FGuid Id,UEGCardDra
     // before they are shown instead of leaving the authored placeholder.
     MainHUD->SetSellZoneSaleValue(SceneSettings->Manager->IsSaleProtected(Id)?-1:SceneSettings->Manager->GetSaleValue(Id));
     MainHUD->SetDragActive(true);
-    if(auto* Source=MainHUD->FindCardWidget(Id)){Source->SetRenderOpacity(.3f);DragOrigin=UEGWidgetEditorLibrary::WidgetScreenPosition(Source,FVector2D(.5f,0));}
+    if(auto* Source=MainHUD->FindCardWidget(Id)){Source->SetRenderOpacity(.3f);DragOrigin=EGViewportProjection::WidgetScreenPosition(Source,FVector2D(.5f,0));}
     if(MainHUD->IsShopExpanded())
     {
         auto* M=SceneSettings->Manager.Get();UEGHeroDefinition* Definition=nullptr;UTexture2D* Artwork=nullptr;
@@ -515,7 +515,7 @@ bool AEGBoardPlayerController::BeginPlacedPieceDrag(AEGDeployedPiece* Piece)
     DragSource=EEGDragSource::PlacedPiece;DraggedPiece=Piece;DragState=EEGPlacementDragState::DraggingPlacedPiece;
     UEGGameAudioComponent::PlayUI(this,EEGGameAudioCue::Drag);
     CancelPendingShopDeployment();
-    DragOrigin=UEGWidgetEditorLibrary::WorldScreenPosition(this,Piece->GetActorLocation());
+    DragOrigin=EGViewportProjection::WorldScreenPosition(this,Piece->GetActorLocation());
     bSourceWasHidden=Piece->IsHidden();
     bSourceVitalsWereVisible=Piece->PreparationVitals&&Piece->PreparationVitals->IsVisible();
     bSourceVisualSuppressed=true;
@@ -594,7 +594,7 @@ void AEGBoardPlayerController::UpdateDragAtScreenPosition(FVector2D P)
  if(DragSource==EEGDragSource::PlacedPiece)
  {
   auto* Grid=SceneSettings->Board.Get();
-  DragOrigin=UEGWidgetEditorLibrary::WorldScreenPosition(this,Grid->CellToWorld(DraggedPiece->Cell));
+  DragOrigin=EGViewportProjection::WorldScreenPosition(this,Grid->CellToWorld(DraggedPiece->Cell));
   // Re-evaluate the small friendly grid against the same rules used on release.
   // No preview actor or cached visual can reserve, move or free an actual cell.
   const FVector HalfX=Grid->GetActorTransform().TransformVector(FVector(Grid->CellWidth*.46,0,0));
@@ -604,8 +604,17 @@ void AEGBoardPlayerController::UpdateDragAtScreenPosition(FVector2D P)
    const FIntPoint Candidate(X,Y);
    if(!Grid->IsPlayerCell(Candidate)||!M->EvaluatePieceMove(DraggedPiece.Get(),Candidate).IsAllowed())continue;
    const FVector Center=Grid->CellToWorld(Candidate);
-   for(const FVector& Corner:{Center-HalfX-HalfY,Center+HalfX-HalfY,Center+HalfX+HalfY,Center-HalfX+HalfY})
-    LegalCellCorners.Add(UEGWidgetEditorLibrary::WorldScreenPosition(this,Corner));
+   const int32 FirstCorner = LegalCellCorners.Num();
+   for (const FVector& Corner : {Center-HalfX-HalfY, Center+HalfX-HalfY, Center+HalfX+HalfY, Center-HalfX+HalfY})
+   {
+    FVector2D Absolute;
+    if (!EGViewportProjection::TryProject(this, Corner, Absolute))
+    {
+     LegalCellCorners.SetNum(FirstCorner, EAllowShrinking::No);
+     break;
+    }
+    LegalCellCorners.Add(Absolute);
+   }
   }
  }
  bool Legal=false;
@@ -841,24 +850,39 @@ bool AEGBoardPlayerController::RequestShopDeployment(int32 Slot,int32 Revision,F
 }
 void AEGBoardPlayerController::ApplicationActivationChanged(bool bActive){if(!bActive)CancelActiveDrag();}
 
-AEGBoardGameMode::AEGBoardGameMode()
-{
-    PlayerControllerClass = AEGBoardPlayerController::StaticClass();
-    DefaultPawnClass = nullptr;
-    HUDClass = AEGHUD::StaticClass();
-}
-
 void AEGBoardPlayerController::FindInspectableAtScreen(FVector2D P,AEGChessUnit*& Unit,AEGDeployedPiece*& Piece)
 {
  Unit=nullptr;Piece=nullptr;auto* View=GetMainHUD();
  if(!View||!SceneSettings||!SceneSettings->Manager||!IsInsideViewport(P)||View->IsPointBlocked(P))return;
- float Best=FMath::Square(64.f);
- if(auto* GM=GetWorld()->GetAuthGameMode<AEGChessGameMode>())
-  for(const auto& Ref:GM->GetBattleUnits())if(auto* U=Ref.Get();IsValid(U)&&!U->IsHidden())
-  {const float Height=U->GetDefinition()?U->GetDefinition()->GetPresentationHeight():0.f;const float D=FVector2D::DistSquared(P,UEGWidgetEditorLibrary::WorldScreenPosition(this,U->GetActorLocation()+FVector(0,0,Height>0?Height*.5f-88.f:25.f)));if(D<Best){Best=D;Unit=U;}}
- if(!Unit)for(auto* U:SceneSettings->Manager->GetDeploymentParts())if(IsValid(U)&&!U->IsHidden())
- {const float Height=U->HeroVisualDefinition?U->HeroVisualDefinition->GetPresentationHeight():0.f;const float D=FVector2D::DistSquared(P,UEGWidgetEditorLibrary::WorldScreenPosition(this,U->GetActorLocation()+FVector(0,0,Height>0?Height*.5f:110.f)));if(D<Best){Best=D;Piece=U;}}
+ double Best = FMath::Square(64.);
+ auto IsCloser = [&](const FVector& Location)
+ {
+  FVector2D Screen;
+  if (!EGViewportProjection::TryProject(this, Location, Screen)) return false;
+  const double Distance = FVector2D::DistSquared(P, Screen);
+  if (Distance >= Best) return false;
+  Best = Distance;
+  return true;
+ };
+ if (auto* Mode = GetWorld()->GetAuthGameMode<AEGChessGameMode>())
+ {
+  for (const auto& Ref : Mode->GetBattleUnits())
+  {
+   auto* Candidate = Ref.Get();
+   if (!IsValid(Candidate) || Candidate->IsHidden()) continue;
+   const float Height = Candidate->GetDefinition() ? Candidate->GetDefinition()->GetPresentationHeight() : 0.f;
+   if (IsCloser(Candidate->GetActorLocation() + FVector(0, 0, Height > 0 ? Height * .5f - 88.f : 25.f))) Unit = Candidate;
+  }
+ }
+ if (Unit) return;
+ for (auto* Candidate : SceneSettings->Manager->GetDeploymentParts())
+ {
+  if (!IsValid(Candidate) || Candidate->IsHidden()) continue;
+  const float Height = Candidate->HeroVisualDefinition ? Candidate->HeroVisualDefinition->GetPresentationHeight() : 0.f;
+  if (IsCloser(Candidate->GetActorLocation() + FVector(0, 0, Height > 0 ? Height * .5f : 110.f))) Piece = Candidate;
+ }
 }
+
 void AEGBoardPlayerController::UpdateInspectionAtScreenPosition(FVector2D P)
 {
  auto* View=GetMainHUD();if(!View)return;

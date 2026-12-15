@@ -12,13 +12,12 @@ public class ElyGambit : ModuleRules
 	
 		PublicDependencyModuleNames.AddRange(new string[]
 		{
-			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput",
+			"Core", "CoreUObject", "Engine", "ElyGambitCore", "InputCore", "EnhancedInput",
 			"GameplayAbilities", "GameplayTags", "GameplayTasks", "UMG", "SlateCore"
 		});
 
 		// AI/navigation types are used by implementation files only.
-		PrivateDependencyModuleNames.AddRange(new string[] { "AIModule", "NavigationSystem", "Slate", "KawaiiPhysics", "RHI", "RenderCore" });
-		PrivateDependencyModuleNames.Add("EGNativeRenderer");
+		PrivateDependencyModuleNames.AddRange(new string[] { "ElyGambitGameplay", "ElyGambitPresentation", "ElyGambitUI", "AIModule", "NavigationSystem", "Slate", "KawaiiPhysics", "RHI", "RenderCore" });
 		PrivateDependencyModuleNames.AddRange(new string[] { "LevelSequence", "MovieScene", "MediaAssets", "MoviePlayer", "AudioMixer" });
 		PrivateDependencyModuleNames.Add("Niagara"); // Runtime combat effects and source presentation.
 		if (Target.Platform == UnrealTargetPlatform.Win64) PublicSystemLibraries.Add("dxgi.lib");

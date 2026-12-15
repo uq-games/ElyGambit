@@ -33,7 +33,7 @@ private:
     UPROPERTY(Transient) TObjectPtr<UTextBlock> DialogueText;
     UPROPERTY(Transient) TObjectPtr<UCanvasPanelSlot> BackgroundSlot;
     UPROPERTY(Transient) TObjectPtr<UButton> StorySkipButton;
-    UPROPERTY(EditDefaultsOnly, Category="UI") TSoftObjectPtr<UTexture2D> UnderlayTexture = TSoftObjectPtr<UTexture2D>(FSoftObjectPath(TEXT("/Game/Assets/UI/Textures/Dialogue20261106/T_DialogueUnderlay.T_DialogueUnderlay")));
+    UPROPERTY(EditDefaultsOnly, Category="UI") TSoftObjectPtr<UTexture2D> UnderlayTexture;
     TWeakObjectPtr<UEGGameAudioComponent> AudioSource;
     double FadeStartedAt = 0.0;
     bool bFadingIn = false;

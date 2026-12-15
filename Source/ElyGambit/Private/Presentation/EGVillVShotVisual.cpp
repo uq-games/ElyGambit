@@ -1,4 +1,5 @@
 #include "Presentation/EGVillVShotVisual.h"
+#include "EGMaterialCurves.h"
 #include "Presentation/EGVillVCombatFX.h"
 #include "Presentation/EGSourceEffect.h"
 #include "Character/EGVillVEmplacement.h"
@@ -6,7 +7,6 @@
 #include "NiagaraSystem.h"
 #include "NiagaraEmitter.h"
 #include "NiagaraEmitterHandle.h"
-#include "EGNativeRendererLibrary.h"
 #include "Kismet/GameplayStatics.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/EGHeroSkillComponent.h"
@@ -349,7 +349,6 @@ void AEGVillVShotVisual::TickV2(float DeltaSeconds)
             Part->SetMaterial(0,Material);Part->RegisterComponent();
             Slot.Component=Part;Slot.Material=Part->CreateDynamicMaterialInstance(0);
         }
-        if(!Track.ApplyNativeRendering(Slot.Component,this,Age)){Slot.Component->SetVisibility(false);continue;}
         const float Frame=FMath::Clamp(Age/Track.Duration,0.f,1.f)*(Track.Samples.Num()-1);
         const int32 Low=FMath::FloorToInt(Frame),High=FMath::Min(Low+1,Track.Samples.Num()-1);
         const float Blend=Frame-Low;
@@ -372,6 +371,7 @@ void AEGVillVShotVisual::TickV2(float DeltaSeconds)
             Material->SetVectorParameterValue(TEXT("SourceCustom1"),FMath::Lerp(Track.Samples[Low].CustomData1,Track.Samples[High].CustomData1,Blend));
             Material->SetVectorParameterValue(TEXT("SourceCustom2"),FMath::Lerp(Track.Samples[Low].CustomData2,Track.Samples[High].CustomData2,Blend));
             Material->SetScalarParameterValue(TEXT("SourceAge"),Age);
+            EGMaterialCurves::Apply(Track, *Material, Age);
             Material->SetScalarParameterValue(TEXT("SourceTimeline"),Local);
         }
     }
@@ -393,7 +393,6 @@ void AEGVillVShotVisual::ClearV2()
     {
         if(IsValid(Slot.Component))
         {
-            UEGNativeRendererLibrary::ReleaseSourceDefinition(Slot.Component,this);
             RemoveInstanceComponent(Slot.Component);Slot.Component->DestroyComponent();
         }
     }

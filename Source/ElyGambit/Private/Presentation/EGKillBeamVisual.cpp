@@ -1,13 +1,13 @@
 #include "Presentation/EGKillBeamVisual.h"
+#include "EGGameConfigDataAsset.h"
 #include "Game/EGChessGameMode.h"
 #include "Game/EGMatchManager.h"
 #include "NiagaraComponent.h"
 #include "NiagaraSystem.h"
-#include "UObject/ConstructorHelpers.h"
 
 FSoftObjectPath AEGKillBeamVisual::GetPreloadPath()
 {
- return FSoftObjectPath(TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/NS_KillSkywardV3.NS_KillSkywardV3"));
+ return EGGameData::Resolve(TEXT("NS_KillSkywardV3"));
 }
 
 AEGKillBeamVisual::AEGKillBeamVisual()
@@ -19,8 +19,8 @@ AEGKillBeamVisual::AEGKillBeamVisual()
  SetRootComponent(Beam);
  Beam->SetAutoActivate(false);
  Beam->SetAutoDestroy(false);
- static ConstructorHelpers::FObjectFinder<UNiagaraSystem> Asset(TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/NS_KillSkywardV3"));
- if(Asset.Succeeded())Beam->SetAsset(Asset.Object);
+ auto* Asset = IsTemplate() ? nullptr : EGGameData::Load<UNiagaraSystem>(TEXT("NS_KillSkywardV3"));
+ if(Asset)Beam->SetAsset(Asset);
 }
 
 void AEGKillBeamVisual::BeginPlay()

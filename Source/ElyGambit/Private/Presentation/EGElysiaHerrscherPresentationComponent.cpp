@@ -130,7 +130,7 @@ void UEGElysiaHerrscherPresentationComponent::PreloadOriginImpacts()
  {
   Add(Source->SourceDistortionComposite.ToSoftObjectPath());
   for(const auto& Track:Source->Tracks)
-  {Add(Track.Mesh.ToSoftObjectPath());Add(Track.Material.ToSoftObjectPath());Add(Track.NativePassDefinition.ToSoftObjectPath());}
+  {Add(Track.Mesh.ToSoftObjectPath());Add(Track.Material.ToSoftObjectPath());}
  }
  if(!Paths.IsEmpty())OriginImpactPreload=UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
 }
@@ -290,8 +290,7 @@ void UEGElysiaHerrscherPresentationComponent::ShowOriginAttackImpact(const FVect
   // colors and assets are untouched. The combat Hit supplies the contact point.
   const bool bCompositeReady=Source->SourceDistortionComposite.IsNull()||Source->SourceDistortionComposite.ToSoftObjectPath().ResolveObject();
   const bool bReady=bCompositeReady&&!Source->Tracks.IsEmpty()&&Source->Tracks.ContainsByPredicate([](const FEGSourceEffectTrack& Track)
-   {return !Track.Mesh.ToSoftObjectPath().ResolveObject()||!Track.Material.ToSoftObjectPath().ResolveObject()||
-    (!Track.NativePassDefinition.IsNull()&&!Track.NativePassDefinition.ToSoftObjectPath().ResolveObject());})==false;
+   {return !Track.Mesh.ToSoftObjectPath().ResolveObject()||!Track.Material.ToSoftObjectPath().ResolveObject();})==false;
   if(bReady&&Source->AnchorBone.IsNone())
   {
    if(RuntimeOriginImpacts.Num()<=Index){RuntimeOriginImpacts.SetNum(Index+1);RuntimeOriginImpactSources.SetNum(Index+1);}

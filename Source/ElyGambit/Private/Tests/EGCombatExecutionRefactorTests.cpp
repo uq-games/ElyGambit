@@ -1,14 +1,15 @@
+#include "Tests/EGCatalogFixture.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
-#include "AbilitySystem/EGCombatCalculation.h"
+#include "EGCombatMath.h"
 #include "AbilitySystem/EGCombatExecution.h"
 #include "AbilitySystem/EGAttributeSet.h"
 #include "AbilitySystemComponent.h"
 #include "Character/EGChessUnit.h"
 #include "Components/EGCombatComponent.h"
 #include "Data/EGHeroDefinition.h"
-#include "Data/EGStigmataBalance.h"
+#include "EGGameConfigDataAsset.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -21,25 +22,25 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGCombatCalculationBoundaries,
  EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FEGCombatCalculationBoundaries::RunTest(const FString&)
 {
- const float Factor=EGCombatCalculation::DefenseFactor(100.f,100.f,1.f);
+ const float Factor=FEGCombatMath::DefenseFactor(100.f,100.f,1.f);
  TestTrue(TEXT("proportional armor halves equal damage"),FMath::IsNearlyEqual(Factor,.5f));
- TestTrue(TEXT("partial defense scale is applied before division"),FMath::IsNearlyEqual(EGCombatCalculation::DefenseFactor(100.f,100.f,.5f),2.f/3.f));
- TestEqual(TEXT("negative armor does not amplify damage"),EGCombatCalculation::DefenseFactor(100.f,-50.f,1.f),1.f);
- TestEqual(TEXT("minimum is applied after defense"),EGCombatCalculation::AfterDefense(20.f,15.f,Factor,false),15.f);
- TestEqual(TEXT("bypassed defense retains the raw amount"),EGCombatCalculation::AfterDefense(20.f,15.f,Factor,true),20.f);
+ TestTrue(TEXT("partial defense scale is applied before division"),FMath::IsNearlyEqual(FEGCombatMath::DefenseFactor(100.f,100.f,.5f),2.f/3.f));
+ TestEqual(TEXT("negative armor does not amplify damage"),FEGCombatMath::DefenseFactor(100.f,-50.f,1.f),1.f);
+ TestEqual(TEXT("minimum is applied after defense"),FEGCombatMath::AfterDefense(20.f,15.f,Factor,false),15.f);
+ TestEqual(TEXT("bypassed defense retains the raw amount"),FEGCombatMath::AfterDefense(20.f,15.f,Factor,true),20.f);
 
  TArray<TPair<FName,float>> Bonuses;
  Bonuses.Emplace(TEXT("First"),50.f);Bonuses.Emplace(TEXT("Second"),50.f);
- const auto Parts=EGCombatCalculation::AttributeBonuses(100.f,Bonuses,200.f,0.f,.5f,1.f,75.f,75.f);
+ const auto Parts=FEGCombatMath::AttributeBonuses(100.f,Bonuses,200.f,0.f,.5f,1.f,75.f,75.f);
  if(TestEqual(TEXT("both ordered contributions are returned"),Parts.Num(),2))
  {
   TestEqual(TEXT("first modifier receives its uncapped contribution"),Parts[0].Value,25.f);
   TestEqual(TEXT("second modifier receives zero after health cap"),Parts[1].Value,0.f);
  }
  TestTrue(TEXT("unexplained actual loss suppresses attribution"),
-  EGCombatCalculation::AttributeBonuses(100.f,Bonuses,200.f,0.f,.5f,1.f,75.f,60.f).IsEmpty());
+  FEGCombatMath::AttributeBonuses(100.f,Bonuses,200.f,0.f,.5f,1.f,75.f,60.f).IsEmpty());
  TestTrue(TEXT("unexplained raw modifiers suppress attribution"),
-  EGCombatCalculation::AttributeBonuses(100.f,Bonuses,210.f,0.f,.5f,1.f,75.f,75.f).IsEmpty());
+  FEGCombatMath::AttributeBonuses(100.f,Bonuses,210.f,0.f,.5f,1.f,75.f,75.f).IsEmpty());
  return true;
 }
 
@@ -54,7 +55,7 @@ bool FEGCombatRequestSettlement::RunTest(const FString&)
  World->GetWorldSettings()->DefaultGameMode=AGameModeBase::StaticClass();
  FURL URL;World->SetGameMode(URL);World->InitializeActorsForPlay(URL);World->BeginPlay();
  auto* Definition=NewObject<UEGHeroDefinition>(GI.Get());
- Definition->BaseStats.MaxHealth=1000.f;Definition->BaseStats.MaxMana=100.f;
+ EGFixture::Stats(Definition).BaseStats.MaxHealth=1000.f;EGFixture::Stats(Definition).BaseStats.MaxMana=100.f;
  const auto Spawn=[&](EEGFaction Faction,FVector Location)
  {
   FActorSpawnParameters Params;Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -71,7 +72,7 @@ bool FEGCombatRequestSettlement::RunTest(const FString&)
  TargetASC->SetNumericAttributeBase(UEGAttributeSet::GetDefenseAttribute(),100.f);
  FEGCombatRequest Request;Request.Source=Source;Request.Target=Target;Request.Amount=100.f;Request.ActionId=FGuid::NewGuid();
  TestTrue(TEXT("normal request settles"),FEGCombatExecution::Apply(Request));
- const float Constant=FMath::Max(.01f,UEGStigmataBalanceSettings::Get().DefenseConstant);
+ const float Constant=FMath::Max(.01f,EGGameData::Balance().DefenseConstant);
  TestTrue(TEXT("normal damage uses outgoing multiplier then defense"),FMath::IsNearlyEqual(Target->GetAttributes()->GetHealth(),1000.f-200.f*Constant/(Constant+100.f),.01f));
  TestEqual(TEXT("receipt retains action identity"),Target->LastCombatResolution.ActionId,Request.ActionId);
  const float BeforeLinked=Target->GetAttributes()->GetHealth();Request.Kind=EEGCombatRequestKind::LinkedDamage;

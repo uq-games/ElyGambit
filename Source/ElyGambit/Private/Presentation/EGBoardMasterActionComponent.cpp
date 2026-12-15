@@ -1,4 +1,5 @@
 #include "Presentation/EGBoardMasterActionComponent.h"
+#include "EGGameConfigDataAsset.h"
 #include "Actor/EGArtPiece.h"
 #include "Animation/AnimMontage.h"
 #include "Animation/AnimSequence.h"
@@ -11,13 +12,9 @@
 
 namespace
 {
-const TCHAR* EnemyIdle=TEXT("/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/Settlement20261109/A_Corruption_Idle.A_Corruption_Idle");
-const TCHAR* EnemyCast=TEXT("/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/SourceWall20261108/A_Corruption_SummonWall_BoardCandidate.A_Corruption_SummonWall_BoardCandidate");
-const TCHAR* FriendlyHit=TEXT("/Game/Assets/Characters/Elysia/Combat20261101/Animations/Settlement20261109/A_Elysia_Hit.A_Elysia_Hit");
-const TCHAR* EnemyHit=TEXT("/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/Settlement20261109/A_Corruption_Hit.A_Corruption_Hit");
 }
 UEGBoardMasterActionComponent::UEGBoardMasterActionComponent()
-{EnemyIdleSource=FSoftObjectPath(EnemyIdle);EnemyAttackSource=FSoftObjectPath(EnemyCast);FriendlyHitSource=FSoftObjectPath(FriendlyHit);EnemyHitSource=FSoftObjectPath(EnemyHit);}
+{EnemyIdleSource=EGGameData::Resolve(TEXT("A_Corruption_Idle"));EnemyAttackSource=EGGameData::Resolve(TEXT("A_Corruption_SummonWall_BoardCandidate"));FriendlyHitSource=EGGameData::Resolve(TEXT("A_Elysia_Hit"));EnemyHitSource=EGGameData::Resolve(TEXT("A_Corruption_Hit"));}
 TArray<FSoftObjectPath> UEGBoardMasterActionComponent::GetPreloadPaths()
 {
  const auto* D=GetDefault<UEGBoardMasterActionComponent>();
@@ -40,7 +37,7 @@ bool UEGBoardMasterActionComponent::Initialize(bool bFriendly)
 {
  auto* Master=Cast<AEGArtPiece>(GetOwner());
  if(!Master||!Master->HeroVisualDefinition||!Master->Body ||
-    (Master->HeroVisualDefinition->bUseSplitConfiguration&&!Master->HeroVisualDefinition->PresentationDefinition))return false;
+    (!Master->HeroVisualDefinition->PresentationDefinition))return false;
  // One-time setup before the master is revealed, never on entry to settlement.
  Master->SetBattlePresentation(true);
  PrivateDefinition=DuplicateObject<UEGHeroDefinition>(Master->HeroVisualDefinition,this);
@@ -50,8 +47,7 @@ bool UEGBoardMasterActionComponent::Initialize(bool bFriendly)
  {
   auto* Idle=EnemyIdleSource.LoadSynchronous();
   if(!Idle)return false;
-  if(PrivateDefinition->bUseSplitConfiguration)PrivateDefinition->PresentationDefinition->IdleAnimation=Idle;
-  else PrivateDefinition->IdleAnimation=Idle;
+  PrivateDefinition->PresentationDefinition->IdleAnimation=Idle;
   for(auto* Weapon:Master->GetComponentsByTag(USceneComponent::StaticClass(),TEXT("EGWeapon")))
    if(auto* Visual=Cast<USceneComponent>(Weapon))Visual->SetVisibility(false,true);
  }

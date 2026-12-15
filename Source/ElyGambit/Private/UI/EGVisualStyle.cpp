@@ -1,4 +1,5 @@
 #include "UI/EGVisualStyle.h"
+#include "EGGameConfigDataAsset.h"
 #include "Engine/Font.h"
 #include "Engine/Texture2D.h"
 #include "Styling/CoreStyle.h"
@@ -22,7 +23,6 @@ const FLinearColor FEGVisualStyle::NumberHighlight(0.94f,0.84f,0.63f,1.f);
 
 namespace
 {
-    const TCHAR* const TextureRoot = TEXT("/Game/Assets/UI/Textures/BoardTheme/");
     // A process-wide cache is not a GC owner. Live widget brushes retain textures they use.
     TMap<FString,TWeakObjectPtr<UTexture2D>> GTextureCache;
 
@@ -31,22 +31,22 @@ namespace
         if(!Name||!*Name)return nullptr;
         const FString Key(Name);
         if(const auto* Found=GTextureCache.Find(Key);Found&&Found->IsValid())return Found->Get();
-        const FString Path=Key.Contains(TEXT("/"))?Key:FString(TextureRoot)+TEXT("Chrome/")+Key;
+        const FString Path=Key.Contains(TEXT("/"))?Key:EGGameData::Path(FName(*Key));
         auto* Texture=LoadObject<UTexture2D>(nullptr,*Path);
         GTextureCache.Add(Key,Texture);
         return Texture;
     }
 
-    const TCHAR* const UiFontAssetPath    = TEXT("/Game/Assets/UI/Fonts/F_UI_CJK");
-    const TCHAR* const BodyFontAssetPath  = TEXT("/Game/Assets/UI/Fonts/F_EG_NotoSansSC");
-    const TCHAR* const SerifFontAssetPath = TEXT("/Game/Assets/UI/Fonts/F_EG_NotoSerifSC");
-    const TCHAR* const NarrationFontAssetPath = TEXT("/Game/Assets/UI/Fonts/F_EG_LXGWWenKai");
-    const TCHAR* const NumeralFontAssetPath   = TEXT("/Game/Assets/UI/Fonts/F_EG_Cinzel");
+    const TCHAR* const UiFontAssetPath    = TEXT("F_UI_CJK");
+    const TCHAR* const BodyFontAssetPath  = TEXT("F_EG_NotoSansSC");
+    const TCHAR* const SerifFontAssetPath = TEXT("F_EG_NotoSerifSC");
+    const TCHAR* const NarrationFontAssetPath = TEXT("F_EG_LXGWWenKai");
+    const TCHAR* const NumeralFontAssetPath   = TEXT("F_EG_Cinzel");
 
     // Strong pointers pin the role faces so the style layer never reloads them between widgets.
     UFont* LoadCachedFont(const TCHAR* AssetPath,TStrongObjectPtr<UFont>& Cache)
     {
-        if(!Cache.IsValid())Cache.Reset(LoadObject<UFont>(nullptr,AssetPath));
+        if(!Cache.IsValid())Cache.Reset(EGGameData::Load<UFont>(FName(AssetPath)));
         return Cache.Get();
     }
 
@@ -210,7 +210,7 @@ FSlateBrush FEGVisualStyle::Banner()
 FSlateBrush FEGVisualStyle::CardFrame()
 {
     // card_frame_03 is a thin blue-white frame; tinted to champagne for our quality tier.
-    return Box(TEXT("/Game/Assets/UI/Textures/BoardTheme/Cards/card_frame_03"),FMargin(24.f/326.f),FVector2D(326,408),FLinearColor(0.93f,0.86f,0.72f,1.f));
+    return Box(*EGGameData::Path(TEXT("card_frame_03")),FMargin(24.f/326.f),FVector2D(326,408),FLinearColor(0.93f,0.86f,0.72f,1.f));
 }
 
 FSlateBrush FEGVisualStyle::SoftPanel(FLinearColor Tint)
@@ -225,23 +225,23 @@ FSlateBrush FEGVisualStyle::GoldLine()
 
 FSlateBrush FEGVisualStyle::Divider()
 {
-    return Image(TEXT("/Game/Assets/UI/Textures/BoardTheme/Ornaments/ornament_divider_103"),FVector2D(103,28));
+    return Image(*EGGameData::Path(TEXT("ornament_divider_103")),FVector2D(103,28));
 }
 
 FSlateBrush FEGVisualStyle::CloseIcon()
 {
-    return Image(TEXT("/Game/Assets/UI/Textures/BoardTheme/Other/close_button_wide_270"),FVector2D(270,150));
+    return Image(*EGGameData::Path(TEXT("close_button_wide_270")),FVector2D(270,150));
 }
 
 FSlateBrush FEGVisualStyle::Glow()
 {
-    return Image(TEXT("/Game/Assets/UI/Textures/BoardTheme/Effects/fx_glow_star_256"),FVector2D(256,256));
+    return Image(*EGGameData::Path(TEXT("fx_glow_star_256")),FVector2D(256,256));
 }
 
 FButtonStyle FEGVisualStyle::Action()
 {
     FButtonStyle S;
-    FSlateBrush Normal=Box(TEXT("/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_dark_295"),FMargin(54.f/295.f,0.f,54.f/295.f,0.f),FVector2D(295,50));
+    FSlateBrush Normal=Box(*EGGameData::Path(TEXT("btn_dark_295")),FMargin(54.f/295.f,0.f,54.f/295.f,0.f),FVector2D(295,50));
     FSlateBrush Hover=Normal;Hover.TintColor=FLinearColor(1.22f,1.10f,0.86f,1.f);
     FSlateBrush Pressed=Normal;Pressed.TintColor=FLinearColor(0.72f,0.66f,0.54f,1.f);
     FSlateBrush Disabled=Normal;Disabled.TintColor=FLinearColor(0.45f,0.45f,0.5f,0.62f);
@@ -253,7 +253,7 @@ FButtonStyle FEGVisualStyle::Action()
 FButtonStyle FEGVisualStyle::Light()
 {
     FButtonStyle S;
-    FSlateBrush Normal=Box(TEXT("/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_light_small_200"),FMargin(60.f/200.f,0.f,60.f/200.f,0.f),FVector2D(200,50));
+    FSlateBrush Normal=Box(*EGGameData::Path(TEXT("btn_light_small_200")),FMargin(60.f/200.f,0.f,60.f/200.f,0.f),FVector2D(200,50));
     FSlateBrush Hover=Normal;Hover.TintColor=FLinearColor(1.06f,1.02f,0.94f,1.f);
     FSlateBrush Pressed=Normal;Pressed.TintColor=FLinearColor(0.76f,0.73f,0.68f,1.f);
     FSlateBrush Disabled=Normal;Disabled.TintColor=FLinearColor(0.5f,0.5f,0.52f,0.6f);
@@ -265,7 +265,7 @@ FButtonStyle FEGVisualStyle::Light()
 FButtonStyle FEGVisualStyle::GoldCta()
 {
     FButtonStyle S;
-    FSlateBrush Normal=Box(TEXT("/Game/Assets/UI/Textures/BoardTheme/Buttons/btn_gold_fill_446x80"),FMargin(34.f/446.f,0.f,34.f/446.f,0.f),FVector2D(446,80));
+    FSlateBrush Normal=Box(*EGGameData::Path(TEXT("btn_gold_fill_446x80")),FMargin(34.f/446.f,0.f,34.f/446.f,0.f),FVector2D(446,80));
     FSlateBrush Hover=Normal;Hover.TintColor=FLinearColor(1.10f,1.05f,0.94f,1.f);
     FSlateBrush Pressed=Normal;Pressed.TintColor=FLinearColor(0.82f,0.76f,0.62f,1.f);
     FSlateBrush Disabled=Normal;Disabled.TintColor=FLinearColor(0.48f,0.46f,0.42f,0.6f);
@@ -306,14 +306,13 @@ FProgressBarStyle FEGVisualStyle::Progress()
 // padding never makes a plaque look smaller than its widget.
 namespace
 {
-    const TCHAR* const PearlRoot = TEXT("/Game/Assets/UI/Textures/PearlGold/");
     TMap<FString,TWeakObjectPtr<UTexture2D>> GPearlTextures;
 
     UTexture2D* PearlTexture(const TCHAR* Relative)
     {
         const FString Key(Relative);
         if(const auto* Found=GPearlTextures.Find(Key);Found&&Found->IsValid())return Found->Get();
-        auto* Texture=LoadObject<UTexture2D>(nullptr,*(FString(PearlRoot)+Key));
+        auto* Texture=EGGameData::Load<UTexture2D>(FName(*FString(Key)));
         GPearlTextures.Add(Key,Texture);
         return Texture;
     }

@@ -1,5 +1,5 @@
 #include "EGVillVFXsFrame.h"
-#include "Presentation/EGVillVFXsPreview.h"
+#include "Presentation/EGVillVFXsLayer.h"
 #include "NiagaraComponent.h"
 #include "NiagaraDataInterfaceArrayFunctionLibrary.h"
 void EGEvaluateVillVFXsFrame(const FEGVillVFXsLayer& Layer,UNiagaraComponent* Component,float Age,const FTransform& Anchor,const FTransform& Muzzle,const FVector& Target,float Scale,const FVector& CameraLocation,const FRotator& ViewRotation,TMap<int32,FTransform>& BirthAnchors,int32 KeyOffset)

@@ -43,7 +43,7 @@ public:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Main Menu")
     FName OpeningSequenceTag = TEXT("ElyMenuOpening");
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Main Menu")
-    FName GameMap = TEXT("/Game/Assets/Maps/Gameplay/L_ElysianBoard_7x7");
+    FName GameMap;
     /** For isolated preview only: hold the final pose instead of opening the game map. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Main Menu|Preview")
     bool bPreviewOnly = false;

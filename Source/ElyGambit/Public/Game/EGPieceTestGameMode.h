@@ -19,18 +19,12 @@ public:
  UFUNCTION(BlueprintCallable, Category="Piece Test") bool ResetTest();
  UFUNCTION(BlueprintCallable, Category="Piece Test") bool SelectPiece(int32 Index);
  UFUNCTION(BlueprintPure, Category="Piece Test") int32 GetSelectedIndex() const {return SelectedIndex;}
- UFUNCTION(BlueprintPure, Category="Piece Test") FString GetTestStatus() const;
  UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Piece Test") TArray<TObjectPtr<UEGHeroDefinition>> AvailablePieces;
  UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Piece Test") TObjectPtr<UEGHeroDefinition> FirstMonster;
  UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Piece Test") TObjectPtr<UEGHeroDefinition> SecondMonster;
 protected:
  virtual void PrepareStageEnemies() override;
 private:
- void TickMonsterReview();
- double MonsterReviewStarted=-1;
- FString MonsterReviewFolder,MonsterReviewRows;
- int32 MonsterReviewCapture=0;
- bool bMonsterReviewFast=false,bMonsterReviewSawProjectile=false;
  bool PopulatePlayer();
  int32 SelectedIndex=0;
  bool bResetting=false;

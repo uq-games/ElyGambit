@@ -1,4 +1,5 @@
 #include "UI/Widget/EGEndgameFailureWidget.h"
+#include "EGGameConfigDataAsset.h"
 
 #include "Blueprint/WidgetTree.h"
 #include "Components/AudioComponent.h"
@@ -32,14 +33,14 @@ namespace
 }
 
 UEGEndgameFailureWidget::UEGEndgameFailureWidget(const FObjectInitializer& Initializer)
- :Super(Initializer),BackgroundTexture(FSoftObjectPath(TEXT("/Game/Assets/UI/Textures/Endings/T_CorruptionFailure20261110.T_CorruptionFailure20261110")))
+ :Super(Initializer),BackgroundTexture(EGGameData::Resolve(TEXT("T_CorruptionFailure20261110")))
 {
  SetIsFocusable(true);
- OpeningVoice=TSoftObjectPtr<USoundBase>(FSoftObjectPath(TEXT("/Game/Assets/Shared/Audio/Endings20261110/SW_Corruption_Eternal_PV.SW_Corruption_Eternal_PV")));
- SuccessVoice=TSoftObjectPtr<USoundBase>(FSoftObjectPath(TEXT("/Game/Assets/Shared/Audio/Endings20261110/SW_Elysia_Disappointed_PV.SW_Elysia_Disappointed_PV")));
+ OpeningVoice=TSoftObjectPtr<USoundBase>(EGGameData::Resolve(TEXT("SW_Corruption_Eternal_PV")));
+ SuccessVoice=TSoftObjectPtr<USoundBase>(EGGameData::Resolve(TEXT("SW_Elysia_Disappointed_PV")));
  SuccessSubtitle=FText::FromString(TEXT("抱歉，得让你失望啦。"));
- WrongAnswerVoices.Add(TSoftObjectPtr<USoundBase>(FSoftObjectPath(TEXT("/Game/Assets/Shared/Audio/Endings20261110/SW_Corruption_FailureWrong_01.SW_Corruption_FailureWrong_01"))));
- WrongAnswerVoices.Add(TSoftObjectPtr<USoundBase>(FSoftObjectPath(TEXT("/Game/Assets/Shared/Audio/Endings20261110/SW_Corruption_FailureWrong_02.SW_Corruption_FailureWrong_02"))));
+ WrongAnswerVoices.Add(TSoftObjectPtr<USoundBase>(EGGameData::Resolve(TEXT("SW_Corruption_FailureWrong_01"))));
+ WrongAnswerVoices.Add(TSoftObjectPtr<USoundBase>(EGGameData::Resolve(TEXT("SW_Corruption_FailureWrong_02"))));
 }
 
 void UEGEndgameFailureWidget::NativeOnInitialized()
@@ -385,7 +386,7 @@ void UEGEndgameFailureWidget::ContinueInput(){SetExitMenuOpen(false);}
 void UEGEndgameFailureWidget::ReturnToMenu()
 {
  if(!bActive||!bExitMenuOpen)return;
- CloseFailure(false);UGameplayStatics::OpenLevel(this,FName(TEXT("/Game/Assets/Maps/Gameplay/L_ElyMainMenu")));
+ CloseFailure(false);UGameplayStatics::OpenLevel(this,EGGameData::MenuMapName());
 }
 void UEGEndgameFailureWidget::ExitGame()
 {

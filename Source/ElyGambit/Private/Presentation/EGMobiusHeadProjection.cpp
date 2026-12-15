@@ -1,4 +1,5 @@
 #include "Presentation/EGMobiusHeadProjection.h"
+#include "EGGameConfigDataAsset.h"
 #include "Presentation/EGCombatVisual.h"
 #include "Character/EGChessUnit.h"
 #include "Components/EGHeroSkillComponent.h"
@@ -22,7 +23,7 @@ AEGMobiusHeadProjection* AEGMobiusHeadProjection::Spawn(AEGChessUnit* Source,AEG
  const auto* Hero=Source->GetDefinition();
  const auto* Data=Hero?Cast<UEGMobiusSkillDefinition>(Hero->SkillDefinition):nullptr;
  auto* Definition=Data?Data->SerpentBody.LoadSynchronous():nullptr;
- auto* Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Assets/FXs/Characters/Mobius/FiveHeroRework20261108/Materials/M_Mobius_HeadProjection.M_Mobius_HeadProjection"));
+ auto* Material=EGGameData::Load<UMaterialInterface>(TEXT("M_Mobius_HeadProjection"));
  if(!Definition||!Material)return nullptr;
  auto* V=Source->GetWorld()->SpawnActor<AEGMobiusHeadProjection>();if(!V)return nullptr;
  V->SetOwner(Source);V->Caster=Source;V->Target=Victim;V->Battle=Source->GetHeroSkill()->Battle;

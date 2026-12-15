@@ -305,13 +305,13 @@ public:
    Fixture->HeroKind=EEGHeroKind::Generic;
    Fixture->HeroId=FName(TEXT("InspectionLongTextFixture"));Fixture->EnhancedDefinition=nullptr;
    for(int32 I=0;I<80;++I)LongDescription+=TEXT("技能说明：长文本应可完整滚动查看。\n");
-   if(Fixture->bUseSplitConfiguration)
+
    {
     if(!Test->TestNotNull(TEXT("Source skill configuration"),Fixture->SkillDefinition.Get()))return true;
     Fixture->SkillDefinition=DuplicateObject<UEGHeroSkillDefinition>(Fixture->SkillDefinition.Get(),Fixture);
     Fixture->SkillDefinition->PassiveDescription=FText::FromString(LongDescription);
    }
-   else Fixture->PassiveDescription=FText::FromString(LongDescription);
+
    TemporaryHeroId=Roster->AddHero(Fixture);
    if(!Test->TestTrue(TEXT("Transient long-text hero added without deployment"),TemporaryHeroId.IsValid()))return true;
    Main->InspectHero(Roster,TemporaryHeroId);Next(23);return false;

@@ -74,6 +74,7 @@ private:
  bool bFormalOpeningPreload=false;
  int32 DeferredPresentationIndex=0;
  int32 CompletedResourceCount=0;
+ int32 LastOpeningDiscoveryCount=0;
  TSet<FSoftObjectPath> OpeningRequiredPaths;
  bool bBackgroundPending=false;
  TMap<FSoftObjectPath,TSharedPtr<FStreamableHandle>> Handles;

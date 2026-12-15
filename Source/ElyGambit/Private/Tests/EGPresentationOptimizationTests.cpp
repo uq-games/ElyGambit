@@ -1,4 +1,5 @@
 #if WITH_DEV_AUTOMATION_TESTS
+#include "Tests/EGCatalogFixture.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
 #include "Engine/Engine.h"
@@ -120,7 +121,7 @@ struct FEGAsyncGraphFixture
   First=NewObject<UEGHeroDefinition>(Owner);Second=NewObject<UEGHeroDefinition>(Owner);
   Later=NewObject<UEGHeroDefinition>(Owner);Missing=NewObject<UEGHeroDefinition>(Owner);
   First->PresentationDefinition=Presentation;Second->PresentationDefinition=Presentation;Later->PresentationDefinition=Presentation;
-  Missing->AttackMaterial=TSoftObjectPtr<UMaterialInterface>(MissingPath);
+  EGFixture::Rig(Missing).AttackMaterial=TSoftObjectPtr<UMaterialInterface>(MissingPath);
   Loader->SetRunHeroes({First,Second,Later,Missing});
  }
  ~FEGAsyncGraphFixture()

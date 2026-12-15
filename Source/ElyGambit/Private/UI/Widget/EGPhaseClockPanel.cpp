@@ -1,4 +1,5 @@
 #include "UI/Widget/EGDemoPanel.h"
+#include "EGGameConfigDataAsset.h"
 
 #include "Blueprint/WidgetTree.h"
 #include "Brushes/SlateColorBrush.h"
@@ -52,7 +53,7 @@ void UEGDemoPanel::EnsurePhaseClock()
  PhaseClockRight=MakeLine(TEXT("PhaseClockRight"),330.f,0.f);
  auto* Node=WidgetTree->ConstructWidget<UImage>();Node->SetBrush(FSlateRoundedBoxBrush(FLinearColor(1.f,.88f,.72f),3.f));
  Node->SetVisibility(ESlateVisibility::HitTestInvisible);ClockPlace(Clock,Node,FMargin(327,-1,6,6));
- auto* Texture=FEGVisualStyle::Texture(TEXT("/Game/Assets/UI/Textures/BoardTheme/Panels/T_PhaseHexPlate_GPT20261103"));
+ auto* Texture=FEGVisualStyle::Texture(*EGGameData::Path(TEXT("T_PhaseHexPlate_GPT20261103")));
  auto MakePlate=[this,Clock,Texture](FName Name,float X)
  {
   auto* Plate=WidgetTree->ConstructWidget<UImage>(UImage::StaticClass(),Name);

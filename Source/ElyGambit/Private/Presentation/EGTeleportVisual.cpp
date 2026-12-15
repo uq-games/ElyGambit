@@ -1,29 +1,27 @@
 #include "Presentation/EGTeleportVisual.h"
+#include "EGGameConfigDataAsset.h"
 #include "NiagaraComponent.h"
 #include "NiagaraSystem.h"
 
 namespace
 {
-constexpr const TCHAR* HeroFloorPath=
- TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/NS_ArrivalFloorV3.NS_ArrivalFloorV3");
-
-const TCHAR* ArrivalPath(EEGTeleportStyle Style)
+FSoftObjectPath ArrivalPath(EEGTeleportStyle Style)
 {
  switch(Style)
  {
  case EEGTeleportStyle::Enemy:
-  return TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/EnemyArrival20261210/NS_EnemyStageArrival.NS_EnemyStageArrival");
+  return EGGameData::Resolve(TEXT("NS_EnemyStageArrival"));
  case EEGTeleportStyle::Corruption:
-  return TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/EnemyArrival20261210/NS_CorruptionStageArrival.NS_CorruptionStageArrival");
+  return EGGameData::Resolve(TEXT("NS_CorruptionStageArrival"));
  default:
-  return TEXT("/Game/Assets/FXs/Shared/BoardPolish20261109/NS_StageArrivalV3.NS_StageArrivalV3");
+  return EGGameData::Resolve(TEXT("NS_StageArrivalV3"));
  }
 }
 }
 
 TArray<FSoftObjectPath> AEGTeleportVisual::GetPreloadPaths()
 {
- return {FSoftObjectPath(ArrivalPath(EEGTeleportStyle::OpeningHero)),FSoftObjectPath(HeroFloorPath),
+ return {FSoftObjectPath(ArrivalPath(EEGTeleportStyle::OpeningHero)),EGGameData::Resolve(TEXT("NS_ArrivalFloorV3")),
   FSoftObjectPath(ArrivalPath(EEGTeleportStyle::Enemy)),FSoftObjectPath(ArrivalPath(EEGTeleportStyle::Corruption))};
 }
 
@@ -52,7 +50,7 @@ void AEGTeleportVisual::Initialize(EEGTeleportStyle Style,float Radius,float Dur
  if(Style==EEGTeleportStyle::OpeningHero)
  {
   Arrival->SetRelativeScale3D(FVector(VisualRadius/80.f));
-  if(auto* Aperture=Cast<UNiagaraSystem>(FSoftObjectPath(HeroFloorPath).TryLoad()))
+  if(auto* Aperture=Cast<UNiagaraSystem>(EGGameData::Resolve(TEXT("NS_ArrivalFloorV3")).TryLoad()))
   {
    Floor->SetAsset(Aperture);
    Floor->SetRelativeLocation(FVector(0,0,15));

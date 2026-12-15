@@ -5,7 +5,8 @@
 #include "Misc/Parse.h"
 #include "UObject/StrongObjectPtr.h"
 #include "EGProductionTestAssets.h"
-#include "Data/EGSevenStageDefinition.h"
+#include "EGGameConfigDataAsset.h"
+#include "Data/EGRunDefinition.h"
 #include "Data/EGRunDefinition.h"
 #include "Data/EGCardDefinition.h"
 #include "Data/EGHeroDefinition.h"
@@ -52,7 +53,7 @@ struct FPhaseFixture
   FURL URL;World->SetGameMode(URL);
   Mode=World->GetAuthGameMode<AEGDemoGameMode>();
   if(!Test.TestNotNull(TEXT("Phase fixture game mode"),Mode))return false;
-  Mode->RunDefinition=EGSevenStage::Build(Mode,Seed);
+  Mode->RunDefinition=UEGRunDefinition::ReadCampaign(Mode);
   if(!Test.TestNotNull(TEXT("Phase fixture campaign"),Mode->RunDefinition.Get()))return false;
   auto* Scene=World->SpawnActor<AEGBoardSceneSettings>();
   auto* Grid=World->SpawnActor<AEGDeploymentBoard>();

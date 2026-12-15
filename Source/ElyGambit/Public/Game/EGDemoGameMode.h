@@ -45,15 +45,6 @@ struct ELYGAMBIT_API FEGRouteStigmataPreview
  UPROPERTY(BlueprintReadOnly) FText Explanation;
 };
 
-/** How the configured run is prepared before startup validation. */
-UENUM(BlueprintType)
-enum class EEGRunAssemblyMode : uint8
-{
- LegacyAuto=0,
- UseAuthoredDefinition,
- BuildSevenStageFromSeed
-};
-
 /** Run orchestration. Card transactions, deployment synchronization and GAS execution are separate. */
 UCLASS()
 class ELYGAMBIT_API AEGDemoGameMode : public AEGChessGameMode
@@ -69,9 +60,7 @@ public:
     virtual bool StartGame(bool bResetRoster=true) override;
     virtual bool EnterCombat() override;
     virtual bool NextStage() override;
-    UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Demo") TObjectPtr<UEGRunDefinition> RunDefinition;
-    /** LegacyAuto preserves existing map and seed path matching for unmodified assets. */
-    UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Demo|Run") EEGRunAssemblyMode RunAssemblyMode=EEGRunAssemblyMode::LegacyAuto;
+    UPROPERTY(Transient, BlueprintReadOnly, Category="Demo") TObjectPtr<UEGRunDefinition> RunDefinition;
     UPROPERTY(EditDefaultsOnly,BlueprintReadOnly,Category="Demo|Reward") TSoftObjectPtr<UEGCardDefinition> HumanFusionCard;
     UPROPERTY(BlueprintAssignable,Category="Demo") FEGRunViewChanged OnRunViewChanged;
     UPROPERTY(BlueprintAssignable,Category="Demo") FEGRunViewChanged OnBattleClockChanged;

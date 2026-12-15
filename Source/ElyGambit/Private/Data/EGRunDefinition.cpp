@@ -1,4 +1,6 @@
 #include "Data/EGRunDefinition.h"
+#include "EGRunDataAsset.h"
+#include "EGGameConfigDataAsset.h"
 #include "Data/EGEnvironmentTrapDefinition.h"
 #include "Data/EGMonsterAttackDefinition.h"
 #include "Animation/AnimSequence.h"
@@ -16,7 +18,6 @@
 #include "Data/EGCardDefinition.h"
 #include "Data/EGHeroDefinition.h"
 #include "Placement/EGDeploymentBoard.h"
-#include "EGNativeMeshPassComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "Curves/CurveFloat.h"
 
@@ -122,12 +123,6 @@ TArray<FSoftObjectPath> UEGRunDefinition::GatherRuntimeResources() const
  while(!Pending.IsEmpty())
  {
   const auto* D=Pending.Pop(EAllowShrinking::No);if(!D||Visited.Contains(D))continue;Visited.Add(D);
-  auto AddNative=[&](UEGNativeMeshPassDefinition* Definition)
-  {
-   if(!Definition)return;
-   Add(FSoftObjectPath(Definition));
-   for(const auto& Pass:Definition->Passes)if(Pass.Material)Add(FSoftObjectPath(Pass.Material.Get()));
-  };
   auto AddSourceFX=[&](const TSoftObjectPtr<UEGSourceEffectDefinition>& Ref)
   {
    Add(Ref.ToSoftObjectPath());
@@ -136,8 +131,7 @@ TArray<FSoftObjectPath> UEGRunDefinition::GatherRuntimeResources() const
     Add(FX->SourceDistortionComposite.ToSoftObjectPath());
     for(const auto& T:FX->Tracks)
     {
-     Add(T.Mesh.ToSoftObjectPath());Add(T.Material.ToSoftObjectPath());Add(T.NativePassDefinition.ToSoftObjectPath());
-     AddNative(T.NativePassDefinition.LoadSynchronous());
+     Add(T.Mesh.ToSoftObjectPath());Add(T.Material.ToSoftObjectPath());
      if(T.VisibilityCurve)Add(FSoftObjectPath(T.VisibilityCurve.Get()));
      for(const auto& Curve:T.MaterialCurves)if(Curve.Value)Add(FSoftObjectPath(Curve.Value.Get()));
     }
@@ -153,7 +147,6 @@ TArray<FSoftObjectPath> UEGRunDefinition::GatherRuntimeResources() const
      if(Part.Mesh)Add(FSoftObjectPath(Part.Mesh.Get()));
      if(Part.Animation)Add(FSoftObjectPath(Part.Animation.Get()));
      if(Part.AnimationBlueprintClass)Add(FSoftObjectPath(Part.AnimationBlueprintClass.Get()));
-     AddNative(Part.NativePassDefinition);
     }
     for(const auto& Binding:Motion.Effects)if(Binding.Effect)AddSourceFX(TSoftObjectPtr<UEGSourceEffectDefinition>(Binding.Effect.Get()));
    }
@@ -205,7 +198,7 @@ TArray<FSoftObjectPath> UEGRunDefinition::GatherRuntimeResources() const
   if(D->MonsterAttack)Add(D->MonsterAttack->SkillMaterial.ToSoftObjectPath());
   Add(D->GetAttackSound().ToSoftObjectPath());Add(D->GetSkillSound().ToSoftObjectPath());
   if(const auto* P=D->GetCombatAudioPresentation();P&&P->bUseEventAudio){Add(P->AudioAttenuation.ToSoftObjectPath());Add(P->AudioConcurrency.ToSoftObjectPath());for(const auto& Event:P->AudioEvents){Add(Event.ConcurrencyOverride.ToSoftObjectPath());for(const auto& Sound:Event.Sounds)Add(Sound.ToSoftObjectPath());}}
-  if(D->bUseSplitConfiguration&&D->PresentationDefinition)
+  if(D->PresentationDefinition)
   {
    const auto* P=D->PresentationDefinition.Get();
    Add(P->SettlementIdleAnimation.ToSoftObjectPath());AddAssembly(P->SettlementIdleAssembly);
@@ -257,3 +250,67 @@ bool UEGRunDefinition::IsOptionalResource(const FSoftObjectPath& Path) const
  return false;
 }
 
+
+// Value projection for the current board's encounter API. Every input comes from the registered run.
+UEGRunDefinition* UEGRunDefinition::ReadCampaign(UObject* Outer)
+{
+    const UEGRunDataAsset* Catalog = EGGameData::Campaign();
+    FString Error;
+    if (!Outer || !Catalog || !Catalog->CheckCampaign(Error)) return nullptr;
+
+    auto* View = NewObject<UEGRunDefinition>(Outer);
+    View->DisplayName = Catalog->DisplayName;
+    View->bSevenStageRules = View->bRoundShopRules = true;
+    View->StartingCorruption = Catalog->StartingCorruption;
+    View->StartingGold = Catalog->StartingGold;
+    View->StartingCards = Catalog->StartingCards.Num() + Catalog->RandomOpeningCards;
+    View->CardRules.bAllowSameNameMerge = true;
+    View->CardRules.DeploymentLimit = Catalog->Stage(1)->Population;
+    View->CardRules.PurchasePrice = Catalog->StartingCards[0]->Cost;
+    View->CardRules.HandLimit = Catalog->HandLimit;
+    for (const auto& Card : Catalog->CardPool)
+    {
+        const FName Key(*(TEXT("CardSource_") + Card->CardTag.GetTagLeafName().ToString()));
+        auto* Binding = EGGameData::Load<UEGCardDefinition>(Key);
+        if (!Binding) return nullptr;
+        View->CardPool.Add(Binding);
+        if (Card == Catalog->StartingCards[0]) View->StartingCard = Binding;
+    }
+    TMap<EEGEncounterPawn, UEGHeroDefinition*> Families;
+    for (const auto& Entry : Catalog->Enemies)
+    {
+        const FName Key(*(TEXT("UnitSource_") + Entry.Value->HeroTag.GetTagLeafName().ToString()));
+        auto* Binding = EGGameData::Load<UEGHeroDefinition>(Key);
+        if (!Binding) return nullptr;
+        Families.Add(Entry.Key, Binding);
+    }
+    Families.Add(EEGEncounterPawn::Copy, Families.FindRef(EEGEncounterPawn::Boss));
+    for (int32 Number = 1; Number <= UEGRunDataAsset::StageCount; ++Number)
+    {
+        const auto& StageRow = *Catalog->Stage(Number);
+        const auto& Positions = *Catalog->Formation(Number);
+        auto& Stage = View->Stages.AddDefaulted_GetRef();
+        Stage.StageId = UEGRunDataAsset::StageId(Number);
+        Stage.DisplayName = StageRow.DisplayName;
+        Stage.StageBattleTimeLimit = StageRow.Seconds;
+        Stage.CompletionGold = StageRow.Income;
+        Stage.LowCorruptionRemoveIndex = Positions.RemoveIndex;
+        Stage.bHasHighCorruptionEnemy = StageRow.Encounter != EEGEncounterType::Boss;
+        Stage.bUseConfiguredStageType = true;
+        Stage.StageType = static_cast<EEGStageType>(StageRow.Encounter);
+        for (const auto& Family : Families)
+            if (Family.Key < EEGEncounterPawn::Copy) Stage.OrdinaryMonsterDefinitions.Add(Family.Value);
+        auto Spawn = [&](const FEGEncounterPosition& Position)
+        {
+            FEGEnemySpawn Item;
+            Item.Definition = Families.FindRef(Position.Pawn);
+            Item.bCorruptedCopy = Position.Pawn == EEGEncounterPawn::Copy;
+            Item.Level = StageRow.Level;
+            Item.Cell = Position.Cell;
+            return Item;
+        };
+        for (const auto& Position : Positions.Enemies) Stage.Enemies.Add(Spawn(Position));
+        if (Stage.bHasHighCorruptionEnemy) Stage.HighCorruptionEnemy = Spawn(Positions.Extra);
+    }
+    return View;
+}

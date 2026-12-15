@@ -24,7 +24,7 @@
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Data/EGHeroDefinition.h"
-#include "Data/EGStigmataBalance.h"
+#include "EGGameConfigDataAsset.h"
 #include "Data/EGStigmataDefinition.h"
 #include "Engine/FontFace.h"
 #include "Engine/Texture2D.h"
@@ -81,19 +81,17 @@ UTexture2D* StigmataIdentityArt(const FString& Hero,bool bSignet)
   // The route creates Herrscher of Human. Her crest is Elysia's, but the
   // portrait must be the actual Human form rather than the original hero.
   return LoadObject<UTexture2D>(nullptr,bSignet
-   ? TEXT("/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Elysia.T_UI_Signet_Elysia")
-   : TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Portrait_HumanOfficial.T_StigmaC_Portrait_HumanOfficial"),nullptr,LOAD_NoWarn);
+   ? *EGGameData::Path(TEXT("T_UI_Signet_Elysia"))
+   : *EGGameData::Path(TEXT("T_StigmaC_Portrait_HumanOfficial")),nullptr,LOAD_NoWarn);
  }
  if(!bSignet&&Hero==TEXT("VillV"))
  {
-  auto* Portrait=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Portrait_VillVCompleteHat.T_StigmaC_Portrait_VillVCompleteHat"),nullptr,LOAD_NoWarn);
-  auto* Backlight=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_VillVCompleteHat.T_StigmaC_Backlight_VillVCompleteHat"),nullptr,LOAD_NoWarn);
+  auto* Portrait=EGGameData::Load<UTexture2D>(TEXT("T_StigmaC_Portrait_VillVCompleteHat"));
+  auto* Backlight=EGGameData::Load<UTexture2D>(TEXT("T_StigmaC_Backlight_VillVCompleteHat"));
   if(Portrait&&Backlight)return Portrait;
  }
- const TCHAR* Folder=bSignet?TEXT("StigmataSelection20261105"):TEXT("StigmataSelectionC20261105");
- const FString Path=FString::Printf(TEXT("/Game/Assets/UI/Textures/%s/T_UI_%s_%s.T_UI_%s_%s"),Folder,
-  bSignet?TEXT("Signet"):TEXT("Portrait"),*Hero,
-  bSignet?TEXT("Signet"):TEXT("Portrait"),*Hero);
+ const FString Name = (bSignet ? TEXT("T_UI_Signet_") : TEXT("T_UI_Portrait_")) + Hero;
+ const FString Path = EGGameData::Path(FName(*Name));
  return LoadObject<UTexture2D>(nullptr,*Path);
 }
 
@@ -226,7 +224,7 @@ FBox2D StigmataGroupPortraitRegion(const FString& Hero)
 
 FString StigmataSummary(const FEGStigmataDefinition& Definition)
 {
- const auto& B=UEGStigmataBalanceSettings::Get();
+ const auto& B=EGGameData::Balance();
  auto P=[](float Value){return FMath::RoundToInt(Value*100.f);};
  const FName Id=Definition.Id;
  if(Id==TEXT("LoveBeginning"))return FString::Printf(TEXT("全体英桀攻速提高%d%%\n爱莉希雅与人律额外提高%d%%"),P(B.LoveTeamSpeed),P(B.LoveSpeed));
@@ -419,7 +417,7 @@ void UEGDemoPanel::EnsureStigmaPanel()
    Place(Group,GroupIcon,FAnchors(0,0,.5f,.5f),FMargin(0),1);
   }
   auto* GroupGradient=WidgetTree->ConstructWidget<UImage>(UImage::StaticClass(),FName(*FString::Printf(TEXT("StigmataOwnedGroupGradient%d"),Index)));
-  if(auto* Light=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_SelectionLightLine.T_StigmaC_SelectionLightLine"),nullptr,LOAD_NoWarn))GroupGradient->SetBrushFromTexture(Light,true);
+  if(auto* Light=EGGameData::Load<UTexture2D>(TEXT("T_StigmaC_SelectionLightLine")))GroupGradient->SetBrushFromTexture(Light,true);
   else GroupGradient->SetBrush(FSlateNoResource());
   GroupGradient->SetColorAndOpacity(FLinearColor(.98f,.82f,.61f,.48f));
   GroupGradient->SetRenderTransformPivot(FVector2D(.5f,.5f));GroupGradient->SetRenderTransformAngle(-35.f);
@@ -492,21 +490,21 @@ void UEGDemoPanel::EnsureStigmaPanel()
  Place(Canvas,BoardBlur,FAnchors(0,0,1,1),FMargin(0),0);
  // The reward UI is assembled from separately generated transparent assets.
  // Their UImage/brush owners keep the texture resources alive for Slate.
- auto* PlateTexture=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_InfoPlateV2.T_StigmaC_InfoPlateV2"));
- auto* IdlePlateTexture=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_InfoPlateIdleV2.T_StigmaC_InfoPlateIdleV2"),nullptr,LOAD_NoWarn);
+ auto* PlateTexture=EGGameData::Load<UTexture2D>(TEXT("T_StigmaC_InfoPlateV2"));
+ auto* IdlePlateTexture=EGGameData::Load<UTexture2D>(TEXT("T_StigmaC_InfoPlateIdleV2"));
  const bool bRevisedIdlePlate=IdlePlateTexture!=nullptr;
- if(!IdlePlateTexture)IdlePlateTexture=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_InfoPlateIdle.T_StigmaC_InfoPlateIdle"),nullptr,LOAD_NoWarn);
- auto* CornersTexture=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_SelectedCorners.T_StigmaC_SelectedCorners"),nullptr,LOAD_NoWarn);
- auto* CornersTemplate=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/M_UI_StigmaC_Backlight.M_UI_StigmaC_Backlight"),nullptr,LOAD_NoWarn);
+ if(!IdlePlateTexture)IdlePlateTexture=EGGameData::Load<UTexture2D>(TEXT("T_StigmaC_InfoPlateIdle"));
+ auto* CornersTexture=EGGameData::Load<UTexture2D>(TEXT("T_StigmaC_SelectedCorners"));
+ auto* CornersTemplate=EGGameData::Load<UMaterialInterface>(TEXT("M_UI_StigmaC_Backlight"));
  // The single-rule generated plate keeps the long, scrollable details legible;
  // the V2 two-section plate is reserved for the three summary presentations.
- auto* DetailsTexture=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_InfoPlate.T_StigmaC_InfoPlate"));
- auto* RingTexture=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_ProgressRing.T_StigmaC_ProgressRing"));
- auto* RevealTemplate=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/M_UI_StigmaC_ProgressReveal.M_UI_StigmaC_ProgressReveal"),nullptr,LOAD_NoWarn);
- auto* DividerTexture=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Divider.T_StigmaC_Divider"));
- auto* MarkerTexture=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_SelectedMarker.T_StigmaC_SelectedMarker"),nullptr,LOAD_NoWarn);
- auto* OwnedTexture=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_OwnedCapsule.T_StigmaC_OwnedCapsule"),nullptr,LOAD_NoWarn);
- auto* SelectionLineTexture=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_SelectionLightLine.T_StigmaC_SelectionLightLine"),nullptr,LOAD_NoWarn);
+ auto* DetailsTexture=EGGameData::Load<UTexture2D>(TEXT("T_StigmaC_InfoPlate"));
+ auto* RingTexture=EGGameData::Load<UTexture2D>(TEXT("T_StigmaC_ProgressRing"));
+ auto* RevealTemplate=EGGameData::Load<UMaterialInterface>(TEXT("M_UI_StigmaC_ProgressReveal"));
+ auto* DividerTexture=EGGameData::Load<UTexture2D>(TEXT("T_StigmaC_Divider"));
+ auto* MarkerTexture=EGGameData::Load<UTexture2D>(TEXT("T_StigmaC_SelectedMarker"));
+ auto* OwnedTexture=EGGameData::Load<UTexture2D>(TEXT("T_StigmaC_OwnedCapsule"));
+ auto* SelectionLineTexture=EGGameData::Load<UTexture2D>(TEXT("T_StigmaC_SelectionLightLine"));
 #if WITH_EDITOR
  if(DividerTexture)FTextureCompilingManager::Get().FinishCompilation({DividerTexture});
 #endif
@@ -514,14 +512,14 @@ void UEGDemoPanel::EnsureStigmaPanel()
   UE_LOG(LogTemp,Warning,TEXT("Stigmata selection UI textures missing: InfoPlate=%s ProgressRing=%s Divider=%s."),
    PlateTexture?TEXT("loaded"):TEXT("missing"),RingTexture?TEXT("loaded"):TEXT("missing"),
    DividerTexture?TEXT("loaded"):TEXT("missing"));
- if(!LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/M_UI_StigmaPortraitClean.M_UI_StigmaPortraitClean")))
+ if(!EGGameData::Load<UMaterialInterface>(TEXT("M_UI_StigmaPortraitClean")))
   UE_LOG(LogTemp,Warning,TEXT("Stigmata selection portrait cleanup material is missing; original portraits will be shown."));
  auto* Emblem=WidgetTree->ConstructWidget<UImage>();
  Emblem->SetBrush(FSlateNoResource());Emblem->SetVisibility(ESlateVisibility::Collapsed);
  UObject* EmblemResource=nullptr;
- if(auto* Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/M_UI_FlameMoth.M_UI_FlameMoth")))
+ if(auto* Material=EGGameData::Load<UMaterialInterface>(TEXT("M_UI_FlameMoth")))
   EmblemResource=Material;
- else if(auto* Texture=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_FlameMoth.T_UI_FlameMoth")))
+ else if(auto* Texture=EGGameData::Load<UTexture2D>(TEXT("T_UI_FlameMoth")))
   EmblemResource=Texture;
  if(EmblemResource)
  {
@@ -778,8 +776,8 @@ void UEGDemoPanel::RefreshStigmataOffer()
   Owned->SetText(FText::FromString(FString::Printf(TEXT("已获刻印  %d"),Mode->GetMatch()->GetStigmataOwned().Num())));
  if(StigmataDetailsText)StigmataDetailsText->SetHighlightedText(FText::GetEmpty());
  if(StigmataInstruction)StigmataInstruction->SetText(FText::FromString(TEXT("长按选择")));
- auto* PortraitTemplate=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/M_UI_StigmaPortraitClean.M_UI_StigmaPortraitClean"));
- auto* BacklightTemplate=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/M_UI_StigmaC_Backlight.M_UI_StigmaC_Backlight"),nullptr,LOAD_NoWarn);
+ auto* PortraitTemplate=EGGameData::Load<UMaterialInterface>(TEXT("M_UI_StigmaPortraitClean"));
+ auto* BacklightTemplate=EGGameData::Load<UMaterialInterface>(TEXT("M_UI_StigmaC_Backlight"));
  for(int32 Index=0;Index<StigmataChoices.Num();++Index)
  {
   UpdateStigmataSelectionDecor(WidgetTree,Index,false);
@@ -858,10 +856,10 @@ void UEGDemoPanel::RefreshStigmataOffer()
     if(bHasHero&&BacklightTemplate&&PortraitArt)
     {
      if(bVillVComplete)
-      GlowTexture=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_VillVCompleteHat.T_StigmaC_Backlight_VillVCompleteHat"),nullptr,LOAD_NoWarn);
+      GlowTexture=EGGameData::Load<UTexture2D>(TEXT("T_StigmaC_Backlight_VillVCompleteHat"));
      if(Heroes[Hero]==TEXT("Mobius"))
-      GlowTexture=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_MobiusV2.T_StigmaC_Backlight_MobiusV2"),nullptr,LOAD_NoWarn);
-     const FString Path=FString::Printf(TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_%s.T_StigmaC_Backlight_%s"),*Heroes[Hero],*Heroes[Hero]);
+      GlowTexture=EGGameData::Load<UTexture2D>(TEXT("T_StigmaC_Backlight_MobiusV2"));
+     const FString Path=EGGameData::Path(FName(*(TEXT("T_StigmaC_Backlight_")+Heroes[Hero])));
      if(!GlowTexture&&!bVillVComplete)GlowTexture=LoadObject<UTexture2D>(nullptr,*Path,nullptr,LOAD_NoWarn);
     }
     const bool bUseBacklight=GlowTexture!=nullptr;
@@ -869,7 +867,7 @@ void UEGDemoPanel::RefreshStigmataOffer()
     // silhouette. Missing resources remain hidden and fail production checks.
     if(!bUseBacklight&&bHasHero&&!bVillVComplete&&!bHuman)
     {
-     const FString Path=FString::Printf(TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Glow_%s.T_StigmaC_Glow_%s"),*Heroes[Hero],*Heroes[Hero]);
+     const FString Path=EGGameData::Path(FName(*(TEXT("T_StigmaC_Glow_")+Heroes[Hero])));
      GlowTexture=LoadObject<UTexture2D>(nullptr,*Path,nullptr,LOAD_NoWarn);
     }
     if(GlowTexture)
@@ -1430,7 +1428,7 @@ void UEGDemoPanel::RefreshStigmataCollection()
  if(Heroes.Num()==2)
  {
   auto* Gradient=WidgetTree->ConstructWidget<UImage>();
-  if(auto* Light=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_SelectionLightLine.T_StigmaC_SelectionLightLine"),nullptr,LOAD_NoWarn))
+  if(auto* Light=EGGameData::Load<UTexture2D>(TEXT("T_StigmaC_SelectionLightLine")))
    Gradient->SetBrushFromTexture(Light,true);
   else Gradient->SetBrush(FSlateNoResource());
   Gradient->SetColorAndOpacity(FLinearColor(.98f,.82f,.61f,.48f));Gradient->SetRenderTransformPivot(FVector2D(.5f,.5f));Gradient->SetRenderTransformAngle(-35.f);

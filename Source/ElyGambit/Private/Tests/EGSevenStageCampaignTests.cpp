@@ -2,7 +2,8 @@
 #include "Misc/AutomationTest.h"
 #include "UObject/StrongObjectPtr.h"
 #include "EGProductionTestAssets.h"
-#include "Data/EGSevenStageDefinition.h"
+#include "EGGameConfigDataAsset.h"
+#include "Data/EGRunDefinition.h"
 #include "Data/EGCardDefinition.h"
 #include "Data/EGHeroDefinition.h"
 #include "Data/EGMonsterAttackDefinition.h"
@@ -35,7 +36,7 @@ bool FEGSevenStageProductionConfigurationTest::RunTest(const FString& Parameters
 {
     auto* Seed = EGProductionTestAssets::ResolveRun(*this);
     if (!Seed) return false;
-    TStrongObjectPtr<UEGRunDefinition> Run(EGSevenStage::Build(GetTransientPackage(), Seed));
+    TStrongObjectPtr<UEGRunDefinition> Run(UEGRunDefinition::ReadCampaign(GetTransientPackage()));
     if (!TestNotNull(TEXT("Build seven-stage run from formal map seed"), Run.Get())) return false;
     TestTrue(TEXT("Seven-stage rules selected"), Run->bSevenStageRules);
     TestTrue(TEXT("Round shop enabled"), Run->bRoundShopRules);
@@ -149,7 +150,7 @@ bool FEGSevenStageMatchFlowTest::RunTest(const FString& Parameters)
 {
     auto* Seed=EGProductionTestAssets::ResolveRun(*this);
     if (!Seed) return false;
-    TStrongObjectPtr<UEGRunDefinition> Run(EGSevenStage::Build(GetTransientPackage(),Seed));
+    TStrongObjectPtr<UEGRunDefinition> Run(UEGRunDefinition::ReadCampaign(GetTransientPackage()));
     if (!TestNotNull(TEXT("Campaign run"),Run.Get())) return false;
     TStrongObjectPtr<UEGMatchManager> Match(NewObject<UEGMatchManager>());
     if (!TestTrue(TEXT("Configure campaign"),Match->ConfigureRunDefinition(Run.Get()))) return false;
@@ -255,7 +256,7 @@ bool FEGSevenStageRewardsTest::RunTest(const FString& Parameters)
     FURL URL;World->SetGameMode(URL);
     auto* Mode=World->GetAuthGameMode<AEGDemoGameMode>();
     if (!TestNotNull(TEXT("Fixture mode"),Mode)) return false;
-    Mode->RunDefinition=EGSevenStage::Build(Mode,Seed);
+    Mode->RunDefinition=UEGRunDefinition::ReadCampaign(Mode);
     if (!TestNotNull(TEXT("Seven-stage runtime configuration"),Mode->RunDefinition.Get())) return false;
     auto* Scene=World->SpawnActor<AEGBoardSceneSettings>();
     auto* Grid=World->SpawnActor<AEGDeploymentBoard>();

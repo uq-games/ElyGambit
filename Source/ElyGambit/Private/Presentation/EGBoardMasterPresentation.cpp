@@ -1,4 +1,5 @@
 #include "Presentation/EGBoardMasterPresentation.h"
+#include "EGGameConfigDataAsset.h"
 #include "Presentation/EGBoardMasterActionComponent.h"
 #include "Actor/EGArtPiece.h"
 #include "Actor/EGBoard.h"
@@ -143,7 +144,7 @@ void UEGBoardMasterPresentation::Refresh()
     const bool bEnemy=bBoard && (Stage!=7 || !SettlementPresenters.IsEmpty());
     if (!IsValid(Friendly) && bFriendly)
     {
-        auto* DefaultMaster=LoadObject<UEGHeroDefinition>(nullptr,TEXT("/Game/Blueprints/Characters/Elysia/Data/Combat20261025/DA_Elysia.DA_Elysia"));
+        auto* DefaultMaster=EGGameData::Load<UEGHeroDefinition>(TEXT("DA_Elysia"));
         Friendly=CreateBody(DefaultMaster,FriendlyPosition,EnemyPosition,true);
     }
     if (!IsValid(Enemy) && bEnemy && Mode->RunDefinition->Stages.Num()==7 && !Mode->RunDefinition->Stages[6].Enemies.IsEmpty())

@@ -1,4 +1,5 @@
 #include "Presentation/EGMonsterSkillVisual.h"
+#include "EGGameConfigDataAsset.h"
 #include "Skills/EGMonsterSkillBehavior.h"
 #include "Character/EGChessUnit.h"
 #include "Components/EGBattleContextComponent.h"
@@ -12,15 +13,14 @@
 #include "NiagaraComponent.h"
 #include "NiagaraSystem.h"
 #include "Sound/SoundBase.h"
-#include "UObject/ConstructorHelpers.h"
 
 AEGMonsterSkillVisual::AEGMonsterSkillVisual()
 {
  PrimaryActorTick.bCanEverTick=true;bReplicates=false;SetActorEnableCollision(false);
- static ConstructorHelpers::FObjectFinderOptional<USoundBase> Shield(TEXT("/Game/Assets/FXs/UltraFXWarrior/Demo/Resource/Sounds/SoundCue/SC_Block.SC_Block"));
- static ConstructorHelpers::FObjectFinderOptional<USoundBase> Heal(TEXT("/Game/Assets/FXs/UltraFXWarrior/Demo/Resource/Sounds/SoundCue/SC_Heal.SC_Heal"));
- static ConstructorHelpers::FObjectFinderOptional<USoundBase> Speed(TEXT("/Game/Assets/FXs/UltraFXWarrior/Demo/Resource/Sounds/SoundWave/SW_Whoosh.SW_Whoosh"));
- ShieldSound=Shield.Get();HealSound=Heal.Get();SpeedSound=Speed.Get();
+ auto* Shield = IsTemplate() ? nullptr : EGGameData::Load<USoundBase>(TEXT("SC_Block"));
+ auto* Heal = IsTemplate() ? nullptr : EGGameData::Load<USoundBase>(TEXT("SC_Heal"));
+ auto* Speed = IsTemplate() ? nullptr : EGGameData::Load<USoundBase>(TEXT("SW_Whoosh"));
+ ShieldSound=Shield;HealSound=Heal;SpeedSound=Speed;
 }
 AEGMonsterSkillVisual* AEGMonsterSkillVisual::Attach(UEGMonsterSkillBehavior* InBehavior,AEGChessUnit* InSource,UEGBattleContextComponent* InBattle,FGuid InRound)
 {
@@ -78,24 +78,21 @@ AEGMonsterEffectCueVisual::AEGMonsterEffectCueVisual()
  SetRootComponent(Effect);
  Effect->SetAutoActivate(false);
 
- static ConstructorHelpers::FObjectFinderOptional<UNiagaraSystem> Shield(
-  TEXT("/Game/Assets/FXs/Shared/MonsterSupport20261210/NS_MonsterShield.NS_MonsterShield"));
- static ConstructorHelpers::FObjectFinderOptional<UNiagaraSystem> Heal(
-  TEXT("/Game/Assets/FXs/Shared/MonsterSupport20261210/NS_MonsterHeal.NS_MonsterHeal"));
- static ConstructorHelpers::FObjectFinderOptional<UNiagaraSystem> Speed(
-  TEXT("/Game/Assets/FXs/Shared/MonsterSupport20261210/NS_MonsterTeamSpeed.NS_MonsterTeamSpeed"));
- ShieldEffect = Shield.Get();
- HealEffect = Heal.Get();
- SpeedEffect = Speed.Get();
+ auto* Shield = IsTemplate() ? nullptr : EGGameData::Load<UNiagaraSystem>(TEXT("NS_MonsterShield"));
+ auto* Heal = IsTemplate() ? nullptr : EGGameData::Load<UNiagaraSystem>(TEXT("NS_MonsterHeal"));
+ auto* Speed = IsTemplate() ? nullptr : EGGameData::Load<UNiagaraSystem>(TEXT("NS_MonsterTeamSpeed"));
+ ShieldEffect = Shield;
+ HealEffect = Heal;
+ SpeedEffect = Speed;
 }
 
 UNiagaraSystem* AEGMonsterEffectCueVisual::GetCueSystem(EEGMonsterEffectCue Cue) const
 {
  switch (Cue)
  {
- case EEGMonsterEffectCue::Shield: return ShieldEffect;
- case EEGMonsterEffectCue::Heal: return HealEffect;
- case EEGMonsterEffectCue::TeamSpeed: return SpeedEffect;
+ case EEGMonsterEffectCue::Shield: return EGGameData::Load<UNiagaraSystem>(TEXT("NS_MonsterShield"));
+ case EEGMonsterEffectCue::Heal: return EGGameData::Load<UNiagaraSystem>(TEXT("NS_MonsterHeal"));
+ case EEGMonsterEffectCue::TeamSpeed: return EGGameData::Load<UNiagaraSystem>(TEXT("NS_MonsterTeamSpeed"));
  }
  return nullptr;
 }

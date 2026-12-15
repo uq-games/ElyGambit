@@ -1,0 +1,146 @@
+{
+  "Growth_115_100": [
+    {
+      "time": 1,
+      "value": 0
+    },
+    {
+      "time": 6,
+      "value": 5
+    },
+    {
+      "time": 11,
+      "value": 10.75
+    },
+    {
+      "time": 10001,
+      "value": 10000.75
+    }
+  ],
+  "Growth_100_085": [
+    {
+      "time": 1,
+      "value": 0
+    },
+    {
+      "time": 6,
+      "value": 5
+    },
+    {
+      "time": 11,
+      "value": 10.0
+    },
+    {
+      "time": 10001,
+      "value": 8501.5
+    }
+  ],
+  "Growth_110_095": [
+    {
+      "time": 1,
+      "value": 0
+    },
+    {
+      "time": 6,
+      "value": 5
+    },
+    {
+      "time": 11,
+      "value": 10.5
+    },
+    {
+      "time": 10001,
+      "value": 9501.0
+    }
+  ],
+  "Growth_105_090": [
+    {
+      "time": 1,
+      "value": 0
+    },
+    {
+      "time": 6,
+      "value": 5
+    },
+    {
+      "time": 11,
+      "value": 10.25
+    },
+    {
+      "time": 10001,
+      "value": 9001.25
+    }
+  ],
+  "Growth_100_080": [
+    {
+      "time": 1,
+      "value": 0
+    },
+    {
+      "time": 6,
+      "value": 5
+    },
+    {
+      "time": 11,
+      "value": 10.0
+    },
+    {
+      "time": 10001,
+      "value": 8002.0
+    }
+  ],
+  "Growth_105_095": [
+    {
+      "time": 1,
+      "value": 0
+    },
+    {
+      "time": 6,
+      "value": 5
+    },
+    {
+      "time": 11,
+      "value": 10.25
+    },
+    {
+      "time": 10001,
+      "value": 9500.75
+    }
+  ],
+  "Growth_100_075": [
+    {
+      "time": 1,
+      "value": 0
+    },
+    {
+      "time": 6,
+      "value": 5
+    },
+    {
+      "time": 11,
+      "value": 10.0
+    },
+    {
+      "time": 10001,
+      "value": 7502.5
+    }
+  ],
+  "Linear": [
+    {
+      "time": 1,
+      "value": 0
+    },
+    {
+      "time": 6,
+      "value": 5
+    },
+    {
+      "time": 11,
+      "value": 10
+    },
+    {
+      "time": 10001,
+      "value": 10000
+    }
+  ]
+}

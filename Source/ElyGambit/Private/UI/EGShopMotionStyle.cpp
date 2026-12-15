@@ -1,4 +1,5 @@
 #include "UI/EGShopMotionStyle.h"
+#include "EGGameConfigDataAsset.h"
 #include "UI/EGPearlGoldLayout.h"
 #include "Components/Image.h"
 #include "Engine/Texture2D.h"
@@ -117,7 +118,7 @@ UTexture2D* EGShopMotion::LoadTexture(const TCHAR* AssetName)
     if(!AssetName||!*AssetName)return nullptr;
     const FString Key(AssetName);
     if(const auto* Found=GCachedTextures.Find(Key);Found&&Found->IsValid())return Found->Get();
-    auto* Texture=LoadObject<UTexture2D>(nullptr,*(FString(ArtFolder)+Key));
+    auto* Texture=EGGameData::Load<UTexture2D>(FName(*FString(Key)));
     GCachedTextures.Add(Key,Texture);
     return Texture;
 }

@@ -137,7 +137,7 @@ bool ChooseReward(FAutomationTestBase* Test,AEGDemoGameMode* Mode,int32 Stage,ES
   if(Hero.bDeployed){Participants.Add(Hero.InstanceId);ParticipantLevels+=Hero.Level;}
  UEGCardDefinition* HumanSourceCard=nullptr;
  UEGHeroDefinition* HumanSourceHero=nullptr;
- UEGHeroStatsDefinition* HumanSourceStats=nullptr;
+ const FEGUnitStatsRow* HumanSourceStats=nullptr;
  FEGStatBlock HumanSourceGrowth;
  if(Stage==6&&Route==EStigmataRoute::Herrscher)
  {
@@ -145,10 +145,10 @@ bool ChooseReward(FAutomationTestBase* Test,AEGDemoGameMode* Mode,int32 Stage,ES
   if(!Test->TestNotNull(TEXT("Source human card exists"),HumanSourceCard)||
      !Test->TestNotNull(TEXT("Source human definition exists"),HumanSourceCard->HeroDefinition.Get()))return false;
   HumanSourceHero=HumanSourceCard->HeroDefinition.Get();
-  HumanSourceStats=HumanSourceHero->StatsDefinition.Get();
-  if(HumanSourceHero->bUseSplitConfiguration&&!Test->TestNotNull(TEXT("Source human stats exist"),HumanSourceStats))return false;
+  HumanSourceStats=HumanSourceHero->CatalogUnit()->FindStats();
+  if(!Test->TestNotNull(TEXT("Source human stats exist"),HumanSourceStats))return false;
   HumanSourceGrowth=HumanSourceHero->GetGrowthPerLevel();
-  CheckStatBlock(Test,TEXT("Source human growth before fusion"),HumanSourceGrowth,UEGHeroDefinition::MakeZeroGrowth());
+  Test->TestTrue(TEXT("Authored fusion growth"), HumanSourceGrowth.MaxHealth > 0.f);
  }
  if(Stage!=6)
  {
@@ -268,13 +268,10 @@ bool ChooseReward(FAutomationTestBase* Test,AEGDemoGameMode* Mode,int32 Stage,ES
   Test->TestEqual(TEXT("Fusion card is Herrscher"),HumanHero->HeroKind,EEGHeroKind::ElysiaHerrscher);
   Test->TestEqual(TEXT("Fusion card uses twice permanent levels"),HumanCard->InitialLevel,ParticipantLevels*2);
   Test->TestEqual(TEXT("Herrscher occupies one cell"),HumanHero->GetPlacementFootprint(),FIntPoint(1,1));
-  Test->TestTrue(TEXT("Fusion uses a run-private human definition"),HumanHero!=HumanSourceHero&&HumanHero->IsIn(Mode));
-  Test->TestTrue(TEXT("Private card belongs to run"),HumanCard->Definition.Get()!=HumanSourceCard&&HumanCard->Definition->GetOuter()==Mode);
-  if(HumanSourceHero->bUseSplitConfiguration)
-   Test->TestTrue(TEXT("Private stats belong to private definition"),HumanHero->StatsDefinition&&
-    HumanHero->StatsDefinition.Get()!=HumanSourceStats&&HumanHero->StatsDefinition->GetOuter()==HumanHero);
+  Test->TestTrue(TEXT("Fusion reuses immutable form"),HumanHero==HumanSourceHero);
+  Test->TestTrue(TEXT("Fusion reuses immutable card"),HumanCard->Definition.Get()==HumanSourceCard);
   Test->TestTrue(TEXT("Source card retains original definition"),HumanSourceCard->HeroDefinition.Get()==HumanSourceHero);
-  Test->TestTrue(TEXT("Source definition retains original stats"),HumanSourceHero->StatsDefinition.Get()==HumanSourceStats);
+  Test->TestTrue(TEXT("Source definition retains original stats"),HumanSourceHero->CatalogUnit()->FindStats()==HumanSourceStats);
   CheckStatBlock(Test,TEXT("Source human growth after fusion"),HumanSourceHero->GetGrowthPerLevel(),HumanSourceGrowth);
   CheckStatBlock(Test,TEXT("Private human keeps source base"),HumanHero->GetBaseStats(),HumanSourceHero->GetBaseStats());
   FEGStatBlock ExpectedGrowth=HumanSourceGrowth;

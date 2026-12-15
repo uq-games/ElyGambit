@@ -70,7 +70,7 @@ bool FEGGriseoBubble::RunTest(const FString&)
 {
  FGriseoWorld E(*this);if(!TestTrue(TEXT("Fixture ready"),E.Ready()))return false;
  auto* S=E.Griseo->GetHeroSkill();E.Tick(.1f);
- TestEqual(TEXT("One independently spawned knight"),E.Knights(),1);TestFalse(TEXT("Reworked Griseo has no automatic bubble"),S->HasPrismaticBubble());S->GrantPrismaticBubble(10,.3,3);
+ TestEqual(TEXT("One independently spawned knight"),E.Knights(),1);TestFalse(TEXT("Reworked Griseo has no automatic bubble"),S->HasPrismaticBubble());S->GrantPrismaticBubble(10,.3f,3);
  const float HP=E.Griseo->GetAttributes()->GetHealth();S->SetShield(40);
  FEGCombatExecution::Damage(E.Enemy,E.Griseo,50000);
  TestEqual(TEXT("Bubble blocks lethal contact"),E.Griseo->GetAttributes()->GetHealth(),HP);
@@ -83,10 +83,10 @@ bool FEGGriseoBubble::RunTest(const FString&)
  TestTrue(TEXT("Reduction receipt"),FMath::IsNearlyEqual(E.Griseo->LastCombatResolution.ProtectionPrevented,30.f,.001f));
  TestEqual(TEXT("Shield receipt"),E.Griseo->LastCombatResolution.ShieldAbsorbed,40.f);
  E.Tick(3.1f);TestEqual(TEXT("Break protection expires"),S->GetProtectionReduction(),0.f);
- S->GrantPrismaticBubble(1,.3,3);FEGCombatExecution::Damage(E.Enemy,E.Griseo,0);FEGCombatExecution::Heal(E.Griseo,10);
+ S->GrantPrismaticBubble(1,.3f,3);FEGCombatExecution::Damage(E.Enemy,E.Griseo,0);FEGCombatExecution::Heal(E.Griseo,10);
  TestTrue(TEXT("Zero and healing preserve bubble"),S->HasPrismaticBubble());E.Tick(1.1f);
  TestFalse(TEXT("Bubble naturally expires"),S->HasPrismaticBubble());TestEqual(TEXT("Expiry grants no reduction"),S->GetProtectionReduction(),0.f);
- S->GrantPrismaticBubble(10,.3,3);FEGCombatExecution::Damage(E.Enemy,E.Griseo,100,0,1,FGameplayEffectContextHandle(),FGuid::NewGuid(),true);
+ S->GrantPrismaticBubble(10,.3f,3);FEGCombatExecution::Damage(E.Enemy,E.Griseo,100,0,1,FGameplayEffectContextHandle(),FGuid::NewGuid(),true);
  TestEqual(TEXT("Linked damage also consumes bubble"),E.Griseo->LastCombatResolution.BubbleAbsorbed,100.f);
  return true;
 }
@@ -106,7 +106,7 @@ bool FEGGriseoCadence::RunTest(const FString&)
   TestEqual(TEXT("One passive count per committed hit"),E.Policy()->BubbleHits,0);
   TestEqual(TEXT("No retired automatic bubble"),S->HasPrismaticBubble(),false);S->AnimationEvent(TEXT("Finish"));
  }
- E.Tick(8);S->GrantPrismaticBubble(10,.3,3);E.Tick(3);TestTrue(TEXT("Refresh renews one charge"),S->HasPrismaticBubble());
+ E.Tick(8);S->GrantPrismaticBubble(10,.3f,3);E.Tick(3);TestTrue(TEXT("Refresh renews one charge"),S->HasPrismaticBubble());
  FEGCombatExecution::Damage(E.Enemy,E.Griseo,100);TestFalse(TEXT("Refresh did not stack charges"),S->HasPrismaticBubble());
  return true;
 }

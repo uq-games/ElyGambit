@@ -54,8 +54,8 @@ static void GatherAssetGraphs(TConstArrayView<const UObject*> Roots,TSet<FSoftOb
   // A soft reference can resolve while its package is still being loaded.
   // Record the edge above, then inspect its properties on a later pass.
   if(!IsValid(Object)||Seen.Contains(Object)||!Object->IsA<UDataAsset>()||
-     Object->HasAnyFlags(RF_NeedLoad|RF_NeedPostLoad))return;
-  const bool bProjectAsset=Object->GetOutermost()->GetName().StartsWith(TEXT("/Game/"));
+     Object->HasAnyFlags(RF_NeedLoad|RF_NeedPostLoad|RF_NeedPostLoadSubobjects))return;
+  const bool bProjectAsset=Object->GetOutermost()->GetName().StartsWith(FPackageName::FilenameToLongPackageName(FPaths::ProjectContentDir()));
   const bool bProjectFixture=Object->GetClass()->GetPathName().StartsWith(TEXT("/Script/ElyGambit."));
   if(!bProjectAsset&&!bProjectFixture)return;
   Seen.Add(Object);
@@ -95,6 +95,7 @@ void UEGRunResourceComponent::SubmitOpeningBatch()
 
 void UEGRunResourceComponent::DiscoverOpeningDependencies(bool bWaiting)
 {
+ LastOpeningDiscoveryCount=CompletedResourceCount;
  // The run, cards, heroes and their forms often share the same subgraphs.
  // Use one visited set per wave. Keep all roots until a complete pass finds
  // no new edges, so a late required edge can upgrade optional legacy audio.
@@ -240,7 +241,7 @@ void UEGRunResourceComponent::ResetResources()
  StartupPhase=EEGRunStartupPhase::LoadingResources;
  for(auto& Entry:Handles)if(Entry.Value)Entry.Value->CancelHandle();
  OpeningRequests.Reset();Handles.Reset();RequiredHeroes.Reset();PendingBackgroundRoots.Reset();PendingRuntimeAssets.Reset();BackgroundGraphTraversalCount=0;ModelPreloadHeroes.Reset();GraphCache.Reset();Validated.Reset();
- bReady=false;bStartupComplete=false;bDirty=true;CompletedResourceCount=0;Error.Reset();
+ bReady=false;bStartupComplete=false;bDirty=true;CompletedResourceCount=0;LastOpeningDiscoveryCount=0;Error.Reset();
 }
 void UEGRunResourceComponent::EndPlay(const EEndPlayReason::Type Reason)
 { ResetResources();Super::EndPlay(Reason); }

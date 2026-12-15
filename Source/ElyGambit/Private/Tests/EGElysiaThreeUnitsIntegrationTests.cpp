@@ -282,7 +282,7 @@ bool FEGThreeUnitsDeathResourceGraph::RunTest(const FString&)
  TStrongObjectPtr<UEGRunDefinition> Run(NewObject<UEGRunDefinition>());
  auto* Card=NewObject<UEGCardDefinition>(Run.Get());auto* Hero=NewObject<UEGHeroDefinition>(Run.Get());
  auto* Presentation=NewObject<UEGHeroPresentationDefinition>(Run.Get());
- Hero->bUseSplitConfiguration=true;Hero->PresentationDefinition=Presentation;Card->HeroDefinition=Hero;Run->StartingCard=Card;
+ Hero->PresentationDefinition=Presentation;Card->HeroDefinition=Hero;Run->StartingCard=Card;
  Presentation->DeathVariants=Authored->DeathVariants;
  Presentation->DeathAnimation=Authored->DeathAnimation;Presentation->DeathAssembly=Authored->DeathAssembly;
  const FSoftObjectPath OldAnimation=Presentation->DeathAnimation.ToSoftObjectPath(),OldAssembly=Presentation->DeathAssembly.ToSoftObjectPath();

@@ -1,4 +1,5 @@
 #include "Presentation/EGSourceCharacterPreview.h"
+#include "EGMaterialCurves.h"
 
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimSingleNodeInstance.h"
@@ -12,7 +13,6 @@
 #include "Curves/CurveFloat.h"
 #include "Engine/SkeletalMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
-#include "EGNativeRendererLibrary.h"
 
 bool FEGSourcePreviewPart::EvaluateVisibility(const UCurveFloat* Curve, float Time) const
 {
@@ -21,17 +21,11 @@ bool FEGSourcePreviewPart::EvaluateVisibility(const UCurveFloat* Curve, float Ti
 	return bNonzeroSourceVisibility ? Value != 0.f : Value > .5f;
 }
 
-void FEGSourcePreviewPart::ApplyRenderBindings(USkeletalMeshComponent* Component,UObject* LifetimeOwner,float SampleTime) const
+void FEGSourcePreviewPart::ApplyRenderBindings(USkeletalMeshComponent* Component) const
 {
-	if (!IsValid(Component)) return;
-	UObject* BindingOwner=LifetimeOwner ? LifetimeOwner : Component->GetOwner();
-	if (!NativePassDefinition) UEGNativeRendererLibrary::ReleaseSourceDefinition(Component,BindingOwner);
-	if (!bUseSourceRenderBindings && !NativePassDefinition) return;
-	if (!NativePassDefinition)
-	{
-		Component->SetRenderInMainPass(!bSourceDepthOnly);
-		Component->SetRenderInDepthPass(true);
-	}
+	if (!IsValid(Component) || !bUseSourceRenderBindings) return;
+	Component->SetRenderInMainPass(!bSourceDepthOnly);
+	Component->SetRenderInDepthPass(true);
 	Component->SetTranslucentSortPriority(SourceTranslucencySortPriority);
 	for (const auto& Override : MaterialOverrides)
 	{
@@ -39,12 +33,6 @@ void FEGSourcePreviewPart::ApplyRenderBindings(USkeletalMeshComponent* Component
 		auto* Current = Cast<UMaterialInstanceDynamic>(Component->GetMaterial(Override.Key));
 		if (!Current || Current->Parent != Override.Value)
 			Component->CreateDynamicMaterialInstance(Override.Key, Override.Value);
-	}
-	if (NativePassDefinition)
-	{
-		if (auto* Native=UEGNativeRendererLibrary::ApplySourceDefinition(Component,NativePassDefinition,BindingOwner))
-			for (const auto& Curve:MaterialCurves)
-				if (Curve.Value) Native->SetNativeScalarParameter(Curve.Key,Curve.Value->GetFloatValue(SampleTime));
 	}
 }
 
@@ -63,7 +51,6 @@ const FEGSourcePreviewMotion* AEGSourceCharacterPreview::CurrentMotion() const
 
 void AEGSourceCharacterPreview::ClearPreview()
 {
-	for (const auto& Part:PreviewParts) if (IsValid(Part)) UEGNativeRendererLibrary::ReleaseSourceDefinition(Part.Get(),this);
 	// PIE may duplicate instance components without the transient bookkeeping
 	// array. Recover only components explicitly owned by this viewer.
 	TArray<USkeletalMeshComponent*> OwnedParts;
@@ -85,7 +72,6 @@ void AEGSourceCharacterPreview::ClearPreview()
 	{
 		if (IsValid(Effect) && Effect->ComponentHasTag(TEXT("EGSourcePreviewOwnedFX")))
 		{
-			UEGNativeRendererLibrary::ReleaseSourceDefinition(Effect,this);
 			RemoveInstanceComponent(Effect);
 			Effect->DestroyComponent();
 		}
@@ -206,7 +192,7 @@ void AEGSourceCharacterPreview::EvaluatePreview()
 		const bool bAtMotionEnd = FMath::IsNearlyEqual(PreviewTime, Motion->Duration)
 			&& FMath::IsNearlyEqual(Source.StartTime + Window, Motion->Duration);
 		const bool bInside = LocalTime >= 0.f && (LocalTime < Window || bAtMotionEnd);
-		Source.ApplyRenderBindings(Part,this,Sample);
+		Source.ApplyRenderBindings(Part);
 		Part->SetVisibility(Source.bVisible && bInside && Source.EvaluateVisibility(Source.Visibility, LocalTime)
 			&& (ParentIndex == INDEX_NONE || Parent->IsVisible()));
 		if (Parent)
@@ -372,7 +358,7 @@ void AEGSourceCharacterPreview::EvaluateEffects(const FEGSourcePreviewMotion& Mo
 				AEGSourceDistortionPass::RegisterSource(Part,Data->SourceDistortionComposite.LoadSynchronous());
 			}
 		}
-		if (!Track.IsSourceVisible(Age) || !Track.ApplyNativeRendering(Part,this,Age)) { Part->SetVisibility(false); continue; }
+		if (!Track.IsSourceVisible(Age)) { Part->SetVisibility(false); continue; }
 		const float Frame = FMath::Clamp(Age / Track.Duration, 0.f, 1.f) * (Track.Samples.Num() - 1);
 		const int32 Low = FMath::FloorToInt(Frame), High = FMath::Min(Low + 1, Track.Samples.Num() - 1);
 		const float Alpha = Frame - Low;
@@ -398,6 +384,7 @@ void AEGSourceCharacterPreview::EvaluateEffects(const FEGSourcePreviewMotion& Mo
 			Material->SetVectorParameterValue(TEXT("SourceCustom1"), FMath::Lerp(Track.Samples[Low].CustomData1, Track.Samples[High].CustomData1, Alpha));
 			Material->SetVectorParameterValue(TEXT("SourceCustom2"), FMath::Lerp(Track.Samples[Low].CustomData2, Track.Samples[High].CustomData2, Alpha));
 			Material->SetScalarParameterValue(TEXT("SourceAge"), Age);
+			EGMaterialCurves::Apply(Track, *Material, Age);
 			Material->SetScalarParameterValue(TEXT("SourceTimeline"), LocalTime);
 		}
 	}

@@ -1,4 +1,5 @@
 #include "Presentation/EGCorruptionBossVisual.h"
+#include "EGGameConfigDataAsset.h"
 #include "Presentation/EGCorruptionMarkVisual.h"
 #include "Character/EGChessUnit.h"
 #include "Components/EGBattleContextComponent.h"
@@ -23,40 +24,39 @@
 #include "HAL/PlatformTime.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
-#include "UObject/ConstructorHelpers.h"
 
 AEGCorruptionBossVisual::AEGCorruptionBossVisual()
 {
  PrimaryActorTick.bCanEverTick=true; PrimaryActorTick.bTickEvenWhenPaused=true; bReplicates=false; SetActorEnableCollision(false);
  SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
- static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane"));
- static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube"));
+ auto* Plane = IsTemplate() ? nullptr : EGGameData::Load<UStaticMesh>(TEXT("Plane"));
+ auto* Cube = IsTemplate() ? nullptr : EGGameData::Load<UStaticMesh>(TEXT("Cube"));
  // Same source mesh already used by the existing C1 crystal impact system.
- static ConstructorHelpers::FObjectFinder<UStaticMesh> SweepFragmentSource(TEXT("/Game/Assets/FXs/CreystalPack/StaticMesh/SM_Crystal_01"));
- static ConstructorHelpers::FObjectFinder<UMaterialInterface> CrystalSource(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Materials/MI_CorruptionCrystal"));
- static ConstructorHelpers::FObjectFinder<UMaterialInterface> RingSource(TEXT("/Game/Assets/Environments/Board/Materials/MI_ChessPlacementRing"));
- static ConstructorHelpers::FObjectFinder<UMaterialInterface> ShardSource(TEXT("/Game/Assets/Environments/Board/Materials/M_ChessBoardPerimeter"));
- static ConstructorHelpers::FObjectFinder<UMaterialInterface> BodyOverlaySource(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Materials/M_CorruptionBossOverlay"));
- static ConstructorHelpers::FObjectFinderOptional<UMaterialInterface> PulseWarningSource(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Telegraphs20261210/MI_CorruptionPulseWarning"));
- static ConstructorHelpers::FObjectFinderOptional<UMaterialInterface> SpreadWarningSource(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Telegraphs20261210/MI_CorruptionSpreadWarning"));
- static ConstructorHelpers::FObjectFinderOptional<UNiagaraSystem> PulseImpactSource(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Telegraphs20261210/NS_CorruptionPulseImpact"));
- static ConstructorHelpers::FObjectFinder<UNiagaraSystem> SpreadImpactSource(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/NS_CorruptionSpreadImpact"));
- static ConstructorHelpers::FObjectFinder<UNiagaraSystem> AreaBurstSource(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Niagara/NS_CorruptionAreaBurst"));
- static ConstructorHelpers::FObjectFinder<UNiagaraSystem> SweepWaveSource(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Niagara/NS_CorruptionBrokenWavefront"));
- static ConstructorHelpers::FObjectFinder<UEGSourcePreviewDefinition> CastSource(TEXT("/Game/Blueprints/Characters/ElysiaCorruption/Data/ThreeUnits20261101/Assemblies/DA_Corruption_SKL02"));
- static ConstructorHelpers::FObjectFinderOptional<USoundBase> WarningSound(TEXT("/Game/Assets/FXs/UltraFXWarrior/Demo/Resource/Sounds/SoundWave/SW_Whoosh.SW_Whoosh"));
- static ConstructorHelpers::FObjectFinderOptional<USoundBase> ImpactSound(TEXT("/Game/Assets/FXs/UltraFXWarrior/Demo/Resource/Sounds/SoundWave/SW_impact_star.SW_impact_star"));
- BodyOverlayBase=BodyOverlaySource.Object;
- PulseWarningMaterial=PulseWarningSource.Get();
- SpreadWarningMaterial=SpreadWarningSource.Get();
- PulseImpactSystem=PulseImpactSource.Get();
- SpreadImpactSystem=SpreadImpactSource.Object;
- AreaBurstSystem=AreaBurstSource.Object;
- SweepWaveSystem=SweepWaveSource.Object;
- SweepFragmentMesh=SweepFragmentSource.Object;
- CrystalMaterial=CrystalSource.Object;
- CastAssembly=CastSource.Object;
- PulseWarningSound=WarningSound.Get();PulseImpactSound=ImpactSound.Get();
+ auto* SweepFragmentSource = IsTemplate() ? nullptr : EGGameData::Load<UStaticMesh>(TEXT("SM_Crystal_01"));
+ auto* CrystalSource = IsTemplate() ? nullptr : EGGameData::Load<UMaterialInterface>(TEXT("MI_CorruptionCrystal"));
+ auto* RingSource = IsTemplate() ? nullptr : EGGameData::Load<UMaterialInterface>(TEXT("MI_ChessPlacementRing"));
+ auto* ShardSource = IsTemplate() ? nullptr : EGGameData::Load<UMaterialInterface>(TEXT("M_ChessBoardPerimeter"));
+ auto* BodyOverlaySource = IsTemplate() ? nullptr : EGGameData::Load<UMaterialInterface>(TEXT("M_CorruptionBossOverlay"));
+ auto* PulseWarningSource = IsTemplate() ? nullptr : EGGameData::Load<UMaterialInterface>(TEXT("MI_CorruptionPulseWarning"));
+ auto* SpreadWarningSource = IsTemplate() ? nullptr : EGGameData::Load<UMaterialInterface>(TEXT("MI_CorruptionSpreadWarning"));
+ auto* PulseImpactSource = IsTemplate() ? nullptr : EGGameData::Load<UNiagaraSystem>(TEXT("NS_CorruptionPulseImpact"));
+ auto* SpreadImpactSource = IsTemplate() ? nullptr : EGGameData::Load<UNiagaraSystem>(TEXT("NS_CorruptionSpreadImpact"));
+ auto* AreaBurstSource = IsTemplate() ? nullptr : EGGameData::Load<UNiagaraSystem>(TEXT("NS_CorruptionAreaBurst"));
+ auto* SweepWaveSource = IsTemplate() ? nullptr : EGGameData::Load<UNiagaraSystem>(TEXT("NS_CorruptionBrokenWavefront"));
+ auto* CastSource = IsTemplate() ? nullptr : EGGameData::Load<UEGSourcePreviewDefinition>(TEXT("DA_Corruption_SKL02"));
+ auto* WarningSound = IsTemplate() ? nullptr : EGGameData::Load<USoundBase>(TEXT("SW_Whoosh"));
+ auto* ImpactSound = IsTemplate() ? nullptr : EGGameData::Load<USoundBase>(TEXT("SW_impact_star"));
+ BodyOverlayBase=BodyOverlaySource;
+ PulseWarningMaterial=PulseWarningSource;
+ SpreadWarningMaterial=SpreadWarningSource;
+ PulseImpactSystem=PulseImpactSource;
+ SpreadImpactSystem=SpreadImpactSource;
+ AreaBurstSystem=AreaBurstSource;
+ SweepWaveSystem=SweepWaveSource;
+ SweepFragmentMesh=SweepFragmentSource;
+ CrystalMaterial=CrystalSource;
+ CastAssembly=CastSource;
+ PulseWarningSound=WarningSound;PulseImpactSound=ImpactSound;
  auto Make=[this](const TCHAR* Name,UStaticMesh* Mesh,UMaterialInterface* Material)
  {
   auto* Component=CreateDefaultSubobject<UStaticMeshComponent>(Name);Component->SetupAttachment(GetRootComponent());
@@ -64,9 +64,9 @@ AEGCorruptionBossVisual::AEGCorruptionBossVisual()
   Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);Component->SetGenerateOverlapEvents(false);
   Component->SetCanEverAffectNavigation(false);Component->SetCastShadow(false);Component->SetVisibility(false);return Component;
  };
- Ring=Make(TEXT("CorruptionRing"),Plane.Object,RingSource.Object);
- InnerRing=Make(TEXT("CorruptionInnerRing"),Plane.Object,RingSource.Object);
- for(int32 Index=0;Index<8;++Index)Shards.Add(Make(*FString::Printf(TEXT("CorruptionShard%02d"),Index),Cube.Object,ShardSource.Object));
+ Ring=Make(TEXT("CorruptionRing"),Plane,RingSource);
+ InnerRing=Make(TEXT("CorruptionInnerRing"),Plane,RingSource);
+ for(int32 Index=0;Index<8;++Index)Shards.Add(Make(*FString::Printf(TEXT("CorruptionShard%02d"),Index),Cube,ShardSource));
 }
 
 AEGCorruptionBossVisual* AEGCorruptionBossVisual::SpawnForBoss(AEGChessUnit* Boss)

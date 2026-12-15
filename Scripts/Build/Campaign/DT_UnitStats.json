@@ -1,0 +1,548 @@
+{
+  "Aponia": {
+    "GrowthType": "Support",
+    "BaseStats": {
+      "maxHealth": 1000,
+      "maxMana": 100,
+      "attackPower": 105,
+      "attackSpeed": 0.8,
+      "defense": 10
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 80,
+      "maxMana": 0,
+      "attackPower": 7,
+      "attackSpeed": 0,
+      "defense": 1
+    },
+    "AttackRange": 1650,
+    "MoveSpeed": 700,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1.25,
+    "SameNameLevelGain": 5,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 15,
+    "ManaOnDamage": 5
+  },
+  "CollapsedHua": {
+    "GrowthType": "Frontline",
+    "BaseStats": {
+      "maxHealth": 1400,
+      "maxMana": 100,
+      "attackPower": 110,
+      "attackSpeed": 0.8,
+      "defense": 10
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 90,
+      "maxMana": 0,
+      "attackPower": 8,
+      "attackSpeed": 0,
+      "defense": 1
+    },
+    "AttackRange": 260,
+    "MoveSpeed": 750,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1.25,
+    "SameNameLevelGain": 5,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 15,
+    "ManaOnDamage": 5
+  },
+  "Eden": {
+    "GrowthType": "Support",
+    "BaseStats": {
+      "maxHealth": 1050,
+      "maxMana": 100,
+      "attackPower": 90,
+      "attackSpeed": 0.8,
+      "defense": 10
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 80,
+      "maxMana": 0,
+      "attackPower": 7,
+      "attackSpeed": 0,
+      "defense": 1
+    },
+    "AttackRange": 1700,
+    "MoveSpeed": 700,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1.25,
+    "SameNameLevelGain": 5,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 15,
+    "ManaOnDamage": 5
+  },
+  "Elysia": {
+    "GrowthType": "Frontline",
+    "BaseStats": {
+      "maxHealth": 950,
+      "maxMana": 100,
+      "attackPower": 100,
+      "attackSpeed": 1,
+      "defense": 15
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 65,
+      "maxMana": 0,
+      "attackPower": 10,
+      "attackSpeed": 0,
+      "defense": 1
+    },
+    "AttackRange": 1750,
+    "MoveSpeed": 650,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1.25,
+    "SameNameLevelGain": 5,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 14,
+    "ManaOnDamage": 5
+  },
+  "Griseo": {
+    "GrowthType": "Frontline",
+    "BaseStats": {
+      "maxHealth": 1500,
+      "maxMana": 100,
+      "attackPower": 60,
+      "attackSpeed": 0.8,
+      "defense": 25
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 100,
+      "maxMana": 0,
+      "attackPower": 5,
+      "attackSpeed": 0,
+      "defense": 1
+    },
+    "AttackRange": 1500,
+    "MoveSpeed": 600,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1.25,
+    "SameNameLevelGain": 5,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 15,
+    "ManaOnDamage": 5
+  },
+  "GriseoAdult": {
+    "GrowthType": "Frontline",
+    "BaseStats": {
+      "maxHealth": 1500,
+      "maxMana": 100,
+      "attackPower": 105,
+      "attackSpeed": 0.8,
+      "defense": 10
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 100,
+      "maxMana": 0,
+      "attackPower": 8,
+      "attackSpeed": 0,
+      "defense": 1
+    },
+    "AttackRange": 200,
+    "MoveSpeed": 750,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1.25,
+    "SameNameLevelGain": 5,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 15,
+    "ManaOnDamage": 5
+  },
+  "Hua": {
+    "GrowthType": "Frontline",
+    "BaseStats": {
+      "maxHealth": 1200,
+      "maxMana": 100,
+      "attackPower": 100,
+      "attackSpeed": 0.8,
+      "defense": 10
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 90,
+      "maxMana": 0,
+      "attackPower": 8,
+      "attackSpeed": 0,
+      "defense": 1
+    },
+    "AttackRange": 240,
+    "MoveSpeed": 750,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1.25,
+    "SameNameLevelGain": 5,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 15,
+    "ManaOnDamage": 5
+  },
+  "Human": {
+    "GrowthType": "Frontline",
+    "BaseStats": {
+      "maxHealth": 950,
+      "maxMana": 100,
+      "attackPower": 100,
+      "attackSpeed": 1,
+      "defense": 15
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 65,
+      "maxMana": 0,
+      "attackPower": 10,
+      "attackSpeed": 0,
+      "defense": 1
+    },
+    "AttackRange": 2500,
+    "MoveSpeed": 350,
+    "bBoardMovement": false,
+    "AwakenedUltimateBonus": 1.25,
+    "SameNameLevelGain": 5,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 0,
+    "ManaOnDamage": 0
+  },
+  "Mobius": {
+    "GrowthType": "Frontline",
+    "BaseStats": {
+      "maxHealth": 950,
+      "maxMana": 100,
+      "attackPower": 100,
+      "attackSpeed": 0.8,
+      "defense": 10
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 90,
+      "maxMana": 0,
+      "attackPower": 8,
+      "attackSpeed": 0,
+      "defense": 1
+    },
+    "AttackRange": 1300,
+    "MoveSpeed": 750,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1.25,
+    "SameNameLevelGain": 5,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 15,
+    "ManaOnDamage": 5
+  },
+  "Pardo": {
+    "GrowthType": "Frontline",
+    "BaseStats": {
+      "maxHealth": 650,
+      "maxMana": 100,
+      "attackPower": 60,
+      "attackSpeed": 1,
+      "defense": 5
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 75,
+      "maxMana": 0,
+      "attackPower": 7,
+      "attackSpeed": 0,
+      "defense": 0.5
+    },
+    "AttackRange": 150,
+    "MoveSpeed": 750,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1,
+    "SameNameLevelGain": 3,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 10,
+    "ManaOnDamage": 5
+  },
+  "Sakura": {
+    "GrowthType": "Frontline",
+    "BaseStats": {
+      "maxHealth": 1050,
+      "maxMana": 100,
+      "attackPower": 105,
+      "attackSpeed": 0.8,
+      "defense": 10
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 90,
+      "maxMana": 0,
+      "attackPower": 8,
+      "attackSpeed": 0,
+      "defense": 1
+    },
+    "AttackRange": 260,
+    "MoveSpeed": 750,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1.25,
+    "SameNameLevelGain": 5,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 15,
+    "ManaOnDamage": 5
+  },
+  "VillV": {
+    "GrowthType": "Frontline",
+    "BaseStats": {
+      "maxHealth": 1100,
+      "maxMana": 100,
+      "attackPower": 100,
+      "attackSpeed": 1,
+      "defense": 10
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 90,
+      "maxMana": 0,
+      "attackPower": 8,
+      "attackSpeed": 0,
+      "defense": 1
+    },
+    "AttackRange": 5000,
+    "MoveSpeed": 750,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1.25,
+    "SameNameLevelGain": 5,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 15,
+    "ManaOnDamage": 5
+  },
+  "Chest": {
+    "GrowthType": "Frontline",
+    "BaseStats": {
+      "maxHealth": 1330.0,
+      "maxMana": 100,
+      "attackPower": 75.0,
+      "attackSpeed": 0.7,
+      "defense": 6
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 91.0,
+      "maxMana": 0,
+      "attackPower": 7.5,
+      "attackSpeed": 0.05,
+      "defense": 2
+    },
+    "AttackRange": 245,
+    "MoveSpeed": 650,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1.25,
+    "SameNameLevelGain": 5,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 10,
+    "ManaOnDamage": 5
+  },
+  "Eye": {
+    "GrowthType": "Frontline",
+    "BaseStats": {
+      "maxHealth": 760.0,
+      "maxMana": 100,
+      "attackPower": 115.0,
+      "attackSpeed": 0.85,
+      "defense": 3
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 52.0,
+      "maxMana": 0,
+      "attackPower": 11.5,
+      "attackSpeed": 0.05,
+      "defense": 2
+    },
+    "AttackRange": 1502.036255,
+    "MoveSpeed": 550,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1.25,
+    "SameNameLevelGain": 5,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 10,
+    "ManaOnDamage": 5
+  },
+  "Spore": {
+    "GrowthType": "Frontline",
+    "BaseStats": {
+      "maxHealth": 855.0,
+      "maxMana": 100,
+      "attackPower": 90.0,
+      "attackSpeed": 1,
+      "defense": 3
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 58.5,
+      "maxMana": 0,
+      "attackPower": 9.0,
+      "attackSpeed": 0.05,
+      "defense": 2
+    },
+    "AttackRange": 1000,
+    "MoveSpeed": 550,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1.25,
+    "SameNameLevelGain": 5,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 10,
+    "ManaOnDamage": 5
+  },
+  "Flower": {
+    "GrowthType": "Frontline",
+    "BaseStats": {
+      "maxHealth": 855.0,
+      "maxMana": 100,
+      "attackPower": 90.0,
+      "attackSpeed": 1,
+      "defense": 3
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 58.5,
+      "maxMana": 0,
+      "attackPower": 9.0,
+      "attackSpeed": 0.05,
+      "defense": 2
+    },
+    "AttackRange": 1000,
+    "MoveSpeed": 550,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1.25,
+    "SameNameLevelGain": 5,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 10,
+    "ManaOnDamage": 5
+  },
+  "Can": {
+    "GrowthType": "Frontline",
+    "BaseStats": {
+      "maxHealth": 422.5,
+      "maxMana": 0,
+      "attackPower": 36,
+      "attackSpeed": 1,
+      "defense": 0
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 48.75,
+      "maxMana": 0,
+      "attackPower": 4.2,
+      "attackSpeed": 0,
+      "defense": 0
+    },
+    "AttackRange": 100,
+    "MoveSpeed": 750,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1,
+    "SameNameLevelGain": 3,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 3,
+    "ManaOnHit": 10,
+    "ManaOnDamage": 5
+  },
+  "Knight": {
+    "GrowthType": "Frontline",
+    "BaseStats": {
+      "maxHealth": 850,
+      "maxMana": 0,
+      "attackPower": 75,
+      "attackSpeed": 0.7,
+      "defense": 18
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 65,
+      "maxMana": 0,
+      "attackPower": 5,
+      "attackSpeed": 0,
+      "defense": 1
+    },
+    "AttackRange": 450,
+    "MoveSpeed": 600,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1.25,
+    "SameNameLevelGain": 5,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 0,
+    "ManaOnDamage": 0
+  },
+  "VillV_Gatling": {
+    "GrowthType": "Frontline",
+    "BaseStats": {
+      "maxHealth": 550,
+      "maxMana": 0,
+      "attackPower": 100,
+      "attackSpeed": 0,
+      "defense": 10
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 45,
+      "maxMana": 0,
+      "attackPower": 8,
+      "attackSpeed": 0,
+      "defense": 1
+    },
+    "AttackRange": 5000,
+    "MoveSpeed": 0,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1.25,
+    "SameNameLevelGain": 5,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 0,
+    "ManaOnDamage": 0
+  },
+  "VillV_Cannon": {
+    "GrowthType": "Frontline",
+    "BaseStats": {
+      "maxHealth": 550,
+      "maxMana": 0,
+      "attackPower": 100,
+      "attackSpeed": 0,
+      "defense": 10
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 45,
+      "maxMana": 0,
+      "attackPower": 8,
+      "attackSpeed": 0,
+      "defense": 1
+    },
+    "AttackRange": 5000,
+    "MoveSpeed": 0,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1.25,
+    "SameNameLevelGain": 5,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 0,
+    "ManaOnDamage": 0
+  },
+  "Corruption": {
+    "GrowthType": "Frontline",
+    "BaseStats": {
+      "maxHealth": 950,
+      "maxMana": 100,
+      "attackPower": 100,
+      "attackSpeed": 1,
+      "defense": 15
+    },
+    "GrowthPerLevel": {
+      "maxHealth": 65,
+      "maxMana": 0,
+      "attackPower": 10,
+      "attackSpeed": 0,
+      "defense": 1
+    },
+    "AttackRange": 1750,
+    "MoveSpeed": 650,
+    "bBoardMovement": true,
+    "AwakenedUltimateBonus": 1.25,
+    "SameNameLevelGain": 5,
+    "AwakeningCardCount": 3,
+    "SkillTierStep": 5,
+    "ManaOnHit": 14,
+    "ManaOnDamage": 5
+  }
+}

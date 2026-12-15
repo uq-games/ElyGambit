@@ -14,7 +14,6 @@ class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UStaticMeshComponent;
 class UEGSourceEffectDefinition;
-class UEGNativeMeshPassDefinition;
 
 /** A source character or device on the same absolute preview timeline. */
 USTRUCT(BlueprintType)
@@ -50,9 +49,7 @@ struct FEGSourcePreviewPart
 	/** Original ColorMask 0 pass: retain depth participation, suppress main scene color. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bSourceDepthOnly = false;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 SourceTranslucencySortPriority = 0;
-	/** Original ordered native passes. Empty keeps the established renderer. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite) TObjectPtr<UEGNativeMeshPassDefinition> NativePassDefinition;
-	void ApplyRenderBindings(USkeletalMeshComponent* Component,UObject* LifetimeOwner=nullptr,float SampleTime=0.f) const;
+	void ApplyRenderBindings(USkeletalMeshComponent* Component) const;
 };
 
 /** A cosmetic source effect evaluated on the same seekable action timeline. */

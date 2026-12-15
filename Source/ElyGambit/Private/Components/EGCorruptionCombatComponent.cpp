@@ -1,4 +1,5 @@
 #include "Components/EGCorruptionCombatComponent.h"
+#include "EGGameConfigDataAsset.h"
 #include "AbilitySystem/EGAttributeSet.h"
 #include "AbilitySystem/EGCombatExecution.h"
 #include "AbilitySystemComponent.h"
@@ -94,7 +95,7 @@ namespace
 UEGCorruptionCombatComponent::UEGCorruptionCombatComponent()
 {
  PrimaryComponentTick.bCanEverTick=true;PrimaryComponentTick.bTickEvenWhenPaused=true;
- BarrierIntroAssembly=TSoftObjectPtr<UEGSourcePreviewDefinition>(FSoftObjectPath(TEXT("/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/SourceWall20261108/DA_Corruption_SummonWall_Assembly.DA_Corruption_SummonWall_Assembly")));
+ BarrierIntroAssembly=TSoftObjectPtr<UEGSourcePreviewDefinition>(EGGameData::Resolve(TEXT("DA_Corruption_SummonWall_Assembly")));
 }
 bool UEGCorruptionCombatComponent::IsCurrentBattle() const
 {return Battle.IsValid()&&Battle->IsBattleActive()&&RoundId.IsValid()&&Battle->GetRoundId()==RoundId;}

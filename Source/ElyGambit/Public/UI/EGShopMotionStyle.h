@@ -20,7 +20,7 @@ class UTexture2D;
  */
 namespace EGShopMotion
 {
-    inline const TCHAR* const ArtFolder = TEXT("/Game/Assets/UI/Textures/ShopMotion20261024/");
+
 
     /** Imported texture names (the .png base names). */
     inline const TCHAR* const ButtonPlateTexture = TEXT("T_UI_SM_ButtonPlate");

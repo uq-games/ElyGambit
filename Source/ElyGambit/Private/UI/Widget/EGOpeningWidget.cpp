@@ -1,4 +1,5 @@
 #include "UI/Widget/EGOpeningWidget.h"
+#include "EGGameConfigDataAsset.h"
 #include "UI/Widget/EGMenuLiveWidget.h"
 #include "Misc/CommandLine.h"
 
@@ -390,7 +391,7 @@ void UEGOpeningWidget::RetryClicked()
         }
         if (GameMode->IsOpeningStartupFailure())
         {
-            UGameplayStatics::OpenLevel(this, FName(TEXT("/Game/Assets/Maps/Gameplay/L_ElysianBoard_7x7")), true, TEXT("EGOpening=1"));
+            UGameplayStatics::OpenLevel(this, EGGameData::BoardMapName(), true, TEXT("EGOpening=1"));
             return;
         }
         if (!GameMode->GetOpeningPreloadError().IsEmpty())
@@ -426,7 +427,7 @@ void UEGOpeningWidget::OnSettingsClosed()
 void UEGOpeningWidget::ReturnToMenuClicked()
 {
     if (GetWorld() && !GetWorld()->bIsTearingDown)
-        UGameplayStatics::OpenLevel(this, FName(TEXT("/Game/Assets/Maps/Gameplay/L_ElyMainMenu")));
+        UGameplayStatics::OpenLevel(this, EGGameData::MenuMapName());
 }
 
 void UEGOpeningWidget::QuitClicked()

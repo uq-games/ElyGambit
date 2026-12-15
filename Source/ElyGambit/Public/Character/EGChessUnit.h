@@ -105,6 +105,8 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "AutoChess|Unit")
 	bool IsInitialized() const { return bInitialized; }
+    void ApplyEncounterScaling(int32 Level, float HealthScale, float AttackScale, bool bAsElite);
+    bool IsElite() const { return bEncounterElite; }
 
 	UPROPERTY(BlueprintAssignable, Category = "AutoChess|Unit")
 	FEGUnitDied OnDied;
@@ -151,6 +153,7 @@ private:
 
 	UPROPERTY(Transient)
 	bool bInitialized = false;
+    bool bEncounterElite = false;
 	bool bDeathPending = false;
 	bool bNotifyingPresentationWillRelease = false;
 	FEGPresentationReleaseLease PresentationReleaseLease;

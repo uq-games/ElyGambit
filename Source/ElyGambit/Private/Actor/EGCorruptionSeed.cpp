@@ -1,4 +1,5 @@
 #include "Actor/EGCorruptionSeed.h"
+#include "EGGameConfigDataAsset.h"
 #include "Actor/EGBoard.h"
 #include "Character/EGChessUnit.h"
 #include "Components/EGBattleContextComponent.h"
@@ -13,19 +14,18 @@
 #include "Game/EGChessGameMode.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "NiagaraSystem.h"
-#include "UObject/ConstructorHelpers.h"
 
 AEGCorruptionSeed::AEGCorruptionSeed()
 {
  PrimaryActorTick.bCanEverTick=true;
  SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
- static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere"));
- static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane"));
- static ConstructorHelpers::FObjectFinder<UMaterialInterface> Ring(TEXT("/Game/Assets/Environments/Board/Materials/MI_ChessPlacementRing"));
+ auto* Sphere = IsTemplate() ? nullptr : EGGameData::Load<UStaticMesh>(TEXT("Sphere"));
+ auto* Plane = IsTemplate() ? nullptr : EGGameData::Load<UStaticMesh>(TEXT("Plane"));
+ auto* Ring = IsTemplate() ? nullptr : EGGameData::Load<UMaterialInterface>(TEXT("MI_ChessPlacementRing"));
  Core=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Core"));Core->SetupAttachment(GetRootComponent());
- Core->SetStaticMesh(Sphere.Object);Core->SetRelativeLocation(FVector(0,0,25));Core->SetRelativeScale3D(FVector(.45f,.45f,.65f));
+ Core->SetStaticMesh(Sphere);Core->SetRelativeLocation(FVector(0,0,25));Core->SetRelativeScale3D(FVector(.45f,.45f,.65f));
  Warning=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Warning"));Warning->SetupAttachment(GetRootComponent());
- Warning->SetStaticMesh(Plane.Object);Warning->SetMaterial(0,Ring.Object);Warning->SetRelativeLocation(FVector(0,0,4));
+ Warning->SetStaticMesh(Plane);Warning->SetMaterial(0,Ring);Warning->SetRelativeLocation(FVector(0,0,4));
  for(auto* Part:{Core.Get(),Warning.Get()}){Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);Part->SetCastShadow(false);}
  SetActorEnableCollision(false);
 }

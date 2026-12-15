@@ -11,7 +11,7 @@
 #include "Placement/EGDeploymentBoard.h"
 #include "Character/EGChessUnit.h"
 #include "Data/EGHeroDefinition.h"
-#include "Data/EGStigmataBalance.h"
+#include "EGGameConfigDataAsset.h"
 #include "Game/EGChessGameMode.h"
 #include "Game/EGMatchManager.h"
 #include "Skills/EGFlameChaserSkillBehaviors.h"
@@ -85,7 +85,7 @@ void UEGStigmataBattleComponent::Start(UEGBattleContextComponent* Context,const 
 {
  Stop();Contributions.Reset();Battle=Context;RoundId=Context?Context->GetRoundId():FGuid();
  if(!Current())return;
- const auto& S=UEGStigmataBalanceSettings::Get();
+ const auto& S=EGGameData::Balance();
 #define EG_BALANCE(Name) Name=S.Name
  EG_BALANCE(LoveTeamSpeed);EG_BALANCE(LoveSpeed);EG_BALANCE(FlawlessSkillBonus);EG_BALANCE(FlawlessSeconds);EG_BALANCE(FlawlessFinisherMultiplier);
  EG_BALANCE(DeliveranceBonus);EG_BALANCE(DeliveranceDuration);EG_BALANCE(DisciplineStep);EG_BALANCE(GoldOpeningMana);EG_BALANCE(GoldRefund);
@@ -264,7 +264,7 @@ bool UEGStigmataBattleComponent::OnSuccessfulEvade(AEGChessUnit* Source,AEGChess
 {
  if(!Has(TEXT("Setsuna"))||!IsPlayerHero(Target)||!IsValid(Source)||IEGCombatant::Execute_GetFaction(Source)!=EEGFaction::Enemy)return false;
  const FGuid Id=Target->GetInstanceId();if(const double* Ready=EvadeReady.Find(Id);Ready&&*Ready>Now())return false;
- const float K=FMath::Max(.01f,UEGStigmataBalanceSettings::Get().DefenseConstant);
+ const float K=FMath::Max(.01f,EGGameData::Balance().DefenseConstant);
  const float Prevented=FMath::Max(0.f,Raw)*Source->GetAttributes()->GetDamageMultiplier()*K/(K+FMath::Max(0.f,Target->GetAttributes()->GetDefense())*DefenseScale);
  EvadeReady.Add(Id,Now()+SetsunaCooldown);
  TWeakObjectPtr<AEGChessUnit> WeakTarget(Target);

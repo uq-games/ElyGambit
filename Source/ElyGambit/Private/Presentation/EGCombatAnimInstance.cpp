@@ -20,7 +20,7 @@ void UEGCombatAnimInstance::NativeInitializeAnimation()
   for(TObjectIterator<UEGHeroDefinition> It;It;++It)
   {
    if(!IsValid(*It)||It->IsTemplate()||It->HasAnyFlags(RF_NeedLoad))continue;
-   if(It->bUseSplitConfiguration&&(!It->PresentationDefinition||!It->StatsDefinition))continue;
+   if(!It->PresentationDefinition)continue;
    if(It->GetAnimationClass().ToSoftObjectPath()==FSoftObjectPath(GetClass())){Configure(*It);break;}
   }
 #endif

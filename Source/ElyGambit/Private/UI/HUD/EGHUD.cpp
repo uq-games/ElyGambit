@@ -1,4 +1,5 @@
 #include "UI/HUD/EGHUD.h"
+#include "EGGameConfigDataAsset.h"
 #include "UI/Widget/EGWidgets.h"
 #include "UI/WidgetController/EGOverlayWidgetController.h"
 #include "Placement/EGBoardScene.h"
@@ -17,8 +18,8 @@
 AEGHUD::AEGHUD()
 {
  OverlayWidgetControllerClass=UEGOverlayWidgetController::StaticClass();
- UnitVitalsAsset=TSoftClassPtr<UEGUnitVitals>(FSoftObjectPath(TEXT("/Game/Blueprints/UI/Widgets/WBP_UnitVitals.WBP_UnitVitals_C")));
- VictoryEndingDefinition=TSoftObjectPtr<UEGVictoryEndingDefinition>(FSoftObjectPath(TEXT("/Game/Blueprints/Game/Endings/DA_EGVictoryEnding.DA_EGVictoryEnding")));
+ UnitVitalsAsset=TSoftClassPtr<UEGUnitVitals>(EGGameData::Resolve(TEXT("WBP_UnitVitals")));
+ VictoryEndingDefinition=TSoftObjectPtr<UEGVictoryEndingDefinition>(EGGameData::Resolve(TEXT("DA_EGVictoryEnding")));
 }
 void AEGHUD::BeginPlay()
 {

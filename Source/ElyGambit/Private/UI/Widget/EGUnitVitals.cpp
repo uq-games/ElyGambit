@@ -1,4 +1,5 @@
 #include "UI/Widget/EGDemoPanel.h"
+#include "EGGameConfigDataAsset.h"
 #include "UI/Widget/EGHeroInfoWidget.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/CanvasPanel.h"
@@ -93,10 +94,10 @@ UClass* UEGUnitVitals::ResolveWidgetClass()
 {
  // Reuse an already loaded class across units without pinning it across worlds
  // or retaining a stale generated class after Blueprint recompilation.
- static const TSoftClassPtr<UEGUnitVitals> VitalsClass(FSoftObjectPath(TEXT("/Game/Blueprints/UI/Widgets/WBP_UnitVitals.WBP_UnitVitals_C")));
+ static const TSoftClassPtr<UEGUnitVitals> VitalsClass(EGGameData::Resolve(TEXT("WBP_UnitVitals")));
  if(auto* Loaded=VitalsClass.Get();IsValid(Loaded)&&!Loaded->HasAnyFlags(RF_NeedLoad|RF_NeedPostLoad)&&
     !Loaded->HasAnyClassFlags(CLASS_NewerVersionExists))return Loaded;
- if(FPackageName::DoesPackageExist(TEXT("/Game/Blueprints/UI/Widgets/WBP_UnitVitals")))
+ if(FPackageName::DoesPackageExist(VitalsClass.ToSoftObjectPath().GetLongPackageName()))
   if(auto* C=VitalsClass.LoadSynchronous())return C;
  return StaticClass();
 }
@@ -347,7 +348,7 @@ void UEGUnitVitals::RefreshSkillTooltip(const UEGHeroDefinition* Definition,cons
 {
  if(!SkillTooltipView)
  {
-  auto* Class=LoadClass<UEGHeroInfoWidget>(nullptr,TEXT("/Game/Blueprints/UI/Widgets/Board/WBP_HeroSkillTooltip.WBP_HeroSkillTooltip_C"));
+  auto* Class=LoadClass<UEGHeroInfoWidget>(nullptr,*EGGameData::Path(TEXT("WBP_HeroSkillTooltip")));
   SkillTooltipView=CreateWidget<UEGHeroInfoWidget>(GetWorld(),Class?Class:UEGHeroInfoWidget::StaticClass());
  }
  if(SkillTooltipView){SkillTooltipView->Present(Definition,Extra);SetToolTip(SkillTooltipView);}

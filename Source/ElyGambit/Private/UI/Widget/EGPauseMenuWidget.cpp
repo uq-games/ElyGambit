@@ -1,4 +1,5 @@
 #include "UI/Widget/EGPauseMenuWidget.h"
+#include "EGGameConfigDataAsset.h"
 #include "UI/Widget/EGMainMenuWidget.h"
 #include "UI/EGVisualStyle.h"
 #include "Blueprint/WidgetTree.h"
@@ -102,7 +103,7 @@ void UEGPauseMenuWidget::SettingsClosed()
 void UEGPauseMenuWidget::ReturnMenuClicked()
 {
  if(!bMenuOpen)return;auto* PC=GetOwningPlayer();CloseMenu();
- if(IsValid(PC)&&PC->GetWorld()&&!PC->GetWorld()->bIsTearingDown)UGameplayStatics::OpenLevel(PC,FName(TEXT("/Game/Assets/Maps/Gameplay/L_ElyMainMenu")));
+ if(IsValid(PC)&&PC->GetWorld()&&!PC->GetWorld()->bIsTearingDown)UGameplayStatics::OpenLevel(PC,EGGameData::MenuMapName());
 }
 void UEGPauseMenuWidget::ExitClicked()
 {

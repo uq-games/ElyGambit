@@ -1,5 +1,7 @@
 #include "Data/EGHeroDefinition.h"
-#include "Data/EGHeroGrowthSettings.h"
+#include "EGGameConfigDataAsset.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
 #include "Data/EGElysiaSkillDefinition.h"
 #include "Data/EGElysiaHerrscherSkillDefinition.h"
 #include "Data/EGSakuraVillVSkillDefinition.h"
@@ -143,7 +145,7 @@ FText UEGHeroDefinition::GetPlayerFacingSkillSection(EEGSkillInfoKind Kind) cons
    if(Monster->AttackType==EEGMonsterAttackType::Heal)return FText::FromString(FString::Printf(TEXT("治疗范围内的友方目标，基础治疗量为目标最大生命的%.0f%%，不超过其损失生命。"),Monster->HealHealthRatio*100.f));
    return FText::FromString(Monster->AttackType==EEGMonsterAttackType::Melee?TEXT("接近敌人并以近战攻击造成攻击力等量的伤害。"):TEXT("向敌人发射投射物，造成攻击力等量的伤害。"));
   }
-  if(Kind==EEGSkillInfoKind::Passive)return FText::FromString(bEliteEnemy&&HeroKind==EEGHeroKind::Generic?TEXT("精英单位，免疫樱的斩杀效果。"):TEXT("无独立被动。"));
+  if(Kind==EEGSkillInfoKind::Passive)return FText::FromString(TEXT("无独立被动。"));
   switch(Monster->Ultimate)
   {
   case EEGMonsterUltimate::None:return FText::FromString(TEXT("无独立大招。"));
@@ -263,44 +265,40 @@ FEGStatBlock UEGHeroDefinition::MakeZeroGrowth()
 	return Result;
 }
 
+const UEGHeroDataAsset* UEGHeroDefinition::CatalogUnit() const
+{
+    if (UnitData) return UnitData.Get();
+    if (!UAssetManager::IsInitialized() || HeroId.IsNone() || IsTemplate() || IsGarbageCollecting()) return nullptr;
+    const auto* Root = EGGameData::Config();
+    if (!Root) return nullptr;
+    const FSoftObjectPath Path = Root->Resolve(FName(*(TEXT("UnitData_") + HeroId.ToString())));
+    if (!Path.IsValid()) return nullptr;
+    auto& Manager = UAssetManager::Get();
+    const auto Id = Manager.GetPrimaryAssetIdForPath(Path);
+    if (!Id.IsValid()) return nullptr;
+    if (const auto* Loaded = Manager.GetPrimaryAssetObject<UEGHeroDataAsset>(Id)) return Loaded;
+    if (auto Handle = Manager.LoadPrimaryAsset(Id)) Handle->WaitUntilComplete();
+    return Manager.GetPrimaryAssetObject<UEGHeroDataAsset>(Id);
+}
+
+const FEGUnitStatsRow& UEGHeroDefinition::StatRow() const
+{
+    if (const auto* Unit = CatalogUnit())
+        if (const auto* Row = Unit->FindStats()) return *Row;
+    static const FEGUnitStatsRow Unbound;
+    return Unbound;
+}
+
 FEGStatBlock UEGHeroDefinition::EvaluateStats(int32 Level) const
 {
-	const float N = float(FMath::Max<int64>(0, int64(Level) - 1));
-	const auto& GrowthSettings=UEGHeroGrowthSettings::Get();
-	const FEGHeroGrowthProfile* Profile=GrowthSettings.FindProfile(HeroKind);
-	const float HealthN=Profile?UEGHeroGrowthSettings::WeightedLevels(Level,Profile->HealthMiddle,Profile->HealthLate):N;
-	const float AttackN=Profile?UEGHeroGrowthSettings::WeightedLevels(Level,Profile->AttackMiddle,Profile->AttackLate):N;
-	const float DefenseN=Profile?UEGHeroGrowthSettings::WeightedLevels(Level,Profile->DefenseMiddle,Profile->DefenseLate):N;
-	FEGStatBlock Growth=GetGrowthPerLevel();
-	// The formal Human source is deliberately zero-growth; fusion historically
-	// installs Elysia's growth into a private card. Match that path for direct
-	// Human previews/spawns too, while retaining the independent Human curve.
-	if(HeroKind==EEGHeroKind::ElysiaHerrscher&&FMath::IsNearlyZero(Growth.MaxHealth)&&FMath::IsNearlyZero(Growth.MaxMana)&&
-	   FMath::IsNearlyZero(Growth.AttackPower)&&FMath::IsNearlyZero(Growth.AttackSpeed)&&FMath::IsNearlyZero(Growth.Defense))
-	{
-		Growth.MaxHealth=GrowthSettings.HumanFallbackHealthGrowth;
-		Growth.AttackPower=GrowthSettings.HumanFallbackAttackGrowth;
-		Growth.Defense=GrowthSettings.HumanFallbackDefenseGrowth;
-	}
-	const float BaseDefenseBonus=Profile&&FMath::IsFinite(Profile->BaseDefenseBonus)?Profile->BaseDefenseBonus:0.f;
-	const float DefenseGrowthBonus=Profile&&FMath::IsFinite(Profile->DefenseGrowthBonus)?Profile->DefenseGrowthBonus:0.f;
-	FEGStatBlock Result;
-	Result.MaxHealth = FMath::Max(1.f, GetBaseStats().MaxHealth + HealthN * Growth.MaxHealth);
-	Result.MaxMana = FMath::Max(0.f, GetBaseStats().MaxMana + N * Growth.MaxMana);
-	Result.AttackPower = FMath::Max(0.f, GetBaseStats().AttackPower + AttackN * Growth.AttackPower);
-	Result.AttackSpeed = FMath::Max(0.f, GetBaseStats().AttackSpeed + N * Growth.AttackSpeed);
-	Result.Defense = FMath::Max(0.f, GetBaseStats().Defense + BaseDefenseBonus + DefenseN * (Growth.Defense + DefenseGrowthBonus));
-	return Result;
+    if (const auto* Unit = CatalogUnit()) return Unit->EvaluateStats(Level);
+    return StatRow().BaseStats;
 }
 
 bool UEGHeroDefinition::ValidateDefinition(FString& Error,bool bCheckAnimation) const
 {
  const auto* ElysiaSkill=HeroKind==EEGHeroKind::Elysia?Cast<UEGElysiaSkillDefinition>(SkillDefinition):nullptr;
  const bool bElysiaBasicOnly=ElysiaSkill&&ElysiaSkill->bBasicOnlyPresentation;
- if(bUseSplitConfiguration && (!StatsDefinition || !PresentationDefinition || !SkillDefinition))
- {Error=GetPathName()+TEXT(": split configuration requires stats, presentation and skill assets.");return false;}
- if(!bUseSplitConfiguration && (StatsDefinition || PresentationDefinition || SkillDefinition))
- {Error=GetPathName()+TEXT(": configuration references require explicit split configuration mode.");return false;}
  auto Invalid=[this,&Error](const TCHAR* Field){Error=GetPathName()+TEXT(": invalid ")+Field;return false;};
  if(bCheckAnimation&&!CombatActorClass.IsNull())
  {
@@ -454,7 +452,7 @@ TSubclassOf<UEGHeroSkillBehavior> UEGHeroDefinition::GetBehaviorClass() const
 {
  if(MonsterAttack)return UEGMonsterSkillBehavior::StaticClass();
  if(!bCardSkillsEnabled)return nullptr;
- if(bUseSplitConfiguration){check(SkillDefinition);return SkillDefinition->BehaviorClass;}
+ if(SkillDefinition)return SkillDefinition->BehaviorClass;
  if(HeroKind==EEGHeroKind::Can)return UEGCanSkillBehavior::StaticClass();
  return HeroKind==EEGHeroKind::Pardofelis?UEGPardoSkillBehavior::StaticClass():nullptr;
 }

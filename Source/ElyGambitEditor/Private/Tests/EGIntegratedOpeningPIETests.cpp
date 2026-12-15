@@ -504,7 +504,7 @@ public:
             USkeletalMesh* ElysiaMesh = Elysia->Body ? Elysia->Body->GetSkeletalMeshAsset() : nullptr;
             const UEGHeroDefinition* ElysiaHero = Elysia->HeroVisualDefinition;
             const bool bValidHeroPresentation = ElysiaHero &&
-                (!ElysiaHero->bUseSplitConfiguration || ElysiaHero->PresentationDefinition);
+                ElysiaHero->PresentationDefinition != nullptr;
             Test->TestTrue(TEXT("Opening Elysia uses her hero definition's skeletal mesh"),
                 bValidHeroPresentation && ElysiaMesh && ElysiaMesh == ElysiaHero->GetMesh().Get());
             for (const int32 Slot : {0, 2, 7})

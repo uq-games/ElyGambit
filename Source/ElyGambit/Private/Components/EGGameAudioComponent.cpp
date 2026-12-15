@@ -1,4 +1,5 @@
 #include "Components/EGGameAudioComponent.h"
+#include "EGGameConfigDataAsset.h"
 
 #include "Components/AudioComponent.h"
 #include "Components/EGBattleContextComponent.h"
@@ -42,8 +43,8 @@ UEGGameAudioComponent::UEGGameAudioComponent()
 {
     PrimaryComponentTick.bCanEverTick = true;
     PrimaryComponentTick.bTickEvenWhenPaused = true;
-    BossEffectSounds.Add(TSoftObjectPtr<USoundBase>(FSoftObjectPath(TEXT("/Game/Assets/Characters/ElysiaHerrscherOfHuman/Entrance20261106/Audio/SW_HumanEntrance_Gather.SW_HumanEntrance_Gather"))));
-    BossEffectSounds.Add(TSoftObjectPtr<USoundBase>(FSoftObjectPath(TEXT("/Game/Assets/Characters/ElysiaHerrscherOfHuman/Entrance20261106/Audio/SW_HumanEntrance_Reveal.SW_HumanEntrance_Reveal"))));
+    BossEffectSounds.Add(TSoftObjectPtr<USoundBase>(EGGameData::Resolve(TEXT("SW_HumanEntrance_Gather"))));
+    BossEffectSounds.Add(TSoftObjectPtr<USoundBase>(EGGameData::Resolve(TEXT("SW_HumanEntrance_Reveal"))));
 
     // Text from the original audition manifest; most lines are provisional
     // machine transcriptions and should be reviewed against the recordings.
@@ -62,8 +63,7 @@ UEGGameAudioComponent::UEGGameAudioComponent()
     for (const FVoiceText& Entry : VoiceText)
     {
         FEGMasterVoiceLine& Line = MasterVoiceLines.AddDefaulted_GetRef();
-        Line.Sound = TSoftObjectPtr<USoundBase>(FSoftObjectPath(FString::Printf(
-            TEXT("/Game/Assets/Shared/Audio/Elysian20261104/MasterVoices20261105/%s.%s"), Entry.Asset, Entry.Asset)));
+        Line.Sound = TSoftObjectPtr<USoundBase>(EGGameData::Resolve(FName(Entry.Asset)));
         Line.Speaker = FText::FromString(Entry.Speaker);
         Line.Text = FText::FromString(Entry.Text);
     }
@@ -79,8 +79,7 @@ UEGGameAudioComponent::UEGGameAudioComponent()
     for(const auto& Entry:Story)
     {
         auto& Record=SelectedStoryLines.AddDefaulted_GetRef();Record.StageNumber=Entry.Stage;
-        Record.Line.Sound=TSoftObjectPtr<USoundBase>(FSoftObjectPath(FString::Printf(
-            TEXT("/Game/Assets/Shared/Audio/Elysian20261104/CorruptionStory20261106/%s.%s"),Entry.Asset,Entry.Asset)));
+        Record.Line.Sound=TSoftObjectPtr<USoundBase>(EGGameData::Resolve(FName(Entry.Asset)));
         Record.Line.Speaker=FText::FromString(TEXT("侵蚀之律者"));
         Record.Line.Text=FText::FromString(Entry.Text);Record.Line.DurationSeconds=Entry.Seconds;
         Record.Line.StartOffsetSeconds=Entry.StartOffset;

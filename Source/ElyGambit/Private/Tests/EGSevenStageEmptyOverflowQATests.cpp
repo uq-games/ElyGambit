@@ -3,7 +3,8 @@
 #include "Misc/ScopeExit.h"
 #include "UObject/StrongObjectPtr.h"
 #include "EGProductionTestAssets.h"
-#include "Data/EGSevenStageDefinition.h"
+#include "EGGameConfigDataAsset.h"
+#include "Data/EGRunDefinition.h"
 #include "Data/EGCardDefinition.h"
 #include "Game/EGCardManager.h"
 #include "Game/EGDemoGameMode.h"
@@ -37,7 +38,7 @@ bool FEGSevenStageEmptyOverflowQA::RunTest(const FString&)
     FURL URL;World->SetGameMode(URL);
     auto* Mode=World->GetAuthGameMode<AEGDemoGameMode>();
     if(!TestNotNull(TEXT("Fixture game mode"),Mode))return false;
-    Mode->RunDefinition=EGSevenStage::Build(Mode,Seed);
+    Mode->RunDefinition=UEGRunDefinition::ReadCampaign(Mode);
     if(!TestNotNull(TEXT("Production-seeded campaign"),Mode->RunDefinition.Get()))return false;
     auto* Scene=World->SpawnActor<AEGBoardSceneSettings>();
     auto* Grid=World->SpawnActor<AEGDeploymentBoard>();

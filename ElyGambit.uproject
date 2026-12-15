@@ -1,9 +1,29 @@
 {
   "FileVersion": 3,
-  "EngineAssociation": "5.8",
+  "EngineAssociation": "5.9",
   "Category": "",
   "Description": "",
   "Modules": [
+    {
+      "Name": "ElyGambitCore",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    },
+    {
+      "Name": "ElyGambitGameplay",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    },
+    {
+      "Name": "ElyGambitPresentation",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    },
+    {
+      "Name": "ElyGambitUI",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    },
     {
       "Name": "ElyGambit",
       "Type": "Runtime",
@@ -16,6 +36,26 @@
     }
   ],
   "Plugins": [
+    {
+      "Name": "EGLivePatch",
+      "Enabled": true
+    },
+    {
+      "Name": "CommonUI",
+      "Enabled": true
+    },
+    {
+      "Name": "ModelViewViewModel",
+      "Enabled": true
+    },
+    {
+      "Name": "EnhancedInput",
+      "Enabled": true
+    },
+    {
+      "Name": "Niagara",
+      "Enabled": true
+    },
     {
       "Name": "KawaiiPhysics",
       "Enabled": true
@@ -55,14 +95,21 @@
     },
     {
       "Name": "ModelContextProtocol",
-      "Enabled": false,
+      "Enabled": true,
       "TargetAllowList": [
         "Editor"
       ]
     },
     {
       "Name": "AllToolsets",
-      "Enabled": false,
+      "Enabled": true,
+      "TargetAllowList": [
+        "Editor"
+      ]
+    },
+    {
+      "Name": "DataValidation",
+      "Enabled": true,
       "TargetAllowList": [
         "Editor"
       ]

@@ -1,4 +1,5 @@
 #include "Skills/EGFlameChaserSkillBehaviors.h"
+#include "EGGameConfigDataAsset.h"
 #include "Skills/EGSupportSkillUtils.h"
 #include "Presentation/EGMobiusHeadProjection.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -27,7 +28,6 @@
 #include "Presentation/EGPresentationBurst.h"
 #include "Presentation/EGChessNiagaraBurst.h"
 #include "NiagaraSystem.h"
-#include "UObject/ConstructorHelpers.h"
 
 namespace
 {
@@ -219,19 +219,19 @@ UEGMobiusSkillBehavior::UEGMobiusSkillBehavior()
  // The individual combat accents are retained by the native CDO for cooking.
  // The workshop comparison asset also contains static preview targets and is
  // deliberately not used as a runtime actor.
- static ConstructorHelpers::FObjectFinder<UEGSourceEffectDefinition> Basic1(TEXT("/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic01_Accent_V2.DA_Mobius_Basic01_Accent_V2"));
- static ConstructorHelpers::FObjectFinder<UEGSourceEffectDefinition> Basic2(TEXT("/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic02_Accent_V2.DA_Mobius_Basic02_Accent_V2"));
- static ConstructorHelpers::FObjectFinder<UEGSourceEffectDefinition> Basic3(TEXT("/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic03_Accent_V2.DA_Mobius_Basic03_Accent_V2"));
- static ConstructorHelpers::FObjectFinder<UEGSourceEffectDefinition> Basic4(TEXT("/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic04_Accent_V2.DA_Mobius_Basic04_Accent_V2"));
- static ConstructorHelpers::FObjectFinder<UEGSourceEffectDefinition> Spike1(TEXT("/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic01_Source_V2.DA_Mobius_Basic01_Source_V2"));
- static ConstructorHelpers::FObjectFinder<UEGSourceEffectDefinition> Spike2(TEXT("/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic02_Triple_Source_V2.DA_Mobius_Basic02_Triple_Source_V2"));
- static ConstructorHelpers::FObjectFinder<UEGSourceEffectDefinition> Spike2Extra(TEXT("/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic02_Extra_Source_V2.DA_Mobius_Basic02_Extra_Source_V2"));
- static ConstructorHelpers::FObjectFinder<UEGSourceEffectDefinition> Spike4(TEXT("/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic04_Source_V2.DA_Mobius_Basic04_Source_V2"));
- static ConstructorHelpers::FObjectFinder<UEGSourceEffectDefinition> Impact(TEXT("/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_UltimateImpact_Accent_V2.DA_Mobius_UltimateImpact_Accent_V2"));
- static ConstructorHelpers::FObjectFinder<UEGSourceEffectDefinition> Empowered(TEXT("/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_EmpoweredImpact_Accent_V2.DA_Mobius_EmpoweredImpact_Accent_V2"));
- WorkshopBasicAccents={Basic1.Object,Basic2.Object,Basic3.Object,Basic4.Object};
- WorkshopSpikes={Spike1.Object,Spike2.Object,Spike2Extra.Object,Spike4.Object};
- WorkshopUltimateImpact=Impact.Object;WorkshopEmpoweredImpact=Empowered.Object;
+ auto* Basic1 = IsTemplate() ? nullptr : EGGameData::Load<UEGSourceEffectDefinition>(TEXT("DA_Mobius_Basic01_Accent_V2"));
+ auto* Basic2 = IsTemplate() ? nullptr : EGGameData::Load<UEGSourceEffectDefinition>(TEXT("DA_Mobius_Basic02_Accent_V2"));
+ auto* Basic3 = IsTemplate() ? nullptr : EGGameData::Load<UEGSourceEffectDefinition>(TEXT("DA_Mobius_Basic03_Accent_V2"));
+ auto* Basic4 = IsTemplate() ? nullptr : EGGameData::Load<UEGSourceEffectDefinition>(TEXT("DA_Mobius_Basic04_Accent_V2"));
+ auto* Spike1 = IsTemplate() ? nullptr : EGGameData::Load<UEGSourceEffectDefinition>(TEXT("DA_Mobius_Basic01_Source_V2"));
+ auto* Spike2 = IsTemplate() ? nullptr : EGGameData::Load<UEGSourceEffectDefinition>(TEXT("DA_Mobius_Basic02_Triple_Source_V2"));
+ auto* Spike2Extra = IsTemplate() ? nullptr : EGGameData::Load<UEGSourceEffectDefinition>(TEXT("DA_Mobius_Basic02_Extra_Source_V2"));
+ auto* Spike4 = IsTemplate() ? nullptr : EGGameData::Load<UEGSourceEffectDefinition>(TEXT("DA_Mobius_Basic04_Source_V2"));
+ auto* Impact = IsTemplate() ? nullptr : EGGameData::Load<UEGSourceEffectDefinition>(TEXT("DA_Mobius_UltimateImpact_Accent_V2"));
+ auto* Empowered = IsTemplate() ? nullptr : EGGameData::Load<UEGSourceEffectDefinition>(TEXT("DA_Mobius_EmpoweredImpact_Accent_V2"));
+ WorkshopBasicAccents={Basic1,Basic2,Basic3,Basic4};
+ WorkshopSpikes={Spike1,Spike2,Spike2Extra,Spike4};
+ WorkshopUltimateImpact=Impact;WorkshopEmpoweredImpact=Empowered;
 }
 void UEGMobiusSkillBehavior::PresentWorkshopEffect(UEGSourceEffectDefinition* Definition,const FVector& Point,const FRotator& Rotation,float Scale)
 {

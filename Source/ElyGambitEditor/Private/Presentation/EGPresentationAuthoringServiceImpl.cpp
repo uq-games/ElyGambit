@@ -1,4 +1,5 @@
 #include "Presentation/EGPresentationAuthoringServiceImpl.h"
+#include "Validation/EGAuthoringScope.h"
 #include "Presentation/EGSecondaryMotion.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -200,7 +201,7 @@ FString FEGPresentationAuthoringService::ValidateMotion(USkeletalMesh* Mesh, UAn
 FString FEGPresentationAuthoringService::AuditPrivateSystem(UNiagaraSystem* System)
 {
  TSharedRef<FJsonObject> Root=MakeShared<FJsonObject>();TArray<TSharedPtr<FJsonValue>> Rows;
- bool Good=IsValid(System)&&System->GetOutermost()->GetName().StartsWith(TEXT("/Game/Assets/FXs/Characters/"));
+ bool Good=IsValid(System)&&System->GetOutermost()->GetName().StartsWith(EGAuthoringScope::Get(TEXT("FXsCharacters")));
  if(Good)for(const auto& Handle:System->GetEmitterHandles())
  {
   auto* Instance=Handle.GetInstance().Emitter.Get();auto* Data=Handle.GetEmitterData();

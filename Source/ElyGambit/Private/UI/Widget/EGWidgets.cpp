@@ -1,4 +1,5 @@
 #include "UI/Widget/EGWidgets.h"
+#include "EGGameConfigDataAsset.h"
 #include "UI/Widget/EGHeroInfoWidget.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Overlay.h"
@@ -1751,14 +1752,14 @@ void UEGMainHUD::RefreshStagePreviews()
    Row->AddChildToHorizontalBox(Value)->SetVerticalAlignment(VAlign_Center);
    Place(Group,FAnchors(.5f,0.f),FMargin(0.f,Top,112.f,36.f),FVector2D(.5f,0.f),1);
   };
-  MakeGroup(TEXT("StageSimpleCorruptionGroup"),TEXT("StageSimpleCorruptionIcon"),TEXT("StageSimpleCorruptionText"),TEXT("/Game/Assets/UI/Glass/Icons/T_UI_CorruptionSeed"),43.f,false);
+  MakeGroup(TEXT("StageSimpleCorruptionGroup"),TEXT("StageSimpleCorruptionIcon"),TEXT("StageSimpleCorruptionText"),*EGGameData::Path(TEXT("T_UI_CorruptionSeed")),43.f,false);
   auto* Swords=WidgetTree->ConstructWidget<UImage>(UImage::StaticClass(),Named(TEXT("StageSimpleBattleIcon"),Number));
-  Swords->SetBrushFromTexture(FEGVisualStyle::Texture(TEXT("/Game/Assets/UI/Textures/PearlLilac/T_UI_Icon_Swords")),false);Swords->SetColorAndOpacity(FLinearColor::White);Swords->SetVisibility(ESlateVisibility::HitTestInvisible);
+  Swords->SetBrushFromTexture(FEGVisualStyle::Texture(*EGGameData::Path(TEXT("T_UI_Icon_Swords"))),false);Swords->SetColorAndOpacity(FLinearColor::White);Swords->SetVisibility(ESlateVisibility::HitTestInvisible);
   Place(Swords,FAnchors(.5f,0.f),FMargin(0.f,82.f,54.f,54.f),FVector2D(.5f,0.f),1);
   auto* CopyLabel=WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(),Named(TEXT("StageSimpleCopyLabel"),Number));
   CopyLabel->SetFont(FEGVisualStyle::PearlFont(13));CopyLabel->SetJustification(ETextJustify::Center);CopyLabel->SetColorAndOpacity(FSlateColor(FLinearColor(.86f,.65f,1.f,1.f)));
   Place(CopyLabel,FAnchors(0.f,0.f,1.f,0.f),FMargin(0.f,139.f,0.f,24.f),FVector2D::ZeroVector,1);
-  MakeGroup(TEXT("StageSimpleGoldGroup"),TEXT("StageSimpleGoldIcon"),TEXT("StageSimpleGoldText"),TEXT("/Game/Assets/UI/Textures/BoardTheme/Icons/icon_energy"),166.f,true);
+  MakeGroup(TEXT("StageSimpleGoldGroup"),TEXT("StageSimpleGoldIcon"),TEXT("StageSimpleGoldText"),*EGGameData::Path(TEXT("icon_energy")),166.f,true);
  }
  const float ColumnWidth=FMath::Max(1.f,(FMath::Max(1.f,StageLayoutWidth)-40.f)/FMath::Max(1,StagePreviews.Num())-1.f);
  for(int32 I=0;I<SimpleStageHosts.Num();++I)

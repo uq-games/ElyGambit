@@ -1,9 +1,9 @@
 #include "Presentation/EGUltimateSignetVisual.h"
+#include "EGGameConfigDataAsset.h"
 #include "Components/MaterialBillboardComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Skills/EGElysiaHerrscherSkillBehavior.h"
 #include "Materials/MaterialInstanceDynamic.h"
-#include "UObject/ConstructorHelpers.h"
 #include "Components/EGHeroSkillComponent.h"
 #include "Components/EGBattleContextComponent.h"
 #include "Character/EGChessUnit.h"
@@ -20,8 +20,8 @@ AEGUltimateSignetVisual::AEGUltimateSignetVisual()
  Surface=CreateDefaultSubobject<UMaterialBillboardComponent>(TEXT("SignetMaterialSurface"));SetRootComponent(Surface);
  Surface->SetHiddenInGame(false);Surface->SetVisibility(true);
  Surface->bUseEditorCompositing=false;
- static ConstructorHelpers::FObjectFinder<UMaterialInterface> Material(TEXT("/Game/Assets/UI/Materials/UltimateSignet20261109/M_UltimateSignet.M_UltimateSignet"));
- SignetMaterial=Material.Object;
+ auto* Material = IsTemplate() ? nullptr : EGGameData::Load<UMaterialInterface>(TEXT("M_UltimateSignet"));
+ SignetMaterial=Material;
  Surface->SetCollisionEnabled(ECollisionEnabled::NoCollision);
  Surface->SetGenerateOverlapEvents(false);Surface->SetCastShadow(false);
 

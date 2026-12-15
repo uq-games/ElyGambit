@@ -1,3 +1,4 @@
+#include "Tests/EGCatalogFixture.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
@@ -78,8 +79,8 @@ bool FEGBoardMasterRelativeScale::RunTest(const FString&)
  if(!TestNotNull(TEXT("Master fixture board"),Mode->GetBoard()))return false;
  Mode->GetBoard()->UseLayout(Grid);
  auto* Hero=NewObject<UEGHeroDefinition>(GI.Get());
- Hero->MeshScale=FVector(3.f);Hero->PresentationGroundOffset=20.f;
- Hero->PresentationPickRadius=1000.f;Hero->PresentationHeight=100.f;
+ EGFixture::Rig(Hero).MeshScale=FVector(3.f);EGFixture::Rig(Hero).PresentationGroundOffset=20.f;
+ EGFixture::Rig(Hero).PresentationPickRadius=1000.f;EGFixture::Rig(Hero).PresentationHeight=100.f;
  auto* Master=W->SpawnActor<AEGArtPiece>();
  if(!TestNotNull(TEXT("Master visual"),Master))return false;
  Master->ApplyHeroDefinition(Hero);

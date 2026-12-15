@@ -1,4 +1,5 @@
 #include "Character/EGDemoCombatUnit.h"
+#include "EGGameConfigDataAsset.h"
 #include "UI/EGVitalsLayoutSubsystem.h"
 #include "Engine/World.h"
 #include "Components/EGVillVMechanismComponent.h"
@@ -29,7 +30,6 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/SkeletalMesh.h"
 #include "Presentation/EGPresentationBurst.h"
-#include "UObject/ConstructorHelpers.h"
 
 AEGDemoCombatUnit::AEGDemoCombatUnit()
 {
@@ -43,8 +43,8 @@ AEGDemoCombatUnit::AEGDemoCombatUnit()
  Vitals->SetWidgetClass(UEGUnitVitals::StaticClass());
  Bolt=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("AttackPulse"));
  Bolt->SetupAttachment(GetRootComponent());
- static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere"));
- Bolt->SetStaticMesh(Sphere.Object);
+ auto* Sphere = IsTemplate() ? nullptr : EGGameData::Load<UStaticMesh>(TEXT("Sphere"));
+ Bolt->SetStaticMesh(Sphere);
  Bolt->SetCollisionEnabled(ECollisionEnabled::NoCollision);
  Bolt->SetCastShadow(false);Bolt->SetVisibility(false);
  GetMesh()->SetRelativeLocation(FVector(0,0,-88));

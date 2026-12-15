@@ -34,7 +34,7 @@ bool FEGHuaBoardEntrance::RunTest(const FString&)
  auto* Card=LoadObject<UEGCardDefinition>(nullptr,TEXT("/Game/Blueprints/Characters/FuHua/Data/DA_Card_Hua.DA_Card_Hua"));
  if(!TestNotNull(TEXT("Formal Hua card"),Card)||!TestNotNull(TEXT("Card hero"),Card->HeroDefinition.Get()))return false;
  auto* Hero=Card->HeroDefinition.Get();auto* P=Hero->PresentationDefinition.Get();
- if(!TestTrue(TEXT("Hero uses split presentation"),Hero->bUseSplitConfiguration&&P))return false;
+ if(!TestTrue(TEXT("Hero has a presentation"),P != nullptr))return false;
  TestEqual(TEXT("Formal Hua hero"),Hero->GetPathName(),FString(TEXT("/Game/Blueprints/Characters/FuHua/Data/DA_Hua.DA_Hua")));
  TestEqual(TEXT("Formal presentation"),P->GetPathName(),FString(TEXT("/Game/Blueprints/Characters/FuHua/Data/CombatPresentation20261030/DA_Hua_Presentation.DA_Hua_Presentation")));
  auto* Entrance=P->PreparationEntranceAssembly.LoadSynchronous();auto* Voice=P->PreparationEntranceVoice.LoadSynchronous();

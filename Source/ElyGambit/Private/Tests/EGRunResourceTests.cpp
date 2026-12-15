@@ -1,3 +1,4 @@
+#include "Tests/EGCatalogFixture.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
@@ -28,7 +29,7 @@ bool FEGResourceGraphTest::RunTest(const FString&)
  auto* Form=NewObject<UEGHeroDefinition>(Root.Get());Root->EnhancedDefinition=Form;
  auto* Summon=NewObject<UEGHeroDefinition>(Root.Get());Form->SummonDefinition=Summon;
  const FSoftObjectPath Future(TEXT("/Game/ResourceTest/Future.Future"));
- Summon->Mesh=TSoftObjectPtr<USkeletalMesh>(Future);
+ EGFixture::Rig(Summon).Mesh=TSoftObjectPtr<USkeletalMesh>(Future);
  auto* P=NewObject<UEGHeroPresentationDefinition>(Root.Get());Root->PresentationDefinition=P;
  auto* Assembly=NewObject<UEGSourcePreviewDefinition>(Root.Get());P->SkillAssembly=Assembly;
  auto* FX=NewObject<UEGSourceEffectDefinition>(Root.Get());
@@ -53,7 +54,7 @@ bool FEGResourceOwnershipTest::RunTest(const FString&)
  auto* A=NewObject<UEGHeroDefinition>(Owner);A->HeroId=TEXT("A");
  auto* B=NewObject<UEGHeroDefinition>(Owner);B->HeroId=TEXT("B");
  const FSoftObjectPath Shared(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
- A->AttackMaterial=TSoftObjectPtr<UMaterialInterface>(Shared);B->AttackMaterial=A->AttackMaterial;
+ EGFixture::Rig(A).AttackMaterial=TSoftObjectPtr<UMaterialInterface>(Shared);EGFixture::Rig(B).AttackMaterial=EGFixture::Rig(A).AttackMaterial;
  Loader->SetRequiredHeroes({A,B});Loader->Poll();
  TestTrue(TEXT("Headless scoped load ready"),Loader->IsReady());
  TestEqual(TEXT("Shared dependency has one handle"),Loader->GetHeldResourcePaths().Num(),1);
@@ -99,7 +100,7 @@ bool FEGRunPinnedResidencyTest::RunTest(const FString&)
  auto* A=NewObject<UEGHeroDefinition>(Owner);A->HeroId=TEXT("A");
  auto* B=NewObject<UEGHeroDefinition>(Owner);B->HeroId=TEXT("B");
  const FSoftObjectPath Shared(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
- A->AttackMaterial=TSoftObjectPtr<UMaterialInterface>(Shared);B->AttackMaterial=A->AttackMaterial;
+ EGFixture::Rig(A).AttackMaterial=TSoftObjectPtr<UMaterialInterface>(Shared);EGFixture::Rig(B).AttackMaterial=EGFixture::Rig(A).AttackMaterial;
  Loader->SetRunHeroes({A,B});Loader->Poll();
  TestTrue(TEXT("All run heroes ready in headless residency test"),Loader->IsHeroReady(A)&&Loader->IsHeroReady(B));
  TestTrue(TEXT("Scene initialization does not load full skill/effect graphs"),Loader->GetHeldResourcePaths().IsEmpty());
@@ -123,7 +124,7 @@ bool FEGDeferredCosmeticsTest::RunTest(const FString&)
  ON_SCOPE_EXIT{W->BeginTearingDown();W->EndPlay(EEndPlayReason::Quit);GI->Shutdown();W->DestroyWorld(false);GEngine->DestroyWorldContext(W);};
  auto* Owner=W->SpawnActor<AActor>();auto* Loader=NewObject<UEGRunResourceComponent>(Owner);Owner->AddInstanceComponent(Loader);Loader->RegisterComponent();
  auto* Hero=NewObject<UEGHeroDefinition>(Owner);Hero->HeroId=TEXT("DeferredCosmeticFixture");
- Hero->AttackMaterial=TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/DeferredFixture/NotRequested.NotRequested")));
+ EGFixture::Rig(Hero).AttackMaterial=TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/DeferredFixture/NotRequested.NotRequested")));
  Loader->SetRunHeroes({Hero});
  TestTrue(TEXT("Scene usable without resolving a cosmetic dependency"),Loader->IsReady()&&Loader->IsHeroReady(Hero));
  TestTrue(TEXT("No whole-run loading handles during scene setup"),Loader->GetHeldResourcePaths().IsEmpty());
@@ -140,7 +141,7 @@ bool FEGFormalRunGraphTest::RunTest(const FString&)
  auto* Card=NewObject<UEGCardDefinition>(Run);auto* Hero=NewObject<UEGHeroDefinition>(Card);Hero->HeroId=TEXT("LaterStage");Card->HeroDefinition=Hero;Run->CardPool.Add(Card);
  auto* Form=NewObject<UEGHeroDefinition>(Hero);Hero->EnhancedDefinition=Form;
  const FSoftObjectPath Material(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
- Form->AttackMaterial=TSoftObjectPtr<UMaterialInterface>(Material);
+ EGFixture::Rig(Form).AttackMaterial=TSoftObjectPtr<UMaterialInterface>(Material);
  Loader->SetRunHeroesDeferred({},Run);
  TestFalse(TEXT("Formal entry cannot be ready before discovery"),Loader->HasCompletedStartupPreload());
  for(int32 I=0;I<8&&!Loader->HasCompletedStartupPreload();++I){Loader->Poll();FlushAsyncLoading();}
@@ -160,7 +161,7 @@ bool FEGFormalRunFailureTest::RunTest(const FString&)
  auto* Owner=W->SpawnActor<AActor>();auto* Loader=NewObject<UEGRunResourceComponent>(Owner);Owner->AddInstanceComponent(Loader);Loader->RegisterComponent();
  auto* Hero=NewObject<UEGHeroDefinition>(Owner);Hero->HeroId=TEXT("RequiredEffectFixture");
  const FSoftObjectPath Missing(TEXT("/Game/ResourceLoadingTest/MissingEffect.MissingEffect"));
- Hero->AttackMaterial=TSoftObjectPtr<UMaterialInterface>(Missing);
+ EGFixture::Rig(Hero).AttackMaterial=TSoftObjectPtr<UMaterialInterface>(Missing);
  // Expected missing-package diagnostics are confined to this deliberately nonexistent fixture.
  AddExpectedError(TEXT("/Game/ResourceLoadingTest/MissingEffect"),EAutomationExpectedErrorFlags::Contains,0);
  Loader->SetRunHeroesDeferred({Hero});
@@ -168,7 +169,7 @@ bool FEGFormalRunFailureTest::RunTest(const FString&)
  TestTrue(TEXT("A missing configured effect is not optional during opening"),Loader->GetError().Contains(Missing.ToString()));
  TestFalse(TEXT("Failed preload cannot enter gameplay"),Loader->HasCompletedStartupPreload());
  TestEqual(TEXT("Failure exposed to UI"),Loader->GetStartupPhase(),EEGRunStartupPhase::Failed);
- Hero->AttackMaterial=TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")));
+ EGFixture::Rig(Hero).AttackMaterial=TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")));
  Loader->SetRunHeroesDeferred({Hero});
  for(int32 I=0;I<8&&!Loader->HasCompletedStartupPreload();++I){Loader->Poll();FlushAsyncLoading();}
  TestTrue(TEXT("Retry clears failure and reacquires resources"),Loader->GetError().IsEmpty()&&Loader->HasCompletedStartupPreload());
@@ -193,7 +194,7 @@ bool FEGResourceFailureScopeTest::RunTest(const FString&)
  AddExpectedError(TEXT("/Game/ResourceLoadingTest/FailureScopeMissing"),EAutomationExpectedErrorFlags::Contains,0);
 
  // The direct-entry sandbox is ready before optional background graphs are requested.
- Hero->AttackMaterial=TSoftObjectPtr<UMaterialInterface>(Missing);
+ EGFixture::Rig(Hero).AttackMaterial=TSoftObjectPtr<UMaterialInterface>(Missing);
  Loader->SetRunHeroes({Hero});Loader->RequestRuntimeAsset(Stable);
  for(int32 I=0;I<8&&!Loader->IsBackgroundReady();++I){Loader->Poll();FlushAsyncLoading();}
  TestTrue(TEXT("Valid background dependency is retained"),Loader->GetHeldResourcePaths().Contains(Stable.ToString()));
@@ -207,7 +208,7 @@ bool FEGResourceFailureScopeTest::RunTest(const FString&)
 
  // A completed resource graph is not yet a completed formal opening: a later
  // failure during camera handoff must still block and allow a full retry.
- Hero->AttackMaterial=TSoftObjectPtr<UMaterialInterface>(Stable);
+ EGFixture::Rig(Hero).AttackMaterial=TSoftObjectPtr<UMaterialInterface>(Stable);
  Loader->SetRunHeroesDeferred({Hero});
  for(int32 I=0;I<8&&!Loader->HasCompletedStartupPreload();++I){Loader->Poll();FlushAsyncLoading();}
  if(!TestTrue(TEXT("Formal preload completes before handoff"),Loader->HasCompletedStartupPreload()&&Loader->GetError().IsEmpty()))return false;
@@ -273,7 +274,7 @@ bool FEGResourceOptionalEdgesTest::RunTest(const FString&)
  // Legacy scoped residency processes roots independently; a later optional edge
  // must not downgrade an earlier required edge to the same path.
  auto* OptionalHero=NewObject<UEGHeroDefinition>(Owner);OptionalHero->HeroId=TEXT("OptionalAudioFixture");
- OptionalHero->AttackSound=TSoftObjectPtr<USoundBase>(Missing);
+ EGFixture::Rig(OptionalHero).AttackSound=TSoftObjectPtr<USoundBase>(Missing);
  Loader->SetRequiredHeroes({Hero,OptionalHero});Loader->Poll();
  TestFalse(TEXT("A required edge in another root still fails scoped loading"),Loader->IsReady());
  TestTrue(TEXT("Scoped failure identifies the shared path"),Loader->GetError().Contains(Missing.ToString()));
@@ -299,7 +300,7 @@ bool FEGDeploymentPreviewPoolTest::RunTest(const FString&)
  auto* Hero=NewObject<UEGHeroDefinition>(Owner);Hero->HeroId=TEXT("PreviewPoolFixture");
  TestNull(TEXT("Hero with no mesh cannot create preview"),Loader->AcquirePreview(Hero));
  TestEqual(TEXT("Rejected preview is not stored"),Loader->GetPreviewCount(),0);
- Hero->Mesh=TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Engine/EngineMeshes/SkeletalCube.SkeletalCube")));
+ EGFixture::Rig(Hero).Mesh=TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Engine/EngineMeshes/SkeletalCube.SkeletalCube")));
  auto* First=Loader->AcquirePreview(Hero);
  if(!TestNotNull(TEXT("First preview spawned"),First))return false;
  TestTrue(TEXT("Pool reuses actor for the same hero"),Loader->AcquirePreview(Hero)==First&&Loader->GetPooledPreview(Hero)==First);
@@ -347,7 +348,7 @@ bool FEGExplicitRequiredUpgradeTest::RunTest(const FString&)
  AddExpectedError(TEXT("/Game/ResourceLoadingTest/MissingOptionalPending"),EAutomationExpectedErrorFlags::Contains,0);
 
  // An optional legacy audio request can already have completed unsuccessfully.
- Hero->AttackSound=TSoftObjectPtr<USoundBase>(MissingDone);
+ EGFixture::Rig(Hero).AttackSound=TSoftObjectPtr<USoundBase>(MissingDone);
  Loader->SetRunHeroesDeferred({Hero});
  for(int32 I=0;I<8&&!Loader->HasCompletedStartupPreload();++I){Loader->Poll();FlushAsyncLoading();}
  TestTrue(TEXT("Missing optional-only path does not block opening"),Loader->HasCompletedStartupPreload()&&Loader->GetError().IsEmpty());
@@ -359,7 +360,7 @@ bool FEGExplicitRequiredUpgradeTest::RunTest(const FString&)
 
  // Hold the optional request at a deterministic in-flight boundary before
  // promoting it. The loader must retain the explicit requirement while waiting.
- Hero->AttackSound=TSoftObjectPtr<USoundBase>(MissingPending);
+ EGFixture::Rig(Hero).AttackSound=TSoftObjectPtr<USoundBase>(MissingPending);
  Loader->SetRunHeroesDeferred({Hero});Loader->Poll();
  auto* Existing=Loader->Handles.Find(MissingPending);
  if(!TestNotNull(TEXT("Optional request handle exists"),Existing))return false;
@@ -377,7 +378,7 @@ bool FEGExplicitRequiredUpgradeTest::RunTest(const FString&)
  TestFalse(TEXT("In-flight required failure blocks opening"),Loader->HasCompletedStartupPreload());
 
  // A successful held request continues to be reused without restarting loading.
- Hero->AttackSound.Reset();Loader->SetRunHeroes({Hero});Loader->RequestRuntimeAsset(Stable);
+ EGFixture::Rig(Hero).AttackSound.Reset();Loader->SetRunHeroes({Hero});Loader->RequestRuntimeAsset(Stable);
  for(int32 I=0;I<8&&!Loader->IsBackgroundReady();++I){Loader->Poll();FlushAsyncLoading();}
  TestNotNull(TEXT("Stable asset is loaded"),Stable.ResolveObject());
  const int32 HeldBefore=Loader->GetHeldResourcePaths().Num();
@@ -392,7 +393,7 @@ bool FEGExplicitRequiredUpgradeTest::RunTest(const FString&)
  if(!TestTrue(TEXT("Unrelated load is stalled"),Other.IsValid()&&!Other->HasLoadCompleted()))return false;
  Loader->Handles.Add(Stable,Other);
  const FSoftObjectPath Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
- Hero->ProjectileMesh=TSoftObjectPtr<UStaticMesh>(Cube);
+ EGFixture::Rig(Hero).ProjectileMesh=TSoftObjectPtr<UStaticMesh>(Cube);
  Loader->RequestHeroResources(Hero);
  TestTrue(TEXT("New hero submitted before unrelated load completed"),Loader->Handles.Contains(Cube)&&!Other->HasLoadCompleted());
  const uint64 Traversals=Loader->GetBackgroundGraphTraversalCount();
@@ -412,6 +413,10 @@ bool FEGExplicitRequiredUpgradeTest::RunTest(const FString&)
  Loader->Poll();
  TestTrue(TEXT("Lineup submitted alongside opening cue"),Loader->Handles.Contains(Cube));
  TestFalse(TEXT("Stalled cue blocks opening"),Loader->HasCompletedStartupPreload());
+ const uint64 FirstWalk=Loader->GetBackgroundGraphTraversalCount();
+ for(int32 Poll=0;Poll<4;++Poll)Loader->Poll();
+ TestEqual(TEXT("A stalled cue does not repeat discovery"),Loader->GetBackgroundGraphTraversalCount(),FirstWalk);
+ TestFalse(TEXT("Partial discovery is never startup completion"),Loader->HasCompletedStartupPreload());
  Cue->StartStalledHandle();
  for(int32 I=0;I<8&&!Loader->HasCompletedStartupPreload();++I){FlushAsyncLoading();Loader->Poll();}
  TestTrue(TEXT("Opening commits only after both loads"),Loader->HasCompletedStartupPreload()&&Loader->GetError().IsEmpty());
@@ -424,6 +429,7 @@ bool FEGExplicitRequiredUpgradeTest::RunTest(const FString&)
  TestEqual(TEXT("Repeated queued paths share handles"),Loader->Handles.Num(),2);
  Loader->ResetResources();
  TestTrue(TEXT("Canceled opening drops all queued paths"),Loader->OpeningRequests.IsEmpty()&&Loader->Handles.IsEmpty());
+ TestEqual(TEXT("Discovery state is private to one opening"),Loader->LastOpeningDiscoveryCount,0);
  return true;
 }
 #endif

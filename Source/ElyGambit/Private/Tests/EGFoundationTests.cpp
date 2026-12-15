@@ -1,3 +1,4 @@
+#include "Tests/EGCatalogFixture.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #include "EGFoundationProbe.h"
@@ -89,8 +90,8 @@ bool FEGIntegrationTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Empty combat rejected"), GM->EnterCombat());
 	TStrongObjectPtr<UEGHeroDefinition> Definition(NewObject<UEGHeroDefinition>());
 	Definition->HeroId = TEXT("TestHero");
-	Definition->GrowthPerLevel.MaxHealth = 10.f;
-	Definition->UltimateAbility = UEGUltimateAbility::StaticClass();
+	EGFixture::Stats(Definition).GrowthPerLevel.MaxHealth = 10.f;
+	EGFixture::Skill(Definition).UltimateAbility = UEGUltimateAbility::StaticClass();
 	const FGuid Id = GM->GetRoster()->AddHero(Definition.Get());
 	TestTrue(TEXT("Merge one"), GM->GetRoster()->ApplySameNameCard(Id));
 	TestTrue(TEXT("Merge two"), GM->GetRoster()->ApplySameNameCard(Id));
@@ -128,8 +129,11 @@ bool FEGIntegrationTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Cannot merge in combat"), GM->GetRoster()->ApplySameNameCard(Id));
 	TestFalse(TEXT("Cannot move grid in combat"), GM->GetBoard()->PlaceUnit(Player, FIntPoint(2, 0)));
 	// No NavMesh or authored level is needed to test selection and a hit at close range.
-	Enemy->SetActorLocation(Player->GetActorLocation() + FVector(100.f, 0.f, 0.f));
-	OtherEnemy->SetActorLocation(Player->GetActorLocation() + FVector(120.f, 0.f, 0.f));
+	// Keep the bodies disjoint and choose positions relative to the actual contact range.
+	const FVector Origin = Player->GetActorLocation();
+	const float Reach = Player->GetCombat()->GetEffectiveAttackRange(Enemy);
+	Enemy->SetActorLocation(Origin + FVector(Reach - 2.f, 0.f, 0.f));
+	OtherEnemy->SetActorLocation(Origin - FVector(Reach + 100.f, 0.f, 0.f));
 	TestEqual(TEXT("Find closest enemy"), Player->GetCombat()->FindNearestEnemy(), Enemy);
 	Player->GetCombat()->TickComponent(0.1f, LEVELTICK_All, nullptr);
 	TestEqual(TEXT("Basic attack -> GE health"), Enemy->GetAttributes()->GetHealth(), 90.f);
@@ -137,7 +141,14 @@ bool FEGIntegrationTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Defender mana on damage"), Enemy->GetAttributes()->GetMana(), 5.f);
 	TestEqual(TEXT("Damage delegate"), Probe->DamageEvents, 1);
 	TestTrue(TEXT("Attribute delegates"), Probe->Attributes >= 2);
-	OtherEnemy->SetActorLocation(Player->GetActorLocation() + FVector(50.f, 0.f, 0.f));
+	OtherEnemy->SetActorLocation(Origin - FVector(Reach - 8.f, 0.f, 0.f));
+	TestTrue(TEXT("Both enemies are reachable"), Player->GetCombat()->IsInAttackRange(Enemy) &&
+		Player->GetCombat()->IsInAttackRange(OtherEnemy));
+	TestEqual(TEXT("Nearest query sees the new arrival"), Player->GetCombat()->FindNearestEnemy(), OtherEnemy);
+	Player->GetCombat()->TickComponent(0.1f, LEVELTICK_All, nullptr);
+	TestEqual(TEXT("A reachable target is retained"), Player->GetCombat()->GetTarget(), Enemy);
+	Enemy->SetActorLocation(Origin + FVector(Reach + 100.f, 0.f, 0.f));
+	TestFalse(TEXT("The first target left attack range"), Player->GetCombat()->IsInAttackRange(Enemy));
 	Player->GetCombat()->TickComponent(0.1f, LEVELTICK_All, nullptr);
 	TestEqual(TEXT("Free melee selects newly nearest target"), Player->GetCombat()->GetTarget(), OtherEnemy);
 	FGameplayEffectSpecHandle Lethal = Player->GetAbilitySystemComponent()->MakeOutgoingSpec(

@@ -1,4 +1,5 @@
 #include "UI/Widget/EGHeroInfoWidget.h"
+#include "EGGameConfigDataAsset.h"
 #include "Data/EGHeroDefinition.h"
 #include "Data/EGHeroCardInfoDefinition.h"
 #include "Data/EGElysiaSkillDefinition.h"
@@ -310,7 +311,7 @@ void UEGHeroInfoWidget::Present(const UEGHeroDefinition* D,const FText& Extra)
  if(auto* Roles=GetWidgetFromName(TEXT("SkillRoles")))Roles->SetVisibility(ESlateVisibility::Collapsed);
  if(auto* ExtraWidget=SkillExtraRichText?static_cast<UWidget*>(SkillExtraRichText.Get()):static_cast<UWidget*>(SkillExtraPlainText.Get()))
   ExtraWidget->SetVisibility(Extra.IsEmpty()?ESlateVisibility::Collapsed:ESlateVisibility::HitTestInvisible);
- const bool bSkillIcon=Info&&Info->Icon&&Info->bHasUltimate&&Info->Icon->GetPathName().StartsWith(TEXT("/Game/Assets/UI/SkillIcons/"));
+ const bool bSkillIcon=Info&&Info->Icon&&Info->bHasUltimate&&Info->Icon->GetName().StartsWith(TEXT("T_Skill_"));
  if(auto* Icon=Cast<UImage>(GetWidgetFromName(TEXT("SkillIcon")))){Icon->SetBrushFromTexture(bSkillIcon?Info->Icon.Get():nullptr,false);Icon->SetVisibility(bSkillIcon?ESlateVisibility::HitTestInvisible:ESlateVisibility::Collapsed);}
  const bool bUnit=Presentation==EEGHeroInfoPresentation::UnitHover||Presentation==EEGHeroInfoPresentation::UnitDetails;
  if(auto* Button=GetWidgetFromName(TEXT("Button_SkillInfo")))Button->SetVisibility(bSkillIcon&&Presentation!=EEGHeroInfoPresentation::UnitHover?ESlateVisibility::Visible:ESlateVisibility::Collapsed);
@@ -349,7 +350,7 @@ void UEGHeroInfoWidget::PresentAttributes(const FEGUnitInspectionView& View)
  {
   DisplayedBossArtworkPhase=View.BossArtworkPhase;BossPhaseArtwork=nullptr;
   if(DisplayedBossArtworkPhase>0)
-   BossPhaseArtwork=FEGVisualStyle::Texture(DisplayedBossArtworkPhase==2?TEXT("/Game/Assets/Cards/Enemies/T_Card_Corruption_Phase2"):TEXT("/Game/Assets/Cards/Enemies/T_Card_Corruption_Phase1"));
+   BossPhaseArtwork=FEGVisualStyle::Texture(DisplayedBossArtworkPhase==2?*EGGameData::Path(TEXT("T_Card_Corruption_Phase2")):*EGGameData::Path(TEXT("T_Card_Corruption_Phase1")));
  }
  if(BossPhaseArtwork)if(auto* Card=Cast<UImage>(GetWidgetFromName(TEXT("InfoCard"))))
   if(Card->GetBrush().GetResourceObject()!=BossPhaseArtwork.Get())
@@ -453,7 +454,7 @@ void UEGHeroInfoWidget::UpdateEnemySkills(const FEGUnitInspectionView& View)
   {
    const TCHAR* Names[]={TEXT("T_Enemy_Melee"),TEXT("T_Enemy_Shot"),TEXT("T_Enemy_Heal"),TEXT("T_Enemy_Shield"),TEXT("T_Enemy_EnhancedShot"),TEXT("T_Enemy_Speed"),TEXT("T_Enemy_Seed"),TEXT("T_Boss_Arrow"),TEXT("T_Boss_Charged"),TEXT("T_Boss_Pulse"),TEXT("T_Boss_Barrier"),TEXT("T_Boss_Mark"),TEXT("T_Boss_Spread"),TEXT("T_Boss_Mimic"),TEXT("T_Boss_Enrage")};
    int32 Cell=INDEX_NONE;for(int32 N=0;N<UE_ARRAY_COUNT(Names);++N)if(Skill.IconPath.EndsWith(Names[N])){Cell=N;break;}
-   auto* Texture=FEGVisualStyle::Texture(TEXT("/Game/Assets/UI/SkillIcons/Enemies20261110/T_EnemySkillAtlas"));
+   auto* Texture=FEGVisualStyle::Texture(*EGGameData::Path(TEXT("T_EnemySkillAtlas")));
    if(Texture&&Cell!=INDEX_NONE)
    {
     FSlateBrush Brush;Brush.SetResourceObject(Texture);Brush.ImageType=ESlateBrushImageType::FullColor;
@@ -482,7 +483,7 @@ void UEGHeroInfoWidget::ApplyPendingBossScroll()
 void UEGHeroInfoWidget::ToggleSkill()
 {
  const auto* D=PresentedDefinition.Get();const auto* Info=D?D->CardInformation.Get():nullptr;
- if(!Info||!Info->bHasUltimate||!Info->Icon||!Info->Icon->GetPathName().StartsWith(TEXT("/Game/Assets/UI/SkillIcons/")))return;
+ if(!Info||!Info->bHasUltimate||!Info->Icon||!Info->Icon->GetName().StartsWith(TEXT("T_Skill_")))return;
  bSkillExpanded=!bSkillExpanded;
  SetSkillText(SkillHintRichText.Get(),SkillHintPlainText.Get(),FText::FromString(bSkillExpanded?TEXT("点击图标收起技能"):TEXT("点击图标查看技能")));
  if(auto* Body=GetWidgetFromName(TEXT("SkillContent")))Body->SetVisibility(bSkillExpanded?ESlateVisibility::SelfHitTestInvisible:ESlateVisibility::Collapsed);

@@ -8,7 +8,6 @@ class UFont;
 
 /**
  * Shared BoardTheme-style visual materials. Owns no gameplay or widget state.
- * Textures live under /Game/Assets/UI/Textures/BoardTheme (imported by Scripts/BoardTheme/import_textures.py).
  */
 struct ELYGAMBIT_API FEGVisualStyle
 {
@@ -30,7 +29,6 @@ struct ELYGAMBIT_API FEGVisualStyle
     static FSlateFontInfo NumberFont(int32 Size);
 
     // ---- Typography roles (2026-11-06 UI overhaul) -----------------------------
-    // Four SIL OFL 1.1 faces imported as runtime UFonts under /Game/Assets/UI/Fonts;
     // sources, licenses and hashes live in SourceArt/UI/Fonts20261106/README.md.
     // Every accessor falls back to F_UI_CJK when its target asset cannot be loaded,
     // so callers never get a null font. The legacy helpers above map onto these:

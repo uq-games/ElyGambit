@@ -1,0 +1,16 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "1.0",
+  "FriendlyName": "ElyGambit Live Patch",
+  "Category": "Game",
+  "CanContainContent": false,
+  "EnabledByDefault": false,
+  "Modules": [
+    {
+      "Name": "EGLivePatch",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ]
+}

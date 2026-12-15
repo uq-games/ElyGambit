@@ -1,3 +1,4 @@
+#include "Tests/EGCatalogFixture.h"
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #include "Misc/ScopeExit.h"
@@ -56,7 +57,7 @@ bool FEGVillVSourceScale::RunTest(const FString&)
  }
  // Distinguish the exception from a default authored multiplier of one.
  auto* Synthetic=NewObject<UEGHeroDefinition>();
- Synthetic->bUseSplitConfiguration=true;
+
  Synthetic->PresentationDefinition=NewObject<UEGHeroPresentationDefinition>(Synthetic);
  Synthetic->PresentationDefinition->BoardModelScale=.4f;
  Synthetic->HeroKind=EEGHeroKind::Generic;
@@ -163,12 +164,12 @@ bool FEGBoardModelInstanceStability::RunTest(const FString&)
  if(!TestNotNull(TEXT("Fixture board"),Mode->GetBoard()))return false;
  auto* A=W->SpawnActor<AActor>();auto* B=W->SpawnActor<AActor>();
  auto* Definition=NewObject<UEGHeroDefinition>(GI.Get());
- Definition->PresentationPickRadius=1000.f;Definition->PresentationHeight=100.f;
+ EGFixture::Rig(Definition).PresentationPickRadius=1000.f;EGFixture::Rig(Definition).PresentationHeight=100.f;
  TestEqual(TEXT("Missing layout does not fit or cache"),FEGBoardModelSizing::Resolve(Definition,A),1.f);
  auto* Grid=W->SpawnActor<AEGDeploymentBoard>();Grid->CellWidth=500.f;Grid->CellDepth=500.f;
  Mode->GetBoard()->UseLayout(Grid);
  TestTrue(TEXT("First real layout resolves the model"),FMath::IsNearlyEqual(FEGBoardModelSizing::Resolve(Definition,A),.2f));
- Definition->PresentationPickRadius=100.f;
+ EGFixture::Rig(Definition).PresentationPickRadius=100.f;
  TestTrue(TEXT("Existing instance remains stable across assembly changes"),FMath::IsNearlyEqual(FEGBoardModelSizing::Resolve(Definition,A),.2f));
  TestEqual(TEXT("Another instance resolves current configuration"),FEGBoardModelSizing::Resolve(Definition,B),1.f);
  FEGBoardModelSizing::Forget(A);

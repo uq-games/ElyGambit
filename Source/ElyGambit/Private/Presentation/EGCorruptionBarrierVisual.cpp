@@ -1,4 +1,5 @@
 #include "Presentation/EGCorruptionBarrierVisual.h"
+#include "EGGameConfigDataAsset.h"
 #include "Presentation/EGBarrierCameraShake.h"
 #include "Character/EGChessUnit.h"
 #include "Components/EGBattleContextComponent.h"
@@ -15,19 +16,14 @@
 #include "NiagaraSystem.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
-#include "UObject/ConstructorHelpers.h"
 
 namespace
 {
-const FSoftObjectPath RevealPath(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/BarrierFeedback20261210/NS_CorruptionWallReveal.NS_CorruptionWallReveal"));
-const FSoftObjectPath HitPath(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/BarrierFeedback20261210/NS_CorruptionWallHit.NS_CorruptionWallHit"));
-const FSoftObjectPath BreakPath(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/BarrierFeedback20261210/NS_CorruptionWallBreak.NS_CorruptionWallBreak"));
-const FSoftObjectPath TimeoutPath(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/BarrierFeedback20261210/NS_CorruptionWallTimeout.NS_CorruptionWallTimeout"));
 }
 
 TArray<FSoftObjectPath> AEGCorruptionBarrierVisual::GetCuePreloadPaths()
 {
- return {RevealPath,HitPath,BreakPath,TimeoutPath};
+ return {EGGameData::Resolve(TEXT("NS_CorruptionWallReveal")),EGGameData::Resolve(TEXT("NS_CorruptionWallHit")),EGGameData::Resolve(TEXT("NS_CorruptionWallBreak")),EGGameData::Resolve(TEXT("NS_CorruptionWallTimeout"))};
 }
 
 AEGCorruptionBarrierVisual::AEGCorruptionBarrierVisual()
@@ -37,13 +33,13 @@ AEGCorruptionBarrierVisual::AEGCorruptionBarrierVisual()
  bReplicates=false;
  SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
  SetActorEnableCollision(false);
- static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane"));
- static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube"));
- static ConstructorHelpers::FObjectFinder<UMaterialInterface> SurfaceMat(TEXT("/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/Materials/M_C2_StarSea_Border"));
- static ConstructorHelpers::FObjectFinder<UMaterialInterface> DigitalMat(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Materials/M_CorruptionDigitalWall"));
- static ConstructorHelpers::FObjectFinder<UMaterialInterface> SourceStyleMat(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Materials/M_CorruptionSourceStyleWall"));
- static ConstructorHelpers::FObjectFinderOptional<UMaterialInterface> ExternalScanMat(TEXT("/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Materials/M_CorruptionExternalScanWall"),LOAD_Quiet|LOAD_NoWarn);
- static ConstructorHelpers::FObjectFinder<UMaterialInterface> BarMat(TEXT("/Game/Assets/Environments/Board/Materials/M_ChessBoardPerimeter"));
+ auto* Plane = IsTemplate() ? nullptr : EGGameData::Load<UStaticMesh>(TEXT("Plane"));
+ auto* Cube = IsTemplate() ? nullptr : EGGameData::Load<UStaticMesh>(TEXT("Cube"));
+ auto* SurfaceMat = IsTemplate() ? nullptr : EGGameData::Load<UMaterialInterface>(TEXT("M_C2_StarSea_Border"));
+ auto* DigitalMat = IsTemplate() ? nullptr : EGGameData::Load<UMaterialInterface>(TEXT("M_CorruptionDigitalWall"));
+ auto* SourceStyleMat = IsTemplate() ? nullptr : EGGameData::Load<UMaterialInterface>(TEXT("M_CorruptionSourceStyleWall"));
+ auto* ExternalScanMat = IsTemplate() ? nullptr : EGGameData::Load<UMaterialInterface>(TEXT("M_CorruptionExternalScanWall"));
+ auto* BarMat = IsTemplate() ? nullptr : EGGameData::Load<UMaterialInterface>(TEXT("M_ChessBoardPerimeter"));
  auto Make=[this](const TCHAR* Name,UStaticMesh* Mesh,UMaterialInterface* Mat)
  {
   auto* C=CreateDefaultSubobject<UStaticMeshComponent>(Name);
@@ -52,15 +48,15 @@ AEGCorruptionBarrierVisual::AEGCorruptionBarrierVisual()
   C->SetCanEverAffectNavigation(false);C->SetCastShadow(false);C->SetVisibility(false);
   return C;
  };
- auto* ExternalScan=ExternalScanMat.Get();
- Surface=Make(TEXT("WallSurface"),Plane.Object,ExternalScan?ExternalScan:(SourceStyleMat.Succeeded()?SourceStyleMat.Object.Get():(DigitalMat.Succeeded()?DigitalMat.Object.Get():SurfaceMat.Object.Get())));
- if(ExternalScan||SourceStyleMat.Succeeded())Surface->ComponentTags.Add(TEXT("EGSourceStyleCorruptionWall"));
- else if(DigitalMat.Succeeded())Surface->ComponentTags.Add(TEXT("EGDigitalCorruptionWall"));
- Backplane=Make(TEXT("WallBackplane"),Plane.Object,SurfaceMat.Object);
+ auto* ExternalScan=ExternalScanMat;
+ Surface=Make(TEXT("WallSurface"),Plane,ExternalScan?ExternalScan:(SourceStyleMat?SourceStyleMat:(DigitalMat?DigitalMat:SurfaceMat)));
+ if(ExternalScan||SourceStyleMat)Surface->ComponentTags.Add(TEXT("EGSourceStyleCorruptionWall"));
+ else if(DigitalMat)Surface->ComponentTags.Add(TEXT("EGDigitalCorruptionWall"));
+ Backplane=Make(TEXT("WallBackplane"),Plane,SurfaceMat);
  Backplane->SetTranslucentSortPriority(0);Surface->SetTranslucentSortPriority(1);
- for(int32 I=0;I<16;++I)Bars.Add(Make(*FString::Printf(TEXT("WallGrid%02d"),I),Cube.Object,BarMat.Object));
- for(int32 I=0;I<20;++I)Fragments.Add(Make(*FString::Printf(TEXT("DigitalFragment%02d"),I),Cube.Object,BarMat.Object));
- for(int32 I=0;I<8;++I)Cracks.Add(Make(*FString::Printf(TEXT("WallCrack%02d"),I),Cube.Object,BarMat.Object));
+ for(int32 I=0;I<16;++I)Bars.Add(Make(*FString::Printf(TEXT("WallGrid%02d"),I),Cube,BarMat));
+ for(int32 I=0;I<20;++I)Fragments.Add(Make(*FString::Printf(TEXT("DigitalFragment%02d"),I),Cube,BarMat));
+ for(int32 I=0;I<8;++I)Cracks.Add(Make(*FString::Printf(TEXT("WallCrack%02d"),I),Cube,BarMat));
 }
 
 bool AEGCorruptionBarrierVisual::InitializeVisual(FVector Center,FVector WidthDirection,float Width,float Height)
@@ -137,7 +133,7 @@ void AEGCorruptionBarrierVisual::SetIntegrity(float Fraction,TOptional<FVector> 
    const FVector LocalAttacker=AttackerLocation.IsSet()&&!AttackerLocation->ContainsNaN()
      ?GetActorTransform().InverseTransformPosition(*AttackerLocation):FVector::ZeroVector;
    const double AlongWall=FMath::Clamp(LocalAttacker.X,-WallWidth*.46,WallWidth*.46);
-   SpawnWallAccent(HitPath,FVector(AlongWall,LocalAttacker.Y>0.?22.:-22.,WallHeight*.38f));
+   SpawnWallAccent(EGGameData::Resolve(TEXT("NS_CorruptionWallHit")),FVector(AlongWall,LocalAttacker.Y>0.?22.:-22.,WallHeight*.38f));
   }
  }
  Integrity=NewValue;
@@ -145,7 +141,7 @@ void AEGCorruptionBarrierVisual::SetIntegrity(float Fraction,TOptional<FVector> 
 void AEGCorruptionBarrierVisual::Dissolve(bool bInBroken)
 {
  if(!bInitialized||EndAge>=0.f)return;
- SpawnWallAccent(bInBroken?BreakPath:TimeoutPath,FVector(0,-18,0),true);
+ SpawnWallAccent(bInBroken?EGGameData::Resolve(TEXT("NS_CorruptionWallBreak")):EGGameData::Resolve(TEXT("NS_CorruptionWallTimeout")),FVector(0,-18,0),true);
  bBroken=bInBroken;EndAge=Age;SetLifeSpan(.65f);
 }
 void AEGCorruptionBarrierVisual::SpawnWallAccent(const FSoftObjectPath& Path,FVector RelativeLocation,bool bTerminal)
@@ -208,8 +204,8 @@ void AEGCorruptionBarrierVisual::Tick(float DeltaSeconds)
  if(!bRevealEffectsStarted&&RevealAge>0.f&&bCanAdvance)
  {
   bRevealEffectsStarted=true;
-  SpawnWallAccent(RevealPath,FVector(-WallWidth*.46f,-18.f,0.f));
-  SpawnWallAccent(RevealPath,FVector(WallWidth*.46f,-18.f,0.f));
+  SpawnWallAccent(EGGameData::Resolve(TEXT("NS_CorruptionWallReveal")),FVector(-WallWidth*.46f,-18.f,0.f));
+  SpawnWallAccent(EGGameData::Resolve(TEXT("NS_CorruptionWallReveal")),FVector(WallWidth*.46f,-18.f,0.f));
   // A delayed frame must never backfill an already-expired shake.
   if(bContextBound&&RevealAge<.32f&&GetWorld())
    if(auto* PC=GetWorld()->GetFirstPlayerController();PC&&PC->IsLocalController()&&IsValid(PC->PlayerCameraManager))

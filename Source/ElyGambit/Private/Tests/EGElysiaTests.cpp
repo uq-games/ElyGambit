@@ -476,7 +476,6 @@ bool FEGElysiaResources::RunTest(const FString&)
     {
      TestTrue(TEXT("Part mesh belongs to this reimport"),IsNewElysiaResource(Part.Mesh.Get()));
      TestTrue(TEXT("Part animation belongs to this reimport"),IsNewElysiaResource(Part.Animation.Get()));
-     TestNull(TEXT("Part has no old native rendering pass"),Part.NativePassDefinition.Get());
      if(Part.PartId==TEXT("Body"))
      {
       bBody=true;

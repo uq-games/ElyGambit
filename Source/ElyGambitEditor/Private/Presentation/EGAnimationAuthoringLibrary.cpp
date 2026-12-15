@@ -1,4 +1,5 @@
 #include "Presentation/EGAnimationAuthoringLibrary.h"
+#include "Validation/EGAuthoringScope.h"
 #include "Engine/SkeletalMesh.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimMontage.h"
@@ -27,7 +28,7 @@
 bool UEGAnimationAuthoringLibrary::RetimeSkillMontageNotifies(UAnimMontage* Montage,const TArray<FName>& EventNames,float OldTime,float NewTime)
 {
 #if WITH_EDITOR
- if(!IsValid(Montage)||!Montage->GetOutermost()->GetName().StartsWith(TEXT("/Game/"))||EventNames.IsEmpty()||
+ if(!IsValid(Montage)||!Montage->GetOutermost()->GetName().StartsWith(EGAuthoringScope::Get(TEXT("ProjectContent")))||EventNames.IsEmpty()||
   !FMath::IsFinite(OldTime)||!FMath::IsFinite(NewTime)||OldTime<=0.f||NewTime<=0.f||
   OldTime>=Montage->GetPlayLength()||NewTime>=Montage->GetPlayLength())
  {UE_LOG(LogTemp,Display,TEXT("Origin notify retime rejected: invalid montage, names or time"));return false;}
@@ -90,7 +91,7 @@ bool UEGAnimationAuthoringLibrary::SaveSourceEditorAsset(UObject* Asset)
 #if WITH_EDITOR
  if(!IsValid(Asset) || !GEditor) return false;
  UPackage* Package=Asset->GetOutermost();
- if(!Package || Package==GetTransientPackage() || !Package->GetName().StartsWith(TEXT("/Game/"))) return false;
+ if(!Package || Package==GetTransientPackage() || !Package->GetName().StartsWith(EGAuthoringScope::Get(TEXT("ProjectContent")))) return false;
  Package->FullyLoad();
  ResetLoaders(Package);
  Package->MarkPackageDirty();
@@ -120,7 +121,7 @@ TArray<int32> UEGAnimationAuthoringLibrary::ReferenceBoneParents(USkeletalMesh* 
 UAnimSequence* UEGAnimationAuthoringLibrary::CreateSourceAnimation(const FString& PackageName, USkeletalMesh* Mesh)
 {
 #if WITH_EDITOR
- if (!Mesh || !Mesh->GetSkeleton() || !PackageName.StartsWith(TEXT("/Game/Assets/Characters/"))
+ if (!Mesh || !Mesh->GetSkeleton() || !PackageName.StartsWith(EGAuthoringScope::Get(TEXT("AssetsCharacters")))
      || !FPackageName::IsValidLongPackageName(PackageName) || FPackageName::DoesPackageExist(PackageName)) return nullptr;
  const FString Name = FPackageName::GetLongPackageAssetName(PackageName);
  UPackage* Package = CreatePackage(*PackageName);
@@ -316,13 +317,13 @@ bool UEGAnimationAuthoringLibrary::FixupVillVActionRedirectors(const TArray<FStr
  TArray<UObjectRedirector*> Redirectors;
  for(const FString& Package:PackageNames)
  {
-  if(!Package.StartsWith(TEXT("/Game/Assets/Characters/VillV/Animations/NormalAttack/A_VillV_")))return false;
+  if(!Package.StartsWith(EGAuthoringScope::Get(TEXT("A_VillV_"))))return false;
   const FString ObjectPath=Package+TEXT(".")+FPackageName::GetLongPackageAssetName(Package);
   auto* Redirector=LoadObject<UObjectRedirector>(nullptr,*ObjectPath,nullptr,LOAD_NoRedirects);
   if(!Redirector || !Redirector->DestinationObject || !Redirector->DestinationObject->IsA<UAnimSequence>())return false;
   const FString Destination=Redirector->DestinationObject->GetPathName();
-  if(!Destination.StartsWith(TEXT("/Game/Assets/Characters/VillV/Animations/Gatling/")) &&
-     !Destination.StartsWith(TEXT("/Game/Assets/Characters/VillV/Animations/Cannon/")))return false;
+  if(!Destination.StartsWith(EGAuthoringScope::Get(TEXT("Gatling"))) &&
+     !Destination.StartsWith(EGAuthoringScope::Get(TEXT("Cannon"))))return false;
   Redirectors.AddUnique(Redirector);
  }
  FModuleManager::LoadModuleChecked<FAssetToolsModule>(TEXT("AssetTools")).Get().FixupReferencers(

@@ -5,16 +5,16 @@
 #include "Components/EGHitFeedbackComponent.h"
 #include "Components/EGStigmataBattleComponent.h"
 #include "Data/EGHeroDefinition.h"
-#include "Data/EGHeroGrowthSettings.h"
+#include "EGRunDataAsset.h"
 #include "AbilitySystem/EGAttributeSet.h"
 #include "Game/EGCardManager.h"
 #include "Game/EGMatchManager.h"
-#include "Game/EGRunAssembly.h"
 #include "Game/EGHotUpdateSubsystem.h"
+#include "EGRunConfig.h"
 #include "Misc/FileHelper.h"
 #include "Engine/GameInstance.h"
 #include "Game/EGStigmataOfferPolicy.h"
-#include "Data/EGStigmataBalance.h"
+#include "EGGameConfigDataAsset.h"
 #include "Game/EGHeroRoster.h"
 #include "Character/EGDemoCombatUnit.h"
 #include "Components/EGDeploymentComponent.h"
@@ -47,7 +47,8 @@
 #include "Presentation/EGCorruptionPhantomVisual.h"
 #include "Presentation/EGKillBeamVisual.h"
 #include "Presentation/EGTeleportVisual.h"
-#include "Data/EGSevenStageDefinition.h"
+#include "EGGameConfigDataAsset.h"
+#include "Data/EGRunDefinition.h"
 #include "Data/EGStigmataDefinition.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/WorldSettings.h"
@@ -75,7 +76,7 @@ AEGDemoGameMode::AEGDemoGameMode()
     UnitClass=AEGDemoCombatUnit::StaticClass();PlayerControllerClass=AEGBoardPlayerController::StaticClass();
     HUDClass=AEGHUD::StaticClass();Deployment=CreateDefaultSubobject<UEGDeploymentComponent>(TEXT("Deployment"));
     Resources=CreateDefaultSubobject<UEGRunResourceComponent>(TEXT("RunResources"));
-    HumanFusionCard=TSoftObjectPtr<UEGCardDefinition>(FSoftObjectPath(TEXT("/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Data/ThreeUnits20261101/DA_Card_Human.DA_Card_Human")));
+
 }
 void AEGDemoGameMode::StartPlay()
 {
@@ -99,11 +100,8 @@ void AEGDemoGameMode::StartPlay()
     }
     Cards=Scene?Scene->Manager.Get():nullptr;
     FString Error;
-    UEGRunDefinition* ResolvedRun=nullptr;
-    const FString LevelName=RunAssemblyMode==EEGRunAssemblyMode::LegacyAuto?
-        UGameplayStatics::GetCurrentLevelName(this,true):FString();
-    EGRunAssembly::Resolve(RunAssemblyMode,this,RunDefinition,LevelName,ResolvedRun,Error);
-    RunDefinition=ResolvedRun;
+    RunDefinition=UEGRunDefinition::ReadCampaign(this);
+    HumanFusionCard=TSoftObjectPtr<UEGCardDefinition>(EGGameData::Resolve(TEXT("CardSource_Human")));
     if(Count!=1||!Cards||!Scene->Board||!Board||!GetRoster()||!RunDefinition||!RunDefinition->ValidateConfiguration(Scene->Board,Error))
     {
         if(bPresentationFlowActive)
@@ -238,15 +236,23 @@ bool AEGDemoGameMode::StartGame(bool bResetRoster)
     if(!Super::StartGame(true))return false;
     if(BattleRules&&BattleRules->GetStigmata())BattleRules->GetStigmata()->ClearContributions();
     Cards->SetPreparationEnabled(CanPrepare());
-    // Only mutate the private seven-stage copy, never a shared authored seed.
+    // Capture once per run. Neither provider is allowed to write into authored configuration.
     UEGHotUpdateSubsystem* Live = nullptr;
-    if (HasAuthority() && GetNetMode() == NM_Standalone && RunDefinition->GetOuter() == this &&
-        RunDefinition->bSevenStageRules && RunDefinition->bRoundShopRules && GetGameInstance())
+    TOptional<int32> OpeningGold;
+    if (HasAuthority() && GetNetMode() == NM_Standalone && RunDefinition->bSevenStageRules &&
+        RunDefinition->bRoundShopRules && GetGameInstance())
     {
-        Live = GetGameInstance()->GetSubsystem<UEGHotUpdateSubsystem>();
-        if (Live) Live->SnapshotForRun(RunDefinition->StartingGold);
+        OpeningGold = EGRunConfig::Capture(GetGameInstance()).StartingGold;
+        if (!OpeningGold.IsSet() && RunDefinition->GetOuter() == this &&
+            FParse::Param(FCommandLine::Get(), TEXT("EGHotUpdate")))
+        {
+            Live = GetGameInstance()->GetSubsystem<UEGHotUpdateSubsystem>();
+            int32 LegacyGold = RunDefinition->StartingGold;
+            if (Live) Live->SnapshotForRun(LegacyGold);
+            if (LegacyGold != RunDefinition->StartingGold) OpeningGold = LegacyGold;
+        }
     }
-    if(RunDefinition->bRoundShopRules)Cards->ConfigureRoundShop(RunDefinition);
+    if (RunDefinition->bRoundShopRules) Cards->ConfigureRoundShop(RunDefinition, OpeningGold);
     else Cards->ResetCards(RunDefinition->StartingGold,RunDefinition->StartingCards,RunDefinition->StartingCard);
     if (Live) Live->RecordOpening(Cards->GetGold());
     if (FParse::Param(FCommandLine::Get(),TEXT("EGMenuLive")) && Board && !RunDefinition->Stages.IsEmpty())
@@ -513,7 +519,7 @@ void AEGDemoGameMode::PrepareNextCombatEffect()
  // These systems are owned by presentation defaults, not by a hero graph.
  static const FSoftObjectPath KillPath=AEGKillBeamVisual::GetPreloadPath();
  Consider(Cast<UNiagaraSystem>(KillPath.ResolveObject()));
- Consider(GetDefault<AEGPresentationBurst>()->GetContactSystem());
+ Consider(EGGameData::Load<UNiagaraSystem>(TEXT("NS_ContactFlash")));
  // A full roster may occupy the whole preparation window. Cover the shared
  // settlement effects as soon as their existing background request resolves.
  if(!Next&&RunDefinition&&RunDefinition->bSevenStageRules)
@@ -653,6 +659,10 @@ void AEGDemoGameMode::SpawnPreparedStageEnemies()
     for(const auto& Spawn:Spawns)
     {
         auto* Enemy=SpawnEnemy(Spawn.Definition,Spawn.Level,Spawn.Cell);
+        if (Enemy && Spawn.Definition && Spawn.Definition->MonsterAttack)
+            if (const auto* Run = EGGameData::Campaign())
+                if (const auto* Row = Run->Stage(GetMatch()->GetStageNumber()))
+                    Enemy->ApplyEncounterScaling(Spawn.Level, Row->HealthScale, Row->AttackScale, false);
         if(!IsValid(Enemy)||Enemy->IsActorBeingDestroyed())break;
         CreatedEnemies.Add(Enemy);
         Enemy->OnCombatResolved.AddUniqueDynamic(this,&ThisClass::TrackCombatResolution);
@@ -783,7 +793,7 @@ void AEGDemoGameMode::Tick(float DeltaSeconds)
     if(RunDefinition&&RunDefinition->bSevenStageRules&&GetMatch()&&GetMatch()->GetPhase()==EEGMatchPhase::Preparation)
     {
         const bool bReady=bStageReady&&Cards&&Cards->IsInitialized()&&!bCoordinating&&!IsPresentationInputBlocked();
-        const float PreparationLimit=GetDefault<UEGSevenStageDefinition>()->PreparationRealSeconds;
+        const float PreparationLimit=EGGameData::Balance().PreparationRealSeconds;
         const auto Step=PhaseClock.AdvancePreparation(GetMatch()->GetStageNumber(),bReady);
         if(Step.bNotifyPhaseClock)OnPhaseClockChanged.Broadcast();
         if(Step.bNotifyPhaseClock&&PhaseClock.ConsumePreparationAutoStart(PreparationLimit))EnterCombat();
@@ -801,7 +811,7 @@ void AEGDemoGameMode::Tick(float DeltaSeconds)
         // Wait until every damage callback in the death frame has completed.
         if(BossDeathFrame>=GFrameCounter)return;
     }
-    const auto* Config=GetDefault<UEGSevenStageDefinition>();
+    const auto* Config=&EGGameData::Balance();
     const int32 Index=GetMatch()->GetStageNumber()-1;
     const float Normal=bBossStage?Config->BossNormalRealSeconds:
         RunDefinition&&RunDefinition->Stages.IsValidIndex(Index)?RunDefinition->Stages[Index].StageBattleTimeLimit:25.f;
@@ -851,7 +861,7 @@ void AEGDemoGameMode::BattleResolved(bool bVictory,int32 Corruption)
     {
         if(GetMatch()->GetPhase()==EEGMatchPhase::Finished)
         {
-            if(Cards&&bDuskStreetSettlementEligible){bDuskStreetSettlementEligible=false;const int32 Gold=FMath::Max(0,UEGStigmataBalanceSettings::Get().DuskGold);Cards->AwardGold(Gold);GetMatch()->RecordStigmataGoldEarned(TEXT("DuskStreet"),Gold);if(BattleRules&&BattleRules->GetStigmata())BattleRules->GetStigmata()->RecordGold(TEXT("DuskStreet"),Gold);OnRunViewChanged.Broadcast();}
+            if(Cards&&bDuskStreetSettlementEligible){bDuskStreetSettlementEligible=false;const int32 Gold=FMath::Max(0,EGGameData::Balance().DuskGold);Cards->AwardGold(Gold);GetMatch()->RecordStigmataGoldEarned(TEXT("DuskStreet"),Gold);if(BattleRules&&BattleRules->GetStigmata())BattleRules->GetStigmata()->RecordGold(TEXT("DuskStreet"),Gold);OnRunViewChanged.Broadcast();}
             ClearSettlementPresentation();
         }
         SetHint(bVictory?TEXT("本回合胜利"):TEXT("本回合失利"));
@@ -1220,7 +1230,7 @@ void AEGDemoGameMode::SettlementFinished()
     ClearSettlementPresentation();
     if(!bCompleted||GetMatch()->GetPhase()!=EEGMatchPhase::Resolution)return;
     if(Cards&&RunDefinition->Stages.IsValidIndex(Stage-1))Cards->AwardGold(RunDefinition->Stages[Stage-1].CompletionGold);
-    if(Cards&&bDuskStreetSettlementEligible){bDuskStreetSettlementEligible=false;const int32 Gold=FMath::Max(0,UEGStigmataBalanceSettings::Get().DuskGold);Cards->AwardGold(Gold);GetMatch()->RecordStigmataGoldEarned(TEXT("DuskStreet"),Gold);if(BattleRules&&BattleRules->GetStigmata())BattleRules->GetStigmata()->RecordGold(TEXT("DuskStreet"),Gold);OnRunViewChanged.Broadcast();}
+    if(Cards&&bDuskStreetSettlementEligible){bDuskStreetSettlementEligible=false;const int32 Gold=FMath::Max(0,EGGameData::Balance().DuskGold);Cards->AwardGold(Gold);GetMatch()->RecordStigmataGoldEarned(TEXT("DuskStreet"),Gold);if(BattleRules&&BattleRules->GetStigmata())BattleRules->GetStigmata()->RecordGold(TEXT("DuskStreet"),Gold);OnRunViewChanged.Broadcast();}
     if(Stage==2||Stage==4||Stage==6)BeginStigmaChoice();
 }
 void AEGDemoGameMode::ClearSettlementPresentation()
@@ -1302,7 +1312,7 @@ bool AEGDemoGameMode::ChooseStigmata(FName Id,int32 ExpectedRevision)
     bool bApplied=true;int32 GoldAwarded=0;
     if(Id==TEXT("Reverie"))
     {
-        const int32 Gold=FMath::Max(1,UEGStigmataBalanceSettings::Get().ReverieGold);
+        const int32 Gold=FMath::Max(1,EGGameData::Balance().ReverieGold);
         bApplied=Cards->AwardStigmataGold(Gold);
         if(bApplied)GoldAwarded=Gold;
     }
@@ -1392,67 +1402,14 @@ bool AEGDemoGameMode::ChooseEndgameRoute(FName Id,int32 ExpectedRevision)
             EEGHeroKind::Hua,EEGHeroKind::Griseo,EEGHeroKind::Aponia,EEGHeroKind::VillV,EEGHeroKind::Mobius,EEGHeroKind::Eden};
         bApplied=Kinds.Num()==Required.Num();
         for(const auto Kind:Required)bApplied=bApplied&&Kinds.Contains(Kind);
-        const int32 Minimum=FMath::Max(1,UEGStigmataBalanceSettings::Get().StoryMinimumLevel);
+        const int32 Minimum=FMath::Max(1,EGGameData::Balance().StoryMinimumLevel);
         if(bApplied)bApplied=Cards->GrantCardsBatch(Grants,false,Minimum);
         if(bApplied){Cards->SetPopulationFloor(9,false);Cards->PromoteHeldHeroesToLevel(Minimum);}
     }
     else if(Id==TEXT("OriginFlower"))
     {
         auto* Human=HumanFusionCard.LoadSynchronous();
-        auto* HumanDefinition=Human?Human->HeroDefinition.Get():nullptr;
-        auto* BaseElysia=RunDefinition&&RunDefinition->StartingCard?RunDefinition->StartingCard->HeroDefinition.Get():nullptr;
-        TStrongObjectPtr<UEGCardDefinition> PrivateCard;
-        if(HumanDefinition&&(!HumanDefinition->bUseSplitConfiguration||HumanDefinition->StatsDefinition))
-        {
-            const FEGStatBlock& Growth=HumanDefinition->GetGrowthPerLevel();
-            const bool bMissingGrowth=FMath::IsNearlyZero(Growth.MaxHealth)&&FMath::IsNearlyZero(Growth.MaxMana)&&
-                FMath::IsNearlyZero(Growth.AttackPower)&&FMath::IsNearlyZero(Growth.AttackSpeed)&&FMath::IsNearlyZero(Growth.Defense);
-            if(bMissingGrowth)
-            {
-                if(!BaseElysia||BaseElysia->HeroKind!=EEGHeroKind::Elysia||
-                   (BaseElysia->bUseSplitConfiguration&&!BaseElysia->StatsDefinition))
-                {
-                    Error=TEXT("普通爱莉的等级成长配置不可用，无法完成人律汇聚。");
-                    bApplied=false;
-                }
-                else
-                {
-                    FEGStatBlock ReferenceGrowth=UEGHeroDefinition::MakeZeroGrowth();
-                    const auto& GrowthSettings=UEGHeroGrowthSettings::Get();
-                    ReferenceGrowth.MaxHealth=GrowthSettings.HumanFallbackHealthGrowth;
-                    ReferenceGrowth.AttackPower=GrowthSettings.HumanFallbackAttackGrowth;
-                    ReferenceGrowth.Defense=GrowthSettings.HumanFallbackDefenseGrowth;
-                    if(!FMath::IsFinite(ReferenceGrowth.MaxHealth)||!FMath::IsFinite(ReferenceGrowth.AttackPower)||
-                       !FMath::IsFinite(ReferenceGrowth.Defense)||ReferenceGrowth.MaxHealth<=0.f||ReferenceGrowth.AttackPower<=0.f)
-                    {
-                        Error=TEXT("普通爱莉的等级成长配置无效，无法完成人律汇聚。");
-                        bApplied=false;
-                    }
-                    else
-                    {
-                        PrivateCard.Reset(DuplicateObject<UEGCardDefinition>(Human,this));
-                        auto* PrivateHero=PrivateCard.IsValid()?DuplicateObject<UEGHeroDefinition>(HumanDefinition,PrivateCard.Get()):nullptr;
-                        if(PrivateHero)PrivateCard->HeroDefinition=PrivateHero;
-                        if(PrivateHero&&HumanDefinition->bUseSplitConfiguration)
-                            PrivateHero->StatsDefinition=DuplicateObject<UEGHeroStatsDefinition>(HumanDefinition->StatsDefinition,PrivateHero);
-                        if(!PrivateHero||(HumanDefinition->bUseSplitConfiguration&&!PrivateHero->StatsDefinition))
-                        {
-                            Error=TEXT("人律私有等级成长配置创建失败。");
-                            bApplied=false;
-                        }
-                        else
-                        {
-                            FEGStatBlock& PrivateGrowth=PrivateHero->bUseSplitConfiguration?
-                                PrivateHero->StatsDefinition->GrowthPerLevel:PrivateHero->GrowthPerLevel;
-                            PrivateGrowth.MaxHealth=ReferenceGrowth.MaxHealth;
-                            PrivateGrowth.AttackPower=ReferenceGrowth.AttackPower;
-                            PrivateGrowth.Defense=ReferenceGrowth.Defense;
-                            Human=PrivateCard.Get();
-                        }
-                    }
-                }
-            }
-        }
+        bApplied = Human && Human->HeroDefinition && Human->HeroDefinition->CatalogUnit();
         if(bApplied)bApplied=Cards->FuseDeployedHeroes(Human,false,&Error);
     }
     if(!bApplied)
@@ -1498,7 +1455,7 @@ void AEGDemoGameMode::RestoreOvertimeDilation()
 FEGPhaseClockView AEGDemoGameMode::GetPhaseClock() const
 {
     if(!GetMatch()||!RunDefinition||!RunDefinition->bSevenStageRules)return FEGPhaseClockView();
-    const auto* Config=GetDefault<UEGSevenStageDefinition>();
+    const auto* Config=&EGGameData::Balance();
     const int32 Stage=GetMatch()->GetStageNumber();
     const int32 Index=Stage-1;
     const float Normal=RunDefinition->Stages.IsValidIndex(Index)?RunDefinition->Stages[Index].StageBattleTimeLimit:25.f;

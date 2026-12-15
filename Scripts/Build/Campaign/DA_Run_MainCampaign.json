@@ -1,0 +1,67 @@
+{
+  "DisplayName": "往世弈局",
+  "CampaignStages": {
+    "refPath": "/Game/Blueprints/Data/Tables/DT_CampaignStages.DT_CampaignStages"
+  },
+  "EnemyFormations": {
+    "refPath": "/Game/Blueprints/Data/Tables/DT_EnemyFormations.DT_EnemyFormations"
+  },
+  "StigmataCatalog": {
+    "refPath": "/Game/Blueprints/Data/Tables/DT_StigmataCatalog.DT_StigmataCatalog"
+  },
+  "StartingGold": 6,
+  "StartingCorruption": 50,
+  "HandLimit": 8,
+  "RandomOpeningCards": 1,
+  "StartingCards": [
+    {
+      "refPath": "/Game/Blueprints/Data/Cards/DA_Card_Elysia.DA_Card_Elysia"
+    }
+  ],
+  "CardPool": [
+    {
+      "refPath": "/Game/Blueprints/Data/Cards/DA_Card_Pardo.DA_Card_Pardo"
+    },
+    {
+      "refPath": "/Game/Blueprints/Data/Cards/DA_Card_Hua.DA_Card_Hua"
+    },
+    {
+      "refPath": "/Game/Blueprints/Data/Cards/DA_Card_Mobius.DA_Card_Mobius"
+    },
+    {
+      "refPath": "/Game/Blueprints/Data/Cards/DA_Card_Sakura.DA_Card_Sakura"
+    },
+    {
+      "refPath": "/Game/Blueprints/Data/Cards/DA_Card_VillV.DA_Card_VillV"
+    },
+    {
+      "refPath": "/Game/Blueprints/Data/Cards/DA_Card_Eden.DA_Card_Eden"
+    },
+    {
+      "refPath": "/Game/Blueprints/Data/Cards/DA_Card_Aponia.DA_Card_Aponia"
+    },
+    {
+      "refPath": "/Game/Blueprints/Data/Cards/DA_Card_Griseo.DA_Card_Griseo"
+    },
+    {
+      "refPath": "/Game/Blueprints/Data/Cards/DA_Card_Elysia.DA_Card_Elysia"
+    }
+  ],
+  "Enemies": {
+    "Chest": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Monster_Chest.DA_Monster_Chest"
+    },
+    "Eye": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Monster_Eye.DA_Monster_Eye"
+    },
+    "Spore": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Monster_Spore.DA_Monster_Spore"
+    },
+    "Flower": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Monster_Flower.DA_Monster_Flower"
+    },
+    "Boss": {
+      "refPath": "/Game/Blueprints/Data/Heroes/DA_Boss_Corruption.DA_Boss_Corruption"
+    }
+  }
+}

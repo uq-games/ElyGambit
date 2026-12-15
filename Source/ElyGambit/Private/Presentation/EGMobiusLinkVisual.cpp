@@ -1,4 +1,5 @@
 #include "Presentation/EGMobiusLinkVisual.h"
+#include "EGGameConfigDataAsset.h"
 #include "Character/EGChessUnit.h"
 #include "Components/EGBattleContextComponent.h"
 #include "Components/EGHeroSkillComponent.h"
@@ -84,7 +85,7 @@ AEGMobiusLinkVisual* AEGMobiusLinkVisual::Spawn(AEGChessUnit* Source,const TArra
  if(bConnection)
  {
   auto* Plane=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Plane"));
-  auto* Ring=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Assets/Environments/Board/Materials/MI_ChessPlacementRing"));
+  auto* Ring=EGGameData::Load<UMaterialInterface>(TEXT("MI_ChessPlacementRing"));
   for(int32 I=0;I<Targets.Num();++I)
   {
    auto* C=NewObject<UStaticMeshComponent>(V);V->AddInstanceComponent(C);C->SetupAttachment(V->GetRootComponent());

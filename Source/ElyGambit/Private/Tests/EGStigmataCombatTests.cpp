@@ -12,7 +12,7 @@
 #include "Data/EGElysiaSkillDefinition.h"
 #include "Data/EGElysiaHerrscherSkillDefinition.h"
 #include "Data/EGGriseoSkillDefinition.h"
-#include "Data/EGStigmataBalance.h"
+#include "EGGameConfigDataAsset.h"
 #include "Character/EGChessUnit.h"
 #include "Components/EGBattleContextComponent.h"
 #include "Components/EGStigmataBattleComponent.h"
@@ -55,7 +55,7 @@ bool FEGStigmataCombatTest::RunTest(const FString&)
  if(TestNotNull(TEXT("round component"),Rules)&&TestNotNull(TEXT("player"),Hero)&&TestTrue(TEXT("two enemies"),Enemies.Num()>=2))
  {
   auto* Target=Enemies[0];auto* Other=Enemies[1];auto* HeroASC=Hero->GetAbilitySystemComponent();
-  const auto& Balance=UEGStigmataBalanceSettings::Get();
+  const auto& Balance=EGGameData::Balance();
   TestTrue(TEXT("balance contract: discipline 20 percent, gold refund 35 percent, infinity 20 percent"),
    FMath::IsNearlyEqual(Balance.DisciplineStep,.2f)&&FMath::IsNearlyEqual(Balance.GoldRefund,.35f)&&FMath::IsNearlyEqual(Balance.InfinityBonus,.2f));
   TestTrue(TEXT("balance contract: helix 120 percent and three charges, wisdom six attacks and 240 percent"),

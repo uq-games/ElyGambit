@@ -1,4 +1,5 @@
 #include "Presentation/EGPresentationBurst.h"
+#include "EGGameConfigDataAsset.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -7,7 +8,6 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "NiagaraComponent.h"
 #include "NiagaraSystem.h"
-#include "UObject/ConstructorHelpers.h"
 
 namespace
 {
@@ -24,50 +24,45 @@ AEGPresentationBurst::AEGPresentationBurst()
  SetRootComponent(Effect);
  Effect->SetAutoActivate(false);
 
- static ConstructorHelpers::FObjectFinderOptional<UNiagaraSystem> Impact(
-  TEXT("/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_CombatImpact.NS_CombatImpact"));
- static ConstructorHelpers::FObjectFinderOptional<UNiagaraSystem> Area(
-  TEXT("/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_CombatArea.NS_CombatArea"));
- static ConstructorHelpers::FObjectFinderOptional<UNiagaraSystem> Contact(
-  TEXT("/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_ContactFlash.NS_ContactFlash"));
- static ConstructorHelpers::FObjectFinderOptional<UNiagaraSystem> Placement(
-  TEXT("/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_PiecePlacement.NS_PiecePlacement"));
- static ConstructorHelpers::FObjectFinderOptional<UNiagaraSystem> Merge(
-  TEXT("/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_PieceMerge.NS_PieceMerge"));
- ImpactSystem = Impact.Get();
- AreaSystem = Area.Get();
- ContactSystem = Contact.Get();
- PlacementSystem = Placement.Get();
- MergeSystem = Merge.Get();
+ auto* Impact = IsTemplate() ? nullptr : EGGameData::Load<UNiagaraSystem>(TEXT("NS_CombatImpact"));
+ auto* Area = IsTemplate() ? nullptr : EGGameData::Load<UNiagaraSystem>(TEXT("NS_CombatArea"));
+ auto* Contact = IsTemplate() ? nullptr : EGGameData::Load<UNiagaraSystem>(TEXT("NS_ContactFlash"));
+ auto* Placement = IsTemplate() ? nullptr : EGGameData::Load<UNiagaraSystem>(TEXT("NS_PiecePlacement"));
+ auto* Merge = IsTemplate() ? nullptr : EGGameData::Load<UNiagaraSystem>(TEXT("NS_PieceMerge"));
+ ImpactSystem = Impact;
+ AreaSystem = Area;
+ ContactSystem = Contact;
+ PlacementSystem = Placement;
+ MergeSystem = Merge;
 }
 
 AEGPresentationBurst* AEGPresentationBurst::SpawnImpact(UWorld* World, FVector Position, float Scale, FGuid Round,
  UNiagaraSystem* OverrideSystem)
 {
- auto* System=OverrideSystem ? OverrideSystem : GetDefault<AEGPresentationBurst>()->ImpactSystem.Get();
+ auto* System=OverrideSystem ? OverrideSystem : EGGameData::Load<UNiagaraSystem>(TEXT("NS_CombatImpact"));
  return SpawnSystem(World, Position, System, Scale, ImpactLifetime, Round);
 }
 
 AEGPresentationBurst* AEGPresentationBurst::SpawnArea(UWorld* World, FVector Position, float Radius, FGuid Round,
  UNiagaraSystem* OverrideSystem)
 {
- auto* System=OverrideSystem ? OverrideSystem : GetDefault<AEGPresentationBurst>()->AreaSystem.Get();
+ auto* System=OverrideSystem ? OverrideSystem : EGGameData::Load<UNiagaraSystem>(TEXT("NS_CombatArea"));
  return SpawnSystem(World, Position, System, Radius / AreaReferenceRadius, ImpactLifetime, Round);
 }
 
 AEGPresentationBurst* AEGPresentationBurst::SpawnContact(UWorld* World, FVector Position, FGuid Round)
 {
- return SpawnSystem(World, Position, GetDefault<AEGPresentationBurst>()->ContactSystem, 1.f, .18f, Round);
+ return SpawnSystem(World, Position, EGGameData::Load<UNiagaraSystem>(TEXT("NS_ContactFlash")), 1.f, .18f, Round);
 }
 
 AEGPresentationBurst* AEGPresentationBurst::SpawnPlacement(UWorld* World, FVector Position, float Scale)
 {
- return SpawnSystem(World, Position, GetDefault<AEGPresentationBurst>()->PlacementSystem, Scale, ImpactLifetime, FGuid());
+ return SpawnSystem(World, Position, EGGameData::Load<UNiagaraSystem>(TEXT("NS_PiecePlacement")), Scale, ImpactLifetime, FGuid());
 }
 
 AEGPresentationBurst* AEGPresentationBurst::SpawnMerge(UWorld* World, FVector Position)
 {
- return SpawnSystem(World, Position, GetDefault<AEGPresentationBurst>()->MergeSystem, 1.f, ImpactLifetime, FGuid());
+ return SpawnSystem(World, Position, EGGameData::Load<UNiagaraSystem>(TEXT("NS_PieceMerge")), 1.f, ImpactLifetime, FGuid());
 }
 
 AEGPresentationBurst* AEGPresentationBurst::SpawnSystem(UWorld* World, FVector Position, UNiagaraSystem* System,
@@ -117,14 +112,14 @@ AEGDescentRing::AEGDescentRing()
 {
  PrimaryActorTick.bCanEverTick=true;
  SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
- static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane"));
- static ConstructorHelpers::FObjectFinder<UMaterialInterface> DefaultRing(TEXT("/Game/Assets/Environments/Board/Materials/MI_ChessPlacementRing"));
- auto Make=[this](const TCHAR* Name)
+ auto* Plane = IsTemplate() ? nullptr : EGGameData::Load<UStaticMesh>(TEXT("Plane"));
+ auto* DefaultRing = IsTemplate() ? nullptr : EGGameData::Load<UMaterialInterface>(TEXT("MI_ChessPlacementRing"));
+ auto Make=[this,Plane,DefaultRing](const TCHAR* Name)
  {
   auto* Component=CreateDefaultSubobject<UStaticMeshComponent>(Name);
   Component->SetupAttachment(GetRootComponent());
-  Component->SetStaticMesh(Plane.Object);
-  if(DefaultRing.Object)Component->SetMaterial(0,DefaultRing.Object);
+  Component->SetStaticMesh(Plane);
+  if(DefaultRing)Component->SetMaterial(0,DefaultRing);
   Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
   Component->SetCastShadow(false);
   Component->SetRelativeLocation(FVector(0,0,2));

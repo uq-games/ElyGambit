@@ -1,4 +1,5 @@
 #include "Game/EGMainMenuGameMode.h"
+#include "EGGameConfigDataAsset.h"
 
 #include "Camera/CameraActor.h"
 #include "Camera/PlayerCameraManager.h"
@@ -57,6 +58,7 @@ AEGMainMenuController::AEGMainMenuController()
 void AEGMainMenuController::BeginPlay()
 {
     Super::BeginPlay();
+    if (const auto* Root = EGGameData::Config()) GameMap = Root->CombatMap.ToSoftObjectPath().GetLongPackageFName();
     if (!IsLocalController()) return;
 
     // Bootstrap only. The front-road title scene and subsequent camera motion

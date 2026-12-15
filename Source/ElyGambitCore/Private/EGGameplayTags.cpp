@@ -1,0 +1,59 @@
+#include "EGGameplayTags.h"
+
+namespace EGTags
+{
+	UE_DEFINE_GAMEPLAY_TAG(Damage, "AutoChess.Data.Damage");
+	UE_DEFINE_GAMEPLAY_TAG(DamageExecution, "Damage.Type.Execution");
+	UE_DEFINE_GAMEPLAY_TAG(Mana, "AutoChess.Data.Mana");
+	UE_DEFINE_GAMEPLAY_TAG(BasicAttack, "Ability.BasicAttack");
+	UE_DEFINE_GAMEPLAY_TAG(Ultimate, "Ability.Ultimate");
+	UE_DEFINE_GAMEPLAY_TAG(Dead, "State.Dead");
+	UE_DEFINE_GAMEPLAY_TAG(Combat, "State.Combat.Active");
+	UE_DEFINE_GAMEPLAY_TAG(Acting, "State.Acting");
+	UE_DEFINE_GAMEPLAY_TAG(Casting, "State.Casting");
+	UE_DEFINE_GAMEPLAY_TAG(TeamAttackSpeed, "AutoChess.Data.TeamAttackSpeed");
+	UE_DEFINE_GAMEPLAY_TAG(ProtectionReduction, "AutoChess.Data.ProtectionReduction");
+	UE_DEFINE_GAMEPLAY_TAG(Control, "State.Control");
+	UE_DEFINE_GAMEPLAY_TAG(ControlStun, "State.Control.Stun");
+	UE_DEFINE_GAMEPLAY_TAG(ControlFreeze, "State.Control.Freeze");
+	UE_DEFINE_GAMEPLAY_TAG(ControlSilence, "State.Control.Silence");
+	UE_DEFINE_GAMEPLAY_TAG(ControlForcedMovement, "State.Control.ForcedMovement");
+	UE_DEFINE_GAMEPLAY_TAG(AbilityPassive, "Ability.Passive");
+	UE_DEFINE_GAMEPLAY_TAG(EventAnimHit, "Event.Anim.Hit");
+	UE_DEFINE_GAMEPLAY_TAG(EventAnimLaunch, "Event.Anim.Launch");
+	UE_DEFINE_GAMEPLAY_TAG(EventAnimFinish, "Event.Anim.Finish");
+	UE_DEFINE_GAMEPLAY_TAG(EventCombatBasicHit, "Event.Combat.BasicHit");
+	UE_DEFINE_GAMEPLAY_TAG(EventCombatUltimateCast, "Event.Combat.UltimateCast");
+	UE_DEFINE_GAMEPLAY_TAG(EventCombatEvade, "Event.Combat.Evade");
+	UE_DEFINE_GAMEPLAY_TAG(EventCombatFatalDamage, "Event.Combat.FatalDamage");
+	UE_DEFINE_GAMEPLAY_TAG(StateReviving, "State.Reviving");
+	UE_DEFINE_GAMEPLAY_TAG(StateUntargetable, "State.Untargetable");
+	UE_DEFINE_GAMEPLAY_TAG(StateBlockManaGain, "State.BlockManaGain");
+	UE_DEFINE_GAMEPLAY_TAG(StateControlTaunt, "State.Control.Taunt");
+	UE_DEFINE_GAMEPLAY_TAG(StateControlImmune, "State.Control.Immune");
+	UE_DEFINE_GAMEPLAY_TAG(StateFormEnhanced, "State.Form.Enhanced");
+	UE_DEFINE_GAMEPLAY_TAG(StateFormHerrscherOrigin, "State.Form.HerrscherOrigin");
+	UE_DEFINE_GAMEPLAY_TAG(StateBossPhase2, "State.Boss.Phase2");
+	UE_DEFINE_GAMEPLAY_TAG(StateBossBarrier, "State.Boss.Barrier");
+	UE_DEFINE_GAMEPLAY_TAG(StateBossWeakness, "State.Boss.Weakness");
+	UE_DEFINE_GAMEPLAY_TAG(StateBossEnraged, "State.Boss.Enraged");
+	UE_DEFINE_GAMEPLAY_TAG(DamageTypeBasic, "Damage.Type.Basic");
+	UE_DEFINE_GAMEPLAY_TAG(DamageTypeUltimate, "Damage.Type.Ultimate");
+	UE_DEFINE_GAMEPLAY_TAG(DamageTypeLinked, "Damage.Type.Linked");
+	UE_DEFINE_GAMEPLAY_TAG(DamageTypeStigmata, "Damage.Type.Stigmata");
+	UE_DEFINE_GAMEPLAY_TAG(DamageTypePeriodic, "Damage.Type.Periodic");
+	UE_DEFINE_GAMEPLAY_TAG(DamageTypeEnvironment, "Damage.Type.Environment");
+	UE_DEFINE_GAMEPLAY_TAG(GameplayCueCombatHitGeneric, "GameplayCue.Combat.Hit.Generic");
+	UE_DEFINE_GAMEPLAY_TAG(GameplayCueCombatHitShield, "GameplayCue.Combat.Hit.Shield");
+	UE_DEFINE_GAMEPLAY_TAG(GameplayCueCombatHitShieldBreak, "GameplayCue.Combat.Hit.ShieldBreak");
+	UE_DEFINE_GAMEPLAY_TAG(GameplayCueCombatHitCrit, "GameplayCue.Combat.Hit.Crit");
+	UE_DEFINE_GAMEPLAY_TAG(GameplayCueCombatHitKill, "GameplayCue.Combat.Hit.Kill");
+	UE_DEFINE_GAMEPLAY_TAG(GameplayCueBoardDeploy, "GameplayCue.Board.Deploy");
+	UE_DEFINE_GAMEPLAY_TAG(GameplayCueBoardMerge, "GameplayCue.Board.Merge");
+	UE_DEFINE_GAMEPLAY_TAG(GameplayCueBoardTeleport, "GameplayCue.Board.Teleport");
+	UE_DEFINE_GAMEPLAY_TAG(GameplayCueBoardSpawn, "GameplayCue.Board.Spawn");
+	UE_DEFINE_GAMEPLAY_TAG(UILayerGame, "UI.Layer.Game");
+	UE_DEFINE_GAMEPLAY_TAG(UILayerGameMenu, "UI.Layer.GameMenu");
+	UE_DEFINE_GAMEPLAY_TAG(UILayerModal, "UI.Layer.Modal");
+	UE_DEFINE_GAMEPLAY_TAG(UILayerOverlay, "UI.Layer.Overlay");
+}

@@ -1,4 +1,5 @@
 #include "UI/Widget/EGShopCard.h"
+#include "EGGameConfigDataAsset.h"
 #include "Placement/EGBoardScene.h"
 #include "UI/Widget/EGGoldCoin.h"
 #include "UI/Widget/EGWidgets.h"
@@ -115,7 +116,7 @@ void UEGShopCard::BuildLayout(UWidgetTree* WidgetTree)
  CostBadge->SetVisibility(ESlateVisibility::HitTestInvisible);
  auto* CoinSlot=Face->AddChildToCanvas(CostBadge);CoinSlot->SetAnchors(FAnchors(.66f,.064f,.76f,.124f));CoinSlot->SetOffsets(FMargin(0));CoinSlot->SetZOrder(5);
  BuildPriceBadge(WidgetTree);
- auto* Back=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Assets/UI/Textures/BoardTheme/Cards/card_back_03"));
+ auto* Back=EGGameData::Load<UTexture2D>(TEXT("card_back_03"));
  auto* BackImage=WidgetTree->ConstructWidget<UImage>(UImage::StaticClass(),TEXT("ShopCardBack"));BackImage->SetBrushFromTexture(Back,false);
  BackImage->SetVisibility(ESlateVisibility::Collapsed);
  auto* BackSlot=Root->AddChildToCanvas(BackImage);BackSlot->SetAnchors(FAnchors(0,0,1,1));BackSlot->SetOffsets(FMargin(0));BackSlot->SetZOrder(2);

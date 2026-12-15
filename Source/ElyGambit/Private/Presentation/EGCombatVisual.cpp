@@ -1,4 +1,5 @@
 #include "Presentation/EGCombatVisual.h"
+#include "EGMaterialCurves.h"
 
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
@@ -14,7 +15,6 @@
 #include "Curves/CurveFloat.h"
 #include "Engine/SkeletalMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
-#include "EGNativeRendererLibrary.h"
 
 namespace
 {
@@ -78,7 +78,6 @@ const FEGSourcePreviewMotion* AEGCombatVisual::CurrentMotion() const
 
 void AEGCombatVisual::ClearPreview()
 {
-	for (const auto& Part:PreviewParts) if (IsValid(Part)) UEGNativeRendererLibrary::ReleaseSourceDefinition(Part.Get(),this);
 	// PIE may duplicate instance components without the transient bookkeeping
 	// array. Recover only components explicitly owned by this viewer.
 	TArray<USkeletalMeshComponent*> OwnedParts;
@@ -100,7 +99,6 @@ void AEGCombatVisual::ClearPreview()
 	{
 		if (IsValid(Effect) && Effect->ComponentHasTag(TEXT("EGSourcePreviewOwnedFX")))
 		{
-			UEGNativeRendererLibrary::ReleaseSourceDefinition(Effect,this);
 			RemoveInstanceComponent(Effect);
 			Effect->DestroyComponent();
 		}
@@ -257,7 +255,7 @@ void AEGCombatVisual::EvaluatePreview()
          BodyTransform.AddToTranslation(FVector(0,0,EGCombatVisualOwnerAdapter::BodyHoverOffset(GetOwner(),GetWorld())));
          Part->SetWorldTransform(BodyTransform);
         }
-		Source.ApplyRenderBindings(Part,this,Sample);
+		Source.ApplyRenderBindings(Part);
 		Part->SetVisibility(Source.bVisible && bInside && Source.EvaluateVisibility(Source.Visibility, LocalTime)
 			&& (!Parent || Parent->IsVisible()));
         if(Part!=BodyMesh&&!Parent)
@@ -430,7 +428,7 @@ void AEGCombatVisual::EvaluateEffects(const FEGSourcePreviewMotion& Motion)
 				AEGSourceDistortionPass::RegisterSource(Part,Data->SourceDistortionComposite.LoadSynchronous());
 			}
 		}
-		if (!Track.IsSourceVisible(Age) || !Track.ApplyNativeRendering(Part,this,Age)) { Part->SetVisibility(false); continue; }
+		if (!Track.IsSourceVisible(Age)) { Part->SetVisibility(false); continue; }
 		const float Frame = FMath::Clamp(Age / Track.Duration, 0.f, 1.f) * (Track.Samples.Num() - 1);
 		const int32 Low = FMath::FloorToInt(Frame), High = FMath::Min(Low + 1, Track.Samples.Num() - 1);
 		const float Alpha = Frame - Low;
@@ -456,6 +454,7 @@ void AEGCombatVisual::EvaluateEffects(const FEGSourcePreviewMotion& Motion)
 			Material->SetVectorParameterValue(TEXT("SourceCustom1"), FMath::Lerp(Track.Samples[Low].CustomData1, Track.Samples[High].CustomData1, Alpha));
 			Material->SetVectorParameterValue(TEXT("SourceCustom2"), FMath::Lerp(Track.Samples[Low].CustomData2, Track.Samples[High].CustomData2, Alpha));
 			Material->SetScalarParameterValue(TEXT("SourceAge"), Age);
+			EGMaterialCurves::Apply(Track, *Material, Age);
 			Material->SetScalarParameterValue(TEXT("SourceTimeline"), LocalTime);
 		}
 	}
@@ -494,7 +493,6 @@ void AEGCombatVisual::ReleaseBoundBody(bool bRestore)
  for(auto& Part:PreviewParts)if(Part==Released)Part=nullptr;
  if(IsValid(Released))
  {
-  UEGNativeRendererLibrary::ReleaseSourceDefinition(Released,this);
   if(bRestore)
   {
   if(OriginalMesh&&Released->GetSkeletalMeshAsset()!=OriginalMesh)Released->SetSkeletalMesh(OriginalMesh,false);
