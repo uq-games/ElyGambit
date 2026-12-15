@@ -7,7 +7,7 @@
 | 入口 | 包含内容 |
 | --- | --- |
 | 当前分支 · UE 5.9 | C++ 模块、棋盘地图、战役数据、控件和动画蓝图、蒙太奇、自动化测试 |
-| [重构前的界面存档](https://github.com/uq-games/ElyGambit/tree/codex/ue58-ui-reference) | UE 5.8 源码与 19 个界面蓝图，便于对照刻印长按、手牌悬浮和商店交互 |
+| [重构前的界面源码](https://github.com/uq-games/ElyGambit/tree/03784a5007c499464c62fd76679d1c32deafbc04/Source/ElyGambit/Private/UI/Widget) | UE 5.8 刻印长按、手牌悬浮和商店交互的 C++ 实现 |
 | [历史 Windows 发行版](https://github.com/uq-games/ElyGambit/releases/tag/v1.0.0-rc2) | UE 5.8 玩家包和热更新演示，与本分支的界面及操作有差异 |
 
 本分支未附角色原画、模型、原始动画、配音、音乐及影片库。蓝图和地图中保留了这些资源的引用。仅下载本仓库可以阅读实现，运行完整战役还需配套资源。
