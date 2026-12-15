@@ -19,7 +19,7 @@ public:
     bool IsReady() const {return bReady;}
     bool IsLoading() const {return Completion.IsBound() && !bReady;}
     void Release();
-    void Pin(const TArray<FSoftObjectPath>& Paths, FSimpleDelegate Loaded);
+    bool Pin(const TArray<FSoftObjectPath>& Paths, FSimpleDelegate Loaded);
     virtual void Deinitialize() override;
 private:
     void Complete(uint64 RequestId);

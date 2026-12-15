@@ -4,10 +4,9 @@
 #include "EGGameConfigDataAsset.h"
 #include "Engine/World.h"
 #include "Game/EGChessPlayerController.h"
-#include "Misc/CommandLine.h"
 #include "Run/EGRunDirectorSubsystem.h"
 
-AEGMenuGameMode::AEGMenuGameMode()
+AEGCombatGameMode::AEGCombatGameMode()
 {
     PlayerControllerClass=AEGChessPlayerController::StaticClass();
     DefaultPawnClass=nullptr;
@@ -19,19 +18,10 @@ void AEGCombatGameMode::StartPlay()
 {
     Super::StartPlay();
     UWorld* World=GetWorld();
-    const auto* Campaign=EGGameData::Campaign();
-    auto* Director=World->GetSubsystem<UEGRunDirectorSubsystem>();
-    int32 Seed=FMath::Rand();
-#if !UE_BUILD_SHIPPING
-    FParse::Value(FCommandLine::Get(),TEXT("EGBalanceSeed="),Seed);
-#endif
+    // Title and play share this world. The primary action starts the run exactly once.
     if (!HasAuthority() || !World->GetSubsystem<UEGBoardNavigationSubsystem>()->Board() ||
-        !Campaign || !Director || !Director->BeginRun(*Campaign,Seed))
-    {
-        UE_LOG(LogTemp,Error,TEXT("The combat map requires one registered board and a valid local campaign."));
-        return;
-    }
-    UE_LOG(LogTemp,Log,TEXT("Campaign %s started. Seed %d"),*Director->RunId().ToString(),Seed);
+        !EGGameData::Config() || !World->GetSubsystem<UEGRunDirectorSubsystem>())
+        UE_LOG(LogTemp,Error,TEXT("The campaign requires one registered board and the game catalog."));
 }
 
 void AEGCombatGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)

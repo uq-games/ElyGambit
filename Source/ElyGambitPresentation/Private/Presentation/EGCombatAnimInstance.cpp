@@ -5,6 +5,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "EGGameplayTags.h"
 #include "EGHeroDataAsset.h"
+#include "Presentation/EGAvatarRig.h"
 
 void UEGCombatAnimInstance::NativeInitializeAnimation()
 {
@@ -61,6 +62,17 @@ void UEGCombatAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
             (Abilities->HasMatchingGameplayTag(EGTags::StateFormEnhanced)?1:0);
         bDead=Unit->IsEliminated();
         Speed=Unit->Motion().Size2D();
+        const auto Pose=Unit->Mode()==EEGUnitMode::Preparation ? EEGAvatarPose::Planning :
+            Unit->Mode()==EEGUnitMode::Settlement ? EEGAvatarPose::Settlement : EEGAvatarPose::Idle;
+        const auto* Motion=FEGAvatarRig::Find(Rig,Pose,nullptr,Abilities);
+        UAnimSequence* Idle=Motion && Motion->Passive.IsValid()?Motion->Passive.Get():
+            Pose==EEGAvatarPose::Settlement && Rig.SettlementIdleAnimation.IsValid()?
+            Rig.SettlementIdleAnimation.Get():Rig.IdleAnimation.Get();
+        if (Idle && Idle!=IdleClip)
+        {
+            IdleClip=Idle;
+            if (SourceState==0) PassiveAge=0.f;
+        }
     }
     if (bDead) bHit=false;
     bIdle=!bDead && !bHit && Speed<1.f;

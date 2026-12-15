@@ -6,7 +6,7 @@ public class ElyGambitPresentation : ModuleRules
 	{
 		bUseUnity = false;
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "ElyGambitCore", "ElyGambitGameplay", "GameplayTags" });
-		PrivateDependencyModuleNames.AddRange(new[] { "Niagara", "AudioMixer", "LevelSequence", "MovieScene", "MediaAssets", "KawaiiPhysics", "GameplayAbilities", "CinematicCamera" });
+		PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "ElyGambitCore", "ElyGambitGameplay", "GameplayTags", "GameplayAbilities", "Niagara" });
+		PrivateDependencyModuleNames.AddRange(new[] { "AudioMixer", "LevelSequence", "MovieScene", "MediaAssets", "KawaiiPhysics", "CinematicCamera" });
 	}
 }

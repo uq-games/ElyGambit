@@ -146,6 +146,9 @@ namespace EGTags
 	UE_DEFINE_GAMEPLAY_TAG(StateProtectedCast, "State.Invulnerable.Cast");
 	UE_DEFINE_GAMEPLAY_TAG(StateHiddenCast, "State.Untargetable.Cast");
 	UE_DEFINE_GAMEPLAY_TAG(StateMounted, "State.Mount.Occupied");
+    UE_DEFINE_GAMEPLAY_TAG(StateFirstSeat, "State.Mount.Seat.First");
+    UE_DEFINE_GAMEPLAY_TAG(StateSecondSeat, "State.Mount.Seat.Second");
+    UE_DEFINE_GAMEPLAY_TAG(EventDeviceFire, "Event.Device.Fire");
 	UE_DEFINE_GAMEPLAY_TAG(StateRider, "State.Mount.Rider");
 	UE_DEFINE_GAMEPLAY_TAG(StateMountPower, "State.Mount.Powered");
 	UE_DEFINE_GAMEPLAY_TAG(StateMachineArmor, "State.Mount.Hull");
@@ -181,4 +184,8 @@ namespace EGTags
 	UE_DEFINE_GAMEPLAY_TAG(DamageNoLink, "Damage.Type.Stigmata.Independent");
 	UE_DEFINE_GAMEPLAY_TAG(EventReward, "Event.Combat.Reward");
 	UE_DEFINE_GAMEPLAY_TAG(EventManaUnlocked, "Event.Combat.ManaUnlocked");
+	UE_DEFINE_GAMEPLAY_TAG(EventAnimAudio, "Event.Anim.Audio");
+	UE_DEFINE_GAMEPLAY_TAG(EventAnimFollowUp, "Event.Anim.FollowUp");
+	UE_DEFINE_GAMEPLAY_TAG(EventAnimTrail, "Event.Anim.Trail");
+	UE_DEFINE_GAMEPLAY_TAG(EventAnimBeat, "Event.Anim.Beat");
 }

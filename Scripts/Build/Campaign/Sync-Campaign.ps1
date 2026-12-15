@@ -144,6 +144,20 @@ function Sync-EGPrimary([string]$Name,[string]$Type,$Fields) {
     if ($writeAssets) {
         # UE 5.9 accepts a resize only as a pure insert/remove. Changing the existing
         # element AND array length requires two in-memory edits, with one final save.
+        if ($exists -and $Type -eq 'EGHeroDataAsset' -and $Fields.PresentationProfile) {
+            $prior=Invoke-EGAssetTool Object GetProperties @{instance=$item;properties=@('PresentationProfile')} | ConvertFrom-Json -Depth 60
+            $clear=@{}
+            foreach ($field in 'audioEvents','motions','attackSequence','ultimateSequence') {
+                $next=$Fields.PresentationProfile.PSObject.Properties[$field]
+                if ($next -and $prior.PresentationProfile.$field.Count -gt 0 -and $prior.PresentationProfile.$field.Count -ne $next.Value.Count) {
+                    $clear[$field]=@()
+                }
+            }
+            if ($clear.Count) {
+                $values=@{PresentationProfile=$clear} | ConvertTo-Json -Depth 5 -Compress
+                Invoke-EGAssetTool Object SetProperties @{instance=$item;values=$values} | Out-Null
+            }
+        }
         if ($exists -and $Type -eq 'EGAbilitySet') {
             $prior=Invoke-EGAssetTool Object GetProperties @{instance=$item;properties=@($Fields.PSObject.Properties.Name)} | ConvertFrom-Json -Depth 60
             $clear=@{}

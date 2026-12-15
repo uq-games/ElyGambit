@@ -56,10 +56,13 @@ FName EGGameData::BoardMapName()
     return NAME_None;
 }
 
-FName EGGameData::MenuMapName()
+bool FEGTitleScene::IsValid() const
 {
-    if (const auto* Root = Config()) return Root->MenuMap.ToSoftObjectPath().GetLongPackageFName();
-    return NAME_None;
+    return !Landing.IsNull() && !PlayerIdle.IsNull() && !RivalIdle.IsNull() && !Approach.IsNull() && !ApproachStop.IsNull()
+        && !PlayerSpot.ContainsNaN() && !RivalSpot.ContainsNaN() && !CameraEye.ContainsNaN() && !CameraTarget.ContainsNaN()
+        && !PlayerSpot.Equals(RivalSpot) && !CameraEye.Equals(CameraTarget) && ReferenceScale>0.f && FMath::IsFinite(RivalYaw)
+        && FieldOfView>5.f && FieldOfView<150.f && IdleRate>0.f && IdleRate<=2.f && MasterScale>0.f
+        && LandingOffset>ApproachOffset && ApproachOffset>0.f && StepSpeed>0.f && BrakeDistance>0.f && BrakeSeconds>0.f;
 }
 
 FPrimaryAssetId UEGGameConfigDataAsset::GetPrimaryAssetId() const
@@ -81,9 +84,9 @@ FSoftObjectPath UEGGameConfigDataAsset::Resolve(FName Key) const
 bool UEGGameConfigDataAsset::Validate(FString& Error) const
 {
     if (!Balance.Validate(Error)) return false;
-    if (MenuMap.IsNull() || CombatMap.IsNull() || MenuMap == CombatMap || Style.Brushes.IsEmpty() || Style.Fonts.IsEmpty() || Audio.IsEmpty())
+    if (CombatMap.IsNull() || !Title.IsValid() || Style.Brushes.IsEmpty() || Style.Fonts.IsEmpty() || Audio.IsEmpty())
     {
-        Error = TEXT("Distinct menu/board worlds, fonts, brushes and audio banks are required.");
+        Error = TEXT("Board world with integrated title, fonts, brushes and audio banks are required.");
         return false;
     }
     if (!(Boss.FirstLifeHealthMultiplier > 0.f && Boss.SecondLifeHealthMultiplier > 0.f &&

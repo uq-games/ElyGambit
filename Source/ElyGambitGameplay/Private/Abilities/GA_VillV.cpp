@@ -53,6 +53,11 @@ void AEGVillVEmplacement::Fire(AEGChessUnit& Pilot,AEGChessUnit& Victim,const UE
         !FEGCombatEffects::SharesRound(Pilot,Victim)) return;
     auto* Service=GetWorld()->GetSubsystem<UEGBattleSubsystem>();
     Face(Victim.GroundPosition());
+    FGameplayEventData Recoil;
+    Recoil.Instigator=this;
+    Recoil.Target=&Victim;
+    Recoil.EventTag=EGTags::EventDeviceFire;
+    GetAbilitySystemComponent()->HandleGameplayEvent(Recoil.EventTag,&Recoil);
     const bool bCannon=IsCannon();
     const int32 Count=bCannon ? 1 : FMath::Clamp(FMath::RoundToInt(Tuning.Value(TEXT("BurstCount"),3.f)),1,8);
     const float Damage=bCannon ? Tuning.Value(TEXT("CannonMultiplier")) : 1.f/Count;
@@ -135,6 +140,8 @@ void UGA_VillV_Pilot::Travel(AEGVillVEmplacement& Next,bool bWalk)
     auto& Actor=*Unit();
     Automatic.Reset();
     if (auto* Previous=Mount()) FEGCombatEffects::Revoke(Actor,*Previous,EGTags::StateMounted);
+    FEGCombatEffects::Revoke(Actor,Actor,EGTags::StateFirstSeat);
+    FEGCombatEffects::Revoke(Actor,Actor,EGTags::StateSecondSeat);
     Selected=&Next;
     From=Actor.GroundPosition();
     Elapsed=0.f;
@@ -153,6 +160,8 @@ void UGA_VillV_Pilot::Arrive()
     TravelTime=0.f;
     Track(Device,FEGCombatEffects::State(Actor,Device,EGTags::StateMounted,UGameplayEffect::INFINITE_DURATION));
     FEGCombatEffects::Revoke(Actor,Actor,EGTags::StateMountTransit);
+    const FGameplayTag SeatTag=Device.IsCannon()?EGTags::StateSecondSeat:EGTags::StateFirstSeat;
+    Track(Actor,FEGCombatEffects::State(Actor,Actor,SeatTag,UGameplayEffect::INFINITE_DURATION));
     FEGCombatEffects::Cue(Actor,Device,CueFor(TEXT("Mounted")),float(Device.Spec().Part));
 }
 

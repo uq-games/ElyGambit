@@ -7,6 +7,7 @@
 #include "EGRunConfig.h"
 #include "Engine/World.h"
 #include "GameFramework/WorldSettings.h"
+#include "Misc/CommandLine.h"
 #include "Run/EGEconomySubsystem.h"
 #include "Run/EGRunResourceSubsystem.h"
 
@@ -50,6 +51,19 @@ void UEGRunDirectorSubsystem::StopRun()
     bVictory=false;
     Clock={};
     CurrentPhase=EEGRunPhase::Inactive;
+}
+
+bool UEGRunDirectorSubsystem::StartCampaign()
+{
+    if (CurrentPhase!=EEGRunPhase::Inactive || !GetWorld()->HasBegunPlay()) return false;
+    const auto* Campaign=EGGameData::Campaign();
+    int32 Seed=FMath::Rand();
+#if !UE_BUILD_SHIPPING
+    FParse::Value(FCommandLine::Get(),TEXT("EGBalanceSeed="),Seed);
+#endif
+    if (!Campaign || !BeginRun(*Campaign,Seed)) return false;
+    UE_LOG(LogTemp,Log,TEXT("Campaign %s started. Seed %d"),*RunId().ToString(),Seed);
+    return true;
 }
 
 bool UEGRunDirectorSubsystem::BeginRun(const UEGRunDataAsset& Campaign,int32 RandomSeed,bool bBlocking)

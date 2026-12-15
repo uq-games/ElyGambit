@@ -92,16 +92,20 @@ void UEGRunResourceSubsystem::Complete(uint64 RequestId)
     Handler.ExecuteIfBound(bReady);
 }
 
-void UEGRunResourceSubsystem::Pin(const TArray<FSoftObjectPath>& Paths, FSimpleDelegate Loaded)
+bool UEGRunResourceSubsystem::Pin(const TArray<FSoftObjectPath>& Paths, FSimpleDelegate Loaded)
 {
-    if (Paths.IsEmpty()) {Loaded.ExecuteIfBound();return;}
+    if (Paths.IsEmpty()) {Loaded.ExecuteIfBound();return true;}
     const auto Ticket=Generation;
     auto Callback=FStreamableDelegate::CreateWeakLambda(this,[this,Ticket,Loaded]()
     {
         if (Generation==Ticket && GetWorld() && !GetWorld()->bIsTearingDown) Loaded.ExecuteIfBound();
     });
     if (auto Handle=UAssetManager::GetStreamableManager().RequestAsyncLoad(Paths,MoveTemp(Callback)))
+    {
         Pinned.Add(Handle);
+        return true;
+    }
+    return false;
 }
 
 void UEGRunResourceSubsystem::Release()

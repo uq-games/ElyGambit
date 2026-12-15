@@ -42,6 +42,22 @@ void AEGCombatObject::Initialize(TEGWriteKey<UEGBattleSubsystem>,AEGChessUnit& I
     Caster=&InOwner;
 }
 
+void AEGCombatObject::ShowZone(FGameplayTag Cue,float Magnitude,FVector Center)
+{
+    auto* Actor=Source();
+    if (!Actor || ActiveZone.IsValid()) return;
+    if (FEGCombatEffects::StartCue(*Actor,Cue,*this,Center,Magnitude,GetRootComponent()))
+        ActiveZone=Cue;
+}
+
+void AEGCombatObject::EndPlay(const EEndPlayReason::Type Reason)
+{
+    if (auto* Actor=Caster.Get(); Actor && Actor->Round()==RoundId && ActiveZone.IsValid())
+        FEGCombatEffects::EndCue(*Actor,ActiveZone);
+    ActiveZone=FGameplayTag();
+    Super::EndPlay(Reason);
+}
+
 AEGChessUnit* AEGCombatObject::Source() const
 {
     auto* Actor=Caster.Get();
@@ -79,7 +95,8 @@ void AEGCombatProjectile::Launch(AEGChessUnit& TargetUnit,float Seconds,const FE
     Flight=FMath::Max(.01f,Seconds);
     OnArrival=MoveTemp(Arrived);
     Trail=Cue.IsValid() ? Cue : FGameplayTag(EGTags::GameplayCueCombatProjectile);
-    FEGCombatEffects::Cue(*Source(),TargetUnit,Trail,Flight,Start);
+    SetActorRotation((Destination-Start).Rotation());
+    FEGCombatEffects::Cue(*Source(),TargetUnit,Trail,Flight,Start,GetRootComponent());
 }
 
 float AEGCombatProjectile::Progress() const { return FMath::Clamp(Age()/Flight,0.f,1.f); }
@@ -125,8 +142,7 @@ void AEGDamageField::Configure(float Delay,float Every,int32 Count,float EffectR
     bPersistAfterDeath=bPersist;
     Telegraph=Warning;
     Impact=Pulse;
-    if (auto* Actor=Source();Actor && Telegraph.IsValid())
-        FEGCombatEffects::Cue(*Actor,*Actor,Telegraph,Range,GetActorLocation());
+    ShowZone(Telegraph,Range,GetActorLocation());
 }
 
 void AEGDamageField::Step(float DeltaTime)

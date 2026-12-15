@@ -15,6 +15,9 @@ public:
     FGameplayTag EventTag;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Event")
     float Magnitude = 1.f;
+    /** Optional cosmetic audio marker. Never interpreted as a gameplay command. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Event")
+    FName AudioNode;
     virtual void Notify(USkeletalMeshComponent* Mesh,UAnimSequenceBase* Asset,const FAnimNotifyEventReference& Reference) override;
     virtual FString GetNotifyName_Implementation() const override;
 };

@@ -2,6 +2,7 @@
 
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "EGGameConfigDataAsset.h"
+#include "EGAssetReferences.h"
 #include "EGRunDataAsset.h"
 #include "Engine/AssetManager.h"
 #include "Engine/Texture2D.h"
@@ -14,35 +15,6 @@ namespace
     {
         return Type == FEGUnitStatsRow::StaticStruct() || Type == FEGStigmataCatalogRow::StaticStruct() ||
             Type == FEGEnemyFormationRow::StaticStruct() || Type == FEGCampaignStageRow::StaticStruct();
-    }
-
-    // Includes soft references inside audio banks, attachments, clip arrays and map values.
-    void CollectReferences(const FProperty& Field, const void* Address, TSet<FSoftObjectPath>& References)
-    {
-        if (const auto* Soft = CastField<FSoftObjectProperty>(&Field))
-        {
-            const auto Path = Soft->GetPropertyValue(Address).ToSoftObjectPath();
-            if (!Path.IsNull()) References.Add(Path);
-        }
-        else if (const auto* Struct = CastField<FStructProperty>(&Field))
-        {
-            for (TFieldIterator<FProperty> Child(Struct->Struct); Child; ++Child)
-            {
-                CollectReferences(**Child, Child->ContainerPtrToValuePtr<void>(Address), References);
-            }
-        }
-        else if (const auto* Array = CastField<FArrayProperty>(&Field))
-        {
-            FScriptArrayHelper Helper(Array, Address);
-            for (int32 Index = 0; Index < Helper.Num(); ++Index)
-                CollectReferences(*Array->Inner, Helper.GetRawPtr(Index), References);
-        }
-        else if (const auto* Map = CastField<FMapProperty>(&Field))
-        {
-            FScriptMapHelper Helper(Map, Address);
-            for (int32 Index = 0; Index < Helper.GetMaxIndex(); ++Index)
-                if (Helper.IsValidIndex(Index)) CollectReferences(*Map->ValueProp, Helper.GetValuePtr(Index), References);
-        }
     }
 
     bool Resolves(const FSoftObjectPath& Path, const IAssetRegistry& Registry)
@@ -105,7 +77,7 @@ EDataValidationResult UEGCatalogValidator::ValidateLoadedAsset_Implementation(
 
         TSet<FSoftObjectPath> References;
         for (TFieldIterator<FProperty> It(Asset->GetClass(), EFieldIteratorFlags::ExcludeSuper); It; ++It)
-            CollectReferences(**It, It->ContainerPtrToValuePtr<void>(Asset), References);
+            EGAssetReferences::Collect(**It, It->ContainerPtrToValuePtr<void>(Asset), References);
         const auto& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
         for (const auto& Reference : References)
             if (!Resolves(Reference, Registry)) Fail(TEXT("Unresolved soft reference: ") + Reference.ToString());

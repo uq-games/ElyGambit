@@ -43,6 +43,7 @@ protected:
     FVector Center=FVector::ZeroVector;
     float Radius=0.f;
     FGameplayTag Action;
+    FGameplayTag ActiveZone;
 private:
     UFUNCTION() void Impact();
 };

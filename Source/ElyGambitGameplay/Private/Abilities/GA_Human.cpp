@@ -40,7 +40,7 @@ void AEGCrystalArrow::Shoot(FVector To,const UEGAbilitySet& Tuning)
     Lifetime=Tuning.Value(TEXT("ArrowLifetime"));
     Scale=Tuning.Value(TEXT("PiercingArrow"));
     bPersistAfterDeath=true;
-    FEGCombatEffects::Cue(*Source(),*Source(),Tuning.Cues.FindRef(TEXT("Arrow")),Lifetime,To);
+    FEGCombatEffects::Cue(*Source(),*Source(),Tuning.Cues.FindRef(TEXT("Arrow")),Lifetime,GetActorLocation(),GetRootComponent());
 }
 
 void AEGCrystalArrow::Step(float DeltaTime)
@@ -104,7 +104,7 @@ void AEGOriginStrike::Step(float DeltaTime)
 void AEGStarSeaField::Begin(float Seconds,FGameplayTag FieldCue)
 {
     Duration=FMath::Max(.01f,Seconds);
-    FEGCombatEffects::Cue(*Source(),*Source(),FieldCue,Duration,GetActorLocation());
+    ShowZone(FieldCue,Duration,GetActorLocation());
 }
 
 void AEGStarSeaField::Step(float DeltaTime)
@@ -239,6 +239,7 @@ void UGA_Human_BowCharge::Release(AEGChessUnit& Actor,AEGChessUnit* Victim)
     Phase->Advance();
     if (Slot<3)
     {
+        if (Clip) Actor.GetAbilitySystemComponent()->CurrentMontageSetPlayRate(Super::RateFor(Clip));
         const FVector Origin=Actor.GroundPosition()+FVector(0,0,165);
         if (Slot==2)
         {

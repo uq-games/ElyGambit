@@ -56,9 +56,7 @@ void AEGChessPlayerController::BeginPlay()
     auto* Director=GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>();
     Director->OnPhaseChanged.AddUObject(this,&ThisClass::PhaseChanged);
     TArray<AActor*> Cameras;
-    const bool bBoard=GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>()->Board()!=nullptr;
-    UGameplayStatics::GetAllActorsOfClassWithTag(this, ACameraActor::StaticClass(),
-        bBoard ? FName(TEXT("EG.BoardCamera")) : FName(TEXT("EG.MenuCamera")),Cameras);
+    UGameplayStatics::GetAllActorsOfClassWithTag(this, ACameraActor::StaticClass(),TEXT("EG.BoardCamera"),Cameras);
     if (Cameras.Num()) SetViewTarget(Cameras[0]);
     SetInputMode(FInputModeGameAndUI().SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock).SetHideCursorDuringCapture(false));
 }

@@ -104,6 +104,8 @@ void UGA_Boss_Invocation::Impact()
 void UGA_Boss_Invocation::EndAbility(FGameplayAbilitySpecHandle Handle,const FGameplayAbilityActorInfo* Info,
     FGameplayAbilityActivationInfo Activation,bool bReplicate,bool bCancelled)
 {
+    if (auto* Actor=Unit(); Actor && Actor->Round()==ActiveRound) FEGCombatEffects::EndCue(*Actor,ActiveZone);
+    ActiveZone=FGameplayTag();
     ActiveRound.Invalidate();
     Super::EndAbility(Handle,Info,Activation,bReplicate,bCancelled);
 }
@@ -117,7 +119,8 @@ UGA_Boss_Spread::UGA_Boss_Spread()
 float UGA_Boss_Spread::Warn(UEGBossPhaseComponent& Phase)
 {
     Radius=GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>()->Board()->CellWidth*Param(TEXT("SpreadRadiusCells"));
-    FEGCombatEffects::Cue(*Unit(),*Unit(),CueFor(TEXT("Spread")),Radius,Center);
+    const auto Tag=CueFor(TEXT("Spread"));
+    if (FEGCombatEffects::StartCue(*Unit(),Tag,*this,Center,Radius)) ActiveZone=Tag;
     return Param(TEXT("SpreadWarningSeconds"));
 }
 
@@ -147,7 +150,8 @@ float UGA_Boss_Mimic::Warn(UEGBossPhaseComponent& Phase)
     }
     Radius=GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>()->Board()->CellWidth*Pattern.RadiusCells;
     if (Pattern.Target==EEGEchoTarget::Self) Center=Unit()->GroundPosition();
-    FEGCombatEffects::Cue(*Unit(),*Unit(),CueFor(TEXT("Mimic")),Radius,Center);
+    const auto Tag=CueFor(TEXT("Mimic"));
+    if (FEGCombatEffects::StartCue(*Unit(),Tag,*this,Center,Radius)) ActiveZone=Tag;
     return Param(TEXT("MimicWarningSeconds"));
 }
 

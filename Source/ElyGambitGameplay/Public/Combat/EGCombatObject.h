@@ -22,12 +22,15 @@ public:
     FGuid Round() const { return RoundId; }
     float Age() const { return Elapsed; }
     UEGBattleSubsystem* Battle() const;
+    void ShowZone(FGameplayTag Cue,float Magnitude,FVector Center);
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 protected:
     virtual void Step(float DeltaTime) {}
     EEGTeam Opponents() const;
     bool bPersistAfterDeath=false;
 private:
     UPROPERTY(Transient) TWeakObjectPtr<AEGChessUnit> Caster;
+    FGameplayTag ActiveZone;
     FGuid RoundId;
     float Elapsed=0.f;
 };

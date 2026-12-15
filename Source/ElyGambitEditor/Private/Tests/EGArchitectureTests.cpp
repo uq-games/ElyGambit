@@ -66,11 +66,19 @@ bool FEGPatchProviderTest::RunTest(const FString&)
 		if (auto* Provider = Cast<IEGLivePatchProvider>(Subsystem))
 		{
 			++Providers;
-			auto Config = Provider->CaptureRunConfig();
-			TestTrue(TEXT("Base 1.0 keeps authored economy"), Config.IsValid() && !Config.StartingGold.IsSet());
-			Config.StartingGold = 10;
-			TestFalse(TEXT("Unversioned overrides rejected"), Config.IsValid());
-			TestFalse(TEXT("No write-through"), Provider->CaptureRunConfig().StartingGold.IsSet());
+            const auto Snapshot=Provider->CaptureRunConfig();
+            const auto Status=Provider->ReadPatchStatus();
+            TestTrue(TEXT("Verified 1.0 configuration or authored baseline"),Snapshot.IsValid() &&
+                Snapshot.Revision==Status.Active.Revision && Snapshot.StartingGold==Status.Active.StartingGold &&
+                Status.State!=EEGManifestState::Unavailable);
+            auto Copy=Snapshot;
+            Copy.Revision=0;
+            Copy.StartingGold=9;
+            TestFalse(TEXT("Unversioned overrides rejected"),Copy.IsValid());
+            TestTrue(TEXT("No write-through"),Provider->CaptureRunConfig().StartingGold==Snapshot.StartingGold &&
+                Provider->CaptureRunConfig().Revision==Snapshot.Revision);
+            TestFalse(TEXT("No confirmation without a live title scene"),Status.bCanConfirm ||
+                Provider->ConfirmManifest(Status.Pending.IsSet()?Status.Pending->Revision:0));
 		}
 	});
 	TestEqual(TEXT("Exactly one provider for this game instance"), Providers, 1);

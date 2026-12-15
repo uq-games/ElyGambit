@@ -4,6 +4,7 @@
 
 #include "Actor/EGBoardORCA.h"
 #include "GAS/EGAttributeSet.h"
+#include "GAS/EGCombatEffects.h"
 #include "Board/EGChessBoard.h"
 #include "Board/EGChessUnit.h"
 
@@ -185,6 +186,7 @@ bool UEGBoardNavigationSubsystem::Relocate(AEGChessUnit& Unit,FVector Location)
     if (!Find(Unit) || !LandingCell(Unit,Location,Cell)) return false;
     Stop(Unit);
     Unit.Warp(TEGWriteKey<UEGBoardNavigationSubsystem>(),Grid->CellToWorld(Cell));
+    FEGCombatEffects::Cue(Unit,Unit,EGTags::GameplayCueBoardTeleport,1.f,Unit.GroundPosition());
     return true;
 }
 

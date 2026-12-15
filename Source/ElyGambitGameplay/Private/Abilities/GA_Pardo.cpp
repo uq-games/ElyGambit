@@ -47,7 +47,7 @@ void UGA_Pardo_ThrowCan::Release(AEGChessUnit& Actor,AEGChessUnit* Victim)
         FEGCombatEffects::State(Actor,*Companion,EGTags::StateCombatLocked,Duration);
         FEGCombatEffects::State(Actor,*Companion,EGTags::StateUntargetable,Duration);
     }
-    FEGCombatEffects::Cue(Actor,*Victim,CueFor(TEXT("Impact")),Param(TEXT("AreaRadius")),AimPoint());
+    Flight->ShowZone(CueFor(TEXT("Impact")),Param(TEXT("AreaRadius")),AimPoint());
     Flight->Launch(*Victim,Duration,FEGDamageRequest(EGTags::DamageTypeUltimate,TierParam(TEXT("SkillMultipliers"))),
         Param(TEXT("AreaRadius")),CueFor(Companion ? TEXT("Leap") : TEXT("Throw")),
         FEGOnArrival::CreateUObject(this,&UGA_Pardo_ThrowCan::Land),false);

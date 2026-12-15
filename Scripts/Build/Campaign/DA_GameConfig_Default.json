@@ -1003,38 +1003,14 @@
     }
   },
   "SceneAssets": {
-    "A_C1_Idle_BoardInPlace": {
-      "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Animations/A_C1_Idle_BoardInPlace.A_C1_Idle_BoardInPlace"
-    },
-    "A_C1_Standby_BoardInPlace": {
-      "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Animations/A_C1_Standby_BoardInPlace.A_C1_Standby_BoardInPlace"
-    },
-    "A_C1_Walk_InPlace": {
-      "refPath": "/Game/Assets/Characters/Elysia/Opening20261108/Animations/A_C1_Walk_InPlace.A_C1_Walk_InPlace"
-    },
     "A_C2_Idle_Ultra_BoardInPlace": {
       "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/Animations/A_C2_Idle_Ultra_BoardInPlace.A_C2_Idle_Ultra_BoardInPlace"
     },
     "A_Corruption_Hit": {
       "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/Settlement20261109/A_Corruption_Hit.A_Corruption_Hit"
     },
-    "A_Corruption_Idle": {
-      "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/Settlement20261109/A_Corruption_Idle.A_Corruption_Idle"
-    },
-    "A_Corruption_Local_SitIdleLoop": {
-      "refPath": "/Game/Assets/Characters/ElysiaCorruption/Opening20261108/LocalMocap20261109/ReferencePose/A_Corruption_Local_SitIdleLoop.A_Corruption_Local_SitIdleLoop"
-    },
-    "A_Corruption_Local_WalkLoop": {
-      "refPath": "/Game/Assets/Characters/ElysiaCorruption/Opening20261108/LocalMocap20261109/ReferencePose/A_Corruption_Local_WalkLoop.A_Corruption_Local_WalkLoop"
-    },
-    "A_Corruption_Standby_BoardInPlace": {
-      "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/A_Corruption_Standby_BoardInPlace.A_Corruption_Standby_BoardInPlace"
-    },
     "A_Corruption_SummonWall_BoardCandidate": {
       "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/SourceWall20261108/A_Corruption_SummonWall_BoardCandidate.A_Corruption_SummonWall_BoardCandidate"
-    },
-    "A_Corruption_UncrossStand_NativeBase": {
-      "refPath": "/Game/Assets/Characters/ElysiaCorruption/Opening20261108/Animations/A_Corruption_UncrossStand_NativeBase.A_Corruption_UncrossStand_NativeBase"
     },
     "A_Elysia_Hit": {
       "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Animations/Settlement20261109/A_Elysia_Hit.A_Elysia_Hit"
@@ -1219,9 +1195,6 @@
     "SM_ElysianBoard_Circular7x7_RestoredDetail": {
       "refPath": "/Game/Assets/Environments/Board/Board7x7/SM_ElysianBoard_Circular7x7_RestoredDetail.SM_ElysianBoard_Circular7x7_RestoredDetail"
     },
-    "SM_Stage_ElysionC_Euro_Area_Stair_LOD0": {
-      "refPath": "/Game/Assets/Environments/HI3ElysiaDuelArena/Meshes/SM_Stage_ElysionC_Euro_Area_Stair_LOD0.SM_Stage_ElysionC_Euro_Area_Stair_LOD0"
-    },
     "SW_Corruption_Eternal_PV": {
       "refPath": "/Game/Assets/Shared/Audio/Endings20261110/SW_Corruption_Eternal_PV.SW_Corruption_Eternal_PV"
     },
@@ -1293,21 +1266,147 @@
     },
     "MI_ChessCellHighlight": {
       "refPath": "/Game/Assets/Environments/Board/Materials/MI_ChessCellHighlight.MI_ChessCellHighlight"
-    },
-    "LS_ElyMenuOpening": {
-      "refPath": "/Game/Blueprints/Game/MainMenu20261104/LS_ElyMenuOpening.LS_ElyMenuOpening"
-    },
-    "LS_ElyMenuIdle": {
-      "refPath": "/Game/Blueprints/Game/MainMenu20261104/LS_ElyMenuIdle.LS_ElyMenuIdle"
-    },
-    "LS_ElysianOpening": {
-      "refPath": "/Game/Blueprints/Game/Opening20261104/LS_ElysianOpening.LS_ElysianOpening"
     }
-  },
-  "MenuMap": {
-    "refPath": "/Game/Assets/Maps/Gameplay/L_ElyMainMenu.L_ElyMainMenu"
   },
   "CombatMap": {
     "refPath": "/Game/Assets/Maps/Gameplay/L_ElysianBoard_7x7.L_ElysianBoard_7x7"
+  },
+  "OpeningSequence": {
+    "refPath": "/Game/Blueprints/Game/Sequences/LS_EG_BoardOpening.LS_EG_BoardOpening"
+  },
+  "SettlementSequence": {
+    "refPath": "/Game/Blueprints/Game/Sequences/LS_EG_Settlement.LS_EG_Settlement"
+  },
+  "PlayerMaster": {
+    "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Elysia.DA_Hero_Elysia"
+  },
+  "EnemyMaster": {
+    "refPath": "/Game/Blueprints/Data/Heroes/DA_Boss_Corruption.DA_Boss_Corruption"
+  },
+  "TransformationMovie": {
+    "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Media/FMS_C2_Entry_Original20261107.FMS_C2_Entry_Original20261107"
+  },
+  "Finale": [
+    {
+      "movie": {
+        "refPath": "/Game/Blueprints/Game/Endings/MS_RealmNight.MS_RealmNight"
+      }
+    },
+    {
+      "voice": {
+        "refPath": "/Game/Assets/Shared/Audio/Endings20261110/SW_Elysia_Closing_01.SW_Elysia_Closing_01"
+      },
+      "animation": {
+        "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Animations/A_C1_Standby_BoardInPlace.A_C1_Standby_BoardInPlace"
+      },
+      "subtitle": "无论看多少次，「永世乐土」都是这么完美呢……",
+      "speaker": "爱莉希雅",
+      "closeUp": {
+        "x": 60,
+        "y": 480,
+        "z": 160
+      },
+      "fieldOfView": 45
+    },
+    {
+      "voice": {
+        "refPath": "/Game/Assets/Shared/Audio/Endings20261110/SW_Elysia_Closing_02.SW_Elysia_Closing_02"
+      },
+      "animation": {
+        "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Animations/A_C1_Standby_BoardInPlace.A_C1_Standby_BoardInPlace"
+      },
+      "subtitle": "直到最后，也一如初见。",
+      "speaker": "爱莉希雅",
+      "closeUp": {
+        "x": 60,
+        "y": 360,
+        "z": 160
+      },
+      "fieldOfView": 45
+    },
+    {
+      "voice": {
+        "refPath": "/Game/Assets/Shared/Audio/Endings20261110/SW_Elysia_Closing_03.SW_Elysia_Closing_03"
+      },
+      "animation": {
+        "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Animations/A_C1_Standby_BoardInPlace.A_C1_Standby_BoardInPlace"
+      },
+      "subtitle": "那么，就在一切的起点……",
+      "speaker": "爱莉希雅",
+      "closeUp": {
+        "x": 60,
+        "y": 360,
+        "z": 160
+      },
+      "fieldOfView": 45
+    },
+    {
+      "voice": {
+        "refPath": "/Game/Assets/Shared/Audio/Endings20261110/SW_Elysia_Closing_04.SW_Elysia_Closing_04"
+      },
+      "animation": {
+        "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Animations/A_C1_Standby_BoardInPlace.A_C1_Standby_BoardInPlace"
+      },
+      "subtitle": "为它划上一个最完美的句号吧？",
+      "speaker": "爱莉希雅",
+      "closeUp": {
+        "x": 60,
+        "y": 360,
+        "z": 160
+      },
+      "fieldOfView": 45
+    },
+    {
+      "movie": {
+        "refPath": "/Game/Blueprints/Game/Endings/MS_Flower.MS_Flower"
+      }
+    }
+  ],
+  "Title": {
+    "landing": {
+      "refPath": "/Game/Assets/Environments/HI3ElysiaDuelArena/Meshes/SM_Stage_ElysionC_Euro_Area_Stair_LOD0.SM_Stage_ElysionC_Euro_Area_Stair_LOD0"
+    },
+    "playerIdle": {
+      "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Animations/A_C1_Standby_BoardInPlace.A_C1_Standby_BoardInPlace"
+    },
+    "rivalIdle": {
+      "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/Settlement20261109/A_Corruption_Idle.A_Corruption_Idle"
+    },
+    "approach": {
+      "refPath": "/Game/Assets/Characters/ElysiaCorruption/Opening20261108/LocalMocap20261109/ReferencePose/A_Corruption_Local_WalkLoop.A_Corruption_Local_WalkLoop"
+    },
+    "approachStop": {
+      "refPath": "/Game/Assets/Characters/ElysiaCorruption/Opening20261108/LocalMocap20261109/ReferencePose/A_Corruption_Local_ApproachStop.A_Corruption_Local_ApproachStop"
+    },
+    "playerSpot": {
+      "x": -65,
+      "y": 3230,
+      "z": -1.3
+    },
+    "rivalSpot": {
+      "x": -150,
+      "y": 3100,
+      "z": -1.3
+    },
+    "cameraEye": {
+      "x": -70,
+      "y": 3360,
+      "z": 145
+    },
+    "cameraTarget": {
+      "x": -155,
+      "y": 3100,
+      "z": 115
+    },
+    "referenceScale": 1.3125,
+    "fieldOfView": 50,
+    "idleRate": 0.4,
+    "rivalYaw": 90,
+    "masterScale": 4.2,
+    "landingOffset": 1550,
+    "approachOffset": 600,
+    "stepSpeed": 95.4,
+    "brakeDistance": 516.4,
+    "brakeSeconds": 1.8
   }
 }

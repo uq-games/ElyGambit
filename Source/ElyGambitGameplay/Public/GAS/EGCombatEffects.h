@@ -29,6 +29,9 @@ struct ELYGAMBITGAMEPLAY_API FEGCombatEffects
     static void Signal(AEGChessUnit& Source,AEGChessUnit& Target,FGameplayTag Tag,float Magnitude=0.f,
         const UObject* Payload=nullptr);
     static void Cue(AEGChessUnit& Source,AEGChessUnit& Target,FGameplayTag Tag,float Magnitude=0.f,
-        TOptional<FVector> At={});
+        TOptional<FVector> At={},USceneComponent* Anchor=nullptr);
+    static bool StartCue(AEGChessUnit& Source,FGameplayTag Tag,const UObject& Owner,FVector Location,
+        float Magnitude,USceneComponent* Anchor=nullptr);
+    static void EndCue(AEGChessUnit& Source,FGameplayTag Tag);
     static bool SharesRound(const AEGChessUnit& Source,const AEGChessUnit& Target,bool bAllowDeadSource=false);
 };

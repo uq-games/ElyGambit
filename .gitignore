@@ -38,13 +38,6 @@
 *.partial
 *.log
 .venv/
-/Scripts/HotUpdate/MenuLive/public.bin
-/Scripts/HotUpdate/MenuLive/channel.json
-/Scripts/HotUpdate/MenuLive/objects/
-/Scripts/HotUpdate/MenuLive/releases/
-/Scripts/HotUpdate/MenuLive/dist/
-/Scripts/HotUpdate/MenuLive/build/
-/Scripts/HotUpdate/MenuLive/*.spec
 /.vsconfig
 # Local UE 5.8 migration archive. The manifest and source scripts stay on this machine.
 /Archive/UE58/

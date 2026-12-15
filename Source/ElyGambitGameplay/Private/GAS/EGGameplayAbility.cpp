@@ -5,6 +5,7 @@
 #include "Abilities/Tasks/AbilityTask_WaitGameplayEvent.h"
 #include "AbilitySystemComponent.h"
 #include "Animation/AnimMontage.h"
+#include "Animation/AnimInstance.h"
 #include "Board/EGBoardNavigationSubsystem.h"
 #include "Board/EGChessUnit.h"
 #include "Combat/EGBattleSubsystem.h"
@@ -142,6 +143,7 @@ void UEGGameplayAbility::ActivateAbility(FGameplayAbilitySpecHandle Handle,const
     PaidCost=0.f;
     PlayRate=1.f;
     Clip=nullptr;
+    MontageInstanceId=INDEX_NONE;
     ActiveRound=Actor ? Actor->Round() : FGuid();
     if (!InRound()) {StopCast(true);return;}
     Focus=SelectTarget(*Actor);
@@ -163,6 +165,12 @@ void UEGGameplayAbility::ActivateAbility(FGameplayAbilitySpecHandle Handle,const
     ActionIndex=NextIndex%FMath::Max(1,Rotation.Num());
     const bool bHasView=Actor->GetMesh()->GetAnimInstance()!=nullptr;
     Clip=bHasView ? SelectClip(Profile) : nullptr;
+    if (bHasView && !Clip)
+    {
+        UE_LOG(LogTemp,Error,TEXT("Missing action montage for %s (%s)"),*GetNameSafe(Actor->Spec().Definition),*Action().ToString());
+        StopCast(true);
+        return;
+    }
     PlayRate=RateFor(Clip);
     auto* Events=UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this,EGTags::EventAnim,nullptr,false,false);
     Events->EventReceived.AddDynamic(this,&UEGGameplayAbility::ReceiveEvent);
@@ -182,6 +190,9 @@ void UEGGameplayAbility::ActivateAbility(FGameplayAbilitySpecHandle Handle,const
         Timeout->OnFinish.AddDynamic(this,&UEGGameplayAbility::Watchdog);
         Timeout->ReadyForActivation();
         Montage->ReadyForActivation();
+        if (IsActive() && Actor->GetMesh()->GetAnimInstance())
+            if (auto* Current=Actor->GetMesh()->GetAnimInstance()->GetActiveInstanceForMontage(Clip))
+                MontageInstanceId=Current->GetInstanceID();
         return;
     }
     // A simulation with no rig still uses the identical GAS event/commit/cancellation path.
@@ -200,6 +211,11 @@ void UEGGameplayAbility::SimulatedImpact()
     if (!Clip && InRound()) FEGCombatEffects::Signal(*Unit(),*Unit(),SimulatedEvent(),1.f,this);
 }
 
+bool UEGGameplayAbility::OwnsMontage(const UAnimSequenceBase* Montage,int32 Instance) const
+{
+    return IsActive() && !bEnding && Clip && Montage==Clip && Instance!=INDEX_NONE && MontageInstanceId==Instance;
+}
+
 void UEGGameplayAbility::ReceiveEvent(FGameplayEventData Event)
 {
     auto* Actor=Unit();
@@ -207,7 +223,7 @@ void UEGGameplayAbility::ReceiveEvent(FGameplayEventData Event)
     if (Clip)
     {
         auto* ASC=Actor->GetAbilitySystemComponent();
-        if (Event.OptionalObject.Get()!=Clip || ASC->GetAnimatingAbility()!=this || ASC->GetCurrentMontage()!=Clip) return;
+        if (Event.OptionalObject.Get()!=Clip || ASC->GetAnimatingAbility()!=this || !IsValid(Event.OptionalObject2.Get())) return;
     }
     else if (Event.OptionalObject.Get()!=this) return;
     if (Event.EventTag==EGTags::EventCharge) {OnAdditionalEvent(Event);return;}

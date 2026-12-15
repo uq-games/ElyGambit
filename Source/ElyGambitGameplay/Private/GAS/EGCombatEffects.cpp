@@ -216,7 +216,7 @@ void FEGCombatEffects::Signal(AEGChessUnit& Source,AEGChessUnit& Target,FGamepla
     Source.GetAbilitySystemComponent()->HandleGameplayEvent(Tag,&SignalData);
 }
 
-void FEGCombatEffects::Cue(AEGChessUnit& Source,AEGChessUnit& Target,FGameplayTag Tag,float Magnitude,TOptional<FVector> At)
+void FEGCombatEffects::Cue(AEGChessUnit& Source,AEGChessUnit& Target,FGameplayTag Tag,float Magnitude,TOptional<FVector> At,USceneComponent* Anchor)
 {
     if (!Tag.IsValid() || !Target.Round().IsValid() || Source.Round()!=Target.Round()) return;
     FGameplayCueParameters Params;
@@ -226,5 +226,29 @@ void FEGCombatEffects::Cue(AEGChessUnit& Source,AEGChessUnit& Target,FGameplayTa
     Params.Location=At.Get(Target.GroundPosition());
     Params.RawMagnitude=Magnitude;
     Params.GameplayEffectLevel=Source.Spec().Level;
+    Params.TargetAttachComponent=Anchor;
     Target.GetAbilitySystemComponent()->ExecuteGameplayCue(Tag,Params);
+}
+
+bool FEGCombatEffects::StartCue(AEGChessUnit& Source,FGameplayTag Tag,const UObject& Owner,FVector Location,
+    float Magnitude,USceneComponent* Anchor)
+{
+    if (!Tag.IsValid() || !Source.IsFighting() || !Source.Round().IsValid()) return false;
+    FGameplayCueParameters Params;
+    Params.Instigator=&Source;
+    Params.EffectCauser=&Source;
+    Params.SourceObject=&Owner;
+    Params.Location=Location;
+    Params.TargetAttachComponent=Anchor;
+    Params.RawMagnitude=Magnitude;
+    Params.GameplayEffectLevel=Source.Spec().Level;
+    Source.GetAbilitySystemComponent()->AddGameplayCue(Tag,Params);
+    return true;
+}
+
+void FEGCombatEffects::EndCue(AEGChessUnit& Source,FGameplayTag Tag)
+{
+    auto* ASC=Source.GetAbilitySystemComponent();
+    if (Tag.IsValid() && IsValid(ASC) && ASC->HasMatchingGameplayTag(Tag))
+        ASC->RemoveGameplayCue(Tag);
 }

@@ -5,18 +5,11 @@
 
 /** Maps choose an orchestration entry point. No shop, UI, cutscene or combat state lives here. */
 UCLASS()
-class ELYGAMBITGAMEPLAY_API AEGMenuGameMode : public AGameModeBase
+class ELYGAMBITGAMEPLAY_API AEGCombatGameMode final : public AGameModeBase
 {
     GENERATED_BODY()
 public:
-    AEGMenuGameMode();
-};
-
-UCLASS()
-class ELYGAMBITGAMEPLAY_API AEGCombatGameMode final : public AEGMenuGameMode
-{
-    GENERATED_BODY()
-public:
+    AEGCombatGameMode();
     virtual void StartPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 };

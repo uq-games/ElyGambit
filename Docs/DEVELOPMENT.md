@@ -1,48 +1,29 @@
-# 开发与源码阅读
+# 在 UE 5.9 中构建和验证往世之弈
 
-## 公开范围
+## 工程依赖
 
-本仓库是 ElyGambit 当前工作树的精简代码展示快照，不携带原开发仓库的提交历史。游戏成品在 GitHub Release 单独提供。
+使用 Windows x64、Unreal Engine 5.9、对应的 Visual Studio C++ 工具链及 Windows SDK。项目使用 UE 5.9 头文件包含顺序和独立编译单元。运行模块与已启用的引擎插件见[工程描述](../ElyGambit.uproject)。[KawaiiPhysics](../Plugins/KawaiiPhysics/) 随工程提供，[许可证](../Plugins/KawaiiPhysics/LICENSE) 保留在插件目录。
 
-保留：运行时与编辑器 C++ 源码及构建规则、必要插件源码、插件自身的两个原生渲染 Shader、必要项目配置、第三方文本声明、Python 更新工具、测试和精选实机截图。
+仓库保存项目源码、配置、测试、战役数据和与实现配套的蓝图。角色模型、完整动画库、材质、音频、视频等内容需要另行取得合法授权并保持原有引用关系。仅克隆源码无法复现完整工程的 PIE 和打包验收。请勿提交本地编辑器偏好、签名私钥、生成目录或外部素材原件。
 
-不提供：`Content` 运行资产、`SourceArt` 制作原件、根 `Shaders` 外部派生实现、缓存和编译输出、素材提取工具、个人编辑器设置、MCP 配置、AI 会话附件、原项目内部历史文档。
+## 阅读顺序
 
-## 环境与依赖
+1. [Core](../Source/ElyGambitCore/) 定义主资产、原生标签、能力授予和跨模块契约。[战役源表](../Scripts/Build/Campaign/) 供编辑器同步与回读校验。游戏从 Asset Manager 发现主资产，运行时无需读取这些源表。
+2. [Gameplay](../Source/ElyGambitGameplay/) 持有经济、阵容、奖励、棋盘和战斗。准备与战斗沿用同一棋子实例。查看 [RunDirector](../Source/ElyGambitGameplay/Private/Run/EGRunDirectorSubsystem.cpp) 了解流程切换，再从 [DamageExecution](../Source/ElyGambitGameplay/Private/GAS/EGDamageExecutionCalculation.cpp) 跟到 [AttributeSet](../Source/ElyGambitGameplay/Private/GAS/EGAttributeSet.cpp)。
+3. [Presentation](../Source/ElyGambitPresentation/) 观察战斗事件，调度动画图、通知、Niagara、音频和序列。庭院主菜单、半圈开场和战斗共用地图，返回主菜单会重建世界。[UI](../Source/ElyGambitUI/) 与表现层分别依赖玩法和核心模块。
+4. [EGLivePatch](../Plugins/EGLivePatch/) 提供 1.0 签名配置。默认离线。只有在主菜单确认成功的修订才参与新局快照。[离线校验和密钥配置](../Scripts/LivePatch/README.md) 可独立于 UE 运行。
+5. [Editor](../Source/ElyGambitEditor/Private/Tests/) 用正式世界验证资源、战役、表现和清理。开发自动化不进入 Shipping。
 
-- 工程关联：**Unreal Engine 5.8**。
-- 目标规则使用 `BuildSettingsVersion.V7`、`EngineIncludeOrderVersion.Unreal5_8`。
-- 需要与该引擎版本兼容的 Windows C++ 工具链与 SDK；本次发布没有验证公开副本的具体工具链组合。
-- 游戏模块依赖 GameplayAbilities/Tags/Tasks、EnhancedInput、UMG/Slate、Niagara、AIModule、NavigationSystem、MediaAssets、MoviePlayer、LevelSequence、MovieScene、AudioMixer、RHI/RenderCore 等引擎模块。
-- [KawaiiPhysics](<../Plugins/KawaiiPhysics/>)：按本地当前源码快照提供，插件描述版本为 1.21.0；保留 [MIT 许可证](<../Plugins/KawaiiPhysics/LICENSE>)，不宣称与上游发布包逐字节相同。本快照不包含插件的完整编辑器 Python、资源和本地化目录。
-- [EGNativeRenderer](<../Plugins/EGNativeRenderer/>)：依赖 `Renderer/Private`、`Renderer/Internal` 和引擎私有 Shader。需要合法安装的匹配引擎提供相关实现，不随本仓库分发 Unreal Engine 源码，也不保证跨引擎版本兼容。
+## 本地复现
 
-## 公开副本做了什么调整
+从完整工程根目录运行 PowerShell。关闭本项目编辑器后运行离线构建和测试。若引擎另装在其他位置，请给两个 PowerShell 脚本传入 `-EngineRoot`。
 
-- 从 `DefaultEngine.ini` 删除 AndroidFileServer 和 PythonScriptPlugin 的本地工具配置段。
-- 不包含三份编辑器个人/工具偏好配置。
-- 在 [工程描述](<../ElyGambit.uproject>) 中禁用 `ModelContextProtocol`、`AllToolsets`。它们是本地编辑器辅助工具，不作为源码阅读的必要依赖。
-- 玩家端和内容发布端独立分发。仓库内的 [Python 测试](../Scripts/HotUpdate/README.md) 可脱离 UE 运行。
+```powershell
+python Scripts/Build/check_architecture.py --final
+python Scripts/LivePatch/test_livepatch.py -v
+./Scripts/Optimization/Run-Checks.ps1 -Steps Build,Tests -NullRHI -Tests 'ElyGambit.Contract.+ElyGambit.Architecture.+ElyGambit.SevenStage.PrimaryCampaign'
+./Scripts/Build/Test-CampaignPIE.ps1 -Seed 110500 -Route Unity
+./Scripts/Build/Test-CampaignPIE.ps1 -Seed 110500 -Route OriginFlower
+```
 
-## 阅读入口
-
-| 范围 | 入口 |
-|---|---|
-| 战斗与技能 | [AbilitySystem](<../Source/ElyGambit/Private/AbilitySystem/>)、[Skills](<../Source/ElyGambit/Private/Skills/>)、[Components](<../Source/ElyGambit/Private/Components/>) |
-| 局内流程 | [Game](<../Source/ElyGambit/Private/Game/>)、[Data](<../Source/ElyGambit/Private/Data/>) |
-| 棋盘部署 | [Placement](<../Source/ElyGambit/Private/Placement/>) |
-| UI 与交互 | [UI](<../Source/ElyGambit/Private/UI/>) |
-| 运行表现 | [Presentation](<../Source/ElyGambit/Private/Presentation/>) |
-| 自动化 | [运行时测试](<../Source/ElyGambit/Private/Tests/>)、[编辑器测试](<../Source/ElyGambitEditor/Private/Tests/>) |
-
-## 构建限制
-
-工程描述、配置和代码仍保留正式资产路径，例如主菜单地图和关卡数据。这些引用用于展示真实实现，不是已经提供的依赖。
-
-即使安装 UE 5.8 并生成工程文件，也**不保证当前公开快照能够完成编译、打开地图、运行自动化或打包**。部分测试通过真实地图加载 GameMode、Run 和敌人资产，不是独立的纯逻辑测试。这里没有通过删测试或换占位资产来制造“全部通过”的结果。
-
-恢复完整开发工程还需要另行取得并合法使用相应资源及其引用关系；本仓库不提供第三方游戏资源的抽取或补齐下载流程。若仅想游玩，请使用 [Windows Release](<https://github.com/uq-games/ElyGambit/releases/tag/v1.0.0-rc2>)。
-
-## 已知验证边界
-
-完整开发工程完成了 Win64 Shipping 构建和打包。最终菜单调整后复用已烘焙资源，实测主菜单连续更新至 2.0 和 3.0。棋盘截图来自前一轮相同配置的首关验证。未做七关自然通关或跨设备兼容性验收。公开仓库缺少完整工程依赖，不能将本地打包结果视为从 GitHub 全新克隆后的构建验证。
+静态检查核对依赖方向和已退役入口。无渲染测试覆盖公开契约、授予回收和资产引用。图形 PIE 从正式入口开始，保留实际寻路、攻击、技能、结算和选奖，输出日志、关卡记录和关键帧。用不同路线复核终局演出与变身期间的时钟。打包和实包操作应独立验证。

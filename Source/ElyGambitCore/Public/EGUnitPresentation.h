@@ -1,6 +1,9 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "GameplayTagContainer.h"
 #include "EGUnitPresentation.generated.h"
+class UCurveFloat;
+class UAnimInstance;
 class UStaticMesh;
 class USkeletalMesh;
 class UTexture2D;
@@ -17,6 +20,8 @@ struct ELYGAMBITCORE_API FEGActionAudio
 {
  GENERATED_BODY()
  UPROPERTY(EditAnywhere,BlueprintReadOnly) FName Node;
+ /** No matching sound notify in this action. Fire once at the authoritative release instead. */
+ UPROPERTY(EditAnywhere,BlueprintReadOnly) bool bOnRelease=false;
  UPROPERTY(EditAnywhere,BlueprintReadOnly) bool bUltimate=false;
  /** Spoken character lines are permitted only during an ultimate action. */
  UPROPERTY(EditAnywhere,BlueprintReadOnly) bool bVoice=false;
@@ -38,21 +43,52 @@ struct ELYGAMBITCORE_API FEGActionClip
  UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UAnimSequence> Animation;
  UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UAnimMontage> Montage;
 };
+UENUM(BlueprintType)
+enum class EEGAvatarPose : uint8 { Planning, Arrival, Idle, Walk, Run, Hit, Death, Settlement, Action };
+
+UENUM(BlueprintType)
+enum class EEGPartDriver : uint8 { Main, Follower, Graph, Socket };
+
 USTRUCT(BlueprintType)
-struct ELYGAMBITCORE_API FEGUnitAttachment
+struct ELYGAMBITCORE_API FEGMaterialTrack
 {
- GENERATED_BODY()
- UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UStaticMesh> Mesh;
- UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<USkeletalMesh> DeformableMesh;
- UPROPERTY(EditAnywhere,BlueprintReadOnly) FName Bone;
- UPROPERTY(EditAnywhere,BlueprintReadOnly) FTransform Offset;
- /** Optional animated weapon. Empty retains legacy poseable weapon behavior. */
- UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftClassPtr<UObject> AnimationClass;
- /** Asset-authored local transform includes import scale once; no runtime bone-scale inversion. */
- UPROPERTY(EditAnywhere,BlueprintReadOnly) bool bUseAssetBinding=false;
- UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UStaticMesh> NockedArrow;
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) int32 Slot=0;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UCurveFloat> Visibility;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UMaterialInterface> Material;
 };
 
+/** Local time is read from the owning montage. A part has no action clock or gameplay notifies. */
+USTRUCT(BlueprintType)
+struct ELYGAMBITCORE_API FEGPartTrack
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) FName Part;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) EEGPartDriver Driver=EEGPartDriver::Follower;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<USkeletalMesh> Mesh;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UAnimSequence> Sequence;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftClassPtr<UAnimInstance> AnimClass;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) FName Socket;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) FTransform Offset;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) float Start=0.f;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) float Duration=0.f;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) bool bLoop=false;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) bool bVisible=true;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UCurveFloat> Visibility;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) TMap<FName,TSoftObjectPtr<UCurveFloat>> Scalars;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) TArray<FEGMaterialTrack> Materials;
+};
+
+USTRUCT(BlueprintType)
+struct ELYGAMBITCORE_API FEGAvatarMotion
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) EEGAvatarPose Pose=EEGAvatarPose::Idle;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) FGameplayTag RequiredState;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UAnimMontage> Action;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UAnimSequence> Passive;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) TArray<FEGPartTrack> Tracks;
+};
 
 /** All references are soft. Neither the simulation nor the catalog loads a rig to query stats. */
 USTRUCT(BlueprintType)
@@ -71,11 +107,11 @@ struct ELYGAMBITCORE_API FEGUnitPresentationProfile
  UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Presentation|Audio") TSoftObjectPtr<USoundAttenuation> AudioAttenuation;
  UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Presentation|Audio") TSoftObjectPtr<USoundConcurrency> AudioConcurrency;
  UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Presentation") FName ProjectileSocket=TEXT("Bip001-L-Hand");
- UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Presentation") TArray<FEGUnitAttachment> Weapons;
+ UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Presentation") TArray<FEGAvatarMotion> Motions;
  UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Presentation") TArray<FName> HiddenPresentationBones;
  UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Presentation") TSoftObjectPtr<UStaticMesh> ProjectileMesh;
  UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Presentation") TSoftObjectPtr<USkeletalMesh> Mesh;
- UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Presentation") TSoftClassPtr<UObject> AnimationClass;
+ UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Presentation") TSoftClassPtr<UAnimInstance> AnimationClass;
  UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Presentation") TSoftObjectPtr<UAnimSequence> IdleAnimation;
  UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Presentation|Settlement") TSoftObjectPtr<UAnimSequence> SettlementIdleAnimation;
  UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Presentation") TSoftObjectPtr<UAnimSequence> WalkAnimation;
@@ -106,6 +142,10 @@ struct ELYGAMBITCORE_API FEGUnitPresentationProfile
  UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Presentation") float PresentationPickRadius=48.f;
  UPROPERTY(EditAnywhere,BlueprintReadOnly,Category="Presentation") FRotator PresentationRotation=FRotator(0,-90,0);
 
+    /** Reaction and part effects are data, never a branch on a unit id. */
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) FGameplayTag AccentCue;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) FGameplayTag ImpactCue;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) FName HitSoundNode;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<TSoftObjectPtr<UAnimSequence>> DeathVariations;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) TArray<TSoftObjectPtr<UAnimSequence>> SettlementVariations;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) TSoftObjectPtr<UAnimSequence> Entrance;

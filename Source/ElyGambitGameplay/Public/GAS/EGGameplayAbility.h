@@ -82,6 +82,9 @@ public:
     float PlaybackRate() const { return PlayRate; }
     FVector AimPoint() const { return Location; }
     UAnimMontage* ActiveClip() const { return Clip; }
+    /** Queued notifies may arrive during natural blend-out after Montage_IsActive becomes false. */
+    bool OwnsMontage(const UAnimSequenceBase* Montage,int32 Instance) const;
+
 
 protected:
     void ConfigureUltimate();
@@ -111,6 +114,7 @@ private:
     UFUNCTION() void MontageCompleted();
     UFUNCTION() void MontageInterrupted();
     UFUNCTION() void Watchdog();
+    int32 MontageInstanceId=INDEX_NONE;
     int32 NextIndex=0;
     float PaidCost=0.f;
     float PlayRate=1.f;

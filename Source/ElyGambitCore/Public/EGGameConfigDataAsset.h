@@ -7,6 +7,52 @@
 
 class USoundBase;
 class UEGRunDataAsset;
+class UEGHeroDataAsset;
+class UAnimSequence;
+class UStaticMesh;
+
+/** The authored landing in the board world. Poses are relative to the original stair, not global actors. */
+USTRUCT(BlueprintType)
+struct ELYGAMBITCORE_API FEGTitleScene
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UStaticMesh> Landing;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UAnimSequence> PlayerIdle;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UAnimSequence> RivalIdle;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UAnimSequence> Approach;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UAnimSequence> ApproachStop;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) FVector PlayerSpot=FVector::ZeroVector;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) FVector RivalSpot=FVector::ZeroVector;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) FVector CameraEye=FVector::ZeroVector;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) FVector CameraTarget=FVector::ZeroVector;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) float ReferenceScale=1.f;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) float FieldOfView=50.f;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) float IdleRate=.4f;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) float RivalYaw=90.f;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) float MasterScale=4.2f;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) float LandingOffset=1550.f;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) float ApproachOffset=600.f;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) float StepSpeed=95.4f;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) float BrakeDistance=516.f;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) float BrakeSeconds=1.8f;
+
+    bool IsValid() const;
+};
+
+
+/** A non-interactive cut or a voiced line at the player's station. Movies are MediaSource assets. */
+USTRUCT(BlueprintType)
+struct ELYGAMBITCORE_API FEGClosingBeat
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UObject> Movie;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<USoundBase> Voice;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) TSoftObjectPtr<UAnimSequence> Animation;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) FText Speaker;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) FText Subtitle;
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) FVector CloseUp=FVector(60,480,160);
+    UPROPERTY(EditAnywhere,BlueprintReadOnly) float FieldOfView=45.f;
+};
 
 /** Project defaults are ids, so a build may select a different catalog without recompiling. */
 UCLASS(Config=Game, DefaultConfig)
@@ -50,11 +96,15 @@ public:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) TMap<FName, FEGSoundBank> Audio;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) TMap<FName, TSoftObjectPtr<UObject>> SceneAssets;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) TMap<FName, TSoftClassPtr<UObject>> Screens;
-    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) TSoftObjectPtr<UWorld> MenuMap;
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) FEGTitleScene Title;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) TSoftObjectPtr<UWorld> CombatMap;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) TSoftObjectPtr<UObject> OpeningSequence;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) TSoftObjectPtr<UObject> SettlementSequence;
 
+    UPROPERTY(EditDefaultsOnly,BlueprintReadOnly) TSoftObjectPtr<UEGHeroDataAsset> PlayerMaster;
+    UPROPERTY(EditDefaultsOnly,BlueprintReadOnly) TSoftObjectPtr<UEGHeroDataAsset> EnemyMaster;
+    UPROPERTY(EditDefaultsOnly,BlueprintReadOnly) TSoftObjectPtr<UObject> TransformationMovie;
+    UPROPERTY(EditDefaultsOnly,BlueprintReadOnly) TArray<FEGClosingBeat> Finale;
     virtual FPrimaryAssetId GetPrimaryAssetId() const override;
     FSoftObjectPath Resolve(FName Key) const;
     bool Validate(FString& Error) const;
@@ -72,7 +122,6 @@ namespace EGGameData
     ELYGAMBITCORE_API FSoftObjectPath Resolve(FName Key);
     ELYGAMBITCORE_API FString Path(FName Key);
     ELYGAMBITCORE_API FName BoardMapName();
-    ELYGAMBITCORE_API FName MenuMapName();
     template<class T> T* Load(FName Key)
     {
         return Cast<T>(Resolve(Key).TryLoad());

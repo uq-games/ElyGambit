@@ -25,6 +25,7 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     virtual TStatId GetStatId() const override;
 
+    bool StartCampaign();
     bool BeginRun(const UEGRunDataAsset& Campaign, int32 RandomSeed, bool bBlocking = false);
     bool FinishOpening(FGuid ExpectedRun);
     bool BeginCombat();
