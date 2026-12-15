@@ -9426,7 +9426,8 @@
       },
       "Grant": "Currency",
       "GrantAmount": 3,
-      "ExtraRefreshes": 1
+      "ExtraRefreshes": 1,
+      "LastOfferStage": 2
     }
   },
   "AbilitySets/DA_Set_DuskStreet": {
@@ -9476,7 +9477,8 @@
             "tagName": "Unit.Hero.Aponia"
           }
         ]
-      }
+      },
+      "MinimumHeld": 2
     }
   },
   "AbilitySets/DA_Set_Kindred": {
@@ -9522,7 +9524,8 @@
             "tagName": "Unit.Hero.Mobius"
           }
         ]
-      }
+      },
+      "MinimumHeld": 2
     }
   },
   "AbilitySets/DA_Set_LastBanquet": {
@@ -9572,7 +9575,8 @@
             "tagName": "Unit.Hero.Elysia"
           }
         ]
-      }
+      },
+      "MinimumHeld": 2
     }
   }
 }

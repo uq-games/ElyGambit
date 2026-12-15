@@ -151,6 +151,7 @@ bool UEGStigmataDataAsset::Validate(FString& Error) const
         Icon.IsNull() || Artwork.IsNull() || GrantedAbilitySet.IsNull() ||
         (RouteType == EEGRewardType::Bond && Prerequisites.Num() < 2) ||
         ((Grant == EEGRunGrant::FuseDeployed || Grant == EEGRunGrant::Promote) && GrantCard.IsNull()) ||
+        MinimumHeld < 0 || MinimumHeld > Prerequisites.Num() || LastOfferStage < 1 ||
         GrantAmount < 0 || ExtraRefreshes < 0)
     {
         Error = TEXT("Invalid reward identity, description, art, prerequisites, grant or ability set.");

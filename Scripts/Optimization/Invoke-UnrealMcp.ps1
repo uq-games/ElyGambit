@@ -17,6 +17,17 @@ if($editor.Name -ne 'UnrealEditor.exe' -or $editor.CommandLine -notlike "*$proje
 $script:headers=@{Accept='application/json, text/event-stream'}
 $script:requestId=0
 function Invoke-Rpc([string]$Method,[hashtable]$Params,[switch]$Notification){
+    for ($attempt=0; ; ++$attempt) {
+        try {
+            return Invoke-EditorRpcOnce $Method $Params -Notification:$Notification
+        } catch {
+            # Only retry an explicit editor refusal before execution. Never replay on a timeout.
+            if ($attempt -ge 8 -or $_.Exception.Message -notlike '*Not run:*slow task*This call made no changes*') { throw }
+            Start-Sleep -Milliseconds ([Math]::Min(2000,200*($attempt+1)))
+        }
+    }
+}
+function Invoke-EditorRpcOnce([string]$Method,[hashtable]$Params,[switch]$Notification){
     $request=@{jsonrpc='2.0';method=$Method;params=$Params}
     if(!$Notification){$request.id=++$script:requestId}
     $response=Invoke-WebRequest -Uri "http://127.0.0.1:$McpPort/mcp" -Method Post -Headers $script:headers -ContentType 'application/json' -Body ($request|ConvertTo-Json -Depth 80 -Compress) -TimeoutSec 180

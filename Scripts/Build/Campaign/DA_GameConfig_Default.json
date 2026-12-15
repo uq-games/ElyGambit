@@ -803,7 +803,7 @@
     "CopyLevelBonusHigh": 2,
     "CopyLevelCap": 11,
     "PreparationRealSeconds": 45.0,
-    "BossNormalRealSeconds": 25.0,
+    "BossNormalRealSeconds": 60.0,
     "OvertimeRealSeconds": 15.0,
     "OvertimeSpeed": 1.5,
     "RefreshCost": 1,
@@ -812,7 +812,8 @@
     "HighCorruption": 70,
     "MaxCorruption": 200,
     "RoutePopulation": 9,
-    "FusionLevelMultiplier": 2
+    "FusionLevelMultiplier": 2,
+    "SettlementRealSeconds": 2.6
   },
   "Boss": {
     "LowHealthMultiplier": 0.75,
@@ -1081,119 +1082,11 @@
     "A_Elysia_Hit": {
       "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Animations/Settlement20261109/A_Elysia_Hit.A_Elysia_Hit"
     },
-    "CardSource_Aponia": {
-      "refPath": "/Game/Blueprints/Characters/Aponia/Data/DA_Card_Aponia.DA_Card_Aponia"
-    },
-    "CardSource_CollapsedHua": {
-      "refPath": "/Game/Blueprints/Characters/FuHua/FuSheng/Data/DA_Card_CollapsedHua.DA_Card_CollapsedHua"
-    },
-    "CardSource_Eden": {
-      "refPath": "/Game/Blueprints/Characters/Eden/Data/DA_Card_Eden.DA_Card_Eden"
-    },
-    "CardSource_Elysia": {
-      "refPath": "/Game/Blueprints/Characters/Elysia/Data/Combat20261025/DA_Card_Elysia.DA_Card_Elysia"
-    },
-    "CardSource_Griseo": {
-      "refPath": "/Game/Blueprints/Characters/Griseo/Data/DA_Card_Griseo.DA_Card_Griseo"
-    },
-    "CardSource_GriseoAdult": {
-      "refPath": "/Game/Blueprints/Characters/Griseo/Adult/Data/DA_Card_GriseoAdult.DA_Card_GriseoAdult"
-    },
-    "CardSource_Hua": {
-      "refPath": "/Game/Blueprints/Characters/FuHua/Data/DA_Card_Hua.DA_Card_Hua"
-    },
-    "CardSource_Human": {
-      "refPath": "/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Data/ThreeUnits20261101/DA_Card_Human.DA_Card_Human"
-    },
-    "CardSource_Mobius": {
-      "refPath": "/Game/Blueprints/Characters/Mobius/Data/DA_Card_Mobius.DA_Card_Mobius"
-    },
-    "CardSource_Pardo": {
-      "refPath": "/Game/Blueprints/Characters/Pardofelis/Data/DA_Card_Pardo.DA_Card_Pardo"
-    },
-    "CardSource_Sakura": {
-      "refPath": "/Game/Blueprints/Characters/Sakura/Data/DA_Card_Sakura.DA_Card_Sakura"
-    },
-    "CardSource_VillV": {
-      "refPath": "/Game/Blueprints/Characters/VillV/Data/DA_Card_VillV.DA_Card_VillV"
-    },
     "Cube": {
       "refPath": "/Engine/BasicShapes/Cube.Cube"
     },
     "Cylinder": {
       "refPath": "/Engine/BasicShapes/Cylinder.Cylinder"
-    },
-    "DA_Card_CollapsedHua": {
-      "refPath": "/Game/Blueprints/Characters/FuHua/FuSheng/Data/DA_Card_CollapsedHua.DA_Card_CollapsedHua"
-    },
-    "DA_Card_GriseoAdult": {
-      "refPath": "/Game/Blueprints/Characters/Griseo/Adult/Data/DA_Card_GriseoAdult.DA_Card_GriseoAdult"
-    },
-    "DA_Card_Human": {
-      "refPath": "/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Data/ThreeUnits20261101/DA_Card_Human.DA_Card_Human"
-    },
-    "DA_CollapsedHua": {
-      "refPath": "/Game/Blueprints/Characters/FuHua/FuSheng/Data/DA_CollapsedHua.DA_CollapsedHua"
-    },
-    "DA_Corruption": {
-      "refPath": "/Game/Blueprints/Characters/ElysiaCorruption/Data/ThreeUnits20261101/DA_Corruption.DA_Corruption"
-    },
-    "DA_Corruption_SKL02": {
-      "refPath": "/Game/Blueprints/Characters/ElysiaCorruption/Data/ThreeUnits20261101/Assemblies/DA_Corruption_SKL02.DA_Corruption_SKL02"
-    },
-    "DA_Corruption_SummonWall_Assembly": {
-      "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/SourceWall20261108/DA_Corruption_SummonWall_Assembly.DA_Corruption_SummonWall_Assembly"
-    },
-    "DA_EGVictoryEnding": {
-      "refPath": "/Game/Blueprints/Game/Endings/DA_EGVictoryEnding.DA_EGVictoryEnding"
-    },
-    "DA_Eden": {
-      "refPath": "/Game/Blueprints/Characters/Eden/Data/DA_Eden.DA_Eden"
-    },
-    "DA_Elysia": {
-      "refPath": "/Game/Blueprints/Characters/Elysia/Data/Combat20261025/DA_Elysia.DA_Elysia"
-    },
-    "DA_Hua": {
-      "refPath": "/Game/Blueprints/Characters/FuHua/Data/DA_Hua.DA_Hua"
-    },
-    "DA_Mobius_Basic01_Accent_V2": {
-      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic01_Accent_V2.DA_Mobius_Basic01_Accent_V2"
-    },
-    "DA_Mobius_Basic01_Source_V2": {
-      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic01_Source_V2.DA_Mobius_Basic01_Source_V2"
-    },
-    "DA_Mobius_Basic02_Accent_V2": {
-      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic02_Accent_V2.DA_Mobius_Basic02_Accent_V2"
-    },
-    "DA_Mobius_Basic02_Extra_Source_V2": {
-      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic02_Extra_Source_V2.DA_Mobius_Basic02_Extra_Source_V2"
-    },
-    "DA_Mobius_Basic02_Triple_Source_V2": {
-      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic02_Triple_Source_V2.DA_Mobius_Basic02_Triple_Source_V2"
-    },
-    "DA_Mobius_Basic03_Accent_V2": {
-      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic03_Accent_V2.DA_Mobius_Basic03_Accent_V2"
-    },
-    "DA_Mobius_Basic04_Accent_V2": {
-      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic04_Accent_V2.DA_Mobius_Basic04_Accent_V2"
-    },
-    "DA_Mobius_Basic04_Source_V2": {
-      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_Basic04_Source_V2.DA_Mobius_Basic04_Source_V2"
-    },
-    "DA_Mobius_EmpoweredImpact_Accent_V2": {
-      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_EmpoweredImpact_Accent_V2.DA_Mobius_EmpoweredImpact_Accent_V2"
-    },
-    "DA_Mobius_UltimateImpact_Accent_V2": {
-      "refPath": "/Game/Assets/Characters/Mobius/FXs/Workshop20261102/Effects/DA_Mobius_UltimateImpact_Accent_V2.DA_Mobius_UltimateImpact_Accent_V2"
-    },
-    "DA_Monster_Melee": {
-      "refPath": "/Game/Blueprints/Characters/Enemies/Melee/Data/DA_Monster_Melee.DA_Monster_Melee"
-    },
-    "DA_Monster_Ranged": {
-      "refPath": "/Game/Blueprints/Characters/Enemies/Ranged/Data/DA_Monster_Ranged.DA_Monster_Ranged"
-    },
-    "DA_Pardo": {
-      "refPath": "/Game/Blueprints/Characters/Pardofelis/Data/DA_Pardo.DA_Pardo"
     },
     "MI_ChessPlacementRing": {
       "refPath": "/Game/Assets/Environments/Board/Materials/MI_ChessPlacementRing.MI_ChessPlacementRing"
@@ -1438,137 +1331,20 @@
     "Sphere": {
       "refPath": "/Engine/BasicShapes/Sphere.Sphere"
     },
-    "UnitSource_Aponia": {
-      "refPath": "/Game/Blueprints/Characters/Aponia/Data/DA_Aponia.DA_Aponia"
+    "MI_ChessBoardGhost": {
+      "refPath": "/Game/Assets/Environments/Board/Materials/MI_ChessBoardGhost.MI_ChessBoardGhost"
     },
-    "UnitSource_Can": {
-      "refPath": "/Game/Blueprints/Characters/Pardofelis/Summons/Can/Data/DA_Can.DA_Can"
+    "MI_ChessCellHighlight": {
+      "refPath": "/Game/Assets/Environments/Board/Materials/MI_ChessCellHighlight.MI_ChessCellHighlight"
     },
-    "UnitSource_Chest": {
-      "refPath": "/Game/Blueprints/Characters/Enemies/Melee/Data/DA_Monster_Melee.DA_Monster_Melee"
+    "LS_ElyMenuOpening": {
+      "refPath": "/Game/Blueprints/Game/MainMenu20261104/LS_ElyMenuOpening.LS_ElyMenuOpening"
     },
-    "UnitSource_CollapsedHua": {
-      "refPath": "/Game/Blueprints/Characters/FuHua/FuSheng/Data/DA_CollapsedHua.DA_CollapsedHua"
+    "LS_ElyMenuIdle": {
+      "refPath": "/Game/Blueprints/Game/MainMenu20261104/LS_ElyMenuIdle.LS_ElyMenuIdle"
     },
-    "UnitSource_Corruption": {
-      "refPath": "/Game/Blueprints/Characters/ElysiaCorruption/Data/ThreeUnits20261101/DA_Corruption.DA_Corruption"
-    },
-    "UnitSource_Eden": {
-      "refPath": "/Game/Blueprints/Characters/Eden/Data/DA_Eden.DA_Eden"
-    },
-    "UnitSource_Elysia": {
-      "refPath": "/Game/Blueprints/Characters/Elysia/Data/Combat20261025/DA_Elysia.DA_Elysia"
-    },
-    "UnitSource_Eye": {
-      "refPath": "/Game/Blueprints/Characters/Enemies/Ranged/Data/DA_Monster_Ranged.DA_Monster_Ranged"
-    },
-    "UnitSource_Flower": {
-      "refPath": "/Game/Blueprints/Characters/Enemies/Support/Data/DA_Monster_Support.DA_Monster_Support"
-    },
-    "UnitSource_Griseo": {
-      "refPath": "/Game/Blueprints/Characters/Griseo/Data/DA_Griseo.DA_Griseo"
-    },
-    "UnitSource_GriseoAdult": {
-      "refPath": "/Game/Blueprints/Characters/Griseo/Adult/Data/DA_GriseoAdult.DA_GriseoAdult"
-    },
-    "UnitSource_Hua": {
-      "refPath": "/Game/Blueprints/Characters/FuHua/Data/DA_Hua.DA_Hua"
-    },
-    "UnitSource_Human": {
-      "refPath": "/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Data/ThreeUnits20261101/DA_Human.DA_Human"
-    },
-    "UnitSource_Knight": {
-      "refPath": "/Game/Blueprints/Characters/Griseo/Summons/Knight/Data/DA_Knight.DA_Knight"
-    },
-    "UnitSource_Mobius": {
-      "refPath": "/Game/Blueprints/Characters/Mobius/Data/DA_Mobius.DA_Mobius"
-    },
-    "UnitSource_Pardo": {
-      "refPath": "/Game/Blueprints/Characters/Pardofelis/Data/DA_Pardo.DA_Pardo"
-    },
-    "UnitSource_Sakura": {
-      "refPath": "/Game/Blueprints/Characters/Sakura/Data/DA_Sakura.DA_Sakura"
-    },
-    "UnitSource_Spore": {
-      "refPath": "/Game/Blueprints/Characters/Enemies/Support/Data/DA_Monster_Support.DA_Monster_Support"
-    },
-    "UnitSource_VillV": {
-      "refPath": "/Game/Blueprints/Characters/VillV/Data/DA_VillV.DA_VillV"
-    },
-    "UnitSource_VillV_Cannon": {
-      "refPath": "/Game/Blueprints/Characters/VillV/Data/DualDevices/DA_VillV_Cannon.DA_VillV_Cannon"
-    },
-    "UnitSource_VillV_Gatling": {
-      "refPath": "/Game/Blueprints/Characters/VillV/Data/DualDevices/DA_VillV_Gatling.DA_VillV_Gatling"
-    },
-    "WBP_HeroSkillTooltip": {
-      "refPath": "/Game/Blueprints/UI/Widgets/Board/WBP_HeroSkillTooltip.WBP_HeroSkillTooltip_C"
-    },
-    "WBP_ShopCard": {
-      "refPath": "/Game/Blueprints/UI/Widgets/Board/WBP_ShopCard.WBP_ShopCard_C"
-    },
-    "WBP_UnitVitals": {
-      "refPath": "/Game/Blueprints/UI/Widgets/WBP_UnitVitals.WBP_UnitVitals_C"
-    },
-    "UnitData_Aponia": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Aponia.DA_Hero_Aponia"
-    },
-    "UnitData_CollapsedHua": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_CollapsedHua.DA_Hero_CollapsedHua"
-    },
-    "UnitData_Eden": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Eden.DA_Hero_Eden"
-    },
-    "UnitData_Elysia": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Elysia.DA_Hero_Elysia"
-    },
-    "UnitData_Griseo": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Griseo.DA_Hero_Griseo"
-    },
-    "UnitData_GriseoAdult": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_GriseoAdult.DA_Hero_GriseoAdult"
-    },
-    "UnitData_Hua": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Hua.DA_Hero_Hua"
-    },
-    "UnitData_ElysiaHerrscherOfHuman": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Human.DA_Hero_Human"
-    },
-    "UnitData_Mobius": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Mobius.DA_Hero_Mobius"
-    },
-    "UnitData_Pardo": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Pardo.DA_Hero_Pardo"
-    },
-    "UnitData_Sakura": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Sakura.DA_Hero_Sakura"
-    },
-    "UnitData_VillV": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_VillV.DA_Hero_VillV"
-    },
-    "UnitData_Monster_Melee": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Monster_Chest.DA_Monster_Chest"
-    },
-    "UnitData_Monster_Ranged": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Monster_Eye.DA_Monster_Eye"
-    },
-    "UnitData_Monster_Support": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Monster_Spore.DA_Monster_Spore"
-    },
-    "UnitData_Can": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Summon_Can.DA_Summon_Can"
-    },
-    "UnitData_Knight": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Summon_Knight.DA_Summon_Knight"
-    },
-    "UnitData_VillV_Gatling": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Device_VillV_Gatling.DA_Device_VillV_Gatling"
-    },
-    "UnitData_VillV_Cannon": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Device_VillV_Cannon.DA_Device_VillV_Cannon"
-    },
-    "UnitData_ElysiaCorruption": {
-      "refPath": "/Game/Blueprints/Data/Heroes/DA_Boss_Corruption.DA_Boss_Corruption"
+    "LS_ElysianOpening": {
+      "refPath": "/Game/Blueprints/Game/Opening20261104/LS_ElysianOpening.LS_ElysianOpening"
     }
   },
   "MenuMap": {

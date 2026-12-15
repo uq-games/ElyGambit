@@ -20,7 +20,7 @@ bool FEGBalance::Validate(FString& Error) const
         return false;
     }
     if (!(DefenseConstant > 0.f) || !FMath::IsFinite(DefenseConstant) || !FMath::IsWithinInclusive(InitialHeroMana, 0.f, 1.f) ||
-        !(PreparationRealSeconds > 0.f && OvertimeSpeed >= 1.f && OvertimeRealSeconds > 0.f && BossNormalRealSeconds > 0.f) ||
+        !(PreparationRealSeconds > 0.f && OvertimeSpeed >= 1.f && OvertimeRealSeconds > 0.f && BossNormalRealSeconds > 0.f && SettlementRealSeconds > 0.f) ||
         HelixCharges <= 0 || WisdomAttacks <= 0 || DaybreakDuration <= 0.f || SetsunaCooldown <= 0.f)
     {
         Error = TEXT("Invalid combat, reward or clock tuning.");

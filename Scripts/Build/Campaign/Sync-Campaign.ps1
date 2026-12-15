@@ -25,16 +25,7 @@ function Invoke-EGAssetTool([string]$SetName,[string]$Operation,[hashtable]$Data
         $discovered[$full]=($desc.content[0].text | ConvertFrom-Json -Depth 70).toolsets.$full.tools.name
     }
     if ($discovered[$full] -notcontains "$full.$Operation") { throw "Missing $Operation" }
-    for ($attempt=0; ; ++$attempt) {
-        try {
-            $out=Invoke-Rpc 'tools/call' @{name='call_tool';arguments=@{toolset_name=$full;tool_name=$Operation;arguments=$Data}}
-            break
-        } catch {
-            # Do not replay a mutation unless MCP explicitly says it did not run.
-            if ($attempt -ge 5 -or $_.Exception.Message -notlike '*Not run:*slow task*This call made no changes*') { throw }
-            Start-Sleep -Seconds 3
-        }
-    }
+    $out=Invoke-Rpc 'tools/call' @{name='call_tool';arguments=@{toolset_name=$full;tool_name=$Operation;arguments=$Data}}
     ($out.content[0].text | ConvertFrom-Json -Depth 60).returnValue
 }
 

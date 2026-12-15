@@ -58,7 +58,8 @@ struct ELYGAMBITCORE_API FEGBalance
 
     UPROPERTY(EditAnywhere, BlueprintReadOnly) float OvertimeSpeed = 1.5f;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) float OvertimeRealSeconds = 15.f;
-    UPROPERTY(EditAnywhere, BlueprintReadOnly) float BossNormalRealSeconds = 25.f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float BossNormalRealSeconds = 60.f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly) float SettlementRealSeconds = 2.6f;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) float PreparationRealSeconds = 45.f;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 RefreshCost = 1;
     UPROPERTY(EditAnywhere, BlueprintReadOnly) int32 ShopSlots = 4;

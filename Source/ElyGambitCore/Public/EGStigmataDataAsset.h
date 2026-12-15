@@ -24,6 +24,8 @@ public:
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta=(AssetBundles="Presentation")) TSoftObjectPtr<UTexture2D> Artwork;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta=(AssetBundles="Combat")) TSoftObjectPtr<UEGAbilitySet> GrantedAbilitySet;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) FGameplayTagContainer Prerequisites;
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta=(ClampMin=0)) int32 MinimumHeld = 0;
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta=(ClampMin=1)) int32 LastOfferStage = 6;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) EEGRunGrant Grant = EEGRunGrant::None;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) TSoftObjectPtr<UEGCardDataAsset> GrantCard;
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly) int32 GrantAmount = 0;
