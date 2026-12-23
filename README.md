@@ -2,7 +2,9 @@
 
 基于 Unreal Engine 5.9 的单机自走棋，《崩坏3》往世乐土非官方同人作品。
 
-**[下载 Windows 试玩版 · 711.52 MiB](https://github.com/uq-games/ElyGambit/releases/download/v1.0.0-ue59-final/ElyGambit-1.0.0-ue59-final-Win64.zip)**　·　[版本说明与校验](https://github.com/uq-games/ElyGambit/releases/tag/v1.0.0-ue59-final)　·　[实机图集](Docs/Showcase/README.md)
+**Windows 试玩版 · 711.52 MiB**　·　[版本说明与校验](https://github.com/uq-games/ElyGambit/releases/tag/v1.0.0-ue59-final)　·　[实机图集](Docs/Showcase/README.md)
+
+**[百度网盘下载](https://pan.baidu.com/s/19d8ZcpJkX-KEdlIiVwzMOQ?pwd=87vz)**（提取码 `87vz`）　·　[GitHub 直接下载](https://github.com/uq-games/ElyGambit/releases/download/v1.0.0-ue59-final/ElyGambit-1.0.0-ue59-final-Win64.zip)
 
 完整解压 ZIP，双击最外层的 `ElyGambit.exe` 即可离线游玩，无需安装虚幻引擎。
 
