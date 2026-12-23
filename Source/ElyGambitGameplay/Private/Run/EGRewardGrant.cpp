@@ -12,14 +12,13 @@ bool UEGStigmataSubsystem::PlanGrant(const UEGRunDataAsset& Run, const UEGStigma
 {
 	auto* Board = GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>()->Board();
 	const auto* Set = Reward.GrantedAbilitySet.Get();
-	if (!IsValid(Board) || GetWorld()->bIsTearingDown || !Set || !Set->CanGrant() ||
-		Set->SourceTag != Reward.StigmataTag)
+	if (!IsValid(Board) || GetWorld()->bIsTearingDown || !Set || !Set->Matches(Reward) || !Set->CanGrant())
 	{
 		return false;
 	}
 	if (Reward.Grant == EEGRunGrant::None)
 	{
-		return !Set->HasDomain(EEGGrantDomain::Claim);
+		return true;
 	}
 	auto* ASC = NewObject<UEGRewardGrantASC>(Board, NAME_None, RF_Transient);
 	ASC->SetIsReplicated(false);

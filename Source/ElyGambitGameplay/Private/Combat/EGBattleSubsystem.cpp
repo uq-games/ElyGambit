@@ -3,6 +3,7 @@
 #include "Board/EGBoardNavigationSubsystem.h"
 #include "Board/EGChessBoard.h"
 #include "Board/EGChessUnit.h"
+#include "Board/EGUnitSpawnBatch.h"
 #include "Combat/EGUnitAIComponent.h"
 #include "Combat/EGCombatObject.h"
 #include "Engine/World.h"
@@ -11,32 +12,7 @@
 #include "EGGameplayTags.h"
 #include "GAS/EGCombatEffects.h"
 
-AEGChessUnit* UEGBattleSubsystem::SpawnTransient(const FEGUnitSpec& Spec)
-{
-	auto* Board = GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>()->Board();
-	if (!Board || !Spec.IsValid() || !Board->IsCell(Spec.Cell) || GetWorld()->bIsTearingDown)
-	{
-		return nullptr;
-	}
-	FActorSpawnParameters Params;
-	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	Params.ObjectFlags |= RF_Transient;
-	UClass* Class = AEGChessUnit::ClassFor(*Spec.Definition);
-	if (!Class)
-	{
-		return nullptr;
-	}
-	auto* Unit =
-		GetWorld()->SpawnActor<AEGChessUnit>(Class, Board->CellToWorld(Spec.Cell), FRotator::ZeroRotator, Params);
-	if (!IsValid(Unit))
-	{
-		return nullptr;
-	}
-	Unit->SetActorHiddenInGame(true);
-	return Unit;
-}
-
-bool UEGBattleSubsystem::Queue(TEGWriteKey<UEGRunDirectorSubsystem>, const TArray<FEGUnitSpec>& Enemies)
+bool UEGBattleSubsystem::Queue(TEGWriteKey<UEGRunDirectorSubsystem>, TArray<FEGUnitSpec> Enemies)
 {
 	if (Running() || Queued.Num() || Participants.Num() || Enemies.Num() == 0)
 	{
@@ -45,7 +21,7 @@ bool UEGBattleSubsystem::Queue(TEGWriteKey<UEGRunDirectorSubsystem>, const TArra
 	const auto Valid = [](const FEGUnitSpec& Spec)
 	{
 		const auto* Grants = Spec.Definition ? Spec.Definition->AbilitySet.Get() : nullptr;
-		return Grants && Grants->CanGrant();
+		return Grants && Grants->Matches(*Spec.Definition) && Grants->CanGrant();
 	};
 	for (auto* Unit : GetWorld()->GetSubsystem<UEGEconomySubsystem>()->BoardUnits())
 	{
@@ -61,21 +37,29 @@ bool UEGBattleSubsystem::Queue(TEGWriteKey<UEGRunDirectorSubsystem>, const TArra
 			return false;
 		}
 	}
-	auto Plan = Enemies;
-	if (!PrepareEncounter(Plan))
+	if (!PrepareEncounter(Enemies))
 	{
 		return false;
 	}
-	Queued = MoveTemp(Plan);
+	Queued = MoveTemp(Enemies);
 	return true;
 }
 
 bool UEGBattleSubsystem::Activate(AEGChessUnit& Unit, FEGUnitSpec Spec)
 {
 	auto* Grid = GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>()->Board();
+	if (!Grid || !Running() || !IsValid(&Unit))
+	{
+		return false;
+	}
 	Spec.RoundId = CurrentRound;
 	Unit.OnLeaving.AddUObject(this, &UEGBattleSubsystem::HandleLeaving);
 	Unit.StartRound(TEGWriteKey<UEGBattleSubsystem>(), Spec, Grid->CellToWorld(Spec.Cell));
+	// StartRound broadcasts OnChanged. Never grant a set to a departed avatar.
+	if (!IsValid(&Unit) || !Running() || CurrentRound != Spec.RoundId || Unit.Round() != Spec.RoundId)
+	{
+		return false;
+	}
 	if (Spec.Id == Spec.CreditId)
 	{
 		auto& Entry = Totals.FindOrAdd(Spec.Id);
@@ -132,14 +116,15 @@ bool UEGBattleSubsystem::Start(TEGWriteKey<UEGRunDirectorSubsystem>, int32 Stage
 	Participants.Append(Temporary);
 	for (auto* Ally : Allies)
 	{
-		if (!Activate(*Ally, Ally->Spec()))
+		if (!IsValid(Ally) || !Activate(*Ally, Ally->Spec()))
 		{
 			return false;
 		}
 	}
 	for (int32 I = 0; I < Queued.Num(); ++I)
 	{
-		if (!Activate(*Temporary[I], Queued[I]))
+		if (!Temporary.IsValidIndex(I) || !IsValid(Temporary[I]) || Temporary[I]->Id() != Queued[I].Id ||
+			!Activate(*Temporary[I], Queued[I]))
 		{
 			return false;
 		}
@@ -296,50 +281,70 @@ AEGChessUnit* UEGBattleSubsystem::SpawnSummon(AEGChessUnit& Owner, UEGHeroDataAs
 	{
 		return nullptr;
 	}
-	auto* Unit = SpawnTransient(Spec);
-	if (!Unit)
+	const FGuid ExpectedRound = CurrentRound;
+	FEGUnitSpawnBatch Batch(*Grid);
+	auto* Unit = Batch.Spawn(Spec);
+	// Spawn observers can retire the owner or the round before the new actor
+	// has a membership or a GAS lease. The batch owns it until both succeed.
+	if (!Unit || CurrentRound != ExpectedRound || !Running() || !IsValid(&Owner) || !Owner.IsFighting() ||
+		Owner.Round() != ExpectedRound || !Participants.Contains(&Owner))
 	{
 		return nullptr;
 	}
 	Temporary.Add(Unit);
 	Participants.Add(Unit);
-	if (!Activate(*Unit, Spec) || !Unit->ActivateSets(TEGWriteKey<UEGBattleSubsystem>()))
+	if (!Activate(*Unit, Spec) || !IsValid(Unit) || !Unit->ActivateSets(TEGWriteKey<UEGBattleSubsystem>()) ||
+		!IsValid(Unit) || !Running() || CurrentRound != ExpectedRound || Unit->Round() != ExpectedRound)
 	{
-		Unit->Destroy();
 		return nullptr;
 	}
+	Batch.Commit();
 	OnEntered.Broadcast(*Unit);
-	return Unit;
+	return IsValid(Unit) && Running() && CurrentRound == ExpectedRound && Unit->Round() == ExpectedRound
+			   ? Unit
+			   : nullptr;
 }
 
 void UEGBattleSubsystem::Tick(float DeltaTime)
 {
-	if (!Running() || bPaused || DeltaTime <= 0.f)
+	if (!Running() || bPaused || !FMath::IsFinite(DeltaTime) || DeltaTime <= 0.f)
 	{
 		return;
 	}
+	// A listener can leave the battle and start another one on this same
+	// subsystem. Never spend any remaining work of this frame on that round.
+	const FGuid FrameRound = CurrentRound;
+	const auto CanContinue = [&]() { return CurrentRound == FrameRound && Running() && !bPaused; };
 	Seconds += DeltaTime;
 	OnSimulationStep.Broadcast(DeltaTime);
-	if (!Running() || bPaused)
+	if (!CanContinue())
 	{
 		return;
 	}
-	const auto ObjectsForFrame = RoundObjects;
+	const TArray<TObjectPtr<AEGCombatObject>, TInlineAllocator<16>> ObjectsForFrame(RoundObjects);
 	for (AEGCombatObject* Object : ObjectsForFrame)
 	{
 		if (IsValid(Object))
 		{
 			Object->Advance(TEGWriteKey<UEGBattleSubsystem>(), DeltaTime);
+			if (!CanContinue())
+			{
+				return;
+			}
 		}
 	}
 	RoundObjects.RemoveAll([](const auto& Object) { return !IsValid(Object); });
 	// Decide on a snapshot. Abilities can add summons and remove actors during their own activation.
-	const auto Frame = Participants;
+	const TArray<TObjectPtr<AEGChessUnit>, TInlineAllocator<24>> Frame(Participants);
 	for (AEGChessUnit* Unit : Frame)
 	{
 		if (IsValid(Unit) && Unit->IsFighting())
 		{
 			Unit->Brain()->Decide(*this, DeltaTime);
+			if (!CanContinue())
+			{
+				return;
+			}
 		}
 	}
 	if (!bCheckVictory)
@@ -363,13 +368,14 @@ void UEGBattleSubsystem::Tick(float DeltaTime)
 			bOpponent = true;
 		}
 	}
-	if (!bPlayer || !bOpponent)
-	{
-		const bool bWon = bPlayer && !bOpponent;
-		Resolve(bWon, bWon ? LastFallenEnemy : LastFallenAlly);
-	}
+	const bool bWon = bPlayer && !bOpponent;
+	const auto LastDefeat = bWon ? LastFallenEnemy : LastFallenAlly;
 	LastFallenAlly.Reset();
 	LastFallenEnemy.Reset();
+	if (!bPlayer || !bOpponent)
+	{
+		Resolve(bWon, LastDefeat);
+	}
 }
 
 FEGRoundReceipt UEGBattleSubsystem::EmptyDefeat(TEGWriteKey<UEGRunDirectorSubsystem>, int32 Stage)
@@ -403,11 +409,20 @@ void UEGBattleSubsystem::Resolve(bool bWon, TOptional<FVector> LastDefeat)
 	{
 		return;
 	}
+	const FGuid Finishing = CurrentRound;
 	bResolving = true;
 	ReleaseInterlude(Interlude);
+	if (CurrentRound != Finishing)
+	{
+		return;
+	}
 	ClearObjects();
+	if (CurrentRound != Finishing)
+	{
+		return;
+	}
 	FEGRoundReceipt Result;
-	Result.RoundId = CurrentRound;
+	Result.RoundId = Finishing;
 	Result.Stage = Number;
 	Result.bWon = bWon;
 	if (LastDefeat.IsSet())
@@ -440,6 +455,10 @@ void UEGBattleSubsystem::Resolve(bool bWon, TOptional<FVector> LastDefeat)
 			}
 		}
 		Unit->FinishRound(TEGWriteKey<UEGBattleSubsystem>());
+		if (CurrentRound != Finishing)
+		{
+			return;
+		}
 	}
 	OnResolved.Broadcast(Result);
 }

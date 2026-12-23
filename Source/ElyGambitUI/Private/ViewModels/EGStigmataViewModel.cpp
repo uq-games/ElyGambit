@@ -8,7 +8,7 @@
 #include "Run/EGStigmataSubsystem.h"
 #include "ViewModels/EGViewText.h"
 
-FEGSignetChoice UEGStigmataViewModel::Describe(FName Id, bool bOwned) const
+FEGSignetChoice UEGStigmataViewModel::Describe(FName Id, bool bOwned, const FEGRewardLineup& Lineup) const
 {
 	FEGSignetChoice Item;
 	const auto& Flow = Session().Director();
@@ -25,13 +25,12 @@ FEGSignetChoice UEGStigmataViewModel::Describe(FName Id, bool bOwned) const
 		Item.ImprintStart = ImprintTime;
 	}
 	Item.bRoute = Data->RouteType == EEGRewardType::Route;
-	Item.bEffective = UEGStigmataSubsystem::IsEffective(*Data, Session().Economy().Party());
+	Item.bEffective = Lineup.IsEffective(*Data);
 	Item.Name = Data->DisplayName;
 	Item.Category = Data->Category;
 	Item.Description = Data->RichDescription;
 	Item.Icon = Data->Icon.Get();
 	Item.Artwork = Data->Artwork.Get();
-	const auto& Party = Session().Economy().Party();
 	if (Item.bRoute)
 	{
 		Item.Category = FText::FromString(Item.Category.ToString().Replace(TEXT(" · "), TEXT("  ")));
@@ -42,7 +41,6 @@ FEGSignetChoice UEGStigmataViewModel::Describe(FName Id, bool bOwned) const
 	}
 	else if (Data->RouteType == EEGRewardType::Bond)
 	{
-		const auto Deployed = Party.Tags(true);
 		TArray<FString> Status;
 		for (const auto& Tag : Data->Prerequisites)
 		{
@@ -50,7 +48,7 @@ FEGSignetChoice UEGStigmataViewModel::Describe(FName Id, bool bOwned) const
 			{
 				if (Card && Card->HeroAsset && Card->HeroAsset->HeroTag == Tag)
 				{
-					const bool bPresent = Deployed.HasTagExact(Tag);
+					const bool bPresent = Lineup.Deployed.HasTagExact(Tag);
 					Item.Members.Add(Card->DisplayName);
 					Item.Present.Add(bPresent);
 					Status.Add(Card->DisplayName.ToString() + (bPresent ? TEXT(" ✓") : TEXT(" ×")));
@@ -64,7 +62,7 @@ FEGSignetChoice UEGStigmataViewModel::Describe(FName Id, bool bOwned) const
 	else if (Data->Grant == EEGRunGrant::Promote)
 	{
 		const auto* Base = Data->GrantCard.Get();
-		if (Base && Base->HeroAsset && !Party.Tags(false).HasTagExact(Base->HeroAsset->HeroTag))
+		if (Base && Base->HeroAsset && !Lineup.Held.HasTagExact(Base->HeroAsset->HeroTag))
 		{
 			Item.Availability = FText::Format(FText::FromString(TEXT("持有{0}后自动升变")), Base->DisplayName);
 		}
@@ -88,6 +86,7 @@ void UEGStigmataViewModel::Read()
 	const auto& Service = Session().Stigmata();
 	const auto& Offer = Service.Offer();
 	const auto& Current = Service.Read();
+	const FEGRewardLineup Lineup(Session().Economy().Party());
 	OfferRun = Flow.RunId();
 	OfferRevision = Offer.Revision;
 	Owned.Reset();
@@ -97,11 +96,11 @@ void UEGStigmataViewModel::Read()
 	UE_MVVM_SET_PROPERTY_VALUE(DetailVisible, ESlateVisibility::Collapsed);
 	for (const auto Id : Current.Acquired)
 	{
-		Owned.Add(Describe(Id, true));
+		Owned.Add(Describe(Id, true, Lineup));
 	}
 	if (!Current.Route.IsNone())
 	{
-		Owned.Add(Describe(Current.Route, true));
+		Owned.Add(Describe(Current.Route, true, Lineup));
 	}
 	UE_MVVM_SET_PROPERTY_VALUE(OwnedLabel, FText::FromString(FString::Printf(TEXT("已获刻印  %d"), Owned.Num())));
 	UE_MVVM_SET_PROPERTY_VALUE(StripVisible, EGView::Group(!Owned.IsEmpty()));
@@ -109,14 +108,14 @@ void UEGStigmataViewModel::Read()
 	{
 		for (const auto Id : Flow.Run()->RewardIds(true))
 		{
-			Routes.Add(Describe(Id, Service.Owns(Id)));
+			Routes.Add(Describe(Id, Service.Owns(Id), Lineup));
 		}
 	}
 	if (Flow.Phase() == EEGRunPhase::Reward && Offer.RunId == OfferRun)
 	{
 		for (const auto Id : Offer.Ids)
 		{
-			Candidates.Add(Describe(Id, false));
+			Candidates.Add(Describe(Id, false, Lineup));
 		}
 	}
 	UE_MVVM_SET_PROPERTY_VALUE(Title, FText::FromString(Offer.bRoutes ? TEXT("选择终局刻印") : TEXT("选择刻印")));

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameplayCueManager.h"
+#include "Presentation/EGEncounterAssets.h"
 #include "EGScenePreload.generated.h"
 
 class UNiagaraSystem;
@@ -74,7 +75,7 @@ private:
 #endif
 	TArray<FSoftObjectPath> Queued;
 	TArray<FSoftObjectPath> Resident;
-	TSet<FSoftObjectPath> Requested;
+	FEGPreloadHistory History;
 	FSoftObjectPath MenuRun;
 	bool bMenu = false;
 	bool bCatalogLoaded = false;

@@ -1,6 +1,5 @@
 #include "Presentation/EGScenePreload.h"
 
-#include "AbilitySystemGlobals.h"
 #include "EGAssetReferences.h"
 #include "EGGameConfigDataAsset.h"
 #include "EGHeroDataAsset.h"
@@ -8,7 +7,6 @@
 #include "EGStigmataDataAsset.h"
 #include "Engine/AssetManager.h"
 #include "Engine/World.h"
-#include "GameplayCueSet.h"
 #include "GameFramework/WorldSettings.h"
 #include "Game/EGChessPlayerController.h"
 #include "Misc/ScopeExit.h"
@@ -154,78 +152,7 @@ namespace
 		}
 	}
 #endif
-
-	struct FEncounterAssets
-	{
-		FPathsSet Paths;
-		FPathsSet Notifies;
-		TSet<FGameplayTag> Cues;
-		TSet<const UEGHeroDataAsset*> Forms;
-
-		void Add(const UEGAbilitySet* Set)
-		{
-			if (Set)
-			{
-				for (const auto& Pair : Set->Cues)
-				{
-					Cues.Add(Pair.Value);
-				}
-			}
-		}
-
-		void Add(const UEGHeroDataAsset* Form, bool bOffer = false)
-		{
-			if (!Form || Forms.Contains(Form))
-			{
-				return;
-			}
-			Forms.Add(Form);
-			// Cue notify CDOs own the actual Niagara systems. The profile also has a
-			// reference gallery which includes unused alternatives, not runtime dispatch.
-			auto P = Form->PresentationProfile;
-			if (const auto* Trail = P.Effects.Find(TEXT("Glide")))
-			{
-				Paths.Add(Trail->ToSoftObjectPath());
-			}
-			P.Effects.Reset();
-			P.FormArtwork.Reset(); // The HUD uses CardArtwork and Portrait.
-			EGAssetReferences::CollectStruct(P, Paths);
-			if (!bOffer)
-			{
-				Cues.Add(P.AccentCue);
-				Cues.Add(P.ImpactCue);
-				Add(Form->AbilitySet.Get());
-			}
-			for (const auto& Child : Form->SummonUnits)
-			{
-				Add(Child.Get(), bOffer);
-			}
-		}
-
-		void IncludeNotifies(bool bRewards, bool bPrepareScripts = false)
-		{
-			auto* Manager = UAbilitySystemGlobals::Get().GetGameplayCueManager();
-			const auto* Library = Manager ? Manager->GetRuntimeCueSet() : nullptr;
-			if (!Library)
-			{
-				return;
-			}
-			for (const auto& Entry : Library->GameplayCueData)
-			{
-				const auto Tag = Entry.GameplayCueTag;
-				const auto Name = Tag.ToString();
-				if ((bPrepareScripts && (Name.StartsWith(TEXT("GameplayCue.Hero.")) ||
-										 Name.StartsWith(TEXT("GameplayCue.Boss.")))) ||
-					Name.StartsWith(TEXT("GameplayCue.Board.")) || Cues.Contains(Tag) ||
-					Name.StartsWith(TEXT("GameplayCue.Combat.")) || Name.StartsWith(TEXT("GameplayCue.Monster.")) ||
-					(bRewards && Name.StartsWith(TEXT("GameplayCue.Reward."))))
-				{
-					Notifies.Add(Entry.GameplayCueNotifyObj);
-				}
-			}
-		}
-	};
-}
+} // namespace
 
 void UEGScenePreload::PrimeMenu(UEGRunDirectorSubsystem& InDirector, UEGRunResourceSubsystem& InStream)
 {
@@ -259,15 +186,15 @@ void UEGScenePreload::AdvanceTitle()
 	if (!Config) return;
 	if (TitleQueue.IsEmpty())
 	{
-		FEncounterAssets First;
+		if (TitleBatch > 2 || (TitleBatch && !bCatalogLoaded))
+		{
+			return;
+		}
+		FEGEncounterAssets First(History);
 		if (!TitleBatch)
 		{
 			AddShowdown(*Config, First.Paths);
 			First.IncludeNotifies(false);
-		}
-		else if (!bCatalogLoaded || TitleBatch > 2)
-		{
-			return;
 		}
 		else if (TitleBatch == 1)
 		{
@@ -289,9 +216,7 @@ void UEGScenePreload::AdvanceTitle()
 		}
 		++TitleBatch;
 		First.Paths.Append(First.Notifies);
-		First.Paths.Remove(FSoftObjectPath());
-		First.Paths = First.Paths.Difference(Requested);
-		Requested.Append(First.Paths);
+		History.RetainNew(First.Paths);
 		TitleQueue = First.Paths.Array();
 		UE_LOG(LogTemp, Display, TEXT("EG title prefetch batch=%d paths=%d"), TitleBatch, TitleQueue.Num());
 		return;
@@ -332,7 +257,7 @@ void UEGScenePreload::Refresh(bool bAllowOffers)
 	bCheckedOffers = bOffers;
 	const auto& Rules = *Campaign->Stage(Stage);
 	const auto& Config = *EGGameData::Config();
-	FEncounterAssets Next;
+	FEGEncounterAssets Next(History);
 	if (!bBoardReady)
 	{
 		// Start the first encounter with the camera, so immediate start is not a second loading screen.
@@ -435,13 +360,11 @@ void UEGScenePreload::Refresh(bool bAllowOffers)
 
 void UEGScenePreload::Request(TSet<FSoftObjectPath> Paths)
 {
-	Paths.Remove(FSoftObjectPath());
-	Paths = Paths.Difference(Requested);
+	History.RetainNew(Paths);
 	if (Paths.IsEmpty())
 	{
 		return;
 	}
-	Requested.Append(Paths);
 	if (!bPreparing)
 	{
 		Started = FPlatformTime::Seconds();

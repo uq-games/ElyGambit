@@ -1,9 +1,20 @@
 #include "EGAbilitySet.h"
 #include "EGGameplayTags.h"
+#include "EGHeroDataAsset.h"
+#include "EGStigmataDataAsset.h"
 
 #include "Abilities/GameplayAbility.h"
 #include "AbilitySystemComponent.h"
 #include "GameplayEffect.h"
+#include "Misc/ScopeExit.h"
+
+namespace
+{
+	EEGGrantDomain DomainOf(const FEGAbilityGrant& Grant)
+	{
+		return Grant.InputTag == EGTags::AbilityClaim ? EEGGrantDomain::Claim : EEGGrantDomain::Combat;
+	}
+} // namespace
 
 bool FEGAbilitySetHandles::ActivateGrantedAbilities()
 {
@@ -16,7 +27,7 @@ bool FEGAbilitySetHandles::ActivateGrantedAbilities()
 	auto Pending = MoveTemp(ActivateOnGrant);
 	for (const auto Handle : Pending)
 	{
-		if (!ASC->FindAbilitySpecFromHandle(Handle) || !ASC->TryActivateAbility(Handle, false))
+		if (!IsValid(ASC) || !ASC->FindAbilitySpecFromHandle(Handle) || !ASC->TryActivateAbility(Handle, false))
 		{
 			return false;
 		}
@@ -51,15 +62,43 @@ void FEGAbilitySetHandles::TakeFromAbilitySystem(UAbilitySystemComponent& ASC)
 	ASC.RemoveLooseGameplayTags(GrantedTags);
 }
 
+bool UEGAbilitySet::Matches(const UEGHeroDataAsset& Hero) const
+{
+	return SourceTag.IsValid() && SourceTag == Hero.HeroTag && HasDomain(EEGGrantDomain::Combat) &&
+		   !HasDomain(EEGGrantDomain::Claim);
+}
+
+bool UEGAbilitySet::Matches(const UEGStigmataDataAsset& Reward) const
+{
+	if (!SourceTag.IsValid() || SourceTag != Reward.StigmataTag ||
+		HasDomain(EEGGrantDomain::Combat) != (Reward.Scope != EEGRewardScope::ClaimOnly))
+	{
+		return false;
+	}
+	// A transactional grant must have exactly one self-starting claim ability.
+	// It runs on the short-lived claim ASC, never on the deployed hero.
+	bool bHasClaim = false;
+	for (const auto& Grant : Abilities)
+	{
+		if (DomainOf(Grant) == EEGGrantDomain::Claim)
+		{
+			if (bHasClaim || !Grant.bActivateOnGrant)
+			{
+				return false;
+			}
+			bHasClaim = true;
+		}
+	}
+	return bHasClaim == (Reward.Grant != EEGRunGrant::None);
+}
+
 bool UEGAbilitySet::HasDomain(EEGGrantDomain Domain) const
 {
 	if (Domain == EEGGrantDomain::Combat && (!Effects.IsEmpty() || !OwnedTags.IsEmpty()))
 	{
 		return true;
 	}
-	return Abilities.ContainsByPredicate(
-		[Domain](const auto& Grant)
-		{ return (Grant.InputTag == EGTags::AbilityClaim) == (Domain == EEGGrantDomain::Claim); });
+	return Abilities.ContainsByPredicate([Domain](const auto& Grant) { return DomainOf(Grant) == Domain; });
 }
 
 bool UEGAbilitySet::CanGrant() const
@@ -99,7 +138,7 @@ bool UEGAbilitySet::CanGrant() const
 bool UEGAbilitySet::GiveToAbilitySystem(UAbilitySystemComponent& ASC, FEGAbilitySetHandles& Out, bool bDeferActivation,
 										EEGGrantDomain Domain) const
 {
-	if (Out.IsBound() || !ASC.IsOwnerActorAuthoritative() || !ASC.GetAvatarActor() ||
+	if (Out.IsBound() || !ASC.IsOwnerActorAuthoritative() || !IsValid(ASC.GetAvatarActor()) ||
 		ASC.GetNetMode() != NM_Standalone || !HasDomain(Domain) || !CanGrant())
 	{
 		return false;
@@ -107,6 +146,15 @@ bool UEGAbilitySet::GiveToAbilitySystem(UAbilitySystemComponent& ASC, FEGAbility
 	FEGAbilitySetHandles Pending;
 	Pending.Owner = &ASC;
 	Pending.Set = this;
+	bool bCommitted = false;
+	ON_SCOPE_EXIT
+	{
+		if (!bCommitted)
+		{
+			Pending.TakeFromAbilitySystem(ASC);
+		}
+	};
+
 	if (Domain == EEGGrantDomain::Combat)
 	{
 		Pending.Tags = OwnedTags;
@@ -115,7 +163,7 @@ bool UEGAbilitySet::GiveToAbilitySystem(UAbilitySystemComponent& ASC, FEGAbility
 	ASC.AddLooseGameplayTags(Pending.Tags);
 	for (const auto& Grant : Abilities)
 	{
-		if ((Grant.InputTag == EGTags::AbilityClaim) != (Domain == EEGGrantDomain::Claim))
+		if (DomainOf(Grant) != Domain)
 		{
 			continue;
 		}
@@ -127,7 +175,6 @@ bool UEGAbilitySet::GiveToAbilitySystem(UAbilitySystemComponent& ASC, FEGAbility
 		const auto Handle = ASC.GiveAbility(Spec);
 		if (!Handle.IsValid())
 		{
-			Pending.TakeFromAbilitySystem(ASC);
 			return false;
 		}
 		Pending.Abilities.Add(Handle);
@@ -136,33 +183,30 @@ bool UEGAbilitySet::GiveToAbilitySystem(UAbilitySystemComponent& ASC, FEGAbility
 			Pending.ActivateOnGrant.Add(Handle);
 		}
 	}
-	for (const auto& Effect : Effects)
+	if (Domain == EEGGrantDomain::Combat)
 	{
-		if (Domain != EEGGrantDomain::Combat)
+		for (const auto& Effect : Effects)
 		{
-			break;
+			auto Context = ASC.MakeEffectContext();
+			Context.AddSourceObject(this);
+			const auto Spec = ASC.MakeOutgoingSpec(Effect.Get(), 1.f, Context);
+			if (!Spec.IsValid())
+			{
+				return false;
+			}
+			const auto Handle = ASC.ApplyGameplayEffectSpecToSelf(*Spec.Data);
+			if (!Handle.IsValid())
+			{
+				return false;
+			}
+			Pending.Effects.Add(Handle);
 		}
-		auto Context = ASC.MakeEffectContext();
-		Context.AddSourceObject(this);
-		const auto Spec = ASC.MakeOutgoingSpec(Effect.Get(), 1.f, Context);
-		if (!Spec.IsValid())
-		{
-			Pending.TakeFromAbilitySystem(ASC);
-			return false;
-		}
-		const auto Handle = ASC.ApplyGameplayEffectSpecToSelf(*Spec.Data);
-		if (!Handle.IsValid())
-		{
-			Pending.TakeFromAbilitySystem(ASC);
-			return false;
-		}
-		Pending.Effects.Add(Handle);
 	}
 	if (!bDeferActivation && !Pending.ActivateGrantedAbilities())
 	{
-		Pending.TakeFromAbilitySystem(ASC);
 		return false;
 	}
 	Out = MoveTemp(Pending);
+	bCommitted = true;
 	return true;
 }

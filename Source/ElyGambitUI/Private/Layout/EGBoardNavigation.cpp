@@ -5,6 +5,7 @@
 #include "Engine/World.h"
 #include "Game/EGChessPlayerController.h"
 #include "Layout/EGRootLayoutWidget.h"
+#include "Misc/CoreDelegates.h"
 #include "Run/EGEconomySubsystem.h"
 #include "Run/EGRunDirectorSubsystem.h"
 #include "Screens/EGBoardScreens.h"
@@ -24,13 +25,72 @@ void UEGViewModelSubsystem::RefreshBoard()
 		ActiveRun = Director().RunId();
 		Model<UEGBattleStatsViewModel>()->Reset();
 	}
-	bChangedInventory = false;
+	PendingRefresh = EInventoryRefresh::Party;
 	Model<UEGMatchViewModel>()->Read();
-	Model<UEGStigmataViewModel>()->Read();
+	RefreshInventory();
 	Model<UEGResultsViewModel>()->Read();
+	Model<UEGBossStatusViewModel>()->Read();
+}
+
+void UEGViewModelSubsystem::RefreshInventory()
+{
+	const auto Scope = PendingRefresh;
+	PendingRefresh = EInventoryRefresh::None;
+	if (Scope == EInventoryRefresh::Party)
+	{
+		Model<UEGStigmataViewModel>()->Read();
+	}
+	// Both sets of card widgets carry the transaction revision, even when
+	// the only visible change was locking the shop or collecting gold.
 	Model<UEGEconomyViewModel>()->Read();
 	Model<UEGHandViewModel>()->Read();
-	Model<UEGBossStatusViewModel>()->Read();
+}
+
+void UEGViewModelSubsystem::QueueBoardRefresh()
+{
+	// Slate can finish a drop after this world's tick. Don't remove the drop
+	// target or rebuild its lists while Slate is still dispatching the event.
+	if (!BoardRefresh.IsValid() && Root && !bClosing && !bTravelling)
+	{
+		BoardRefresh = FCoreDelegates::OnEndFrame.AddUObject(this, &ThisClass::FlushBoardInput);
+	}
+}
+
+void UEGViewModelSubsystem::CancelBoardRefresh()
+{
+	if (BoardRefresh.IsValid())
+	{
+		FCoreDelegates::OnEndFrame.Remove(BoardRefresh);
+		BoardRefresh.Reset();
+	}
+}
+
+void UEGViewModelSubsystem::FlushBoardInput()
+{
+	CancelBoardRefresh();
+	const auto* World = GetWorld();
+	if (bClosing || bTravelling || !Root || !World || World->bIsTearingDown)
+	{
+		return;
+	}
+	if (PendingRefresh != EInventoryRefresh::None && !World->IsPaused() && Scene() &&
+		Scene()->State() == EEGSceneState::Board)
+	{
+		const auto Phase = Director().Phase();
+		if (Phase == EEGRunPhase::Preparation || Phase == EEGRunPhase::Combat)
+		{
+			RefreshInventory();
+		}
+	}
+	// A rejected drop has no trade notification. Do not dismiss a new drag
+	// that started before the previous release could be processed.
+	if (Root && Player() && !Player()->IsDragging())
+	{
+		if (auto* Drag = Cast<UEGDragFeedback>(Root->Active(EGTags::UILayerOverlay)))
+		{
+			Drag->DeactivateWidget();
+		}
+	}
 }
 
 void UEGViewModelSubsystem::RecordTrade(int64 Revision, EEGOrder Order)
@@ -39,7 +99,13 @@ void UEGViewModelSubsystem::RecordTrade(int64 Revision, EEGOrder Order)
 	{
 		return;
 	}
-	bChangedInventory = true;
+	const bool bTradeOnly = Order == EEGOrder::Collect || Order == EEGOrder::LockShop ||
+							Order == EEGOrder::Refresh || Order == EEGOrder::Reorder;
+	if (PendingRefresh != EInventoryRefresh::Party)
+	{
+		PendingRefresh = bTradeOnly ? EInventoryRefresh::Trade : EInventoryRefresh::Party;
+	}
+	QueueBoardRefresh();
 	FName Sound;
 	switch (Order)
 	{
@@ -155,12 +221,14 @@ EEGDropZone UEGViewModelSubsystem::ResolveDrop(FVector2D Pixel, FEGOrder& Order)
 	return HUD->ResolveDrop(Pixel, Order) ? EEGDropZone::Order : EEGDropZone::Board;
 }
 
-void UEGViewModelSubsystem::TrackDrag(const FEGOrder* Intent, FVector2D Pixel, FVector CursorWorldPoint)
+void UEGViewModelSubsystem::TrackDrag(const FEGDragPreview* Preview)
 {
-	if (bClosing || !Root)
+	if (bClosing || !Root || (Preview && (!Player() || !Player()->IsDragging())))
 	{
 		return;
 	}
+	const FEGOrder* Intent = Preview ? &Preview->Intent : nullptr;
+	const FVector2D Pixel = Preview ? Preview->Pixel : FVector2D::ZeroVector;
 	auto* Hand = Model<UEGHandViewModel>();
 	const bool bStart = Intent && !Hand->bDragging;
 	DragPoint = Pixel;
@@ -190,16 +258,16 @@ void UEGViewModelSubsystem::TrackDrag(const FEGOrder* Intent, FVector2D Pixel, F
 		Show(TEXT("DragFeedback"));
 		PlayUI(TEXT("Drag"));
 	}
-	if (Intent)
+	if (!Preview)
 	{
-		if (auto* Feedback = Cast<UEGDragFeedback>(Root->Active(EGTags::UILayerOverlay)))
-		{
-			int32 Gain = 0;
-			const auto* Merge = Economy().MergeTarget(*Intent, &Gain);
-			Feedback->ShowMerge(Merge ? Economy().Unit(Merge->Id) : nullptr, Gain);
-			Feedback->SetTokenVisible(Intent->Cell.X < 0 || (Merge && Intent->Cell != Merge->Cell));
-			Feedback->Track(Pixel);
-		}
+		QueueBoardRefresh();
+		return;
+	}
+	if (auto* Feedback = Cast<UEGDragFeedback>(Root->Active(EGTags::UILayerOverlay)))
+	{
+		Feedback->ShowMerge(Preview->MergeUnit.Get(), Preview->Gain);
+		Feedback->SetTokenVisible(Intent->Cell.X < 0 || (Preview->IsMerge() && !Preview->OverTarget()));
+		Feedback->Track(Pixel);
 	}
 }
 
@@ -210,10 +278,9 @@ void UEGViewModelSubsystem::BoardTick(float DeltaTime)
 	{
 		return;
 	}
-	// Don't rebuild a list while it is dispatching its own pointer release.
-	if (bChangedInventory)
+	if (BoardRefresh.IsValid() || PendingRefresh != EInventoryRefresh::None)
 	{
-		RefreshBoard();
+		FlushBoardInput();
 	}
 	auto* Match = Model<UEGMatchViewModel>();
 	Match->Tick();
@@ -224,10 +291,6 @@ void UEGViewModelSubsystem::BoardTick(float DeltaTime)
 		if (Player() && Player()->IsDragging())
 		{
 			Drag->Track(DragPoint);
-		}
-		else
-		{
-			Drag->DeactivateWidget();
 		}
 	}
 	else if (Match->MessageVisible != ESlateVisibility::Collapsed)

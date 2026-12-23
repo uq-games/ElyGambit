@@ -11,6 +11,8 @@ class UGameplayAbility;
 class UGameplayEffect;
 class UAbilitySystemComponent;
 class UEGAbilitySet;
+class UEGHeroDataAsset;
+class UEGStigmataDataAsset;
 
 /** One lease per application. Removing a lease cannot remove another set's grant or loose tag. */
 USTRUCT()
@@ -77,6 +79,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
 	TMap<FName, FVector> Tiers;
 
+	// Validate the authored binding separately from class resolution. Editor
+	// validation and already-streamed gameplay must enforce identical domains.
+	bool Matches(const UEGHeroDataAsset& Hero) const;
+	bool Matches(const UEGStigmataDataAsset& Reward) const;
 	bool HasDomain(EEGGrantDomain Domain) const;
 	bool CanGrant() const;
 	bool GiveToAbilitySystem(UAbilitySystemComponent& ASC, FEGAbilitySetHandles& Handles, bool bDeferActivation = false,

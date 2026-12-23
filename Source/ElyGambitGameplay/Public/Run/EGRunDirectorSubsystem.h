@@ -27,7 +27,7 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	virtual TStatId GetStatId() const override;
 
-	#if WITH_DEV_AUTOMATION_TESTS
+#if WITH_DEV_AUTOMATION_TESTS
 	bool SeedSignetPIE();
 	bool OfferForReviewPIE(FName Requested);
 	bool ExtendEffectReviewPIE();
@@ -45,7 +45,10 @@ public:
 	bool Choose(FName Id, int64 OfferRevision);
 	bool RetryFinal();
 	bool Restart(int32 NewSeed);
+	// A stop requested by a synchronous listener is drained at the end of
+	// the outermost publication, before the public command returns.
 	void StopRun();
+	class FPublication;
 
 	EEGRunPhase Phase() const { return CurrentPhase; }
 	bool CanEditBoard() const;
@@ -73,10 +76,13 @@ public:
 
 private:
 	using FKey = TEGWriteKey<UEGRunDirectorSubsystem>;
-	void Loaded(bool bReady);
+	void Loaded(bool bReady, FGuid ExpectedRun);
+	void PollQueuedCombat();
+	bool CommitCombat(FEGInventory&& Candidate);
 	void RefreshEncounter();
-	void InventoryChanged(int64 Revision, EEGOrder Order);
-	void ChangePhase(EEGRunPhase Next);
+	void DeploymentChanged();
+	bool ChangePhase(EEGRunPhase Next);
+	void RetireRun();
 	void ReceiveResult(const FEGRoundReceipt& Result);
 	void Settle(const FEGRoundReceipt& Result);
 	void RestoreSpeed();
@@ -109,6 +115,7 @@ private:
 	int32 OpeningGold = 0;
 	int32 DisplayedSecond = INDEX_NONE;
 	bool bChanging = false;
+	bool bStopRequested = false;
 	bool bCombatQueued = false;
 	bool bVictory = false;
 	TOptional<float> PreviousDilation;

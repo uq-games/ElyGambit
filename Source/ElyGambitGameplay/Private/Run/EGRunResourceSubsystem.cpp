@@ -2,7 +2,6 @@
 
 #include "EGAbilitySet.h"
 #include "EGGameConfigDataAsset.h"
-#include "EGGameplayTags.h"
 #include "EGHeroDataAsset.h"
 #include "EGStigmataDataAsset.h"
 #include "EGRunDataAsset.h"
@@ -78,29 +77,12 @@ void UEGRunResourceSubsystem::Complete(uint64 RequestId)
 		else if (const auto* Form = Cast<UEGHeroDataAsset>(Object))
 		{
 			const auto* Set = Form->AbilitySet.Get();
-			bValid = Set && Set->SourceTag == Form->HeroTag && Set->HasDomain(EEGGrantDomain::Combat) &&
-					 !Set->HasDomain(EEGGrantDomain::Claim);
+			bValid = Set && Set->Matches(*Form);
 		}
 		else if (const auto* Reward = Cast<UEGStigmataDataAsset>(Object))
 		{
 			const auto* Set = Reward->GrantedAbilitySet.Get();
-			bValid = Set && Set->SourceTag == Reward->StigmataTag &&
-					 Set->HasDomain(EEGGrantDomain::Claim) == (Reward->Grant != EEGRunGrant::None) &&
-					 Set->HasDomain(EEGGrantDomain::Combat) == (Reward->Scope != EEGRewardScope::ClaimOnly);
-			if (bValid && Reward->Grant != EEGRunGrant::None)
-			{
-				int32 Claims = 0;
-				for (const auto& Entry : Set->Abilities)
-				{
-					if (Entry.InputTag != EGTags::AbilityClaim)
-					{
-						continue;
-					}
-					++Claims;
-					bValid &= Entry.bActivateOnGrant;
-				}
-				bValid = bValid && Claims == 1;
-			}
+			bValid = Set && Set->Matches(*Reward);
 		}
 		if (bValid)
 		{

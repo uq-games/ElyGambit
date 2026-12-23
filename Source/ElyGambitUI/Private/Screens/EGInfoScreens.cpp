@@ -1,7 +1,7 @@
 #include "Screens/EGInfoScreens.h"
 
 #include "CommonTextBlock.h"
-#include "Components/DynamicEntryBox.h"
+#include "Screens/EGEntryList.h"
 #include "Components/Image.h"
 #include "Components/ProgressBar.h"
 #include "Components/ScrollBox.h"
@@ -64,25 +64,7 @@ void UEGBattleStatsDrawer::NativeOnActivated()
 
 void UEGBattleStatsDrawer::SetRanking(const TArray<FEGStatisticRow>& Items)
 {
-	if (!Leaders)
-	{
-		return;
-	}
-	if (Leaders->GetAllEntries().Num() != Items.Num())
-	{
-		Leaders->Reset();
-		for (int32 I = 0; I < Items.Num(); ++I)
-		{
-			if (!ensure(Leaders->CreateEntry<UEGStatisticEntry>()))
-			{
-				return;
-			}
-		}
-	}
-	for (int32 I = 0; I < Items.Num(); ++I)
-	{
-		CastChecked<UEGStatisticEntry>(Leaders->GetAllEntries()[I])->Present(Items[I]);
-	}
+	EGEntryList::Present<UEGStatisticEntry>(Leaders.Get(), Items);
 }
 
 void UEGStatisticEntry::Present(const FEGStatisticRow& Row)

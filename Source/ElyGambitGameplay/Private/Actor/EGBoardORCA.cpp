@@ -3,7 +3,6 @@
 namespace
 {
 	constexpr double Epsilon = 1.e-7;
-	using FConstraintArray = TArray<FEGORCALine, TInlineAllocator<32>>;
 
 	double Det(const FVector2D& A, const FVector2D& B)
 	{
@@ -141,7 +140,7 @@ namespace
 						FVector2D& Result)
 	{
 		double WorstViolation = 0.;
-		FConstraintArray Projected;
+		EGBoardORCA::FConstraints Projected;
 		for (int32 Index = FirstFailure; Index < Lines.Num(); ++Index)
 		{
 			const FEGORCALine& Current = Lines[Index];
@@ -187,23 +186,37 @@ void EGBoardORCA::ComputeVelocities(const TArray<FEGORCAAgent>& Agents,
 									const TArray<TArray<FEGORCALine>>& PerAgentStaticLines, double DeltaTime,
 									TArray<FVector2D>& OutVelocities, double TimeHorizon, double TimeHorizonObst)
 {
-	OutVelocities.Init(FVector2D::ZeroVector, Agents.Num());
+	OutVelocities.SetNumUninitialized(Agents.Num(), EAllowShrinking::No);
+	Solve(
+		Agents, DeltaTime, OutVelocities,
+		[&](int32 Index, FConstraints& Lines)
+		{
+			if (PerAgentStaticLines.IsValidIndex(Index))
+			{
+				Lines.Append(PerAgentStaticLines[Index]);
+			}
+		},
+		TimeHorizon, TimeHorizonObst);
+}
+
+void EGBoardORCA::Solve(TConstArrayView<FEGORCAAgent> Agents, double DeltaTime, TArrayView<FVector2D> OutVelocities,
+						TFunctionRef<void(int32, FConstraints&)> AddLimits, double TimeHorizon, double TimeHorizonObst)
+{
+	check(OutVelocities.Num() == Agents.Num());
 	TimeHorizon = FMath::Max(.001, TimeHorizon);
 	TimeHorizonObst = FMath::Max(.001, TimeHorizonObst);
-	FConstraintArray Lines;
+	FConstraints Lines;
 	for (int32 Index = 0; Index < Agents.Num(); ++Index)
 	{
 		const FEGORCAAgent& Agent = Agents[Index];
 		if (!Agent.bMovable || Agent.MaxSpeed <= 0.)
 		{
+			OutVelocities[Index] = FVector2D::ZeroVector;
 			continue;
 		}
 
 		Lines.Reset();
-		if (PerAgentStaticLines.IsValidIndex(Index))
-		{
-			Lines.Append(PerAgentStaticLines[Index]);
-		}
+		AddLimits(Index, Lines);
 		const int32 NumStatic = Lines.Num();
 		const FVector2D Heading = Agent.PreferredVelocity.GetSafeNormal();
 		bool bHeadOn = false;

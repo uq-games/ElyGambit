@@ -4,11 +4,54 @@
 #include "Board/EGBoardNavigationSubsystem.h"
 #include "Board/EGChessBoard.h"
 #include "Board/EGChessUnit.h"
+#include "Board/EGUnitSpawnBatch.h"
 #include "EGGameConfigDataAsset.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "Run/EGRunDirectorSubsystem.h"
+#include "Run/EGRunPublication.h"
 #include "Run/EGRunRosterSubsystem.h"
+
+// Only exists while previewing or applying a single order on the game thread.
+// The exact layout validated against the snapshot is the one committed to navigation.
+struct UEGEconomySubsystem::FTransaction
+{
+	FEGInventory Inventory;
+	TMap<FIntPoint, FGuid> Layout;
+	bool bInventoryOnly = false;
+};
+
+namespace
+{
+	bool IsInventoryOnly(const FEGOrder& Order, const FEGPartySnapshot& Party)
+	{
+		switch (Order.Action)
+		{
+			case EEGOrder::Buy:
+			case EEGOrder::Refresh:
+			case EEGOrder::LockShop:
+				return true;
+			case EEGOrder::Sell:
+			case EEGOrder::Merge:
+			case EEGOrder::Reorder:
+			{
+				const auto* Source = Party.Find(Order.Unit);
+				if (!Source || Source->IsDeployed())
+				{
+					return false;
+				}
+				if (Order.Action == EEGOrder::Sell)
+				{
+					return true;
+				}
+				const auto* Target = Party.Find(Order.Target);
+				return Target && !Target->IsDeployed();
+			}
+			default:
+				return false;
+		}
+	}
+} // namespace
 
 UEGRunRosterSubsystem* UEGEconomySubsystem::Roster() const
 {
@@ -58,9 +101,14 @@ int32 UEGEconomySubsystem::PollutedSlot() const
 	return Rules && State.Shop.IsValidIndex(Index) && State.Shop[Index] ? Index : INDEX_NONE;
 }
 
+UEGCardDataAsset* UEGEconomySubsystem::BaseOffer(int32 Index) const
+{
+	return State.Shop.IsValidIndex(Index) && Index != PollutedSlot() ? State.Shop[Index].Get() : nullptr;
+}
+
 UEGCardDataAsset* UEGEconomySubsystem::ShopCard(int32 Index) const
 {
-	return State.Shop.IsValidIndex(Index) && Index != PollutedSlot() ? Party().Resolve(State.Shop[Index]) : nullptr;
+	return Party().Resolve(BaseOffer(Index));
 }
 
 FGuid UEGEconomySubsystem::DeviceId(FGuid Id, int32 Part)
@@ -107,105 +155,37 @@ FEGOrder UEGEconomySubsystem::NewOrder(EEGOrder Action, FGuid Id) const
 	return Order;
 }
 
-bool UEGEconomySubsystem::Validate(const UEGRunDataAsset& Campaign, const FEGInventory& Candidate) const
+EEGOrderResult UEGEconomySubsystem::Plan(const FEGOrder& Order, FTransaction& Out) const
 {
-	const auto& W = Candidate.Wallet;
-	const auto& P = Candidate.Party;
-	const auto* Stage = Campaign.Stage(W.PreparationStage);
-	if (!Stage || W.Gold < 0 || W.FreeRefreshes < 0 || W.BonusRefreshes < 0 || W.PopulationFloor < 0 ||
-		W.Population != FMath::Max(Stage->Population, W.PopulationFloor) ||
-		P.Count(EEGLocation::Board) > W.Population || W.Shop.Num() != EGGameData::Balance().ShopSlots ||
-		(W.ContaminatedSlot != INDEX_NONE && (!W.Shop.IsValidIndex(W.ContaminatedSlot) || !W.Shop[W.ContaminatedSlot])) ||
-		P.LevelFloor < 1)
+	const auto* Director = GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>();
+	if (!Rules || !Director || !Director->CanTradeShop())
 	{
-		return false;
+		return EEGOrderResult::WrongPhase;
 	}
-	for (UEGCardDataAsset* Card : W.Shop)
+	if (Order.Revision != Serial)
 	{
-		if (Card && !Campaign.CardPool.Contains(Card))
-		{
-			return false;
-		}
+		return EEGOrderResult::Stale;
 	}
-	for (const auto& Unlock : P.Unlocked)
-	{
-		const auto* Base =
-			Campaign.CardPool.FindByPredicate([&](const auto& C) { return C && C->CardTag == Unlock.Key; });
-		if (!Base || !Unlock.Value || (*Base)->UpgradedCardAsset.Get() != Unlock.Value)
-		{
-			return false;
-		}
-	}
-	TSet<FGuid> Seen;
-	TSet<FGameplayTag> Unique;
-	for (const auto& R : P.Records)
-	{
-		if (!R.Id.IsValid() || Seen.Contains(R.Id) || !R.BaseCard || !R.Hero() || R.Card != P.Resolve(R.BaseCard) ||
-			!R.Hero()->FindStats() || R.Level < P.LevelFloor || R.Copies < 1 || R.PaidCost < 0 ||
-			!FMath::IsFinite(R.PermanentAttack) || !FMath::IsFinite(R.PermanentHealth))
-		{
-			return false;
-		}
-		if (!Campaign.CardPool.Contains(R.BaseCard))
-		{
-			bool bGift = false;
-			for (const FName Id : Campaign.RewardIds(true))
-			{
-				const auto* Reward = Campaign.Reward(Id);
-				if (Reward && Reward->Grant == EEGRunGrant::FuseDeployed && Reward->GrantCard.Get() == R.BaseCard)
-				{
-					bGift = true;
-				}
-			}
-			if (!bGift)
-			{
-				return false;
-			}
-		}
-		Seen.Add(R.Id);
-		if (R.Location != EEGLocation::Hand)
-		{
-			if (Unique.Contains(R.BaseCard->CardTag))
-			{
-				return false;
-			}
-			Unique.Add(R.BaseCard->CardTag);
-		}
-		if (R.Location != EEGLocation::Board && R.Location != EEGLocation::Hand && R.Location != EEGLocation::Reserve)
-		{
-			return false;
-		}
-		if (!R.IsDeployed() && (!R.Devices.IsEmpty() || R.Cell != FIntPoint(INDEX_NONE, INDEX_NONE)))
-		{
-			return false;
-		}
-		for (int32 I = 0; I < R.Devices.Num(); ++I)
-		{
-			const FGuid Device = DeviceId(R.Id, I);
-			if (Seen.Contains(Device) || !R.Hero()->SummonUnits.IsValidIndex(I) || !R.Hero()->SummonUnits[I].IsValid())
-			{
-				return false;
-			}
-			Seen.Add(Device);
-		}
-	}
-	TMap<FIntPoint, FGuid> Layout;
-	return GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>()->MakeOccupancy(P, Layout);
-}
 
-EEGOrderResult UEGEconomySubsystem::Preview(const FEGOrder& Order) const
-{
-	if (bCommitting)
+	Out.Inventory = Snapshot();
+	Out.bInventoryOnly = IsInventoryOnly(Order, Out.Inventory.Party);
+	if (!Out.bInventoryOnly && !Director->CanEditBoard())
 	{
-		return EEGOrderResult::Busy;
+		return EEGOrderResult::WrongPhase;
 	}
-	FEGInventory PlanState;
-	const auto Result = Plan(Order, PlanState);
+
+	const auto Result = ApplyOrder(Order, Out.Inventory, Director->Corruption());
 	if (Result != EEGOrderResult::Success)
 	{
 		return Result;
 	}
-	return Validate(*Rules, PlanState) ? Result : EEGOrderResult::Occupied;
+	return ValidateLayout(*Rules, Out.Inventory, Out.Layout) ? Result : EEGOrderResult::Occupied;
+}
+
+EEGOrderResult UEGEconomySubsystem::Preview(const FEGOrder& Order) const
+{
+	FTransaction Candidate;
+	return bCommitting ? EEGOrderResult::Busy : Plan(Order, Candidate);
 }
 
 EEGOrderResult UEGEconomySubsystem::Execute(const FEGOrder& Order)
@@ -215,31 +195,17 @@ EEGOrderResult UEGEconomySubsystem::Execute(const FEGOrder& Order)
 		return EEGOrderResult::Busy;
 	}
 	TGuardValue<bool> Scope(bCommitting, true);
-	FEGInventory Next;
-	const auto Result = Plan(Order, Next);
+	FTransaction Candidate;
+	const auto Result = Plan(Order, Candidate);
 	if (Result != EEGOrderResult::Success)
 	{
 		return Result;
 	}
-	if (!Validate(*Rules, Next))
-	{
-		return EEGOrderResult::Occupied;
-	}
-	auto* Service = Roster();
+
 	const int32 FreeSlots = State.FreeRefreshes;
-	if (!Service)
-	{
-		return EEGOrderResult::SpawnFailed;
-	}
-	if (GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>()->Phase() == EEGRunPhase::Combat)
-	{
-		// Plan only accepts stock and non-deployed records here. Publishing a board would
-		// re-prepare live actors, reset their ASCs and overwrite the battle's occupancy.
-		State = MoveTemp(Next.Wallet);
-		++Serial;
-		Service->Publish(TEGWriteKey<UEGEconomySubsystem>(), Service->GetRunId(), MoveTemp(Next.Party));
-	}
-	else if (!Publish(*Rules, Service->GetRunId(), MoveTemp(Next)))
+	const bool bDeploymentChanged = !Candidate.bInventoryOnly;
+	auto* Service = Roster();
+	if (!Service || !Publish(*Service, *Rules, Service->GetRunId(), MoveTemp(Candidate)))
 	{
 		return EEGOrderResult::SpawnFailed;
 	}
@@ -248,8 +214,24 @@ EEGOrderResult UEGEconomySubsystem::Execute(const FEGOrder& Order)
 		GetWorld()->GetSubsystem<UEGStigmataSubsystem>()->UsedFreeRefresh(TEGWriteKey<UEGEconomySubsystem>(), *Rules,
 																		  FreeSlots);
 	}
-	OnChanged.Broadcast(Serial, Order.Action);
+	NotifyOrder(Order.Action, bDeploymentChanged);
 	return EEGOrderResult::Success;
+}
+
+void UEGEconomySubsystem::NotifyOrder(EEGOrder Action, bool bDeploymentChanged)
+{
+	// The revision has already committed. Keep it and its actors alive for
+	// the entire broadcast, even when a listener asks to leave the board.
+	check(bCommitting);
+	UEGRunDirectorSubsystem::FPublication Scope(*GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>());
+	if (bDeploymentChanged)
+	{
+		OnDeploymentChanged.Broadcast();
+	}
+	if (!Scope.Cancelled())
+	{
+		OnChanged.Broadcast(Serial, Action);
+	}
 }
 
 bool UEGEconomySubsystem::Collect(TEGWriteKey<UEGBattleSubsystem>, int32 Amount)
@@ -260,109 +242,134 @@ bool UEGEconomySubsystem::Collect(TEGWriteKey<UEGBattleSubsystem>, int32 Amount)
 	}
 	TGuardValue<bool> Scope(bCommitting, true);
 	State.Gold += Amount;
-	OnChanged.Broadcast(++Serial, EEGOrder::Collect);
+	++Serial;
+	NotifyOrder(EEGOrder::Collect, false);
 	return true;
 }
 
 bool UEGEconomySubsystem::Install(TEGWriteKey<UEGRunDirectorSubsystem>, const UEGRunDataAsset& Campaign, FGuid RunId,
-								  const FEGInventory& Next)
+								  FEGInventory Next)
 {
-	if (bCommitting || !Validate(Campaign, Next))
+	if (bCommitting)
 	{
 		return false;
 	}
 	TGuardValue<bool> Scope(bCommitting, true);
-	FEGInventory Copy = Next;
-	return Publish(Campaign, RunId, MoveTemp(Copy));
+	FTransaction Candidate;
+	Candidate.Inventory = MoveTemp(Next);
+	auto* Service = Roster();
+	return Service && ValidateLayout(Campaign, Candidate.Inventory, Candidate.Layout) &&
+		   Publish(*Service, Campaign, RunId, MoveTemp(Candidate));
 }
 
-bool UEGEconomySubsystem::Publish(const UEGRunDataAsset& Campaign, FGuid RunId, FEGInventory&& Next)
+namespace
+{
+	bool BuildFormation(const FEGPartySnapshot& Party, TArray<FEGUnitSpec>& Planned)
+	{
+		Planned.Reserve(Party.Records.Num());
+		for (const auto& R : Party.Records)
+		{
+			if (!R.IsDeployed())
+			{
+				continue;
+			}
+			auto& Spec = Planned.AddDefaulted_GetRef();
+			Spec.Id = Spec.CreditId = R.Id;
+			Spec.Definition = R.Hero();
+			Spec.Level = R.Level;
+			Spec.Cell = R.Cell;
+			const bool bAwakened = R.IsAwakened();
+			Spec.bAwakened = bAwakened;
+			Spec.Stats = Spec.Definition->EvaluateStats(Spec.Level);
+			Spec.Stats.MaxHealth += R.PermanentHealth;
+			Spec.Stats.AttackPower += R.PermanentAttack;
+			if (!Spec.IsValid())
+			{
+				return false;
+			}
+			for (int32 I = 0; I < R.Devices.Num(); ++I)
+			{
+				auto& Part = Planned.AddDefaulted_GetRef();
+				Part.Id = UEGEconomySubsystem::DeviceId(R.Id, I);
+				Part.Part = I;
+				Part.bInheritsVitals = true;
+				Part.OwnerId = Part.CreditId = R.Id;
+				Part.Definition = R.Hero()->SummonUnits[I].Get();
+				Part.Level = R.Level;
+				Part.bAwakened = bAwakened;
+				Part.Cell = R.Devices[I].Cell;
+				Part.Stats = Part.Definition->EvaluateStats(Part.Level);
+				if (!Part.IsValid())
+				{
+					return false;
+				}
+			}
+		}
+
+		return true;
+	}
+} // namespace
+
+void UEGEconomySubsystem::PublishInventory(UEGRunRosterSubsystem& Service, FGuid RunId, FEGInventory&& Next)
+{
+	State = MoveTemp(Next.Wallet);
+	++Serial;
+	Service.Publish(TEGWriteKey<UEGEconomySubsystem>(), RunId, MoveTemp(Next.Party));
+}
+
+bool UEGEconomySubsystem::Publish(UEGRunRosterSubsystem& Service, const UEGRunDataAsset& Campaign, FGuid RunId,
+								  FTransaction&& Transaction)
 {
 	auto* World = GetWorld();
-	auto* Service = Roster();
+	if (!RunId.IsValid() || World->bIsTearingDown)
+	{
+		return false;
+	}
+	auto& Next = Transaction.Inventory;
+	if (Transaction.bInventoryOnly)
+	{
+		// Never re-prepare a live actor, reset its ASC or replace combat occupancy during trade.
+		PublishInventory(Service, RunId, MoveTemp(Next));
+		return true;
+	}
+
+	// Spawn, preparation and EndPlay may synchronously request a stop.
+	// Keep both the old actors and staged batch valid through publication.
+	auto* Director = World->GetSubsystem<UEGRunDirectorSubsystem>();
+	if (!Director || Director->RunId() != RunId)
+	{
+		return false;
+	}
+	UEGRunDirectorSubsystem::FPublication Scope(*Director);
 	auto* Nav = World->GetSubsystem<UEGBoardNavigationSubsystem>();
 	auto* Board = Nav->Board();
-	TMap<FIntPoint, FGuid> Layout;
-	if (!Service || !Board || !RunId.IsValid() || World->bIsTearingDown || !Nav->MakeOccupancy(Next.Party, Layout))
+	TArray<FEGUnitSpec> Planned;
+	if (!Board || !BuildFormation(Next.Party, Planned))
 	{
 		return false;
 	}
 
-	TArray<FEGUnitSpec> Planned;
-	for (const auto& R : Next.Party.Records)
-	{
-		if (!R.IsDeployed())
-		{
-			continue;
-		}
-		auto& Spec = Planned.AddDefaulted_GetRef();
-		Spec.Id = Spec.CreditId = R.Id;
-		Spec.Definition = R.Hero();
-		Spec.Level = R.Level;
-		Spec.Cell = R.Cell;
-		Spec.bAwakened = R.IsAwakened();
-		Spec.Stats = Spec.Definition->EvaluateStats(Spec.Level);
-		Spec.Stats.MaxHealth += R.PermanentHealth;
-		Spec.Stats.AttackPower += R.PermanentAttack;
-		if (!Spec.IsValid())
-		{
-			return false;
-		}
-		for (int32 I = 0; I < R.Devices.Num(); ++I)
-		{
-			auto& Part = Planned.AddDefaulted_GetRef();
-			Part.Id = DeviceId(R.Id, I);
-			Part.Part = I;
-			Part.bInheritsVitals = true;
-			Part.OwnerId = Part.CreditId = R.Id;
-			Part.Definition = R.Hero()->SummonUnits[I].Get();
-			Part.Level = R.Level;
-			Part.bAwakened = R.IsAwakened();
-			Part.Cell = R.Devices[I].Cell;
-			Part.Stats = Part.Definition->EvaluateStats(Part.Level);
-			if (!Part.IsValid())
-			{
-				return false;
-			}
-		}
-	}
-
-	// Failure during allocation leaves all live actors, money and RNG untouched.
 	TMap<FGuid, TObjectPtr<AEGChessUnit>> Pending;
-	TArray<AEGChessUnit*> Created;
+	Pending.Reserve(Planned.Num());
+	FEGUnitSpawnBatch Batch(*Board);
 	for (const auto& S : Planned)
 	{
 		auto* Actor = Unit(S.Id);
 		if (!Actor)
 		{
-			FActorSpawnParameters Params;
-			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-			Params.ObjectFlags |= RF_Transient;
-			if (UClass* Class = AEGChessUnit::ClassFor(*S.Definition))
-			{
-				Actor =
-					World->SpawnActor<AEGChessUnit>(Class, Board->CellToWorld(S.Cell), FRotator::ZeroRotator, Params);
-			}
-			if (!IsValid(Actor))
-			{
-				for (auto* NewUnit : Created)
-				{
-					NewUnit->Destroy();
-				}
-				return false;
-			}
-			Actor->SetActorHiddenInGame(true);
-			Created.Add(Actor);
+			Actor = Batch.Spawn(S);
+		}
+		if (!IsValid(Actor) || Scope.Cancelled())
+		{
+			return false;
 		}
 		Pending.Add(S.Id, Actor);
 	}
-
 	Swap(Avatars, Pending);
+	Batch.Commit();
 	Rules = &Campaign;
-	State = MoveTemp(Next.Wallet);
-	++Serial;
-	Service->Publish(TEGWriteKey<UEGEconomySubsystem>(), RunId, MoveTemp(Next.Party));
-	Nav->CommitOccupancy(TEGWriteKey<UEGEconomySubsystem>(), MoveTemp(Layout));
+	PublishInventory(Service, RunId, MoveTemp(Next));
+	Nav->CommitOccupancy(TEGWriteKey<UEGEconomySubsystem>(), MoveTemp(Transaction.Layout));
 	for (auto& Pair : Pending)
 	{
 		if (!Avatars.Contains(Pair.Key) && IsValid(Pair.Value))
@@ -373,6 +380,10 @@ bool UEGEconomySubsystem::Publish(const UEGRunDataAsset& Campaign, FGuid RunId, 
 	for (const auto& S : Planned)
 	{
 		auto* Actor = Unit(S.Id);
+		if (!Actor || Scope.Cancelled())
+		{
+			return false;
+		}
 		const auto& Previous = Actor->Spec();
 		if (Actor->Mode() != EEGUnitMode::Preparation || Previous.Id != S.Id || Previous.Definition != S.Definition ||
 			Previous.Cell != S.Cell || Previous.Level != S.Level || Previous.bAwakened != S.bAwakened ||
@@ -381,7 +392,7 @@ bool UEGEconomySubsystem::Publish(const UEGRunDataAsset& Campaign, FGuid RunId, 
 			Actor->Prepare(TEGWriteKey<UEGEconomySubsystem>(), S, Board->CellToWorld(S.Cell));
 		}
 	}
-	return true;
+	return !Scope.Cancelled();
 }
 
 void UEGEconomySubsystem::DestroyUnits()
@@ -411,6 +422,7 @@ void UEGEconomySubsystem::ReleaseBoard(TEGWriteKey<UEGRunDirectorSubsystem>)
 void UEGEconomySubsystem::Deinitialize()
 {
 	OnChanged.Clear();
+	OnDeploymentChanged.Clear();
 	DestroyUnits();
 	Super::Deinitialize();
 }

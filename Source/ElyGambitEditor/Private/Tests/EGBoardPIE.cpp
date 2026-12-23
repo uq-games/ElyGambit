@@ -17,6 +17,7 @@
 #include "Layout/EGRootLayoutWidget.h"
 #include "Layout/EGViewModelSubsystem.h"
 #include "Misc/App.h"
+#include "Misc/CoreDelegates.h"
 #include "Run/EGEconomySubsystem.h"
 #include "Run/EGRunDirectorSubsystem.h"
 #include "Misc/CommandLine.h"
@@ -26,6 +27,22 @@
 
 namespace
 {
+	static bool CheckProjection(APlayerController* Player, const AEGChessBoard& Board)
+	{
+		EGViewportProjection::FBatch Camera(Player);
+		for (const FVector Offset : {FVector::ZeroVector, FVector(-120., 100., 45.), FVector(190., -160., 225.)})
+		{
+			const FVector WorldPoint = Board.GetActorLocation() + Offset;
+			FVector2D Reference, Projected;
+			if (!EGViewportProjection::TryProject(Player, WorldPoint, Reference) ||
+				!Camera.Project(WorldPoint, Projected) || !Reference.Equals(Projected, 0.01))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
 	class FEGBoardInteraction final : public IAutomationLatentCommand
 	{
 	public:
@@ -171,6 +188,10 @@ namespace
 					if (Hand->Cards.Num() < 2 || UI->Battle().PreviewUnits().IsEmpty() || !Matches())
 					{
 						return Fail(TEXT("HUD inventory, balance or formation missing"));
+					}
+					if (!CheckProjection(World->GetFirstPlayerController(), *Grid))
+					{
+						return Fail(TEXT("HUD batch projection disagrees with the engine viewport"));
 					}
 					Gift = Hand->Cards[0].Order.Unit;
 					Extra = Hand->Cards[1].Order.Unit;
@@ -344,6 +365,7 @@ namespace
 					break;
 				case 14:
 					if (Grid->PlanningVisible() || View->ActivePreview() || PC->IsDragging() || Hand->bDragging ||
+						Cast<UEGDragFeedback>(Overlay) ||
 						Trade.Revision() != Revision || Window)
 					{
 						return Fail(TEXT("Cancel mutated board or paused"));
@@ -367,12 +389,22 @@ namespace
 					{
 						return Fail(Why);
 					}
+					if (!ObserveDrop(*UI, Revision))
+					{
+						return Fail(TEXT("Reorder must commit once and defer widget publication"));
+					}
 					break;
 				case 18:
-					if (Hand->Cards[0].Order.Unit != Extra || Trade.Revision() != Revision + 1)
+					if (!bOverlayClosed)
 					{
-						return Fail(TEXT("Reorder must publish once"));
+						return Fail(TEXT("Drag feedback still active at frame start after reorder"));
 					}
+					if (!bPublished || Hand->Cards.IsEmpty() || Hand->Cards[0].Order.Unit != Extra ||
+						Trade.Revision() != Revision + 1)
+					{
+						return Fail(TEXT("Reorder did not publish both lists before the next world tick"));
+					}
+					LeadingSlot = EGPlay::HandCard(Game, Extra);
 					if (!Gesture.Begin(EGPlay::HandCard(Game, Gift), Why))
 					{
 						return Fail(Why);
@@ -389,12 +421,21 @@ namespace
 					{
 						return Fail(Why);
 					}
+					if (!ObserveDrop(*UI, Revision + 1))
+					{
+						return Fail(TEXT("Placement must commit once and defer widget publication"));
+					}
 					break;
 				case 21:
 					if (!Reach(Gift, Home) || !Trade.Unit(Gift) || PC->IsDragging() || !Matches())
 					{
 						return Fail(TEXT("Placement failed"));
 					}
+					if (!bOverlayClosed || !bPublished || !RetainedFirstSlot(Game, Trade.Revision()))
+					{
+						return Fail(TEXT("Deployment replaced the leading slot or left its order stale"));
+					}
+					Test->AddInfo(TEXT("ORDER=checked commit=1 deferred=1 publishedBeforeWorldTick=1 reorder=1 deploy=1"));
 					EGPlay::Picture(TEXT("Deployed"));
 					if (!Gesture.Press(Target(Home), Why))
 					{
@@ -514,6 +555,11 @@ namespace
 					{
 						return Fail(TEXT("Withdraw failed"));
 					}
+					if (!RetainedFirstSlot(Game, Trade.Revision()))
+					{
+						return Fail(TEXT("Withdraw replaced the leading slot or left its order stale"));
+					}
+					Test->AddInfo(TEXT("SLOTS=checked shrink=1 grow=1 fresh=1"));
 					if (!Click(Game, TEXT("OpenShop")))
 					{
 						return Fail(Why);
@@ -660,12 +706,21 @@ namespace
 						{
 							return Fail(TEXT("Returning stock mutated the order: ") + Why);
 						}
+						if (!ObserveDrop(*UI, Revision, false))
+						{
+							return Fail(TEXT("Shop cancellation changed the published revision"));
+						}
 						++Probe;
 						Ready = Now + .25;
 						return false;
 					}
 					if (Probe == 7)
 					{
+						if (!bOverlayClosed || !bPublished)
+						{
+							return Fail(TEXT("Shop cancellation left a drag overlay or stale order"));
+						}
+						Test->AddInfo(TEXT("DROP=checked cleared=reorder,deploy,cancel"));
 						if (!Gesture.Begin(EGPlay::Offer(Drawer, Slot), Why))
 						{
 							return Fail(Why);
@@ -1028,6 +1083,39 @@ namespace
 		}
 
 	private:
+		bool ObserveDrop(UEGViewModelSubsystem& UI, int64 Before, bool bCommitted = true)
+		{
+			// A valid order commits during release. The active list must not be rebuilt on that stack.
+			const int64 Expected = Before + int64(bCommitted);
+			if (UI.Economy().Revision() != Expected || UI.Model<UEGEconomyViewModel>()->Revision() != Before)
+			{
+				return false;
+			}
+			bOverlayClosed = bPublished = false;
+			NextFrameCheck = FCoreDelegates::OnBeginFrame.AddSP(SharedThis(this), &FEGBoardInteraction::CheckPublication,
+																TWeakObjectPtr<UEGViewModelSubsystem>(&UI), Expected);
+			return true;
+		}
+
+		void CheckPublication(TWeakObjectPtr<UEGViewModelSubsystem> Owner, int64 Expected)
+		{
+			FCoreDelegates::OnBeginFrame.Remove(NextFrameCheck);
+			const auto* UI = Owner.Get();
+			const auto* Shop = UI ? UI->Model<UEGEconomyViewModel>() : nullptr;
+			const auto* Hand = UI ? UI->Model<UEGHandViewModel>() : nullptr;
+			const auto* Root = UI ? UI->Layout() : nullptr;
+			bOverlayClosed = Root && !Cast<UEGDragFeedback>(Root->Active(EGTags::UILayerOverlay));
+			auto Stale = [Expected](const FEGCardSlot& Slot) { return Slot.Order.Revision != Expected; };
+			bPublished = Shop && Hand && Shop->Revision() == Expected && !Shop->Shop.ContainsByPredicate(Stale) &&
+						 !Hand->Cards.ContainsByPredicate(Stale);
+		}
+
+		bool RetainedFirstSlot(UEGBoardHUD* Game, int64 Expected) const
+		{
+			const auto* Entry = EGPlay::HandCard(Game, Extra);
+			return Entry && Entry == LeadingSlot.Get() && Entry->Request().Revision == Expected;
+		}
+
 		bool TextureSeries(const FString& Id)
 		{
 			if (!bTextureReview || Step == CapturedStep) return false;
@@ -1055,6 +1143,10 @@ namespace
 		}
 		FAutomationTestBase* Test;
 		double Start = 0., Ready = 0.;
+		TWeakObjectPtr<UEGCardEntry> LeadingSlot;
+		FDelegateHandle NextFrameCheck;
+		bool bOverlayClosed = false;
+		bool bPublished = false;
 		uint64 NextInputFrame = 0;
 		bool bSampledPointer = false;
 		bool bShift = false, bWaitObserved = false, bCapturedWait = false;

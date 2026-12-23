@@ -78,7 +78,7 @@ private:
 	};
 	FAgent* Find(AEGChessUnit& Unit);
 	void Step(float DeltaTime);
-	FVector Preferred(const FAgent& Agent, const AEGChessUnit& Unit, float Dt) const;
+	void ResetBoard();
 	TWeakObjectPtr<AEGChessBoard> Grid;
 	TMap<FIntPoint, FGuid> Occupied;
 	TMap<FIntPoint, TWeakObjectPtr<AEGChessUnit>> Claims;

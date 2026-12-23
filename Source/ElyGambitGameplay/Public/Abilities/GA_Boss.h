@@ -38,11 +38,9 @@ public:
 	virtual void ActivateAbility(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 								 FGameplayAbilityActivationInfo ActivationInfo,
 								 const FGameplayEventData* Trigger) override;
-	virtual void EndAbility(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
-							FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility,
-							bool bWasCancelled) override;
 
 protected:
+	virtual void CleanupActivation(const FGameplayAbilityActorInfo& Info, bool bCancelled) override;
 	virtual float Warn(UEGBossPhaseComponent& Phase) { return 0.f; }
 	virtual void Resolve(UEGBossPhaseComponent& Phase) {}
 	FVector Center = FVector::ZeroVector;

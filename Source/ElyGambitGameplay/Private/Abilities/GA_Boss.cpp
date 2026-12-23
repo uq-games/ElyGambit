@@ -89,6 +89,11 @@ void UGA_Boss_Invocation::ActivateAbility(FGameplayAbilitySpecHandle Handle, con
 		EndAbility(Handle, Info, Activation, false, true);
 		return;
 	}
+	// A commit listener can synchronously cancel the invocation.
+	if (!InRound())
+	{
+		return;
+	}
 	GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>()->Stop(*Unit());
 	Center = Target->GroundPosition();
 	Unit()->Face(Center);
@@ -120,8 +125,7 @@ void UGA_Boss_Invocation::Impact()
 	}
 }
 
-void UGA_Boss_Invocation::EndAbility(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* Info,
-									 FGameplayAbilityActivationInfo Activation, bool bReplicate, bool bCancelled)
+void UGA_Boss_Invocation::CleanupActivation(const FGameplayAbilityActorInfo&, bool)
 {
 	if (WarningRecipients.IsEmpty())
 	{
@@ -142,8 +146,6 @@ void UGA_Boss_Invocation::EndAbility(FGameplayAbilitySpecHandle Handle, const FG
 		WarningRecipients.Reset();
 	}
 	ActiveZone = FGameplayTag();
-	ActiveRound.Invalidate();
-	Super::EndAbility(Handle, Info, Activation, bReplicate, bCancelled);
 }
 
 UGA_Boss_Spread::UGA_Boss_Spread()

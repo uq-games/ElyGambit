@@ -5,6 +5,19 @@
 #include "Run/EGRunTypes.h"
 #include "EGStigmataSubsystem.generated.h"
 
+// Read-only facts for one draw, combat deployment or UI refresh. Holding a hero
+// qualifies a card for the pool, while only deployed tags activate its effect.
+struct ELYGAMBITGAMEPLAY_API FEGRewardLineup
+{
+	explicit FEGRewardLineup(const FEGPartySnapshot& Party);
+	bool CanOffer(const UEGStigmataDataAsset& Reward) const;
+	bool IsEffective(const UEGStigmataDataAsset& Reward) const;
+
+	const FGameplayTagContainer Held;
+	const FGameplayTagContainer Deployed;
+	const bool bHasDeployment;
+};
+
 USTRUCT()
 struct ELYGAMBITGAMEPLAY_API FEGRewardOffer
 {

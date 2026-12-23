@@ -1,66 +1,23 @@
 #include "Screens/EGWorldIndicators.h"
 
-#include "Screens/EGNumberFlight.h"
+#include "Screens/EGIndicatorGeometry.h"
 #include "Screens/EGGaugeClearance.h"
 #include "CommonTextBlock.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Rendering/SlateRenderer.h"
-#include "Components/DynamicEntryBox.h"
 #include "Components/CanvasPanel.h"
 #include "Components/Image.h"
 #include "Components/ProgressBar.h"
-#include "EGViewportProjection.h"
 #include "GameFramework/PlayerController.h"
 #include "Screens/EGBoardScreens.h"
 #include "ViewModels/EGViewText.h"
 
 namespace
 {
-	template <typename T> bool MatchEntries(UDynamicEntryBox& Surface, int32 DesiredCount)
+	double Clearance(const FBox2D& Rect, double Left, double Width)
 	{
-		while (Surface.GetAllEntries().Num() > DesiredCount)
-		{
-			Surface.RemoveEntry(Surface.GetAllEntries().Last());
-		}
-		while (Surface.GetAllEntries().Num() < DesiredCount)
-		{
-			auto* Entry = Surface.CreateEntry<T>();
-			if (!ensure(Entry))
-			{
-				return false;
-			}
-			Entry->SetVisibility(ESlateVisibility::HitTestInvisible);
-			Entry->ForceLayoutPrepass();
-		}
-		return true;
-	}
-
-	FBox2D WidgetBounds(const UWidget& Widget, const UWidget& Surface)
-	{
-		const auto& Space = Surface.GetCachedGeometry();
-		const auto& Panel = Widget.GetCachedGeometry();
-		return FBox2D(Space.AbsoluteToLocal(Panel.LocalToAbsolute(FVector2D::ZeroVector)),
-					  Space.AbsoluteToLocal(Panel.LocalToAbsolute(Panel.GetLocalSize())));
-	}
-
-	double Clearance(const UWidget& Header, const UWidget& Surface, double Left, double Width)
-	{
-		const auto Rect = WidgetBounds(Header, Surface);
 		return Left + Width > Rect.Min.X && Left < Rect.Max.X ? Rect.Max.Y : 0.;
-	}
-
-	bool ProjectAnchor(APlayerController* Player, const UDynamicEntryBox& Surface, FVector WorldPoint, FVector2D& Local)
-	{
-		const FGeometry& Geometry = Surface.GetCachedGeometry();
-		const FVector2D Bounds = Geometry.GetLocalSize();
-		FVector2D Position;
-		if (Bounds.X <= 0. || Bounds.Y <= 0. || !EGViewportProjection::TryProject(Player, WorldPoint, Position))
-		{
-			return false;
-		}
-		Local = Geometry.AbsoluteToLocal(Position);
-		return Local.X >= 0 && Local.Y >= 0 && Local.X <= Bounds.X && Local.Y <= Bounds.Y;
 	}
 } // namespace
 
@@ -85,12 +42,17 @@ void UEGUnitVitals::SetGauge(const FEGUnitGauge& Data)
 	Protection->SetPercent(Data.Shield);
 }
 
+float UEGDamageNumber::PeakScale(const FEGFloatingValue& Data)
+{
+	return Data.bHeavy || Data.bCritical ? 1.60f : Data.Kind == EEGFeedbackKind::Skill ? 1.46f : 1.32f;
+}
+
 float UEGDamageNumber::PopScale(const FEGFloatingValue& Data)
 {
 	const float T = Data.Progress;
 	const bool bGold = Data.bHeavy || Data.bCritical;
 	const bool bSkill = Data.Kind == EEGFeedbackKind::Skill;
-	const float Peak = bGold ? 1.60f : bSkill ? 1.46f : 1.32f;
+	const float Peak = PeakScale(Data);
 	const float Rest = (bGold ? 1.10f : bSkill ? 1.04f : 1.f) + .06f * Data.Intensity;
 	if (T < PeakTime)
 	{
@@ -205,45 +167,69 @@ void UEGDamageNumber::SetValue(const FEGFloatingValue& Data)
 	SetRenderOpacity(1.f - FMath::SmoothStep(.76f, 1.f, T));
 }
 
+FBox2D UEGBoardHUD::MeterBoundsIn(const FGuid& Subject, const UWidget& Surface) const
+{
+	if (const auto* Meter = MeterBounds.Find(Subject); Meter && Vitals)
+	{
+		return EGIndicators::ConvertRect(*Meter, *Vitals, Surface);
+	}
+	return FBox2D(ForceInit);
+}
+
 void UEGBoardHUD::SetMeters(const TArray<FEGUnitGauge>& Gauges)
 {
-	const auto Earlier = MoveTemp(MeterBounds);
-	if (!Vitals || !MatchEntries<UEGUnitVitals>(*Vitals, Gauges.Num()))
+	using namespace EGIndicators;
+	if (!Phase || !Vitals || !MatchEntries<UEGUnitVitals>(*Vitals, Gauges.Num()) || Gauges.IsEmpty())
 	{
+		MeterBounds.Reset();
 		return;
 	}
 	TArray<FBox2D, TInlineAllocator<32>> Placed;
 	const FVector2D Surface = Vitals->GetCachedGeometry().GetLocalSize();
-	// Project once, then use the same points for both the position and the
-	// adjacent-column test, independent of the order the units were spawned.
-	TArray<TOptional<FVector2D>, TInlineAllocator<32>> Heads;
-	Heads.SetNum(Gauges.Num());
-	TArray<TOptional<FVector2D>, TInlineAllocator<32>> Faces;
-	Faces.SetNum(Gauges.Num());
-	for (int32 I = 0; I < Gauges.Num(); ++I)
+	const auto HeaderBounds = WidgetBounds(*Phase, *Vitals);
+	const EGViewportProjection::FBatch View(GetOwningPlayer());
+	struct FGaugeProjection
 	{
+		TOptional<FVector2D> Head;
+		TOptional<FVector2D> Face;
+		TOptional<double> PreviousX;
+	};
+	// Collect before replacing the map, so a reordered gauge still gets
+	// the correct previous column without allocating a new map every frame.
+	TArray<FGaugeProjection, TInlineAllocator<32>> Markers;
+	for (const auto& Gauge : Gauges)
+	{
+		auto& Marker = Markers.Emplace_GetRef();
 		FVector2D Head, Crown;
-		if (!ProjectAnchor(GetOwningPlayer(), *Vitals, Gauges[I].Anchor, Head)) continue;
-		if (Gauges[I].Top && ProjectAnchor(GetOwningPlayer(), *Vitals, Gauges[I].Top.GetValue(), Crown))
+		if (!ProjectAnchor(View, *Vitals, Gauge.Anchor, Head))
+		{
+			continue;
+		}
+		if (Gauge.Top && ProjectAnchor(View, *Vitals, Gauge.Top.GetValue(), Crown))
 		{
 			Head.Y = FMath::Min(Head.Y, Crown.Y);
 		}
-		Heads[I] = Head;
+		Marker.Head = Head;
 		FVector2D Face;
-		if (Gauges[I].Face && ProjectAnchor(GetOwningPlayer(), *Vitals, Gauges[I].Face.GetValue(), Face))
+		if (Gauge.Face && ProjectAnchor(View, *Vitals, Gauge.Face.GetValue(), Face))
 		{
-			Faces[I] = Face;
+			Marker.Face = Face;
+		}
+		if (const auto* Old = MeterBounds.Find(Gauge.Id))
+		{
+			Marker.PreviousX = Old->GetCenter().X;
 		}
 	}
+	MeterBounds.Reset();
 	for (int32 I = 0; I < Gauges.Num(); ++I)
 	{
 		auto* Gauge = CastChecked<UEGUnitVitals>(Vitals->GetAllEntries()[I]);
-		if (!Heads[I])
+		if (!Markers[I].Head)
 		{
 			Gauge->SetVisibility(ESlateVisibility::Hidden);
 			continue;
 		}
-		const FVector2D Anchor = Heads[I].GetValue();
+		const FVector2D Anchor = Markers[I].Head.GetValue();
 		Gauge->SetVisibility(ESlateVisibility::HitTestInvisible);
 		Gauge->SetGauge(Gauges[I]);
 		const auto Size = Gauge->GetDesiredSize();
@@ -255,8 +241,8 @@ void UEGBoardHUD::SetMeters(const TArray<FEGUnitGauge>& Gauges)
 		{
 			for (int32 J = 0; J < Gauges.Num(); ++J)
 			{
-				if (Gauges[J].bAlly || !Heads[J].IsSet()) continue;
-				const FVector2D Gap = Anchor - Heads[J].GetValue();
+				if (Gauges[J].bAlly || !Markers[J].Head.IsSet()) continue;
+				const FVector2D Gap = Anchor - Markers[J].Head.GetValue();
 				const double Share = (1. - FMath::SmoothStep(.08, .60, FMath::Abs(Gap.X) / Size.X)) *
 									 (1. - FMath::SmoothStep(.96, 2., FMath::Abs(Gap.Y) / Size.Y));
 				Stagger = FMath::Max(Stagger, Share * Size.X * .385);
@@ -264,15 +250,15 @@ void UEGBoardHUD::SetMeters(const TArray<FEGUnitGauge>& Gauges)
 		}
 		const double Outward = FMath::Clamp((Anchor.X - Surface.X * .5) / 94., -1., 1.) * Stagger;
 		TArray<FVector2D, TInlineAllocator<32>> Nearby;
-		for (int32 J = 0; J < Faces.Num(); ++J)
+		for (int32 J = 0; J < Markers.Num(); ++J)
 		{
-			if (J == I || !Faces[J].IsSet()) continue;
-			const FVector2D Gap = Faces[J].GetValue() - Anchor;
+			if (J == I || !Markers[J].Face.IsSet()) continue;
+			const FVector2D Gap = Markers[J].Face.GetValue() - Anchor;
 			if (FMath::Abs(Gap.X) < Size.X * 1.35 && FMath::Abs(Gap.Y) < Size.Y + Size.X * .2)
-				Nearby.Add(Faces[J].GetValue());
+				Nearby.Add(Markers[J].Face.GetValue());
 		}
-		const auto* Old = Earlier.Find(Gauges[I].Id);
-		const double Previous = Old ? Old->GetCenter().X - Anchor.X : Outward;
+		const auto& Old = Markers[I].PreviousX;
+		const double Previous = Old ? Old.GetValue() - Anchor.X : Outward;
 		const double Bias = EGGauges::ClearHeads(Anchor, Size, Outward, Nearby, Previous, Surface.X);
 		FVector2D Point = Anchor - Size * FVector2D(.5, 1.) + FVector2D(Bias, 0.);
 		Point.X = FMath::Clamp(Point.X, 0., FMath::Max(0., Surface.X - Size.X));
@@ -303,7 +289,7 @@ void UEGBoardHUD::SetMeters(const TArray<FEGUnitGauge>& Gauges)
 			Point.Y = Other->Min.Y - Size.Y - 1.;
 			Target = FBox2D(Point + Offset, Point + Size);
 		}
-		Point.Y = FMath::Max(Clearance(*Phase, *Vitals, Point.X, Size.X) - Offset.Y, Point.Y);
+		Point.Y = FMath::Max(Clearance(HeaderBounds, Point.X, Size.X) - Offset.Y, Point.Y);
 		TArray<FBox2D, TInlineAllocator<8>> Held;
 		for (const auto& Number : NumberOffsets)
 		{
@@ -315,7 +301,7 @@ void UEGBoardHUD::SetMeters(const TArray<FEGUnitGauge>& Gauges)
 		{
 			const FBox2D Current(Point + Offset, Point + Size);
 			const double Shift = EGGauges::ClearHeld(Current, Anchor.X, Surface.X, Held, Placed, Nearby);
-			if (Shift != 0. && Clearance(*Phase, *Vitals, Point.X + Shift, Size.X) <= Current.Min.Y)
+			if (Shift != 0. && Clearance(HeaderBounds, Point.X + Shift, Size.X) <= Current.Min.Y)
 				Point.X += Shift;
 		}
 		Placed.Emplace(Point + Offset, Point + Size);
@@ -324,194 +310,5 @@ void UEGBoardHUD::SetMeters(const TArray<FEGUnitGauge>& Gauges)
 			MeterBounds.Add(Gauges[I].Id, Placed.Last());
 		}
 		Gauge->SetRenderTranslation(Point);
-	}
-}
-
-void UEGBoardHUD::SetHits(const TArray<FEGFloatingValue>& Values)
-{
-	if (!FloatingNumbers || !MatchEntries<UEGDamageNumber>(*FloatingNumbers, Values.Num()))
-	{
-		return;
-	}
-	if (Values.IsEmpty())
-	{
-		NumberOffsets.Reset();
-		return;
-	}
-	const FVector2D Bounds = FloatingNumbers->GetCachedGeometry().GetLocalSize();
-	if (!NumberSurface.Equals(Bounds))
-	{
-		NumberOffsets.Reset();
-		NumberSurface = Bounds;
-	}
-	const auto ToNumbers = [this](const FBox2D& Meter)
-	{
-		const auto& Source = Vitals->GetCachedGeometry();
-		const auto& Target = FloatingNumbers->GetCachedGeometry();
-		return FBox2D(Target.AbsoluteToLocal(Source.LocalToAbsolute(Meter.Min)),
-					  Target.AbsoluteToLocal(Source.LocalToAbsolute(Meter.Max)));
-	};
-	TArray<EGNumbers::FFlight, TInlineAllocator<16>> Placed;
-	for (auto It = NumberOffsets.CreateIterator(); It; ++It)
-	{
-		It.Value().Held = FBox2D(ForceInit);
-		if (!Values.ContainsByPredicate([Key = It.Key()](const auto& Item) { return Item.Seed == Key; }))
-			It.RemoveCurrent();
-	}
-	struct FLaunch
-	{
-		int32 Index;
-		FVector2D Anchor;
-		bool bReserved;
-	};
-	TArray<FLaunch, TInlineAllocator<16>> Launches;
-	for (int32 I = 0; I < Values.Num(); ++I)
-	{
-		const auto& Value = Values[I];
-		auto* Number = CastChecked<UEGDamageNumber>(FloatingNumbers->GetAllEntries()[I]);
-		FVector2D Anchor;
-		if (!ProjectAnchor(GetOwningPlayer(), *FloatingNumbers, Value.Anchor, Anchor))
-		{
-			Number->SetVisibility(ESlateVisibility::Hidden);
-			continue;
-		}
-		// Freeze the origin at the real, staggered bar, not a nominal board cell.
-		// With a lethal hit the gauge may already be gone; use the last confirmed head position.
-		const auto* Seat = NumberOffsets.Find(Value.Seed);
-		if (Seat)
-		{
-			Anchor = Seat->Origin;
-		}
-		else if (const auto* Live = MeterBounds.Find(Value.Subject); Live && Vitals)
-		{
-			const auto Panel = ToNumbers(*Live);
-			Anchor = FVector2D(Panel.GetCenter().X, Panel.Max.Y);
-		}
-		Launches.Add({I, Anchor, Seat != nullptr});
-	}
-	// Simultaneous area hits must not depend on the order in which the ASC visited units.
-	// Keep existing reservations first, then allocate the far row before the flanks.
-	Launches.Sort([](const FLaunch& A, const FLaunch& B)
-	{
-		if (A.bReserved != B.bReserved) return A.bReserved;
-		if (A.Anchor.Y != B.Anchor.Y) return A.Anchor.Y < B.Anchor.Y;
-		return A.Index < B.Index;
-	});
-	bool bReservedBars = false;
-	for (const auto& Launch : Launches)
-	{
-		const auto& Value = Values[Launch.Index];
-		const auto& Anchor = Launch.Anchor;
-		auto* Number = CastChecked<UEGDamageNumber>(FloatingNumbers->GetAllEntries()[Launch.Index]);
-		Number->SetVisibility(ESlateVisibility::HitTestInvisible);
-		Number->SetValue(Value);
-		const FVector2D Size = Number->GetDesiredSize();
-		auto* Spread = NumberOffsets.Find(Value.Seed);
-		const FVector2D Measured = Number->PlanningInk(Value);
-		const auto Reserved = Spread ? EGNumbers::HeldInk(Spread->Reservation, Measured) : Measured;
-		EGNumbers::FFlight Flight(Value, Anchor, Reserved);
-		if (!Spread)
-		{
-			// Reserve every visible bar once per batch. Older flights keep their
-			// assigned positions, including when the unit or the bar stack moves.
-			if (!bReservedBars && Vitals)
-			{
-				bReservedBars = true;
-				Placed.Reserve(Launches.Num() + MeterBounds.Num() + 5);
-				for (const auto& Pair : MeterBounds) Placed.Emplace(ToNumbers(Pair.Value));
-				// Respect the actual Slate layout, including DPI scaling. Keep
-				// the uppermost draw order and preserve all input hit tests.
-				auto Protect = [&](const UWidget* Widget)
-				{
-					if (!Widget || !Widget->IsVisible()) return;
-					const FBox2D Rect = WidgetBounds(*Widget, *FloatingNumbers);
-					if (Rect.GetArea() > 0.) Placed.Emplace_GetRef(Rect).bMeter = false;
-				};
-				Protect(Boss);
-				Protect(PauseGame);
-				Protect(OpenStats);
-				Protect(QuickVolume);
-				Protect(SignetIcons);
-			}
-			const auto* Meter = Vitals ? MeterBounds.Find(Value.Subject) : nullptr;
-			FNumberSeat Seat;
-			Seat.Origin = Anchor;
-			Seat.Reservation = Reserved;
-			const FBox2D Panel = Meter ? ToNumbers(*Meter) : FBox2D(ForceInit);
-			const int32 OtherIndex = Launch.Index + 1;
-			const bool bLoss = Value.Kind == EEGFeedbackKind::Strike || Value.Kind == EEGFeedbackKind::Received ||
-							   Value.Kind == EEGFeedbackKind::Skill;
-			bool bPaired = false;
-			if (bLoss && Panel.bIsValid && Values.IsValidIndex(OtherIndex))
-			{
-				const auto& Guard = Values[OtherIndex];
-				if (Guard.Kind == EEGFeedbackKind::Shield && Value.Subject == Guard.Subject &&
-					Guard.Birth == Value.Birth && !NumberOffsets.Contains(Guard.Seed))
-				{
-					auto* Text = CastChecked<UEGDamageNumber>(FloatingNumbers->GetAllEntries()[OtherIndex]);
-					Text->SetValue(Guard);
-					EGNumbers::FFlight Absorbed(Guard, Anchor, Text->PlanningInk(Guard));
-					FNumberSeat Partner;
-					bPaired = Flight.PlanBreak(Absorbed, Placed, Bounds, Panel, Seat.Shift, Partner.Shift, Seat.Fit);
-					if (bPaired)
-					{
-						Partner.Origin = Anchor;
-						Partner.Reservation = Text->PlanningInk(Guard);
-						Partner.Fit = Seat.Fit;
-						Partner.Ceiling = Flight.Ceiling;
-						NumberOffsets.Add(Guard.Seed, Partner);
-					}
-				}
-			}
-			if (!bPaired)
-			{
-				const float Group = EGNumbers::GroupScale(Value, Values);
-				Flight.FitInk(Group);
-				Seat.Shift = Flight.Plan(Placed, Bounds, Value, Panel, Seat.Fit);
-				Seat.Fit *= Group;
-			}
-			Seat.Ceiling = Flight.Ceiling;
-			Spread = &NumberOffsets.Add(Value.Seed, Seat);
-#if WITH_DEV_AUTOMATION_TESTS
-			if (GIsAutomationTesting)
-			{
-				UE_LOG(LogTemp, Log, TEXT("EG ink tick=%llu seed=%d value=%d kind=%d heavy=%d crit=%d boss=%d ")
-					TEXT("anchor=%.2f,%.2f panel=%.2f,%.2f shift=%.2f,%.2f fit=%.3f top=%.2f half=%.2f,%.2f"),
-					GFrameCounter, Value.Seed, Value.Number, int32(Value.Kind), int32(Value.bHeavy),
-					int32(Value.bCritical), int32(Value.bConcentrated), Anchor.X, Anchor.Y,
-					Panel.bIsValid ? Panel.GetCenter().X : -1., Panel.bIsValid ? Panel.Min.Y : -1.,
-					Seat.Shift.X, Seat.Shift.Y, Seat.Fit, Seat.Ceiling, Flight.Half[Flight.Peak].X, Flight.PeakHeight);
-			}
-#endif
-		}
-		else
-		{
-			Flight.Ceiling = Spread->Ceiling;
-			Flight.FitInk(Spread->Fit);
-		}
-#if WITH_DEV_AUTOMATION_TESTS
-		Number->LaunchPoint = Spread->Origin;
-#endif
-		const float Scale = UEGDamageNumber::PopScale(Value) * Spread->Fit *
-							EGNumbers::WidthFit(Spread->Reservation.X, Number->HalfInk().X);
-		Number->SetRenderScale(FVector2D(Scale));
-		Flight.Offset(Spread->Shift, Bounds.Y * .051);
-		FVector2D Center = Flight.Center[0];
-		const FVector2D Half = Number->HalfInk() * Scale;
-		const double X = FMath::Min(Bounds.X * .5, Half.X);
-		const double Y = FMath::Min(Bounds.Y * .5, Half.Y);
-		Center.X = FMath::Clamp(Center.X, X, Bounds.X - X);
-		Center.Y = FMath::Clamp(Center.Y, Y, Bounds.Y - Y);
-		if (Value.Progress < EGNumbers::FFlight::Release) Placed.Add(Flight);
-		if (Vitals && Value.Progress >= .26f && Value.Progress < .88f)
-		{
-			const auto& Source = FloatingNumbers->GetCachedGeometry();
-			const auto& Target = Vitals->GetCachedGeometry();
-			Spread->Subject = Value.Subject;
-			Spread->Held = FBox2D(Target.AbsoluteToLocal(Source.LocalToAbsolute(Center - Half)),
-								  Target.AbsoluteToLocal(Source.LocalToAbsolute(Center + Half)));
-		}
-		const FVector2D Point = Center - Size * .5;
-		Number->SetRenderTranslation(Point);
 	}
 }

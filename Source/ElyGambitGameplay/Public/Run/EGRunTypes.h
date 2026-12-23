@@ -110,6 +110,8 @@ struct ELYGAMBITGAMEPLAY_API FEGOrder
 	FIntPoint Cell = FIntPoint(INDEX_NONE, INDEX_NONE);
 	UPROPERTY(BlueprintReadWrite)
 	int32 Part = INDEX_NONE;
+
+	bool operator==(const FEGOrder&) const = default;
 };
 
 USTRUCT(BlueprintType)
@@ -223,6 +225,8 @@ struct ELYGAMBITGAMEPLAY_API FEGStigmataSnapshot
 	TMap<FName, int32> GoldEarned;
 	UPROPERTY()
 	TMap<FName, int32> RefreshSavings;
+
+	bool Owns(FName Id) const { return !Id.IsNone() && (Acquired.Contains(Id) || Route == Id); }
 };
 
 /** Statistics key summons and devices to their controlling card, not the last visual target. */

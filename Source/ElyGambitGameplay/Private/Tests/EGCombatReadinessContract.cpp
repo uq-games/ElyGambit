@@ -18,7 +18,12 @@ bool FEGCombatReadinessContract::RunTest(const FString&)
 		const auto Revision = F.Economy->Revision();
 		const auto Gold = F.Economy->Wallet().Gold;
 		bool bReady = false;
-		D.CombatReadiness.BindLambda([&bReady]() { return bReady; });
+		int32 Polls = 0;
+		D.CombatReadiness.BindLambda([&]()
+		{
+			++Polls;
+			return bReady;
+		});
 		if (Mode == 1)
 		{
 			D.Tick(F.Campaign->Stage(1)->PreparationSeconds + .1f);
@@ -43,6 +48,7 @@ bool FEGCombatReadinessContract::RunTest(const FString&)
 		}
 		bReady = true;
 		D.Tick(.05f);
+		TestEqual(TEXT("One readiness query per attempt, including the ready tick"), Polls, 3);
 		const auto Round = F.Battle->RoundId();
 		TestTrue(TEXT("Only one transition"), !D.IsCombatQueued() && F.Battle->Running() &&
 			Round.IsValid() && !D.BeginCombat() && D.Phase() == EEGRunPhase::Combat);

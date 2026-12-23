@@ -8,6 +8,7 @@
 #include "EGViewModelSubsystem.generated.h"
 
 enum class EEGDropZone : uint8;
+struct FEGDragPreview;
 class AEGChessPlayerController;
 class AEGChessUnit;
 class UEGViewModel;
@@ -20,6 +21,7 @@ class UEGStigmataSubsystem;
 class UUserWidget;
 class UMVVMViewModelCollectionObject;
 class UInputMappingContext;
+class UEnhancedInputLocalPlayerSubsystem;
 struct FStreamableHandle;
 
 /**
@@ -74,14 +76,19 @@ public:
 private:
 	void ToggleDrawer(FName Name);
 	void RefreshBoard();
+	void RefreshInventory();
+	void QueueBoardRefresh();
+	void FlushBoardInput();
+	void CancelBoardRefresh();
 	float BannerAge = 0.f;
 	void BoardTick(float DeltaTime);
 	void InspectUnit(AEGChessUnit* Unit);
 	void RecordTrade(int64 Revision, EEGOrder Order);
-	void TrackDrag(const FEGOrder* Intent, FVector2D Pixel, FVector CursorWorldPoint);
+	void TrackDrag(const FEGDragPreview* Preview);
 	EEGDropZone ResolveDrop(FVector2D Pixel, FEGOrder& Order);
 	void Mount(UWorld& World);
-	void InstallModels();
+	bool InstallModels();
+	void ReleasePlayer();
 	void Unmount();
 	void RefreshInput();
 	void RestorePauseView();
@@ -108,6 +115,7 @@ private:
 	TObjectPtr<UEGStigmataSubsystem> Rewards;
 	UPROPERTY(Transient)
 	TObjectPtr<UInputMappingContext> UIInput;
+	TWeakObjectPtr<UEnhancedInputLocalPlayerSubsystem> InputOwner;
 	TWeakObjectPtr<AEGChessPlayerController> Controller;
 	TWeakObjectPtr<UObject> SceneObject;
 	TWeakObjectPtr<UObject> AudioObject;
@@ -119,8 +127,16 @@ private:
 	FGuid ActiveRun;
 	double RefreshIn = 0.;
 	FVector2D DragPoint = FVector2D::ZeroVector;
-	bool bChangedInventory = true;
+	enum class EInventoryRefresh : uint8
+	{
+		None,
+		Trade,
+		Party
+	};
+	EInventoryRefresh PendingRefresh = EInventoryRefresh::Party;
+	FDelegateHandle BoardRefresh;
 	bool bRequestSync = false;
+	bool bInstallRequested = false;
 	bool bPauseOwned = false;
 	bool bPreviousPausedCamera = false;
 	bool bHasTitle = false;

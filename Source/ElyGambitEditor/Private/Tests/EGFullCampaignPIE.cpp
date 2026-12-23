@@ -344,7 +344,6 @@ namespace
 		EEGSceneState Scene = EEGSceneState::Dormant;
 		EEGRunPhase Phase = EEGRunPhase::Inactive;
 		int32 Stage = 0;
-		int32 DecodedTransformations = 0;
 		int32 Started = 0;
 		int32 Recorded = 0;
 		enum class EInputStep
@@ -376,10 +375,93 @@ namespace
 		FGuid FirstRun;
 		bool bTraceOwned = false;
 		bool bMenu = false, bOrbit = false, bDirectResult = false, bRestart = false, bReturning = false;
-		bool bPausedForMovie = false, bResumedAfterMovie = false;
-		int32 DecodedBeforePause = 0;
-		float ClockAtPause = 0.f;
+		struct FInterlude
+		{
+			int32 Resumed = 0;
+			int32 Completed = 0;
+			TOptional<float> PausedClock;
+			double StartedAt = 0.;
+			bool bSampled = false;
+			bool bSkipRequested = false;
+			bool bCheckSkip = FParse::Param(FCommandLine::Get(), TEXT("EGCheckMovieSkip"));
+		};
+		FInterlude Movie;
+		bool ObserveInterlude(UEGPresentationWorldSubsystem& View, UEGRootLayoutWidget& Layout,
+							  float Remaining, double Now);
 	};
+
+	bool FEGObserveCampaign::ObserveInterlude(UEGPresentationWorldSubsystem& View, UEGRootLayoutWidget& Layout,
+											  float Remaining, double Now)
+	{
+		if (!Battle.IsValid())
+		{
+			return Fail(TEXT("Interlude lost its battle"));
+		}
+		const int32 Play = Movie.Resumed + 1;
+		if (Scene != EEGSceneState::Transformation)
+		{
+			const int32 Expected = Movie.Completed + (Movie.bSkipRequested ? 0 : 1);
+			if (View.GetWorld()->IsPaused() || Battle->Suspended() || View.MovieFrame() ||
+				View.MoviesStarted() != Play || View.MoviesCompleted() != Expected)
+			{
+				return Fail(TEXT("The battle never recovered its media pause"));
+			}
+			Log(Movie.bSkipRequested ? TEXT("TRANSFORMATION=skipped_paused_resumed")
+									 : TEXT("TRANSFORMATION=decoded_paused_resumed"));
+			Movie.PausedClock.Reset();
+			Movie.Completed = Expected;
+			Movie.Resumed = Play;
+			return false;
+		}
+
+		if (!View.GetWorld()->IsPaused() || !Battle->Suspended() || !View.MovieFrame())
+		{
+			return Fail(TEXT("Interlude lost pause or media"));
+		}
+		if (!Movie.PausedClock.IsSet())
+		{
+			Movie.PausedClock = Remaining;
+			Movie.StartedAt = 0.;
+			Movie.bSampled = false;
+			Movie.bSkipRequested = false;
+		}
+		if (!FMath::IsNearlyEqual(Movie.PausedClock.GetValue(), Remaining, .001f))
+		{
+			return Fail(TEXT("A cinematic advanced the suspended round clock"));
+		}
+		if (View.MoviesStarted() != Play)
+		{
+			return false;
+		}
+		// Time each shot from actual playback, including seeks on an open player.
+		if (Movie.StartedAt == 0.)
+		{
+			Movie.StartedAt = Now;
+		}
+		const double Elapsed = Now - Movie.StartedAt;
+		if (!bNoScreenshots && !Movie.bSampled && Elapsed >= 1.)
+		{
+			const FString Name =
+				Play == 1 ? FString(TEXT("Transformation")) : FString::Printf(TEXT("Transformation%d"), Play);
+			Capture(Name);
+			Movie.bSampled = Pictures.Contains(Name);
+		}
+		if (Movie.bCheckSkip && Play == 2 && !Movie.bSkipRequested && Elapsed >= 1.25)
+		{
+			if (View.MoviesOpened() != 1 || View.MoviesCompleted() != 1)
+			{
+				return Fail(TEXT("The second interlude did not reuse the first completed player"));
+			}
+			FString Reason;
+			auto* Overlay = Cast<UEGCinematicOverlay>(Layout.Active(EGTags::UILayerOverlay));
+			if (!Overlay || !EGPlay::Click(Overlay, TEXT("SkipScene"), Reason))
+			{
+				return Fail(TEXT("Skip replay: ") + Reason);
+			}
+			Movie.bSkipRequested = true;
+		}
+		return false;
+	}
 
 	bool FEGObserveCampaign::Update()
 	{
@@ -576,38 +658,9 @@ namespace
 			HoldStarted = 0.;
 			bSampledHold = false;
 		}
-		if (Scene == EEGSceneState::Transformation)
+		if (Scene == EEGSceneState::Transformation || Movie.PausedClock.IsSet())
 		{
-			if (!World->IsPaused() || !Battle->Suspended() || !View->MovieFrame())
-			{
-				return Fail(TEXT("Interlude lost pause or media"));
-			}
-			if (!bPausedForMovie)
-			{
-				ClockAtPause = Director->Time().Remaining;
-				DecodedBeforePause = View->MoviesCompleted();
-				bPausedForMovie = true;
-			}
-			if (!FMath::IsNearlyEqual(ClockAtPause, Director->Time().Remaining, .001f))
-			{
-				return Fail(TEXT("A cinematic advanced the suspended round clock"));
-			}
-			if (Age > .7)
-			{
-				Capture(TEXT("Transformation"));
-			}
-			return false;
-		}
-		if (bPausedForMovie)
-		{
-			if (World->IsPaused() || Battle->Suspended() || View->MoviesCompleted() != DecodedBeforePause + 1)
-			{
-				return Fail(TEXT("The battle never recovered its media pause"));
-			}
-			Log(TEXT("TRANSFORMATION=decoded_paused_resumed"));
-			++DecodedTransformations;
-			bResumedAfterMovie = true;
-			bPausedForMovie = false;
+			return ObserveInterlude(*View, *Layout, Director->Time().Remaining, Now);
 		}
 		if (Scene == EEGSceneState::Finale)
 		{
@@ -1342,11 +1395,16 @@ namespace
 			{
 				return Fail(FString::Printf(TEXT("Natural defeat at stage %d"), Stage));
 			}
-			if (View->MoviesOpened() != DecodedTransformations || View->MoviesCompleted() != DecodedTransformations)
+			if (View->MoviesOpened() > Movie.Resumed || (Movie.Resumed && !View->MoviesOpened()) ||
+				View->MoviesStarted() != Movie.Resumed || View->MoviesCompleted() != Movie.Completed)
 			{
 				return Fail(TEXT("Unexpected decoder or incomplete transformation before direct result"));
 			}
-			if (Route == TEXT("OriginFlower") && !bResumedAfterMovie)
+			if (Movie.bCheckSkip && (Movie.Resumed < 3 || Movie.Completed != Movie.Resumed - 1 || View->MoviesOpened() != 2))
+			{
+				return Fail(TEXT("Skipped replay did not close and reopen for the next transformation"));
+			}
+			if (Route == TEXT("OriginFlower") && !Movie.Completed)
 			{
 				return Fail(TEXT("The solo route did not perform its transformation"));
 			}

@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Tests/EGContractWorld.h"
+#include "Board/EGUnitSpawnBatch.h"
 #include "AbilitySystemComponent.h"
 #include "Actor/EGBoardORCA.h"
 #include "Combat/EGUnitAIComponent.h"
@@ -223,6 +224,43 @@ bool FEGDeviceContract::RunTest(const FString&)
 	TestTrue(TEXT("Withdraw whole group"),
 			 F.Economy->Execute(F.Economy->NewOrder(EEGOrder::Withdraw, Owner)) == EEGOrderResult::Success);
 	TestTrue(TEXT("No orphan parts"), F.Economy->BoardUnits().IsEmpty() && !F.Nav->Occupant(Part.Cell).IsValid());
+	return true;
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGSpawnRollbackContract, "ElyGambit.Contract.Board.SpawnRollback",
+								 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FEGSpawnRollbackContract::RunTest(const FString&)
+{
+	FEGContractWorld F;
+	if (!TestTrue(TEXT("Live formation"), F.Opening()))
+	{
+		return false;
+	}
+	const FGuid Id = F.Economy->Party().Records[0].Id;
+	auto* Original = F.Economy->Unit(Id);
+	if (!TestNotNull(TEXT("Existing avatar"), Original))
+	{
+		return false;
+	}
+
+	auto Spec = Original->Spec();
+	const auto Cell = Spec.Cell;
+	const auto Revision = F.Economy->Revision();
+	TWeakObjectPtr<AEGChessUnit> Staged;
+	Spec.Id = Spec.CreditId = FGuid::NewGuid();
+	Spec.Cell = {0, 0};
+	{
+		FEGUnitSpawnBatch Batch(*F.Grid);
+		Staged = Batch.Spawn(Spec);
+		TestTrue(TEXT("Unpublished actor stays hidden and transient"),
+				 Staged.IsValid() && Staged->IsHidden() && Staged->HasAnyFlags(RF_Transient));
+		Spec.Cell = {-1, -1};
+		TestNull(TEXT("Reject an invalid second actor"), Batch.Spawn(Spec));
+	}
+	TestFalse(TEXT("The failed batch discards its first actor"), Staged.IsValid());
+	TestTrue(TEXT("No roster, occupancy or actor mutation"), F.Economy->Revision() == Revision &&
+																 F.Economy->Unit(Id) == Original &&
+																 F.Nav->Occupant(Cell) == Id && IsValid(Original));
 	return true;
 }
 #endif

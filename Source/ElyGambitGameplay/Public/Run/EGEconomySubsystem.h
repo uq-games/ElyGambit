@@ -36,6 +36,8 @@ public:
 	EEGOrderResult Preview(const FEGOrder& Order) const;
 	EEGOrderResult Execute(const FEGOrder& Order);
 	FEGInventoryChanged OnChanged;
+	/** Successful player orders that can change the formation. Run transitions refresh it directly. */
+	FSimpleMulticastDelegate OnDeploymentChanged;
 
 	// Pure planning functions do not touch the live roster, actors or RNG.
 	static bool PlanOpening(const UEGRunDataAsset& Campaign, int32 Seed, int32 Gold, FEGInventory& Out);
@@ -47,19 +49,27 @@ public:
 #if WITH_DEV_AUTOMATION_TESTS
 	bool PlanReviewPIE(FEGInventory& Stock) const;
 #endif
-	bool Install(TEGWriteKey<UEGRunDirectorSubsystem>, const UEGRunDataAsset& Campaign, FGuid RunId,
-				 const FEGInventory& Next);
+	bool Install(TEGWriteKey<UEGRunDirectorSubsystem>, const UEGRunDataAsset& Campaign, FGuid RunId, FEGInventory Next);
 	void ReleaseBoard(TEGWriteKey<UEGRunDirectorSubsystem>);
 	virtual void Deinitialize() override;
 
 private:
 	static void Roll(const UEGRunDataAsset& Campaign, FEGInventory& Candidate, int32 Corruption, bool bFirst);
 	static bool CanSell(const UEGRunDataAsset& Campaign, const FEGUnitRecord& Record);
-	EEGOrderResult Plan(const FEGOrder& Order, FEGInventory& Next) const;
+	struct FTransaction;
+	EEGOrderResult Plan(const FEGOrder& Order, FTransaction& Out) const;
+	EEGOrderResult ApplyOrder(const FEGOrder& Order, FEGInventory& Next, int32 Corruption) const;
+	EEGOrderResult Buy(const FEGOrder& Order, FEGInventory& Next) const;
+	bool ValidateLayout(const UEGRunDataAsset& Campaign, const FEGInventory& Candidate,
+						TMap<FIntPoint, FGuid>& Layout) const;
+	UEGCardDataAsset* BaseOffer(int32 Index) const;
 	EEGOrderResult Deploy(FEGInventory& Next, FEGUnitRecord& Record, const FEGOrder& Order) const;
 	EEGOrderResult Merge(FEGInventory& Next, FEGUnitRecord& Source, FEGUnitRecord& Target) const;
-	bool Publish(const UEGRunDataAsset& Campaign, FGuid RunId, FEGInventory&& Next);
+	bool Publish(UEGRunRosterSubsystem& Service, const UEGRunDataAsset& Campaign, FGuid RunId,
+				 FTransaction&& Transaction);
+	void PublishInventory(UEGRunRosterSubsystem& Service, FGuid RunId, FEGInventory&& Next);
 	UEGRunRosterSubsystem* Roster() const;
+	void NotifyOrder(EEGOrder Action, bool bDeploymentChanged);
 	void DestroyUnits();
 	UPROPERTY(Transient)
 	FEGEconomySnapshot State;

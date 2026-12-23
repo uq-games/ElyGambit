@@ -17,6 +17,9 @@ class ELYGAMBITGAMEPLAY_API UEGLocalAbility : public UGameplayAbility
 	GENERATED_BODY()
 public:
 	UEGLocalAbility();
+	virtual void EndAbility(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+							FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility,
+							bool bWasCancelled) override final;
 	AEGChessUnit* Unit() const;
 	UEGBattleSubsystem* Battle() const;
 	const UEGAbilitySet* Parameters() const;
@@ -28,7 +31,13 @@ public:
 	FGuid Round() const { return ActiveRound; }
 
 protected:
+	/** Invoked once on an unlocked ability, while the round and actor info are still available. */
+	virtual void CleanupActivation(const FGameplayAbilityActorInfo& Info, bool bCancelled) {}
+	bool IsFinishing() const { return bCleaningUp || bIsAbilityEnding; }
 	FGuid ActiveRound;
+
+private:
+	bool bCleaningUp = false;
 };
 
 /** Event-driven abilities hold no actor ownership. The ability lease removes hooks even on a forced end. */
@@ -41,11 +50,9 @@ public:
 	virtual void ActivateAbility(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 								 FGameplayAbilityActivationInfo ActivationInfo,
 								 const FGameplayEventData* Trigger) override;
-	virtual void EndAbility(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
-							FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility,
-							bool bWasCancelled) override;
 
 protected:
+	virtual void CleanupActivation(const FGameplayAbilityActorInfo& Info, bool bCancelled) override;
 	virtual void BeginPassive() {}
 	virtual void EndPassive() {}
 	void Listen(int32 Priority, EEGDamageScope Scope = EEGDamageScope::Any, FGameplayTag Filter = {});
@@ -73,14 +80,13 @@ public:
 									FGameplayTagContainer* OptionalRelevantTags = nullptr) const override;
 	virtual bool CheckCost(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 						   FGameplayTagContainer* OptionalRelevantTags = nullptr) const override;
+	virtual void CommitExecute(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* Info,
+							   FGameplayAbilityActivationInfo Activation) override;
 	virtual void ApplyCost(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 						   FGameplayAbilityActivationInfo ActivationInfo) const override;
 	virtual void ActivateAbility(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 								 FGameplayAbilityActivationInfo ActivationInfo,
 								 const FGameplayEventData* Trigger) override;
-	virtual void EndAbility(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
-							FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility,
-							bool bWasCancelled) override;
 
 	AEGChessUnit* Target() const { return Focus.Get(); }
 	int32 Stroke() const { return ActionIndex; }
@@ -97,6 +103,7 @@ public:
 	bool OwnsMontage(const UAnimSequenceBase* Montage, int32 Instance) const;
 
 protected:
+	virtual void CleanupActivation(const FGameplayAbilityActorInfo& Info, bool bCancelled) override;
 	void ConfigureUltimate();
 	virtual bool CanStart(const AEGChessUnit& Actor) const;
 	virtual AEGChessUnit* SelectTarget(AEGChessUnit& Actor) const;
@@ -135,6 +142,9 @@ private:
 	void Watchdog();
 	UFUNCTION()
 	void RecoveryElapsed();
+	bool PrepareClip(AEGChessUnit& Actor);
+	void StartMontage(AEGChessUnit& Actor);
+	void StartSimulation();
 	void RequestRecovery();
 	void RespectOvertime(const struct FEGPhaseClockView& Clock);
 	FDelegateHandle ClockHandle;
@@ -148,7 +158,6 @@ private:
 	float PlayRate = 1.f;
 	bool bUltimate = false;
 	bool bReleased = false;
-	bool bEnding = false;
 };
 
 UCLASS()

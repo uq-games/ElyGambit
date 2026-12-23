@@ -115,6 +115,8 @@ public:
 	void SetHits(const TArray<FEGFloatingValue>& Values);
 	UFUNCTION(BlueprintCallable)
 	void SetSignets(const TArray<FEGSignetChoice>& Items);
+	// Last visible gauge after crowding and face clearance, in the caller's Slate space.
+	FBox2D MeterBoundsIn(const FGuid& Subject, const UWidget& Surface) const;
 	bool ResolveDrop(FVector2D Pixel, FEGOrder& Intent) const;
 	void HoverCard(const UEGCardEntry* Source, const FEGCardSlot* Card);
 	void HoverUnit(AEGChessUnit* Unit, FVector2D Pixel);
@@ -166,6 +168,7 @@ private:
 	TObjectPtr<UEGActionButton> PressureButton;
 
 	// Key by the event, not by its recycled entry index.
+	struct FNumberBatch;
 	struct FNumberSeat
 	{
 		FVector2D Shift = FVector2D::ZeroVector;
@@ -308,6 +311,11 @@ public:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UImage> MergePill;
 	void Track(FVector2D Pixel);
+
+private:
+	void PositionMergeHint();
+	FGuid MergeSubject;
+	int32 DisplayedGain = INDEX_NONE;
 
 protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Controls", meta = (BindWidget))

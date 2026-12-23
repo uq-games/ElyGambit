@@ -130,9 +130,9 @@ EDataValidationResult UEGCatalogValidator::ValidateLoadedAsset_Implementation(co
 		if (const auto* Unit = Cast<UEGHeroDataAsset>(Asset))
 		{
 			const auto* Set = Unit->AbilitySet.LoadSynchronous();
-			if (!Set || Set->SourceTag != Unit->HeroTag)
+			if (!Set || !Set->Matches(*Unit))
 			{
-				Fail(TEXT("Ability set identity mismatch."));
+				Fail(TEXT("Hero ability set has a missing or mismatched source, or an invalid combat domain."));
 			}
 			for (const auto& Child : Unit->SummonUnits)
 			{
@@ -157,9 +157,9 @@ EDataValidationResult UEGCatalogValidator::ValidateLoadedAsset_Implementation(co
 		if (const auto* Signet = Cast<UEGStigmataDataAsset>(Asset))
 		{
 			const auto* Set = Signet->GrantedAbilitySet.LoadSynchronous();
-			if (!Set || Set->SourceTag != Signet->StigmataTag)
+			if (!Set || !Set->Matches(*Signet))
 			{
-				Fail(TEXT("Reward set identity mismatch."));
+				Fail(TEXT("Reward ability set has a missing or mismatched source, combat scope or claim ability."));
 			}
 			if (Signet->Grant == EEGRunGrant::Promote)
 			{

@@ -22,8 +22,20 @@ struct FEGORCAAgent
 
 namespace EGBoardORCA
 {
+	using FConstraints = TArray<FEGORCALine, TInlineAllocator<32>>;
+	constexpr double AgentHorizon = .65;
+	constexpr double ObstacleHorizon = .25;
+
+	/** Build hard limits directly into the solver's scratch buffer for moving agents only.
+	 * The output must have one slot per input. The writer is consumed synchronously. */
+	ELYGAMBITGAMEPLAY_API void Solve(TConstArrayView<FEGORCAAgent> Agents, double DeltaTime,
+									 TArrayView<FVector2D> OutVelocities,
+									 TFunctionRef<void(int32, FConstraints&)> AddLimits,
+									 double TimeHorizon = AgentHorizon, double TimeHorizonObst = ObstacleHorizon);
+
 	ELYGAMBITGAMEPLAY_API void ComputeVelocities(const TArray<FEGORCAAgent>& Agents,
 												 const TArray<TArray<FEGORCALine>>& PerAgentStaticLines,
 												 double DeltaTime, TArray<FVector2D>& OutVelocities,
-												 double TimeHorizon = .65, double TimeHorizonObst = .25);
-}
+												 double TimeHorizon = AgentHorizon,
+												 double TimeHorizonObst = ObstacleHorizon);
+} // namespace EGBoardORCA

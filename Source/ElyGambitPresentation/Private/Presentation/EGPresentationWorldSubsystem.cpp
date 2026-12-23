@@ -8,24 +8,13 @@
 #include "Camera/CameraComponent.h"
 #include "Combat/EGBattleSubsystem.h"
 #include "EGAssetReferences.h"
-#include "EGAbilitySet.h"
-#include "Run/EGStigmataSubsystem.h"
 #include "EGGameConfigDataAsset.h"
 #include "EGHeroDataAsset.h"
-#include "EGCardDataAsset.h"
-#include "EGStigmataDataAsset.h"
 #include "Engine/Texture2D.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "EngineUtils.h"
-#include "Components/SkeletalMeshComponent.h"
-#include "Components/StaticMeshComponent.h"
-#include "Components/PointLightComponent.h"
-#include "Materials/MaterialInstanceDynamic.h"
-#include "Engine/StaticMesh.h"
-#include "Game/EGChessPlayerController.h"
-#include "Presentation/EGAvatarRig.h"
-#include "Presentation/EGCombatAnimInstance.h"
 #include "Run/EGEconomySubsystem.h"
 #include "GameplayCueManager.h"
 #include "Kismet/GameplayStatics.h"
@@ -364,219 +353,15 @@ void UEGPresentationWorldSubsystem::FitCamera()
 	}
 }
 
-void UEGPresentationWorldSubsystem::HandleHit(AEGChessUnit& Source, AEGChessUnit& Target,
-											  const FEGCombatResolution& Result)
-{
-	if (Result.Hit() && !Result.bLethal)
-	{
-		if (auto* View = Target.FindComponentByClass<UEGAvatarComponent>())
-		{
-			View->React(Result.bHeavy);
-		}
-	}
-}
-
-void UEGPresentationWorldSubsystem::RewardCue(FName Id, float Strength, bool bImpression)
-{
-	const auto* Reward = Director->Run() ? Director->Run()->Reward(Id) : nullptr;
-	const auto* Set = Reward ? Reward->GrantedAbilitySet.Get() : nullptr;
-	auto* Cues = UAbilitySystemGlobals::Get().GetGameplayCueManager();
-	if (!Set || !Cues || !Grid.IsValid())
-	{
-		return;
-	}
-	const auto Tag = Set->Cues.FindRef(TEXT("Trigger"));
-	if (!Tag.IsValid())
-	{
-		return;
-	}
-	auto Play = [&](AActor* Actor, FVector Point)
-	{
-		FGameplayCueParameters Params;
-		Params.Instigator = Actor;
-		Params.EffectCauser = Actor;
-		Params.Location = Point;
-		Params.RawMagnitude = Strength;
-		if (bImpression) Params.SourceObject = Reward;
-		Cues->HandleGameplayCue(Actor, Tag, EGameplayCueEvent::Executed, Params);
-	};
-	if (bImpression)
-	{
-		// One shared mark in open space between the armies, even with an empty party.
-		const auto* Nav = GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>();
-		const auto* Formation = Director->Run()->Formation(Director->Stage());
-		auto Occupied = [Nav, Formation](FIntPoint C)
-		{
-			return (Nav && Nav->Occupant(C).IsValid()) || (Formation &&
-				(Formation->Extra.Cell == C || Formation->Enemies.ContainsByPredicate(
-					[C](const FEGEncounterPosition& Enemy) { return C == Enemy.Cell; })));
-		};
-		const auto Cell = FEGBoardFraming::ImprintCell(Grid->Columns, Grid->Rows, Grid->PlayerRows, Occupied);
-		const FIntPoint Far(Cell.X, Cell.Y + 1);
-		// Back-row floating characters can project their vitals two cells ahead.
-		const FVector Point = Grid->CellToWorld(Cell);
-		Play(Grid.Get(), Grid->IsCell(Far) && !Occupied(Far) ? FMath::Lerp(Point, Grid->CellToWorld(Far), .72) : Point);
-		if (Audio) Audio->PlayUI(TEXT("StigmaLand"));
-		return;
-	}
-	if (Reward->Grant == EEGRunGrant::Currency || Strength < 0.f)
-	{
-		if (Audio)
-		{
-			Audio->PlayUI(TEXT("Sell"));
-		}
-		Play(Grid.Get(), Grid->CellToWorld({6, 0}));
-		return;
-	}
-	bool bFound = false;
-	auto* Trade = GetWorld()->GetSubsystem<UEGEconomySubsystem>();
-	for (const auto& Record : Trade->Party().Records)
-	{
-		if (!Record.IsDeployed() || (Reward->Grant == EEGRunGrant::Promote && Record.BaseCard != Reward->GrantCard.Get()))
-		{
-			continue;
-		}
-		if (auto* Unit = Trade->Unit(Record.Id))
-		{
-			Play(Unit, Unit->GroundPosition());
-			bFound = true;
-		}
-	}
-	if (!bFound && Reward->RouteType == EEGRewardType::Route)
-	{
-		Play(Grid.Get(), Grid->CellToWorld({3, 1}));
-	}
-}
-
-void UEGPresentationWorldSubsystem::ShopEvent(int64, EEGOrder Order)
-{
-	if (!bClosed && Director && Order == EEGOrder::Refresh)
-	{
-		const auto& Savings = GetWorld()->GetSubsystem<UEGStigmataSubsystem>()->Read().RefreshSavings;
-		for (const auto& Pair : Savings)
-		{
-			if (Pair.Value > LastSavings.FindRef(Pair.Key))
-			{
-				RewardCue(Pair.Key, -1.f);
-			}
-		}
-		LastSavings = Savings;
-	}
-}
-
-void UEGPresentationWorldSubsystem::PhaseChanged(EEGRunPhase Previous, EEGRunPhase Next)
-{
-	if (bClosed)
-	{
-		return;
-	}
-	PendingImpression = NAME_None;
-	if (Next == EEGRunPhase::Loading)
-	{
-		if (Current != EEGSceneState::Menu)
-		{
-			ResetStage();
-		}
-		OpeningRun = Director->RunId();
-		Publish(EEGSceneState::Loading);
-		if (Opening && Grid.IsValid())
-		{
-			StartOrbit(OpeningRun);
-		}
-		return;
-	}
-	if (Previous == EEGRunPhase::Settlement && IsValid(Masters))
-	{
-		Masters->Stop();
-	}
-	const auto& Rewards = GetWorld()->GetSubsystem<UEGStigmataSubsystem>()->Read();
-	if (Next == EEGRunPhase::Preparation)
-	{
-		LastSavings = Rewards.RefreshSavings;
-		if (Previous == EEGRunPhase::Reward)
-		{
-			const FName Id = Rewards.Route.IsNone() && !Rewards.Acquired.IsEmpty() ? Rewards.Acquired.Last() : Rewards.Route;
-			if (Director->Run()->Reward(Id))
-			{
-				// Let CommonUI apply the modal pop before the first visible frame.
-				PendingImpression = Id;
-				ImpressionFrame = GFrameCounter;
-			}
-		}
-	}
-	if (Next == EEGRunPhase::Combat && !Rewards.Route.IsNone())
-	{
-		const auto* Route = Director->Run()->Reward(Rewards.Route);
-		if (Route && Route->Scope == EEGRewardScope::ClaimOnly)
-		{
-			RewardCue(Rewards.Route, 1.f);
-		}
-	}
-	if (Next == EEGRunPhase::Settlement)
-	{
-		for (const auto& Pair : Director->Settlement().BonusGold)
-		{
-			if (const auto* Data = Director->Run()->Reward(Pair.Key); Data && Data->RouteType == EEGRewardType::Bond)
-			{
-				RewardCue(Pair.Key, -1.f);
-			}
-		}
-	}
-	switch (Next)
-	{
-		case EEGRunPhase::Preparation:
-		case EEGRunPhase::Reward:
-			if (Audio)
-			{
-				Audio->SetMusic(TEXT("Preparation"));
-			}
-			Publish(EEGSceneState::Board);
-			break;
-		case EEGRunPhase::Combat:
-			if (Audio)
-			{
-				if (Director->Stage() == UEGRunDataAsset::StageCount)
-				{
-					Audio->SetMusic(TEXT("Boss"));
-				}
-				else
-				{
-					Audio->SetMusic(TEXT("CombatIntro"), TEXT("Battle"));
-				}
-			}
-			Publish(EEGSceneState::Board);
-			break;
-		case EEGRunPhase::Settlement:
-			if (Audio)
-			{
-				Audio->StopCombat();
-				Audio->SetMusic(NAME_None);
-			}
-			Publish(EEGSceneState::Showdown);
-			if (!IsValid(Masters) || !Masters->Play(Director->Settlement()))
-			{
-				UE_LOG(LogTemp, Error, TEXT("Invalid settlement sequence for stage %d"), Director->Stage());
-			}
-			break;
-		case EEGRunPhase::Finished:
-			// The last receipt is authoritative. Open its result in this event,
-			// including on a successful retry, without taking over the camera.
-			if (Audio)
-			{
-				Audio->SetMusic(Director->Won() ? TEXT("Victory") : TEXT("Defeat"));
-			}
-			Publish(EEGSceneState::Board);
-			break;
-		default:
-			break;
-	}
-}
-
 void UEGPresentationWorldSubsystem::Publish(EEGSceneState Next)
 {
 	if (Preload)
 	{
 		Preload->SetLoadingScreen(Next == EEGSceneState::Loading && bOrbitArrived);
+	}
+	if (Next != EEGSceneState::Board || !Director || Director->Phase() != EEGRunPhase::Preparation)
+	{
+		SetPreviewController(nullptr);
 	}
 	Current = Next;
 	OnSceneChanged.Broadcast();
@@ -630,148 +415,6 @@ bool UEGPresentationWorldSubsystem::Skip()
 	}
 }
 
-AEGChessUnit* UEGPresentationWorldSubsystem::ActiveMerge() const
-{
-	return MergeFocus.Get();
-}
-
-void UEGPresentationWorldSubsystem::HighlightMerge(AEGChessUnit* Target, bool bNear)
-{
-	MergeSize = bNear ? 1.22f : 1.f;
-	if (Target && MergeFocus.Get() == Target)
-	{
-		return;
-	}
-	if (MergeLight.IsValid())
-	{
-		MergeLight->DestroyComponent();
-	}
-	if (MergeRing.IsValid())
-	{
-		MergeRing->DestroyComponent();
-	}
-	MergeFocus = Target;
-	if (!Target)
-	{
-		return;
-	}
-	auto* Ring = NewObject<UStaticMeshComponent>(Target);
-	Ring->SetStaticMesh(EGGameData::Load<UStaticMesh>(TEXT("Plane")));
-	Ring->SetCanEverAffectNavigation(false);
-	Ring->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Ring->SetCastShadow(false);
-	Ring->SetMaterial(0, EGGameData::Load<UMaterialInterface>(TEXT("MI_ChessPlacementRing")));
-	Ring->SetWorldLocation(Target->GroundPosition() + FVector(0, 0, 12));
-	Ring->SetTranslucentSortPriority(5);
-	Ring->RegisterComponent();
-	if (auto* Tint = Ring->CreateDynamicMaterialInstance(0))
-	{
-		Tint->SetVectorParameterValue(TEXT("Tint"), FLinearColor(4.f, 1.8f, .38f));
-	}
-	MergeRing = Ring;
-	auto* Rim = NewObject<UPointLightComponent>(Target);
-	Rim->SetWorldLocation(Target->GroundPosition() + FVector(85, -85, 290));
-	Rim->SetCastShadows(false);
-	Rim->SetAttenuationRadius(390.f);
-	Rim->SetLightColor(FLinearColor(1.f, .22f, .64f));
-	Rim->SetIntensity(6800.f);
-	Rim->RegisterComponent();
-	MergeLight = Rim;
-}
-
-void UEGPresentationWorldSubsystem::ClearPreview()
-{
-	HighlightMerge(nullptr, false);
-	if (PreviewRig)
-	{
-		PreviewRig->Release();
-		PreviewRig.Reset();
-	}
-	if (auto* Actor = PreviewActor.Get())
-	{
-		Actor->Destroy();
-	}
-	PreviewActor.Reset();
-	PreviewHero.Reset();
-	PreviewBody.Reset();
-}
-
-void UEGPresentationWorldSubsystem::PreviewDrop(const FEGOrder* Intent, FVector2D, FVector CursorWorldPoint)
-{
-	// Only the controller resolves the pointer. UI targets have no cell, even over a board square.
-	if (!Intent || !Grid.IsValid() || bClosed)
-	{
-		ClearPreview();
-		return;
-	}
-	const auto* Trade = GetWorld()->GetSubsystem<UEGEconomySubsystem>();
-	if (const auto* Merge = Trade->MergeTarget(*Intent))
-	{
-		HighlightMerge(Trade->Unit(Merge->Id), Merge->Cell == Intent->Cell);
-		return;
-	}
-	HighlightMerge(nullptr, false);
-	if (!Grid->IsCell(Intent->Cell))
-	{
-		if (auto* Actor = PreviewActor.Get())
-		{
-			Actor->SetActorHiddenInGame(true);
-		}
-		return;
-	}
-	const FVector Ground = CursorWorldPoint + Grid->GetActorUpVector() * 8.;
-	if (auto* Actor = PreviewActor.Get())
-	{
-		Actor->SetActorHiddenInGame(false);
-		Actor->SetActorLocation(Ground);
-		return;
-	}
-	const auto* Economy = GetWorld()->GetSubsystem<UEGEconomySubsystem>();
-	const auto* Entry = Economy->Party().Find(Intent->Unit);
-	const auto* Offer = Intent->Action == EEGOrder::BuyAndDeploy ? Economy->ShopCard(Intent->Slot) : nullptr;
-	const auto* Device =
-		Intent->Part == INDEX_NONE ? nullptr : Economy->Unit(UEGEconomySubsystem::DeviceId(Intent->Unit, Intent->Part));
-	const auto* Hero = Device  ? Device->Spec().Definition.Get()
-					   : Entry ? Entry->Hero()
-					   : Offer ? Offer->HeroAsset.Get()
-							   : nullptr;
-	if (!Hero)
-	{
-		return;
-	}
-	// Transient visual only. Never spawn a unit, reserve occupancy or register an ASC.
-	FActorSpawnParameters Spawn;
-	Spawn.ObjectFlags |= RF_Transient;
-	auto* Ghost = GetWorld()->SpawnActor<AActor>(Spawn);
-	if (!Ghost)
-	{
-		return;
-	}
-	PreviewActor = Ghost;
-	auto* Pivot = NewObject<USceneComponent>(Ghost);
-	Ghost->SetRootComponent(Pivot);
-	Pivot->RegisterComponent();
-	Ghost->SetActorLocationAndRotation(Ground, FRotator(0., 90., 0.));
-	auto* Body = NewObject<USkeletalMeshComponent>(Ghost);
-	Body->SetupAttachment(Pivot);
-	const auto& Profile = Hero->PresentationProfile;
-	const double Height = (Profile.PresentationGroundOffset + Profile.HoverHeight) * Profile.BoardModelScale;
-	Body->SetRelativeTransform(
-		FTransform(Profile.PresentationRotation, FVector(0, 0, Height), Profile.MeshScale * Profile.BoardModelScale));
-	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Body->SetCanEverAffectNavigation(false);
-	Body->RegisterComponent();
-	PreviewHero = Hero;
-	PreviewBody = Body;
-	PreviewRig = MakeShared<FEGAvatarRig>();
-	if (!PreviewRig->Bind(*Body, *Hero))
-	{
-		ClearPreview();
-		return;
-	}
-	PreviewRig->Evaluate(FEGAvatarRig::Find(Profile, EEGAvatarPose::Idle), 0.f);
-}
-
 void UEGPresentationWorldSubsystem::EndFrame()
 {
 	auto* World = GetWorld();
@@ -808,48 +451,22 @@ void UEGPresentationWorldSubsystem::Tick(float DeltaSeconds)
 			FinishStreaming();
 		}
 	}
-	if (!bClosed && Current == EEGSceneState::Board)
+	if (!bClosed && Current == EEGSceneState::Board && Director && Director->Phase() == EEGRunPhase::Preparation)
 	{
-		auto* PC = Cast<AEGChessPlayerController>(GetWorld()->GetFirstPlayerController());
-		if (PC != PreviewController.Get())
-		{
-			if (PreviewController.IsValid())
-			{
-				PreviewController->OnDrag.RemoveAll(this);
-			}
-			ClearPreview();
-			PreviewController = PC;
-			if (PC)
-			{
-				PC->OnDrag.AddUObject(this, &ThisClass::PreviewDrop);
-			}
-		}
-		if (MergeRing.IsValid() && MergeLight.IsValid() && Grid.IsValid())
-		{
-			const double Pulse = .5 + .5 * FMath::Sin(GetWorld()->GetTimeSeconds() * 6.);
-			const double Size = Grid->CellWidth * .01 * MergeSize * (.97 + .06 * Pulse);
-			MergeRing->SetWorldScale3D(FVector(Size, Size, 1.));
-			MergeRing->AddWorldRotation(FRotator(0., DeltaSeconds * 68., 0.));
-			MergeLight->SetIntensity((6400.f + 4000.f * Pulse) * MergeSize);
-		}
-		if (auto* Ghost = PreviewActor.Get(); Ghost && !Ghost->IsHidden() && PreviewRig)
-		{
-			auto* Body = PreviewBody.Get();
-			auto* Anim = Body ? Cast<UEGCombatAnimInstance>(Body->GetAnimInstance()) : nullptr;
-			if (Anim && PreviewHero.IsValid())
-			{
-				PreviewRig->Evaluate(FEGAvatarRig::Find(PreviewHero->PresentationProfile, EEGAvatarPose::Idle),
-									 Anim->PassiveTime);
-			}
-		}
+		TickPreview(DeltaSeconds);
 	}
 	if (bClosed || Current == EEGSceneState::Dormant)
 	{
 		return;
 	}
+	// A direct StopRun can leave the world alive without publishing another phase.
+	if (Media && !Picture && (!Director || Director->Phase() == EEGRunPhase::Inactive))
+	{
+		ResetMovie();
+	}
 	if (Current == EEGSceneState::Transformation)
 	{
-		if (bMovieEnded || FPlatformTime::Seconds() > BeatDeadline)
+		if (MovieResult != EMovieResult::Pending || FPlatformTime::Seconds() > BeatDeadline)
 		{
 			FinishMovie();
 		}
@@ -891,6 +508,7 @@ TStatId UEGPresentationWorldSubsystem::GetStatId() const
 
 void UEGPresentationWorldSubsystem::ResetStage()
 {
+	SetPreviewController(nullptr);
 	PendingImpression = NAME_None;
 	OpeningRun.Invalidate();
 	bOrbitArrived = false;
@@ -934,7 +552,7 @@ void UEGPresentationWorldSubsystem::ResetStage()
 	}
 	Masters = nullptr;
 	Tactical = nullptr;
-	OpenedCount = CompletedCount = 0;
+	OpenedCount = StartedCount = CompletedCount = 0;
 }
 
 void UEGPresentationWorldSubsystem::Disconnect()
@@ -978,12 +596,7 @@ void UEGPresentationWorldSubsystem::Shutdown()
 		EndFrameHandle.Reset();
 	}
 	Recorder.Reset();
-	if (PreviewController.IsValid())
-	{
-		PreviewController->OnDrag.RemoveAll(this);
-	}
-	PreviewController.Reset();
-	ClearPreview();
+	SetPreviewController(nullptr);
 	if (Current != EEGSceneState::Dormant)
 	{
 		ResetStage();

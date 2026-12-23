@@ -11,7 +11,8 @@ param(
     [switch]$TimingOnly,
     [switch]$TextureReview,
     [switch]$ActionReview,
-    [string]$OutputDirectory
+    [string]$OutputDirectory,
+    [switch]$CheckMovieSkip
 )
 
 $ErrorActionPreference='Stop'
@@ -30,6 +31,12 @@ $arguments=@(
     ('"-EGContractOutput='+$dir+'"'),'"-LogCmds=LogAutomationTest Log"',('"-ExecCmds=Automation RunTests '+$test+'"'),'"-TestExit=Automation Test Queue Empty"',
     ('"-ReportExportPath='+$dir+'\Automation"'),('"-abslog='+$dir+'\automation.log"')
 )
+if ($CheckMovieSkip) {
+    if ($Scenario -ne 'Natural' -or $Route -ne 'OriginFlower' -or $TimingOnly -or $ActionReview -or $TextureReview) {
+        throw 'Run the replay skip check separately on Natural -Route OriginFlower.'
+    }
+    $arguments+='-EGCheckMovieSkip'
+}
 if ($ActionReview) {
     if ($Scenario -ne 'Natural' -or $TimingOnly) {throw 'Attack photography requires a separate natural capture run'}
     $arguments+='-EGActionReview'
@@ -144,11 +151,47 @@ if ($Scenario -eq 'Review' -and $Review -in 'Prism','Ocean','Forge','Canvas','Ab
     }
 }
 if ($Scenario -in 'Title','Board','Signets','Review','Pause','Showdown','Etchings','Echoes') {
+    if ($Scenario -eq 'Board') {
+        foreach ($order in 'ORDER=checked commit=1 deferred=1 publishedBeforeWorldTick=1 reorder=1 deploy=1',
+                          'SLOTS=checked shrink=1 grow=1 fresh=1',
+                          'DROP=checked cleared=reorder,deploy,cancel') {
+            if ($events -notmatch ('(?m)^' + [regex]::Escape($order) + '\b')) {
+                throw "Missing board interaction '$order'. Inspect $report"
+            }
+        }
+    }
     $marker=$Scenario.ToUpperInvariant()+'=checked'
     if ($events -notmatch $marker) {throw "Missing menu interaction receipts. Inspect $report"}
     [pscustomobject]@{Scenario=$Scenario;Report=$report;Verified=$true} | ConvertTo-Json |
         Tee-Object -FilePath (Join-Path $dir 'outcome.json')
     return
+}
+$skipped = [regex]::Matches($events,'(?m)^TRANSFORMATION=skipped_paused_resumed\b').Count
+if ($skipped -ne [int]$CheckMovieSkip.IsPresent) {throw "Unexpected skipped interludes. Inspect $report"}
+$transformations = $skipped + [regex]::Matches($events,'(?m)^TRANSFORMATION=decoded_paused_resumed\b').Count
+if (!$TimingOnly -and $transformations) {
+    # Inspect each clip, including replays. Exclude the Skip button and screen notices.
+    Add-Type -AssemblyName System.Drawing
+    for ($play=1; $play -le $transformations; ++$play) {
+        $file = if ($play -eq 1) {'Transformation.png'} else {"Transformation$play.png"}
+        $frame = [System.Drawing.Bitmap]::FromFile((Join-Path $dir $file))
+        try {
+            if ($frame.Width -ne 1920 -or $frame.Height -ne 1080) { throw "Invalid transformation viewport. $dir" }
+            $luma = [Collections.Generic.List[int]]::new()
+            for ($y=270; $y -lt 810; $y+=18) {
+                for ($x=480; $x -lt 1440; $x+=24) {
+                    $pixel = $frame.GetPixel($x,$y)
+                    $luma.Add((77*[int]$pixel.R + 150*[int]$pixel.G + 29*[int]$pixel.B) -shr 8)
+                }
+            }
+            $luma.Sort()
+            $spread = $luma[$luma.Count * 9/10] - $luma[$luma.Count / 10]
+            if ($spread -lt 16) { throw "Blank transformation frame (p90-p10=$spread). Inspect $dir\$file" }
+            Write-Host "Transformation frame $play p90-p10=$spread"
+        } finally {
+            $frame.Dispose()
+        }
+    }
 }
 $numbers=@([regex]::Matches($events,'receipt=(\d+) won=') | ForEach-Object { $_.Groups[1].Value })
 $sequence=if ($Scenario -eq 'Retry') { '12345677' } else { '1234567' }

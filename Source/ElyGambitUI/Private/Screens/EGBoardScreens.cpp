@@ -14,33 +14,16 @@
 #include "ViewModels/EGMenuViewModels.h"
 #include "ViewModels/EGCombatViewModels.h"
 #include "Components/DynamicEntryBox.h"
+#include "Screens/EGEntryList.h"
 #include "Screens/EGRewardScreens.h"
 #include "EGGameplayTags.h"
 #include "EGViewportProjection.h"
 #include "Game/EGChessPlayerController.h"
+#include "Layout/EGRootLayoutWidget.h"
 #include "Layout/EGViewModelSubsystem.h"
 
 namespace
 {
-	void PresentCards(UDynamicEntryBox& List, const TArray<FEGCardSlot>& Items)
-	{
-		if (List.GetAllEntries().Num() != Items.Num())
-		{
-			List.Reset();
-			for (int32 I = 0; I < Items.Num(); ++I)
-			{
-				if (!ensure(List.CreateEntry<UEGCardEntry>()))
-				{
-					return;
-				}
-			}
-		}
-		for (int32 I = 0; I < Items.Num(); ++I)
-		{
-			CastChecked<UEGCardEntry>(List.GetAllEntries()[I])->Present(Items[I]);
-		}
-	}
-
 	bool Contains(const UWidget& Widget, FVector2D Absolute)
 	{
 		return Widget.IsVisible() && Widget.GetCachedGeometry().IsUnderLocation(Absolute);
@@ -230,33 +213,12 @@ void UEGBoardHUD::UpdateSale(FVector2D Pixel, bool bActive)
 
 void UEGBoardHUD::SetCards(const TArray<FEGCardSlot>& Items)
 {
-	if (HandCards)
-	{
-		PresentCards(*HandCards, Items);
-	}
+	EGEntryList::Present<UEGCardEntry>(HandCards.Get(), Items);
 }
 
 void UEGBoardHUD::SetSignets(const TArray<FEGSignetChoice>& Items)
 {
-	if (!SignetIcons)
-	{
-		return;
-	}
-	if (SignetIcons->GetAllEntries().Num() != Items.Num())
-	{
-		SignetIcons->Reset();
-		for (int32 I = 0; I < Items.Num(); ++I)
-		{
-			if (!ensure(SignetIcons->CreateEntry<UEGSignetShortcut>()))
-			{
-				return;
-			}
-		}
-	}
-	for (int32 I = 0; I < Items.Num(); ++I)
-	{
-		CastChecked<UEGSignetShortcut>(SignetIcons->GetAllEntries()[I])->Present(Items[I]);
-	}
+	EGEntryList::Present<UEGSignetShortcut>(SignetIcons.Get(), Items);
 }
 
 bool UEGBoardHUD::ResolveDrop(FVector2D Pixel, FEGOrder& Intent) const
@@ -334,26 +296,47 @@ void UEGShopDrawer::TrackPurchase(bool bDragging)
 
 void UEGShopDrawer::SetOffers(const TArray<FEGCardSlot>& Items)
 {
-	if (ShopCards)
-	{
-		PresentCards(*ShopCards, Items);
-	}
+	EGEntryList::Present<UEGCardEntry>(ShopCards.Get(), Items);
 }
 
 void UEGDragFeedback::ShowMerge(AEGChessUnit* Unit, int32 Gain)
 {
-	FVector2D Pixel, Point;
-	const bool bShow = Unit && GetOwningPlayer()->ProjectWorldLocationToScreen(
-		Unit->GroundPosition() + FVector(0., 0., FMath::Max(390.f, Unit->Spec().Definition->PresentationProfile.VitalsAnchorHeight)), Pixel) &&
-		EGViewportProjection::FromPixels(GetOwningPlayer(), Pixel, Point);
-	MergePill->SetVisibility(EGView::Label(bShow));
-	MergeLevel->SetVisibility(EGView::Label(bShow));
-	if (bShow)
+	// Retain only the id. A drag may outlive its pawn or the current layout.
+	MergeSubject = IsValid(Unit) ? Unit->Id() : FGuid();
+	if (MergeSubject.IsValid() && DisplayedGain != Gain)
 	{
-		const FVector2D Local = GetCachedGeometry().AbsoluteToLocal(Point) - FVector2D(94., 52.);
-		MergePill->SetRenderTranslation(Local);
-		MergeLevel->SetRenderTranslation(Local);
+		DisplayedGain = Gain;
 		MergeLevel->SetText(FText::FromString(FString::Printf(TEXT("可合成 +%d 级"), Gain)));
+	}
+}
+
+void UEGDragFeedback::PositionMergeHint()
+{
+	// Use the settled meter even if the pointer has stopped moving. The bar may
+	// have shifted for a neighbouring gauge since the last drag event.
+	FBox2D Meter(ForceInit);
+	if (MergeSubject.IsValid())
+	{
+		const auto* Root = Session().Layout();
+		if (const auto* HUD = Root ? Cast<UEGBoardHUD>(Root->Active(EGTags::UILayerGame)) : nullptr)
+		{
+			Meter = HUD->MeterBoundsIn(MergeSubject, *this);
+		}
+	}
+	const auto HintVisibility = EGView::Label(Meter.bIsValid);
+	MergePill->SetVisibility(HintVisibility);
+	MergeLevel->SetVisibility(HintVisibility);
+	if (Meter.bIsValid)
+	{
+		const auto* Canvas = Cast<UCanvasPanelSlot>(MergePill->Slot);
+		const FVector2D Size =
+			Canvas && !Canvas->GetAutoSize() ? Canvas->GetSize() : MergePill->GetCachedGeometry().GetLocalSize();
+		const double MaxX = FMath::Max(0., GetCachedGeometry().GetLocalSize().X - Size.X);
+		constexpr double BadgeClearance = 16.;
+		const FVector2D Position(FMath::Clamp(Meter.GetCenter().X - Size.X * .5, 0., MaxX),
+								 FMath::Max(0., Meter.Min.Y - Size.Y - BadgeClearance));
+		MergePill->SetRenderTranslation(Position);
+		MergeLevel->SetRenderTranslation(Position);
 	}
 }
 
@@ -364,6 +347,7 @@ void UEGDragFeedback::SetTokenVisible(bool bVisible)
 
 void UEGDragFeedback::Track(FVector2D Pixel)
 {
+	PositionMergeHint();
 	FVector2D Point;
 	if (!DragToken || !EGViewportProjection::FromPixels(GetOwningPlayer(), Pixel, Point))
 	{

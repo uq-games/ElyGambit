@@ -1,5 +1,6 @@
 #include "Board/EGBoardNavigationSubsystem.h"
 #include "Board/EGChessBoard.h"
+#include "Board/EGBoardTraversal.h"
 #include "Board/EGChessUnit.h"
 #include "GAS/EGAttributeSet.h"
 
@@ -28,41 +29,95 @@ namespace
 		}
 
 		// Zero means in reach. Positive values order waiting positions outside that area.
-		double Gap(const AEGChessBoard& Board, FIntPoint Cell, FVector World) const
+		// Only the starting tile uses the actor's actual (possibly off-centre) position.
+		double Gap(const AEGChessBoard& Board, FIntPoint Cell, const FVector* Current) const
 		{
+			if (bMelee && !bLine)
+			{
+				const int32 Steps = FMath::Abs(Cell.X - Center.X) + FMath::Abs(Cell.Y - Center.Y);
+				return FMath::Max(0, Steps - 1) * double(Board.CellWidth);
+			}
+			const auto World = Current ? *Current : Board.CellToWorld(Cell);
 			if (bLine)
 			{
 				const double Depth = FMath::Abs(FVector::DotProduct(World - Point, Board.GetActorRightVector()));
 				return FMath::Max(0., Depth - Range - 1.);
 			}
-			if (bMelee)
-			{
-				const int32 Steps = FMath::Abs(Cell.X - Center.X) + FMath::Abs(Cell.Y - Center.Y);
-				return FMath::Max(0, Steps - 1) * double(Board.CellWidth);
-			}
 			return FMath::Max(0., FVector::Dist2D(World, Point) - Range - 1.);
 		}
 	};
-}
+
+	// One decision owns one flood. Distant claims block endpoints, not corridors.
+	struct FReachableArea
+	{
+		struct FTile
+		{
+			FIntPoint First = FIntPoint::NoneValue;
+			int32 Cost = MAX_int32;
+			bool bBlocked = false;
+			bool bClaimed = false;
+		};
+		explicit FReachableArea(const AEGChessBoard& InBoard) : Board(InBoard)
+		{
+			Tiles.SetNum(Board.Columns * Board.Rows);
+		}
+		FTile& Tile(FIntPoint Cell) { return Tiles[Cell.Y * Board.Columns + Cell.X]; }
+
+		void Flood(FIntPoint Start)
+		{
+			auto Clear = [&](FIntPoint Cell) { return Board.IsCell(Cell) && !Tile(Cell).bBlocked; };
+			TArray<FIntPoint, TInlineAllocator<64>> Open;
+			Tile(Start).Cost = 0;
+			Open.Add(Start);
+			while (!Open.IsEmpty())
+			{
+				const int32 Best =
+					EGBoardTraversal::CheapestIndex(Open, [&](FIntPoint Cell) { return Tile(Cell).Cost; });
+				const auto From = Open[Best];
+				Open.RemoveAtSwap(Best);
+				Ordered.Add(From);
+				EGBoardTraversal::VisitSteps(From, Clear,
+											 [&](FIntPoint To, int32 Step)
+											 {
+												 auto& Next = Tile(To);
+												 const int32 Cost = Tile(From).Cost + Step;
+												 if (Cost >= Next.Cost)
+												 {
+													 return;
+												 }
+												 if (Next.Cost == MAX_int32)
+												 {
+													 Open.Add(To);
+												 }
+												 Next.Cost = Cost;
+												 Next.First = From == Start ? To : Tile(From).First;
+											 });
+			}
+		}
+
+		const AEGChessBoard& Board;
+		TArray<FTile, TInlineAllocator<64>> Tiles;
+		TArray<FIntPoint, TInlineAllocator<64>> Ordered;
+	};
+} // namespace
 
 bool UEGBoardNavigationSubsystem::InAttackRange(const AEGChessUnit& Unit, const AEGChessUnit& Target) const
 {
+	const auto Origin = Unit.GroundPosition();
 	FIntPoint Cell;
 	if (!Grid.IsValid() || !Unit.IsFighting() || !Target.CanBeTargeted() || Unit.Round() != Target.Round() ||
-		&Unit == &Target || !Grid->WorldToCell(Unit.GroundPosition(), Cell))
+		&Unit == &Target || !Grid->WorldToCell(Origin, Cell))
 	{
 		return false;
 	}
 	const FAttackArea Area(*Grid.Get(), Unit, Target, Contact(Unit, Target));
-	return Grid->IsCell(Area.Center) && Area.Gap(*Grid.Get(), Cell, Unit.GroundPosition()) == 0.;
+	return Grid->IsCell(Area.Center) && Area.Gap(*Grid.Get(), Cell, &Origin) == 0.;
 }
 
 bool UEGBoardNavigationSubsystem::InTransit(const AEGChessUnit& Unit) const
 {
 	return Agents.ContainsByPredicate([&](const FAgent& Agent)
-	{
-		return Agent.Unit.Get() == &Unit && Agent.Next != FIntPoint::NoneValue;
-	});
+									  { return Agent.Unit.Get() == &Unit && Agent.Next != FIntPoint::NoneValue; });
 }
 
 int32 UEGBoardNavigationSubsystem::Reservations() const
@@ -79,9 +134,9 @@ int32 UEGBoardNavigationSubsystem::Reservations() const
 AEGChessUnit* UEGBoardNavigationSubsystem::Pursue(AEGChessUnit& Unit, AEGChessUnit& Target, bool bFixedTarget)
 {
 	auto* Agent = Find(Unit);
+	const auto Origin = Unit.GroundPosition();
 	FIntPoint Start;
-	if (!Agent || !Grid.IsValid() || !Grid->WorldToCell(Unit.GroundPosition(), Start) ||
-		Agent->Next != FIntPoint::NoneValue)
+	if (!Agent || !Grid.IsValid() || !Grid->WorldToCell(Origin, Start) || Agent->Next != FIntPoint::NoneValue)
 	{
 		return &Target;
 	}
@@ -100,7 +155,7 @@ AEGChessUnit* UEGBoardNavigationSubsystem::Pursue(AEGChessUnit& Unit, AEGChessUn
 			auto* Enemy = Other.Unit.Get();
 			if (Enemy && Enemy->Team() != Unit.Team() && InAttackRange(Unit, *Enemy))
 			{
-				const double D = FVector::DistSquared2D(Unit.GroundPosition(), Enemy->GroundPosition());
+				const double D = FVector::DistSquared2D(Origin, Enemy->GroundPosition());
 				if (D < Distance)
 				{
 					Distance = D;
@@ -118,20 +173,9 @@ AEGChessUnit* UEGBoardNavigationSubsystem::Pursue(AEGChessUnit& Unit, AEGChessUn
 		return &Target;
 	}
 
-	// One bounded flood per decision, reused across every target and every candidate cell.
-	// Keep both ends of an edge occupied until the visible pawn arrives. A remote destination
-	// only excludes competing endpoints: it must not wall off a corridor before anyone gets there.
-	struct FTile
-	{
-		FIntPoint First = FIntPoint::NoneValue;
-		int32 Cost = MAX_int32;
-		bool bBlocked = false;
-		bool bClaimed = false;
-	};
 	const auto& Board = *Grid.Get();
-	TArray<FTile, TInlineAllocator<64>> Tiles;
-	Tiles.SetNum(Board.Columns * Board.Rows);
-	auto Tile = [&](FIntPoint C) -> FTile& { return Tiles[C.Y * Board.Columns + C.X]; };
+	FReachableArea Routes(Board);
+	// Keep both ends occupied until the visible pawn arrives.
 	for (const auto& Other : Agents)
 	{
 		const auto* Body = Other.Unit.Get();
@@ -142,66 +186,40 @@ AEGChessUnit* UEGBoardNavigationSubsystem::Pursue(AEGChessUnit& Unit, AEGChessUn
 		FIntPoint Here;
 		if (Board.WorldToCell(Body->GroundPosition(), Here))
 		{
-			Tile(Here).bBlocked = true;
+			Routes.Tile(Here).bBlocked = true;
 		}
 		if (Board.IsCell(Other.Next))
 		{
-			Tile(Other.From).bBlocked = Tile(Other.Next).bBlocked = true;
+			Routes.Tile(Other.From).bBlocked = Routes.Tile(Other.Next).bBlocked = true;
 		}
 		if (Board.IsCell(Other.Destination))
 		{
-			Tile(Other.Destination).bClaimed = true;
+			Routes.Tile(Other.Destination).bClaimed = true;
 		}
 	}
 	for (const auto& Claim : Claims)
 	{
 		if (Claim.Value.IsValid() && Claim.Value.Get() != &Unit)
 		{
-			Tile(Claim.Key).bBlocked = true;
+			Routes.Tile(Claim.Key).bBlocked = true;
 		}
 	}
-	auto Clear = [&](FIntPoint C)
+	// Test each divider at most once per cell, not once per edge or target.
+	if (!Dividers.IsEmpty())
 	{
-		return Board.IsCell(C) && !Tile(C).bBlocked &&
-			   (Dividers.IsEmpty() || Allows(Unit.Team(), Board.CellToWorld(C), Unit.Radius()));
-	};
-	TArray<FIntPoint, TInlineAllocator<64>> Open, Reachable;
-	Tile(Start).Cost = 0;
-	Open.Add(Start);
-	while (Open.Num())
-	{
-		int32 Cheapest = 0;
-		for (int32 I = 1; I < Open.Num(); ++I)
+		for (int32 Y = 0; Y < Board.Rows; ++Y)
 		{
-			if (Tile(Open[I]).Cost < Tile(Open[Cheapest]).Cost)
+			for (int32 X = 0; X < Board.Columns; ++X)
 			{
-				Cheapest = I;
-			}
-		}
-		const auto From = Open[Cheapest];
-		Open.RemoveAtSwap(Cheapest);
-		Reachable.Add(From);
-		for (int32 Y = -1; Y <= 1; ++Y)
-		{
-			for (int32 X = -1; X <= 1; ++X)
-			{
-				const FIntPoint To = From + FIntPoint(X, Y);
-				const bool bDiagonal = X && Y;
-				const int32 Cost = Tile(From).Cost + (bDiagonal ? 14 : 10);
-				if (!Clear(To) || Cost >= Tile(To).Cost ||
-					(bDiagonal && (!Clear({From.X, To.Y}) || !Clear({To.X, From.Y}))))
+				const FIntPoint Cell(X, Y);
+				if (!Allows(Unit.Team(), Board.CellToWorld(Cell), Unit.Radius()))
 				{
-					continue;
+					Routes.Tile(Cell).bBlocked = true;
 				}
-				if (Tile(To).Cost == MAX_int32)
-				{
-					Open.Add(To);
-				}
-				Tile(To).Cost = Cost;
-				Tile(To).First = From == Start ? To : Tile(From).First;
 			}
 		}
 	}
+	Routes.Flood(Start);
 
 	AEGChessUnit* Focus = &Target;
 	FIntPoint Destination = Start;
@@ -222,15 +240,15 @@ AEGChessUnit* UEGBoardNavigationSubsystem::Pursue(AEGChessUnit& Unit, AEGChessUn
 		{
 			return;
 		}
-		for (const auto Cell : Reachable)
+		for (const auto Cell : Routes.Ordered)
 		{
-			if (Tile(Cell).bClaimed && Cell != Start)
+			if (Routes.Tile(Cell).bClaimed && Cell != Start)
 			{
 				continue;
 			}
-			const double Gap = Area.Gap(Board, Cell, Cell == Start ? Unit.GroundPosition() : Board.CellToWorld(Cell));
+			const double Gap = Area.Gap(Board, Cell, Cell == Start ? &Origin : nullptr);
 			// Require a full step of improvement to abandon an otherwise reachable focus.
-			const int32 Cost = Tile(Cell).Cost + (&Enemy != &Target ? 9 : 0);
+			const int32 Cost = Routes.Tile(Cell).Cost + (&Enemy != &Target ? 9 : 0);
 			if (Gap < BestGap || (Gap == BestGap && Cost < BestCost))
 			{
 				BestGap = Gap;
@@ -240,7 +258,7 @@ AEGChessUnit* UEGBoardNavigationSubsystem::Pursue(AEGChessUnit& Unit, AEGChessUn
 			}
 			if (Gap == 0.)
 			{
-				break; // Reachable is ordered by travel cost.
+				break; // Cells are ordered by travel cost.
 			}
 		}
 	};
@@ -261,7 +279,7 @@ AEGChessUnit* UEGBoardNavigationSubsystem::Pursue(AEGChessUnit& Unit, AEGChessUn
 	{
 		Agent->Target = Focus;
 		Agent->From = Start;
-		Agent->Next = Tile(Destination).First;
+		Agent->Next = Routes.Tile(Destination).First;
 		Agent->Destination = Destination;
 		Agent->Goal = Board.CellToWorld(Agent->Next);
 		Agent->Range = 0.f;

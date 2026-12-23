@@ -42,7 +42,7 @@ public:
 	// The planning pieces are the next encounter's actual avatars. They have no combat grants or agents yet.
 	bool Preview(TEGWriteKey<UEGRunDirectorSubsystem>, TArray<FEGUnitSpec> Plan);
 	TConstArrayView<TObjectPtr<AEGChessUnit>> PreviewUnits() const;
-	bool Queue(TEGWriteKey<UEGRunDirectorSubsystem>, const TArray<FEGUnitSpec>& Enemies);
+	bool Queue(TEGWriteKey<UEGRunDirectorSubsystem>, TArray<FEGUnitSpec> Enemies);
 	bool Start(TEGWriteKey<UEGRunDirectorSubsystem>, int32 Stage);
 	void Clear(TEGWriteKey<UEGRunDirectorSubsystem>);
 	FEGRoundReceipt EmptyDefeat(TEGWriteKey<UEGRunDirectorSubsystem>, int32 Stage);
@@ -101,7 +101,6 @@ public:
 
 private:
 	bool PrepareEncounter(TArray<FEGUnitSpec>& Enemies);
-	AEGChessUnit* SpawnTransient(const FEGUnitSpec& Spec);
 	bool Activate(AEGChessUnit& Unit, FEGUnitSpec Spec);
 	bool CollectRewards();
 	bool GrantRewards(AEGChessUnit& Unit, bool bBefore);

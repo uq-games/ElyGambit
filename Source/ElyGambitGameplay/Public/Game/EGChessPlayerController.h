@@ -6,14 +6,32 @@
 #include "EGChessPlayerController.generated.h"
 
 class UInputMappingContext;
+class UEnhancedInputLocalPlayerSubsystem;
 class UInputAction;
 class AEGChessBoard;
 class AEGChessUnit;
 class UEGEconomySubsystem;
+class UEGHeroDataAsset;
+
+// Synchronous, read-only presentation of one drag. Copies of the order never
+// authorize a purchase. Drop resolves the pointer and validates the revision again.
+struct FEGDragPreview
+{
+	FEGOrder Intent;
+	FVector2D Pixel = FVector2D::ZeroVector;
+	FVector Ground = FVector::ZeroVector;
+	TWeakObjectPtr<const UEGHeroDataAsset> Hero;
+	TWeakObjectPtr<AEGChessUnit> MergeUnit;
+	FIntPoint MergeCell = FIntPoint(INDEX_NONE, INDEX_NONE);
+	int32 Gain = 0;
+
+	bool IsMerge() const { return Gain > 0; }
+	bool OverTarget() const { return IsMerge() && Intent.Cell == MergeCell; }
+};
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FEGInspectUnit, AEGChessUnit*);
 DECLARE_MULTICAST_DELEGATE_OneParam(FEGOrderFeedback, EEGOrderResult);
-DECLARE_MULTICAST_DELEGATE_ThreeParams(FEGDragView, const FEGOrder*, FVector2D, FVector);
+DECLARE_MULTICAST_DELEGATE_OneParam(FEGDragView, const FEGDragPreview*);
 enum class EEGDropZone : uint8
 {
 	Board,
@@ -63,9 +81,11 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UInputMappingContext> Mapping;
+	TWeakObjectPtr<UEnhancedInputLocalPlayerSubsystem> MappingOwner;
 	UPROPERTY(Transient)
 	TObjectPtr<UEGEconomySubsystem> Economy;
-	TOptional<FEGOrder> Drag;
+	TOptional<FEGDragPreview> Drag;
+	TOptional<FEGOrder> Highlighted;
 	TWeakObjectPtr<AEGChessUnit> Pressed;
 	FVector2D Down = FVector2D::ZeroVector;
 	bool bBoardInput = true;

@@ -26,6 +26,7 @@ bool UEGBattleSubsystem::CollectRewards()
 	SharedProcs.Reset();
 	RewardStats.Reset();
 	RewardOrder.Reset();
+	const FEGRewardLineup Lineup(Party);
 	auto List = Owned.Acquired;
 	if (!Owned.Route.IsNone())
 	{
@@ -35,15 +36,15 @@ bool UEGBattleSubsystem::CollectRewards()
 	{
 		const auto* Data = Run->Reward(Id);
 		const auto* Set = Data ? Data->GrantedAbilitySet.Get() : nullptr;
-		if (!Set || Set->SourceTag != Data->StigmataTag || !Set->CanGrant())
+		if (!Set || !Set->Matches(*Data) || !Set->CanGrant())
 		{
 			return false;
 		}
-		if (Data->Scope == EEGRewardScope::ClaimOnly || !Service->IsEffective(*Data, Party))
+		if (Data->Scope == EEGRewardScope::ClaimOnly || !Lineup.IsEffective(*Data))
 		{
 			continue;
 		}
-		if (!Set->HasDomain(EEGGrantDomain::Combat) || ActiveIds.Contains(Set->SourceTag))
+		if (ActiveIds.Contains(Set->SourceTag))
 		{
 			return false;
 		}

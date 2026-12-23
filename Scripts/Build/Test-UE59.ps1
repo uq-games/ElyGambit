@@ -4,7 +4,9 @@ param(
     [string]$OutputDirectory,
     [switch]$SkipBuild,
     [switch]$DataValidation,
-    [switch]$PIE
+    [switch]$PIE,
+    [switch]$NoUBA,
+    [ValidateRange(1, 1024)][int]$MaxParallelActions
 )
 
 $ErrorActionPreference='Stop'
@@ -29,9 +31,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Floating number audit checks failed' }
 if ($LASTEXITCODE -ne 0) { throw 'Signet source or catalog differs' }
 
 if (!$SkipBuild) {
+    $buildOptions = @('-DisableUnity', '-WaitMutex', '-NoHotReloadFromIDE')
+    if ($NoUBA) { $buildOptions += '-NoUBA' }
+    if ($MaxParallelActions) { $buildOptions += "-MaxParallelActions=$MaxParallelActions" }
     foreach ($target in 'ElyGambitEditor','ElyGambit') {
         $log=Join-Path $dir "$target-build.log"
-        & "$EngineRoot\Engine\Build\BatchFiles\Build.bat" $target Win64 Development "-Project=$project" -DisableUnity -WaitMutex -NoHotReloadFromIDE "-Log=$log"
+        & "$EngineRoot\Engine\Build\BatchFiles\Build.bat" $target Win64 Development "-Project=$project" @buildOptions "-Log=$log"
         if ($LASTEXITCODE -ne 0) { throw "$target failed. Inspect $log" }
     }
 }
@@ -54,48 +59,7 @@ foreach ($index in 'UnrealEditor.modules','UnrealEditor.uclasses') {
 
 & python (Join-Path $PSScriptRoot 'check_player_copy.py')
 if ($LASTEXITCODE -ne 0) { throw 'Player-facing copy differs from the reviewed document' }
-# Check every fixed contract and derive the expected reward and montage suites from production data.
-# A missing scenario, an unregistered class or an empty parameter list must fail the run.
-$required=@(
-    'Architecture.PublicContracts','Architecture.BaseVersion','SevenStage.PrimaryCampaign',
-    'Contract.Data.AssetManagerAndDataValidation','Contract.Data.AuthoredGrowthAndEliteScaling',
-    'Contract.Data.GrowthPromotionsAndRewards','Contract.Maps.FormalEntryAndSingleBoard',
-    'Contract.Board.SharedAvatarAndRoundCleanup','Contract.Board.GeometryAndPath',
-    'Contract.Board.CompositeDeployment','Contract.Board.HeadOnAvoidance',
-    'Contract.Board.CornerQueue','Contract.Board.ApproachAndFill','Contract.Board.DiagonalMeeting','Contract.Board.BarrierReach',
-    'Contract.GAS.CastRetainsFocus','Contract.Run.CombatReadiness',
-    'Contract.Economy.AtomicOrders','Contract.Economy.CombatTrade','Contract.Economy.MergeWithdrawAndCostBasis','Contract.Economy.PromotionsGiftsAndOverflow',
-    'Contract.Run.CorruptionStatsAndEncounters','Contract.Run.PollutionLockBuyAndCleanse',
-    'Contract.Run.PollutedCheckpointAndReroll','Contract.Run.PollutionProbabilityPerShop',
-    'Contract.Run.SevenStagesAndAtomicRetry','Contract.Run.EnemyPlansAndCancellation','Contract.Run.PhaseClockAndIntroToken','Contract.Run.EmptyDefeat','Contract.Run.EmptyCheckpoint',
-    'Contract.GAS.MetaDamageHealingAndLayeredShield','Contract.GAS.CostControlAndCommitOnce','Contract.GAS.FatalPreventionAndDeath',
-    'Contract.GAS.Monsters.ProjectileHasteHealAndSeed','Contract.GAS.Boss.PhasesAndNavigation',
-    'Contract.GAS.Boss.SpreadMimicAndSeed','Contract.GAS.Boss.TimeoutAndEnrage',
-    'Contract.Presentation.StreamingCueLibrary','Contract.Presentation.StreamBudget','Contract.Presentation.MountedParts','Contract.Presentation.NiagaraCatalog','Contract.Presentation.EffectBindings','Contract.Presentation.NiagaraSpriteAxes','Contract.Presentation.SignetImpressions','Contract.Presentation.FlightArc','Contract.Presentation.FlightProfiles','Contract.Presentation.WingBank','Contract.Presentation.GlassBow','Contract.Presentation.GrowingStroke','Contract.GAS.ConfirmedShot',
-    'Contract.GAS.LaunchClock','Contract.Presentation.ContactClock','Contract.UI.OwnerColumn',
-    'Contract.UI.SubtotalFreeze','Contract.UI.CrowdedBoss',
-    'Contract.UI.ThreeFocusLanes','Contract.UI.FocusHandover','Contract.UI.NumberSubtotal','Contract.UI.PeriodicColumns',
-    'Contract.UI.DisplayTrial','Contract.UI.SplitShieldLoss','Contract.UI.UnitGaugeReadability','Contract.UI.NumberBadgeRows','Contract.UI.FinaleCrowd',
-    'Contract.UI.RiseAndHold','Contract.UI.VitalsMiddleColumn',
-    'Contract.LivePatch.Ed25519Release','Contract.LivePatch.BoundedStorage','Contract.LivePatch.MenuConfirmationSnapshot','Contract.LivePatch.SignedBaselineAndValidation',
-    'Contract.UI.CombatReadability','Contract.UI.CriticalColumn','Contract.UI.NumberMeterClearance','Contract.UI.NumberSharedMeters','Contract.UI.NumberBetweenRows','Contract.Presentation.ActionTiming','Contract.Presentation.OvertimeTransition','Contract.UI.ActivationAndInput','Contract.UI.DesignerAndBindings','Contract.UI.CompiledViewModels'
-)
-foreach ($hero in 'AponiaDiscipline','EdenNotesAndPeriodicSong','Elysia','GriseoAdultAndKnight','HuaAndCollapsedHua',
-    'HumanBowAndEntry','HumanOriginAndFinisher','MobiusNonRecursiveLink','PardoAndCan','SakuraFacingAndExecution','VillV') {
-    $required+="Contract.GAS.Heroes.$hero"
-}
-$catalog=Get-Content -Raw -Encoding utf8 (Join-Path $PSScriptRoot 'Campaign/Catalog.json') | ConvertFrom-Json -AsHashtable
-foreach ($key in $catalog.Keys) {
-    if ($key -match '^Stigmata/DA_(?:Stigmata|Route)_(\w+)$') {
-        $required+="Contract.GAS.Rewards.$($Matches[1])"
-    } elseif ($key -match '^Heroes/DA_((Hero|Boss|Monster|Summon)_\w+)$') {
-        $required+="Contract.Presentation.Montage.$($Matches[1]).Basic"
-        if ($Matches[2] -ne 'Summon') {
-            $required+="Contract.Presentation.Montage.$($Matches[1]).Ultimate"
-        }
-    }
-}
-$expect=$required | ForEach-Object { '^ElyGambit.'+$_+'$' }
+$expect = @(& (Join-Path $PSScriptRoot 'Get-UE59ContractFilters.ps1'))
 $checks=Join-Path $root 'Scripts/Optimization/Run-Checks.ps1'
 & $checks -Steps Tests -EngineRoot $EngineRoot -NullRHI -OutputDirectory $dir `
     -Tests 'ElyGambit.Contract.+ElyGambit.Architecture.+ElyGambit.SevenStage.PrimaryCampaign' -ExpectedTestFilters $expect

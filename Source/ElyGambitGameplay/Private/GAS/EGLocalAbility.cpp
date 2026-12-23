@@ -66,6 +66,25 @@ bool UEGLocalAbility::InRound() const
 		   Owner->Round() == ActiveRound && Service->RoundId() == ActiveRound;
 }
 
+void UEGLocalAbility::EndAbility(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* Info,
+								 FGameplayAbilityActivationInfo Activation, bool bReplicate, bool bCancelled)
+{
+	if (bCleaningUp || !IsEndAbilityValid(Handle, Info))
+	{
+		return;
+	}
+
+	// GAS queues a virtual EndAbility when its target list is locked. Defer
+	// our cleanup too, so a queued call never sees a half-ended activation.
+	if (ScopeLockCount == 0)
+	{
+		TGuardValue<bool> Guard(bCleaningUp, true);
+		CleanupActivation(*Info, bCancelled);
+		ActiveRound.Invalidate();
+	}
+	Super::EndAbility(Handle, Info, Activation, bReplicate, bCancelled);
+}
+
 UEGPassiveAbility::UEGPassiveAbility()
 {
 	SetAssetTags(FGameplayTagContainer(EGTags::AbilityPassive));
@@ -80,7 +99,10 @@ void UEGPassiveAbility::ActivateAbility(FGameplayAbilitySpecHandle Handle, const
 		EndAbility(Handle, Info, Activation, false, true);
 		return;
 	}
-	BeginPassive();
+	if (InRound())
+	{
+		BeginPassive();
+	}
 }
 
 void UEGPassiveAbility::Listen(int32 Priority, EEGDamageScope Scope, FGameplayTag Filter)
@@ -114,13 +136,8 @@ void UEGPassiveAbility::Track(AEGChessUnit& Target, FActiveGameplayEffectHandle 
 	OwnedEffects.Emplace(&Target, Handle);
 }
 
-void UEGPassiveAbility::EndAbility(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* Info,
-								   FGameplayAbilityActivationInfo Activation, bool bReplicate, bool bCancelled)
+void UEGPassiveAbility::CleanupActivation(const FGameplayAbilityActorInfo&, bool)
 {
-	if (!IsActive())
-	{
-		return;
-	}
 	if (auto* Service = Battle())
 	{
 		Service->Interceptors().Remove(Ticket);
@@ -145,6 +162,4 @@ void UEGPassiveAbility::EndAbility(FGameplayAbilitySpecHandle Handle, const FGam
 			Target->GetAbilitySystemComponent()->RemoveActiveGameplayEffect(Pair.Value);
 		}
 	}
-	ActiveRound.Invalidate();
-	Super::EndAbility(Handle, Info, Activation, bReplicate, bCancelled);
 }

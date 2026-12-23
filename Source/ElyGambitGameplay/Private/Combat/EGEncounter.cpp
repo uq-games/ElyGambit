@@ -3,6 +3,7 @@
 #include "Board/EGBoardNavigationSubsystem.h"
 #include "Board/EGChessBoard.h"
 #include "Board/EGChessUnit.h"
+#include "Board/EGUnitSpawnBatch.h"
 #include "EGGameConfigDataAsset.h"
 #include "Engine/World.h"
 
@@ -192,10 +193,15 @@ bool UEGBattleSubsystem::PrepareEncounter(TArray<FEGUnitSpec>& Enemies)
 		return false;
 	}
 	TArray<TObjectPtr<AEGChessUnit>> Pending;
-	TArray<AEGChessUnit*> Created;
+	Pending.Reserve(Enemies.Num());
+	FEGUnitSpawnBatch Batch(*Grid);
 	TMap<FGuid, FGuid> Continuity;
 	for (const auto& Spec : Enemies)
 	{
+		if (Spec.Team != EEGTeam::Enemies || !Spec.IsValid())
+		{
+			return false;
+		}
 		const auto* Found = Temporary.FindByPredicate(
 			[&](const AEGChessUnit* Piece)
 			{
@@ -203,30 +209,19 @@ bool UEGBattleSubsystem::PrepareEncounter(TArray<FEGUnitSpec>& Enemies)
 					   Piece->Spec().Definition == Spec.Definition && Piece->Spec().Part == Spec.Part &&
 					   !Pending.Contains(Piece);
 			});
-		auto* Unit = Found ? Found->Get() : SpawnTransient(Spec);
-		if (!Unit || Spec.Team != EEGTeam::Enemies || !Spec.IsValid())
+		auto* Unit = Found ? Found->Get() : Batch.Spawn(Spec);
+		if (!Unit)
 		{
-			if (!Found && Unit)
-			{
-				Unit->Destroy();
-			}
-			for (auto* NewUnit : Created)
-			{
-				NewUnit->Destroy();
-			}
 			return false;
 		}
-		if (!Found)
-		{
-			Created.Add(Unit);
-		}
-		else
+		if (Found)
 		{
 			Continuity.Add(Spec.Id, Unit->Id());
 		}
 		Pending.Add(Unit);
 	}
 	Swap(Temporary, Pending);
+	Batch.Commit();
 	for (auto& Old : Pending)
 	{
 		if (IsValid(Old) && !Temporary.Contains(Old))

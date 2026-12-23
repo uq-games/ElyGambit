@@ -6,6 +6,7 @@
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "MediaPlayer.h"
+#include "MediaPlaylist.h"
 #include "MediaSource.h"
 #include "MediaTexture.h"
 #include "Misc/App.h"
@@ -25,23 +26,45 @@ FText UEGPresentationWorldSubsystem::Subtitle() const
 	return FText::GetEmpty();
 }
 
-void UEGPresentationWorldSubsystem::ResetMovie()
+void UEGPresentationWorldSubsystem::AttachMovie()
+{
+	check(Media && !Picture);
+	Picture = NewObject<UMediaTexture>(this);
+	Picture->SetMediaPlayer(Media);
+	Picture->UpdateResource();
+	Media->OnMediaOpened.AddDynamic(this, &ThisClass::MovieOpened);
+	Media->OnMediaOpenFailed.AddDynamic(this, &ThisClass::MovieFailed);
+	Media->OnPlaybackResumed.AddDynamic(this, &ThisClass::MovieStarted);
+	Media->OnEndReached.AddDynamic(this, &ThisClass::MovieFinished);
+	BeatDeadline = FPlatformTime::Seconds() + 12.;
+}
+
+void UEGPresentationWorldSubsystem::DetachMovie()
 {
 	if (Media)
 	{
 		Media->OnMediaOpened.RemoveAll(this);
 		Media->OnMediaOpenFailed.RemoveAll(this);
+		Media->OnPlaybackResumed.RemoveAll(this);
 		Media->OnEndReached.RemoveAll(this);
-		Media->Close();
 	}
 	if (Picture)
 	{
 		Picture->SetMediaPlayer(nullptr);
+		Picture = nullptr;
 	}
-	Picture = nullptr;
-	Media = nullptr;
 	BeatDeadline = 0.;
-	bMovieEnded = false;
+	MovieResult = EMovieResult::Pending;
+}
+
+void UEGPresentationWorldSubsystem::ResetMovie()
+{
+	DetachMovie();
+	if (Media)
+	{
+		Media->Close();
+		Media = nullptr;
+	}
 }
 
 bool UEGPresentationWorldSubsystem::BeginMovie(UObject* Source)
@@ -51,16 +74,21 @@ bool UEGPresentationWorldSubsystem::BeginMovie(UObject* Source)
 	{
 		return false;
 	}
+	// Only a clip that reached its end can still have a player without a
+	// texture. Fall back to a new player on source changes or seek failure.
+	if (Media && !Picture && Media->IsReady() && !Media->IsPlaying() && Media->SupportsSeeking() &&
+		Media->GetPlaylist() && Media->GetPlaylist()->Get(Media->GetPlaylistIndex()) == Movie)
+	{
+		AttachMovie();
+		if (Media->Rewind() && Media->Play())
+		{
+			return true;
+		}
+	}
 	ResetMovie();
 	Media = NewObject<UMediaPlayer>(this);
-	Picture = NewObject<UMediaTexture>(this);
-	Picture->SetMediaPlayer(Media);
-	Picture->UpdateResource();
 	Media->PlayOnOpen = true;
-	Media->OnMediaOpened.AddDynamic(this, &ThisClass::MovieOpened);
-	Media->OnMediaOpenFailed.AddDynamic(this, &ThisClass::MovieFailed);
-	Media->OnEndReached.AddDynamic(this, &ThisClass::MovieFinished);
-	BeatDeadline = FPlatformTime::Seconds() + 12.;
+	AttachMovie();
 	if (Media->OpenSource(Movie))
 	{
 		return true;
@@ -77,26 +105,38 @@ void UEGPresentationWorldSubsystem::MovieOpened(FString Address)
 		return;
 	}
 	++OpenedCount;
+	UE_LOG(LogTemp, Log, TEXT("EG transformation opened duration=%.3fs"), Media->GetDuration().GetTotalSeconds());
+}
+
+void UEGPresentationWorldSubsystem::MovieStarted()
+{
+	if (!Media || !Picture || bClosed || MovieResult != EMovieResult::Pending)
+	{
+		return;
+	}
+	// A seek or an editor pause may emit more than one resume per clip.
+	Media->OnPlaybackResumed.RemoveAll(this);
+	++StartedCount;
 	const double Duration = Media->GetDuration().GetTotalSeconds();
 	BeatDeadline = FPlatformTime::Seconds() + (Duration > 0. && Duration < 300. ? Duration + 3. : 30.);
-	UE_LOG(LogTemp, Log, TEXT("EG transformation opened duration=%.3fs"), Duration);
+	UE_LOG(LogTemp, Log, TEXT("EG transformation playing starts=%d opens=%d"), StartedCount, OpenedCount);
 }
 
 void UEGPresentationWorldSubsystem::MovieFailed(FString Address)
 {
 	UE_LOG(LogTemp, Warning, TEXT("EG transformation media open failed"));
-	bMovieEnded = true;
+	MovieResult = EMovieResult::Failed;
 }
 
 void UEGPresentationWorldSubsystem::MovieFinished()
 {
-	// Closing MediaPlayer in its own decoder callback can re-enter gameplay. Tick advances once.
-	if (!bMovieEnded)
+	// Leave the interlude from Tick, never inside the decoder callback.
+	if (MovieResult == EMovieResult::Pending)
 	{
 		++CompletedCount;
+		MovieResult = EMovieResult::Completed;
+		UE_LOG(LogTemp, Log, TEXT("EG transformation completed"));
 	}
-	bMovieEnded = true;
-	UE_LOG(LogTemp, Log, TEXT("EG transformation completed"));
 }
 
 bool UEGPresentationWorldSubsystem::BeginInterlude(FGuid Token, AEGChessUnit& Actor, FGameplayTag Cue)
@@ -129,7 +169,17 @@ void UEGPresentationWorldSubsystem::EndInterlude(FGuid Token)
 		return;
 	}
 	PauseOwner.Invalidate();
-	ResetMovie();
+	// WMF Close waits for its session. Retire the texture before resuming,
+	// then reuse the stopped player until the run resets. An interrupted
+	// decoder must close now, before it can signal a later pause.
+	if (MovieResult == EMovieResult::Completed && !bClosed && GetWorld() && !GetWorld()->bIsTearingDown)
+	{
+		DetachMovie();
+	}
+	else
+	{
+		ResetMovie();
+	}
 	if (bOwnWorldPause && GetWorld() && !GetWorld()->bIsTearingDown)
 	{
 		UGameplayStatics::SetGamePaused(GetWorld(), false);

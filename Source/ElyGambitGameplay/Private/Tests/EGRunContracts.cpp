@@ -116,6 +116,18 @@ bool FEGProgressionContract::RunTest(const FString&)
 	Corrupted = Check;
 	Corrupted.Inventory.Party.Records[0].Location = static_cast<EEGLocation>(255);
 	TestFalse(TEXT("Unknown inventory state rejected"), D.ValidateCheckpoint(Corrupted));
+	Corrupted = Check;
+	Corrupted.History[0].RewardContributions.Add(Duplicate, 2.f);
+	TestFalse(TEXT("No signet contribution before its claim"), D.ValidateCheckpoint(Corrupted));
+	Corrupted = Check;
+	Corrupted.History.Last().RewardStats.FindOrAdd(Duplicate).Triggers = -1;
+	TestFalse(TEXT("Impossible trigger counts rejected"), D.ValidateCheckpoint(Corrupted));
+	Corrupted = Check;
+	Corrupted.History[0].RewardContributions.Add(TEXT("UnitPassive"), -1.f);
+	TestFalse(TEXT("Negative combat contribution rejected"), D.ValidateCheckpoint(Corrupted));
+	Corrupted = Check;
+	Corrupted.History[0].RewardContributions.Add(TEXT("UnitPassive"), 3.f);
+	TestTrue(TEXT("Standalone unit credit remains valid"), D.ValidateCheckpoint(Corrupted));
 	TestFalse(TEXT("Retry requires boss defeat"), D.RetryFinal());
 	const int64 FirstRevision = F.Rewards->Offer().Revision;
 	if (!TestTrue(TEXT("Fuse route"), D.Choose(TEXT("OriginFlower"), FirstRevision)))

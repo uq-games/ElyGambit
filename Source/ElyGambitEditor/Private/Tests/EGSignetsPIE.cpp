@@ -2,6 +2,7 @@
 #include "EGUIPlay.h"
 #include "Tests/EGAbilityFixture.h"
 #include "Board/EGChessBoard.h"
+#include "Components/Image.h"
 #include "EGGameConfigDataAsset.h"
 #include "Game/EGChessPlayerController.h"
 #include "Layout/EGRootLayoutWidget.h"
@@ -109,6 +110,26 @@ namespace
 						return Fail(FString::Printf(TEXT("Merge focus: drag=%d grid=%d target=%d ghost=%d revision=%lld/%lld"),
 							UI->Player()->IsDragging(), Board->PlanningVisible(), View->ActiveMerge()==Hero, View->ActivePreview()!=nullptr,
 							UI->Model<UEGEconomyViewModel>()->Revision(), E.Revision()));
+					{
+						const auto* Drag = Cast<UEGDragFeedback>(Root->Active(EGTags::UILayerOverlay));
+						if (!HUD || !Drag || !Drag->MergePill || !Drag->MergePill->IsVisible())
+						{
+							return Fail(TEXT("Missing visible merge hint"));
+						}
+						const auto Meter = HUD->MeterBoundsIn(Lead, *Drag);
+						const auto& Pill = Drag->MergePill->GetCachedGeometry();
+						const auto& Surface = Drag->GetCachedGeometry();
+						const FBox2D Hint(Surface.AbsoluteToLocal(Pill.LocalToAbsolute(FVector2D::ZeroVector)),
+										  Surface.AbsoluteToLocal(Pill.LocalToAbsolute(Pill.GetLocalSize())));
+						const double Gap = Meter.Min.Y - Hint.Max.Y;
+						const double Offset = FMath::Abs(Meter.GetCenter().X - Hint.GetCenter().X);
+						Test->AddInfo(FString::Printf(TEXT("MERGE_HINT=gap %.1f offset %.1f"), Gap, Offset));
+						if (!Meter.bIsValid || Hint.GetArea() <= 0. || Gap < 4. || Gap > 40. ||
+							Offset > Meter.GetSize().X * .5 || Hint.Min.Y < 0.)
+						{
+							return Fail(TEXT("Merge hint must sit above the target gauge"));
+						}
+					}
 					EGPlay::Picture(TEXT("MergeFocus"));
 					break;
 				case 13:

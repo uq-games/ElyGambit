@@ -1,9 +1,9 @@
 #include "Board/EGBoardNavigationSubsystem.h"
+#include "Board/EGBoardTraversal.h"
+#include "Algo/Reverse.h"
 #include "EGGameplayTags.h"
 #include "AbilitySystemComponent.h"
 
-#include "Actor/EGBoardORCA.h"
-#include "GAS/EGAttributeSet.h"
 #include "GAS/EGCombatEffects.h"
 #include "Board/EGChessBoard.h"
 #include "Board/EGChessUnit.h"
@@ -26,20 +26,22 @@ void UEGBoardNavigationSubsystem::UnregisterBoard(AEGChessBoard& Owner)
 	{
 		return;
 	}
-	Dividers.Reset();
-	Occupied.Reset();
-	Agents.Reset();
-	Claims.Reset();
-	Grid.Reset();
+	ResetBoard();
 }
 
-void UEGBoardNavigationSubsystem::Deinitialize()
+void UEGBoardNavigationSubsystem::ResetBoard()
 {
 	Dividers.Reset();
 	Occupied.Reset();
 	Agents.Reset();
 	Claims.Reset();
 	Grid.Reset();
+	bHalted = false;
+}
+
+void UEGBoardNavigationSubsystem::Deinitialize()
+{
+	ResetBoard();
 	Super::Deinitialize();
 }
 
@@ -107,7 +109,8 @@ bool UEGBoardNavigationSubsystem::FindPath(FIntPoint Start, FIntPoint Goal, cons
 	const auto Distance = [](FIntPoint A, FIntPoint B)
 	{
 		const int32 X = FMath::Abs(A.X - B.X), Y = FMath::Abs(A.Y - B.Y);
-		return FMath::Max(X, Y) * 10 + FMath::Min(X, Y) * 4;
+		return FMath::Max(X, Y) * EGBoardTraversal::Straight +
+			   FMath::Min(X, Y) * (EGBoardTraversal::Diagonal - EGBoardTraversal::Straight);
 	};
 	struct FNode
 	{
@@ -125,49 +128,36 @@ bool UEGBoardNavigationSubsystem::FindPath(FIntPoint Start, FIntPoint Goal, cons
 	Node(Start).Cost = 0;
 	while (!Open.IsEmpty())
 	{
-		int32 Best = 0;
-		for (int32 I = 1; I < Open.Num(); ++I)
-		{
-			if (Node(Open[I]).Cost + Distance(Open[I], Goal) < Node(Open[Best]).Cost + Distance(Open[Best], Goal))
-			{
-				Best = I;
-			}
-		}
+		const int32 Best = EGBoardTraversal::CheapestIndex(Open, [&](FIntPoint Cell)
+														   { return Node(Cell).Cost + Distance(Cell, Goal); });
 		const FIntPoint From = Open[Best];
 		Open.RemoveAt(Best);
 		if (From == Goal)
 		{
 			for (FIntPoint Cell = Goal; Cell != Start; Cell = Node(Cell).Parent)
 			{
-				Path.Insert(Cell, 0);
+				Path.Add(Cell);
 			}
+			Algo::Reverse(Path);
 			return true;
 		}
 		Node(From).bClosed = true;
-		for (int32 Dy = -1; Dy <= 1; ++Dy)
-		{
-			for (int32 Dx = -1; Dx <= 1; ++Dx)
-			{
-				const FIntPoint To = From + FIntPoint(Dx, Dy);
-				const bool bDiagonal = Dx != 0 && Dy != 0;
-				if (!Clear(To) || Node(To).bClosed)
-				{
-					continue;
-				}
-				if (bDiagonal && (!Clear({To.X, From.Y}) || !Clear({From.X, To.Y})))
-				{
-					continue;
-				}
-				const int32 Cost = Node(From).Cost + (bDiagonal ? 14 : 10);
-				if (Cost >= Node(To).Cost)
-				{
-					continue;
-				}
-				Node(To).Cost = Cost;
-				Node(To).Parent = From;
-				Open.AddUnique(To);
-			}
-		}
+		EGBoardTraversal::VisitSteps(From, Clear,
+									 [&](FIntPoint To, int32 Step)
+									 {
+										 auto& Next = Node(To);
+										 const int32 Cost = Node(From).Cost + Step;
+										 if (Next.bClosed || Cost >= Next.Cost)
+										 {
+											 return;
+										 }
+										 if (Next.Cost == MAX_int32)
+										 {
+											 Open.Add(To);
+										 }
+										 Next.Cost = Cost;
+										 Next.Parent = From;
+									 });
 	}
 	return false;
 }
@@ -324,115 +314,4 @@ void UEGBoardNavigationSubsystem::Stop(AEGChessUnit& Unit)
 		Agent->ClearRoute();
 	}
 	// Ability landings are owned by Reserve/Release, not by a locomotion stop.
-}
-
-FVector UEGBoardNavigationSubsystem::Preferred(const FAgent& Agent, const AEGChessUnit& Unit, float Dt) const
-{
-	if (!Agent.bActive || !Unit.CanMove())
-	{
-		return FVector::ZeroVector;
-	}
-	const FVector Delta = Agent.Goal - Unit.GroundPosition();
-	const double Gap = Delta.Size2D() - Agent.Range;
-	return Gap <= .01 ? FVector::ZeroVector
-					  : Delta.GetSafeNormal2D() * FMath::Min(double(Unit.Attributes().GetMoveSpeed()), Gap / Dt);
-}
-
-void UEGBoardNavigationSubsystem::Step(float DeltaTime)
-{
-	TArray<FEGORCAAgent> Data;
-	Data.Reserve(Agents.Num());
-	TArray<TArray<FEGORCALine>> Walls;
-	Walls.SetNum(Agents.Num());
-	const auto Extent = Grid->Extent();
-	const auto Transform = Grid->GetActorTransform();
-	for (int32 I = 0; I < Agents.Num(); ++I)
-	{
-		auto& Entry = Agents[I];
-		auto& Actor = *Entry.Unit.Get();
-		if (Entry.Next != FIntPoint::NoneValue && !Actor.CanMove())
-		{
-			// Keep the two ends of a paused edge, but don't hoard a distant attack slot.
-			Entry.Destination = FIntPoint::NoneValue;
-		}
-		auto& A = Data.AddDefaulted_GetRef();
-		A.Position = FVector2D(Transform.InverseTransformPosition(Actor.GroundPosition()));
-		A.Velocity = FVector2D(Transform.InverseTransformVectorNoScale(Actor.Motion()));
-		A.PreferredVelocity = FVector2D(Transform.InverseTransformVectorNoScale(Preferred(Entry, Actor, DeltaTime)));
-		A.Radius = Actor.Radius();
-		A.bMovable = Actor.CanMove() && Entry.bActive && !A.PreferredVelocity.IsNearlyZero();
-		A.MaxSpeed = A.bMovable ? Actor.Attributes().GetMoveSpeed() : 0.;
-		A.TieBreakerId = I + 1;
-		const auto Limit = Extent - FVector2D(A.Radius, A.Radius);
-		const double T = FMath::Max(.12, double(DeltaTime));
-		Walls[I].Add({FVector2D((Limit.X - A.Position.X) / T, 0), FVector2D(0, 1)});
-		Walls[I].Add({FVector2D((-Limit.X - A.Position.X) / T, 0), FVector2D(0, -1)});
-		Walls[I].Add({FVector2D(0, (Limit.Y - A.Position.Y) / T), FVector2D(-1, 0)});
-		Walls[I].Add({FVector2D(0, (-Limit.Y - A.Position.Y) / T), FVector2D(1, 0)});
-		for (const auto& Divider : Dividers)
-		{
-			if (!Divider.Owner.IsValid())
-			{
-				continue;
-			}
-			const double Sign = Actor.Team() == EEGTeam::Allies ? 1. : -1.;
-			const double LimitY = Divider.Y - Sign * (Divider.Depth + A.Radius);
-			Walls[I].Add({FVector2D(0, (LimitY - A.Position.Y) / T), FVector2D(-Sign, 0)});
-		}
-	}
-	TArray<FVector2D> Velocity;
-	EGBoardORCA::ComputeVelocities(Data, Walls, DeltaTime, Velocity);
-	for (int32 I = 0; I < Agents.Num(); ++I)
-	{
-		auto& Entry = Agents[I];
-		auto& Actor = *Entry.Unit.Get();
-		const bool bStep = Entry.Next != FIntPoint::NoneValue;
-		if (bStep)
-		{
-			// Reserved edges cannot cross. Constrain avoidance to braking along this edge.
-			const FVector2D Desired = Data[I].PreferredVelocity;
-			const FVector2D Forward = Desired.GetSafeNormal();
-			Velocity[I] = Forward * FMath::Clamp(FVector2D::DotProduct(Velocity[I], Forward), 0., Desired.Size());
-		}
-		const FVector V = Transform.TransformVectorNoScale(FVector(Velocity[I], 0));
-		const auto Destination = Grid->ClampToSurface(Actor.GroundPosition() + V * DeltaTime, Actor.Radius());
-		const auto Safe = Constrain(Actor.Team(), Destination, Actor.Radius());
-		Actor.Advance(TEGWriteKey<UEGBoardNavigationSubsystem>(), Safe, (Safe - Actor.GroundPosition()) / DeltaTime);
-		if (bStep && FVector::DistSquared2D(Actor.GroundPosition(), Entry.Goal) < .01)
-		{
-			if (Entry.Destination == Entry.Next)
-			{
-				Entry.Destination = FIntPoint::NoneValue;
-			}
-			Entry.From = Entry.Next = FIntPoint::NoneValue;
-			Entry.bActive = false;
-		}
-	}
-}
-
-void UEGBoardNavigationSubsystem::Tick(float DeltaTime)
-{
-	if (bHalted || !Grid.IsValid() || DeltaTime <= 0.f || Agents.IsEmpty())
-	{
-		return;
-	}
-	Dividers.RemoveAll([](const auto& D) { return !D.Owner.IsValid(); });
-	Agents.RemoveAll([](const auto& A) { return !A.Unit.IsValid() || !A.Unit->IsFighting(); });
-	for (auto It = Claims.CreateIterator(); It; ++It)
-	{
-		if (!It.Value().IsValid() || !It.Value()->IsFighting())
-		{
-			It.RemoveCurrent();
-		}
-	}
-	const int32 Steps = FMath::Clamp(FMath::CeilToInt(DeltaTime / .033f), 1, 8);
-	for (int32 I = 0; I < Steps && Agents.Num(); ++I)
-	{
-		Step(DeltaTime / Steps);
-	}
-}
-
-TStatId UEGBoardNavigationSubsystem::GetStatId() const
-{
-	RETURN_QUICK_DECLARE_CYCLE_STAT(UEGBoardNavigationSubsystem, STATGROUP_Tickables);
 }

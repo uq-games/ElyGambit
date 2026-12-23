@@ -31,26 +31,49 @@ void UEGStigmataSubsystem::UsedFreeRefresh(TEGWriteKey<UEGEconomySubsystem>, con
 
 bool UEGStigmataSubsystem::Owns(FName Id) const
 {
-	return !Id.IsNone() && (State.Acquired.Contains(Id) || State.Route == Id);
+	return State.Owns(Id);
 }
 
-bool UEGStigmataSubsystem::IsEffective(const UEGStigmataDataAsset& Reward, const FEGPartySnapshot& Party)
+FEGRewardLineup::FEGRewardLineup(const FEGPartySnapshot& Party)
+	: Held(Party.Tags(false)), Deployed(Party.Tags(true)), bHasDeployment(Party.Count(EEGLocation::Board) > 0)
 {
-	const auto Tags = Party.Tags(true);
-	if (!Tags.HasAllExact(Reward.Prerequisites))
+}
+
+bool FEGRewardLineup::CanOffer(const UEGStigmataDataAsset& Reward) const
+{
+	if (Reward.Grant == EEGRunGrant::Promote)
+	{
+		const auto* Base = Reward.GrantCard.Get();
+		if (!Base || !Base->HeroAsset || !Base->UpgradedCardAsset.IsValid() ||
+			!Held.HasTagExact(Base->HeroAsset->HeroTag))
+		{
+			return false;
+		}
+	}
+	return Reward.MinimumHeld <= 0 || Held.FilterExact(Reward.Prerequisites).Num() >= Reward.MinimumHeld;
+}
+
+bool FEGRewardLineup::IsEffective(const UEGStigmataDataAsset& Reward) const
+{
+	if (!Deployed.HasAllExact(Reward.Prerequisites))
 	{
 		return false;
 	}
 	if (Reward.Grant == EEGRunGrant::FuseDeployed)
 	{
-		return Party.Count(EEGLocation::Board) > 0;
+		return bHasDeployment;
 	}
 	if (Reward.Grant != EEGRunGrant::Promote)
 	{
 		return true;
 	}
 	const auto* Base = Reward.GrantCard.Get();
-	return Base && Base->HeroAsset && Tags.HasTagExact(Base->HeroAsset->HeroTag);
+	return Base && Base->HeroAsset && Deployed.HasTagExact(Base->HeroAsset->HeroTag);
+}
+
+bool UEGStigmataSubsystem::IsEffective(const UEGStigmataDataAsset& Reward, const FEGPartySnapshot& Party)
+{
+	return FEGRewardLineup(Party).IsEffective(Reward);
 }
 
 bool UEGStigmataSubsystem::Validate(const UEGRunDataAsset& Run, const FEGStigmataSnapshot& Candidate)
@@ -74,22 +97,66 @@ bool UEGStigmataSubsystem::Validate(const UEGRunDataAsset& Run, const FEGStigmat
 		}
 		Unique.Add(Candidate.Route);
 	}
-	for (const auto& Item : Candidate.GoldEarned)
+	const auto ValidLedger = [&Unique](const auto& Ledger)
 	{
-		if (Item.Value < 0 || !Unique.Contains(Item.Key))
+		for (const auto& Item : Ledger)
 		{
-			return false;
+			if (Item.Value < 0 || !Unique.Contains(Item.Key))
+			{
+				return false;
+			}
 		}
-	}
-	for (const auto& Item : Candidate.RefreshSavings)
-	{
-		if (Item.Value < 0 || !Unique.Contains(Item.Key))
-		{
-			return false;
-		}
-	}
-	return true;
+		return true;
+	};
+	return ValidLedger(Candidate.GoldEarned) && ValidLedger(Candidate.RefreshSavings);
 }
+
+namespace
+{
+	struct FWeightedSignet
+	{
+		FName Id;
+		int32 Weight;
+		bool bEffective;
+	};
+	using FSignetPool = TArray<FWeightedSignet, TInlineAllocator<24>>;
+
+	FName PickSignet(FSignetPool& Pool, FRandomStream& Stream, bool bEffectiveOnly)
+	{
+		int64 Total = 0;
+		for (const auto& Option : Pool)
+		{
+			if (!bEffectiveOnly || Option.bEffective)
+			{
+				Total += Option.Weight;
+			}
+		}
+		if (Total <= 0 || Total > MAX_int32)
+		{
+			return NAME_None;
+		}
+
+		int32 Ticket = Stream.RandHelper(int32(Total));
+		for (int32 Index = 0; Index < Pool.Num(); ++Index)
+		{
+			const auto& Option = Pool[Index];
+			if (bEffectiveOnly && !Option.bEffective)
+			{
+				continue;
+			}
+			Ticket -= Option.Weight;
+			if (Ticket < 0)
+			{
+				const FName Id = Option.Id;
+				// Preserve catalog order, including after the first pick.
+				// RemoveAtSwap would give the following ticket a different reward.
+				Pool.RemoveAt(Index);
+				return Id;
+			}
+		}
+		return NAME_None;
+	}
+} // namespace
 
 bool UEGStigmataSubsystem::Draw(const UEGRunDataAsset& Run, const FEGPartySnapshot& Party, int32 Stage, FGuid RunId,
 								FEGStigmataSnapshot& Rewards, FEGRewardOffer& Out)
@@ -114,74 +181,28 @@ bool UEGStigmataSubsystem::Draw(const UEGRunDataAsset& Run, const FEGPartySnapsh
 		return true;
 	}
 
-	TArray<FName> Pool, Effective;
+	const FEGRewardLineup Lineup(Party);
+	FSignetPool Pool;
+	for (FName Id : Run.RewardIds(false))
+	{
+		const auto* Slot = Run.StigmataCatalog->FindRow<FEGStigmataCatalogRow>(Id, TEXT("Reward"), false);
+		const auto* Reward = Slot ? Slot->Reward.Get() : nullptr;
+		if (Reward && Slot->Weight > 0 && !Rewards.Owns(Id) && Reward->LastOfferStage >= Stage &&
+			Lineup.CanOffer(*Reward))
+		{
+			Pool.Add({Id, Slot->Weight, Lineup.IsEffective(*Reward)});
+		}
+	}
+	// Keep both output and random stream local until all three draws succeed.
 	auto Stream = Rewards.Random;
-	const auto Held = Party.Tags(false);
-	for (auto Id : Run.RewardIds(false))
-	{
-		const auto* Reward = Run.Reward(Id);
-		if (!Reward || Rewards.Acquired.Contains(Id) || Reward->LastOfferStage < Stage)
-		{
-			continue;
-		}
-		if (Reward->Grant == EEGRunGrant::Promote)
-		{
-			const auto* Base = Reward->GrantCard.Get();
-			if (!Base || !Base->HeroAsset || !Base->UpgradedCardAsset.IsValid() ||
-				!Held.HasTagExact(Base->HeroAsset->HeroTag))
-			{
-				continue;
-			}
-		}
-		if (Held.FilterExact(Reward->Prerequisites).Num() < Reward->MinimumHeld)
-		{
-			continue;
-		}
-		Pool.Add(Id);
-		if (IsEffective(*Reward, Party))
-		{
-			Effective.Add(Id);
-		}
-	}
-	if (Effective.Num() < 2 || Pool.Num() < 3)
-	{
-		return false;
-	}
 	for (int32 Pick = 0; Pick < 3; ++Pick)
 	{
-		auto& Eligible = Pick < 2 ? Effective : Pool;
-		auto Weight = [&](FName Id)
-		{
-			const auto* Slot = Run.StigmataCatalog->FindRow<FEGStigmataCatalogRow>(Id, TEXT("Reward"), false);
-			return Slot ? FMath::Max(Slot->Weight, 0) : 0;
-		};
-		int64 Sum = 0;
-		for (auto Id : Eligible)
-		{
-			Sum += Weight(Id);
-		}
-		if (Sum <= 0 || Sum > MAX_int32)
-		{
-			return false;
-		}
-		int32 Drawn = Stream.RandHelper(int32(Sum));
-		FName Chosen = NAME_None;
-		for (auto Id : Eligible)
-		{
-			Drawn -= Weight(Id);
-			if (Drawn < 0)
-			{
-				Chosen = Id;
-				break;
-			}
-		}
+		const FName Chosen = PickSignet(Pool, Stream, Pick < 2);
 		if (Chosen.IsNone())
 		{
 			return false;
 		}
 		Next.Ids.Add(Chosen);
-		Effective.RemoveSingle(Chosen);
-		Pool.RemoveSingle(Chosen);
 	}
 	for (int32 I = 2; I > 0; --I)
 	{
@@ -243,9 +264,10 @@ TArray<const UEGStigmataDataAsset*> UEGStigmataSubsystem::Active(const UEGRunDat
 																 const FEGPartySnapshot& Party) const
 {
 	TArray<const UEGStigmataDataAsset*> Out;
+	const FEGRewardLineup Lineup(Party);
 	for (FName Id : State.Acquired)
 	{
-		if (const auto* Entry = Run.Reward(Id); Entry && IsEffective(*Entry, Party))
+		if (const auto* Entry = Run.Reward(Id); Entry && Lineup.IsEffective(*Entry))
 		{
 			Out.Add(Entry);
 		}

@@ -55,6 +55,8 @@ public:
 	{
 		return Data.bConcentrated ? FVector2D(BatchHalfWidth, Ink.Y) : FlightInk(Data.Progress);
 	}
+	static constexpr float PeakTime = .14f;
+	static float PeakScale(const FEGFloatingValue& Data);
 	static float PopScale(const FEGFloatingValue& Data);
 	static FVector2D Travel(const FEGFloatingValue& Data);
 
@@ -73,7 +75,6 @@ protected:
 	TObjectPtr<UCommonTextBlock> Evade;
 
 private:
-	static constexpr float PeakTime = .14f;
 	FVector2D Ink = FVector2D::ZeroVector;
 	double BatchHalfWidth = 0.;
 	TWeakObjectPtr<UCommonTextBlock> Caption;

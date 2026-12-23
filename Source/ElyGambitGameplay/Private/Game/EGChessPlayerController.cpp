@@ -5,6 +5,8 @@
 #include "Board/EGChessUnit.h"
 #include "Camera/CameraActor.h"
 #include "Combat/EGBattleSubsystem.h"
+#include "EGCardDataAsset.h"
+#include "EGHeroDataAsset.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "EnhancedInputComponent.h"
@@ -59,6 +61,7 @@ void AEGChessPlayerController::BeginPlay()
 	if (auto* Input = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer());
 		Input && Mapping)
 	{
+		MappingOwner = Input;
 		Input->AddMappingContext(Mapping, 0);
 	}
 	Economy = GetWorld()->GetSubsystem<UEGEconomySubsystem>();
@@ -81,11 +84,11 @@ void AEGChessPlayerController::EndPlay(const EEndPlayReason::Type Reason)
 	{
 		Director->OnPhaseChanged.RemoveAll(this);
 	}
-	if (auto* Input = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer());
-		Input && Mapping)
+	if (MappingOwner.IsValid() && Mapping)
 	{
-		Input->RemoveMappingContext(Mapping);
+		MappingOwner->RemoveMappingContext(Mapping);
 	}
+	MappingOwner.Reset();
 	CancelDrag();
 	ResolveDrop.Unbind();
 	Super::EndPlay(Reason);
@@ -258,26 +261,58 @@ void AEGChessPlayerController::Release()
 	Pressed.Reset();
 }
 
+namespace
+{
+	const UEGHeroDataAsset* DragHero(const UEGEconomySubsystem& Economy, const FEGOrder& Intent)
+	{
+		if (Intent.Action == EEGOrder::BuyAndDeploy)
+		{
+			const auto* Offer = Economy.ShopCard(Intent.Slot);
+			return Offer ? Offer->HeroAsset.Get() : nullptr;
+		}
+		if (Intent.Part != INDEX_NONE)
+		{
+			const auto* Device = Economy.Unit(UEGEconomySubsystem::DeviceId(Intent.Unit, Intent.Part));
+			return Device ? Device->Spec().Definition.Get() : nullptr;
+		}
+		const auto* Entry = Economy.Party().Find(Intent.Unit);
+		return Entry ? Entry->Hero() : nullptr;
+	}
+} // namespace
+
 bool AEGChessPlayerController::BeginDrag(const FEGOrder& Intent, FVector2D Screen)
 {
-	if (!Economy || !bBoardInput || Drag.IsSet() || Intent.Revision != Economy->Revision() ||
-		!GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>()->CanTradeShop())
+	const auto* Flow = GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>();
+	if (!Economy || !bBoardInput || Drag || Intent.Revision != Economy->Revision() || !Flow || !Flow->CanTradeShop())
 	{
 		return false;
 	}
-	const bool bEdit = GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>()->CanEditBoard();
+	const bool bEdit = Flow->CanEditBoard();
 	if (!bEdit && Intent.Action == EEGOrder::Move)
 	{
 		return false;
 	}
-	Drag = Intent;
+
+	// Source identity, the promoted offer and merge gain are stable for this
+	// inventory revision. Resolve once, before notifying either presentation layer.
+	auto& Preview = Drag.Emplace();
+	Preview.Intent = Intent;
+	if (const auto* Target = Economy->MergeTarget(Intent, &Preview.Gain))
+	{
+		Preview.MergeUnit = Economy->Unit(Target->Id);
+		Preview.MergeCell = Target->Cell;
+	}
+	else if (bEdit)
+	{
+		Preview.Hero = DragHero(*Economy, Intent);
+	}
 	Down = Screen;
 	if (auto* Board = GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>()->Board())
 	{
-		Board->SetPlanning(bEdit && !Economy->MergeTarget(Intent));
+		Board->SetPlanning(bEdit && !Preview.IsMerge());
 	}
 	PreviewDrag(Screen);
-	return true;
+	return Drag.IsSet();
 }
 
 EEGDropZone AEGChessPlayerController::BuildDrop(FVector2D Screen, FEGOrder& Order, FVector* OutPoint) const
@@ -286,7 +321,7 @@ EEGDropZone AEGChessPlayerController::BuildDrop(FVector2D Screen, FEGOrder& Orde
 	{
 		return EEGDropZone::Cancel;
 	}
-	Order = Drag.GetValue();
+	Order = Drag->Intent;
 	if (ResolveDrop.IsBound())
 	{
 		const auto Zone = ResolveDrop.Execute(Screen, Order);
@@ -309,28 +344,45 @@ void AEGChessPlayerController::PreviewDrag(FVector2D Screen)
 	{
 		return;
 	}
-	FEGOrder Candidate;
+	// Broadcast a snapshot. A listener can cancel the drag during dispatch.
 	auto Preview = Drag.GetValue();
-	Preview.Cell = FIntPoint(INDEX_NONE, INDEX_NONE);
-	FVector CursorWorldPoint = FVector::ZeroVector;
-	if (GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>()->CanEditBoard() &&
-		BuildDrop(Screen, Candidate, &CursorWorldPoint) == EEGDropZone::Order && Board->IsCell(Candidate.Cell))
+	Preview.Pixel = Screen;
+	Preview.Intent.Cell = FIntPoint(INDEX_NONE, INDEX_NONE);
+	const bool bCanPreviewCell = Preview.Intent.Revision == Economy->Revision() &&
+						   GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>()->CanEditBoard();
+	if (!bCanPreviewCell)
 	{
-		Preview.Cell = Candidate.Cell;
-		if (!Economy->MergeTarget(Preview))
+		Preview.Gain = 0;
+		Preview.MergeUnit.Reset();
+		Preview.Hero.Reset();
+	}
+	FEGOrder Candidate;
+	if (bCanPreviewCell && BuildDrop(Screen, Candidate, &Preview.Ground) == EEGDropZone::Order &&
+		Board->IsCell(Candidate.Cell))
+	{
+		Preview.Intent.Cell = Candidate.Cell;
+	}
+	if (Preview.IsMerge() || !Board->IsCell(Preview.Intent.Cell))
+	{
+		Board->ClearHighlight();
+		Highlighted.Reset();
+	}
+	else if (!Highlighted || Highlighted.GetValue() != Candidate)
+	{
+		// Repeated samples within a cell move the ghost, but do not copy and
+		// validate the entire inventory again. Execution never uses this cache.
+		const auto Result = Economy->Preview(Candidate);
+		Board->Highlight(Candidate.Cell, Result == EEGOrderResult::Success);
+		if (Result != EEGOrderResult::Busy)
 		{
-			Board->Highlight(Candidate.Cell, Economy->Preview(Candidate) == EEGOrderResult::Success);
+			Highlighted = Candidate;
 		}
 		else
 		{
-			Board->ClearHighlight();
+			Highlighted.Reset();
 		}
 	}
-	else
-	{
-		Board->ClearHighlight();
-	}
-	OnDrag.Broadcast(&Preview, Screen, CursorWorldPoint);
+	OnDrag.Broadcast(&Preview);
 }
 
 EEGOrderResult AEGChessPlayerController::Drop(FVector2D Screen)
@@ -356,6 +408,7 @@ void AEGChessPlayerController::CancelDrag()
 		return;
 	}
 	Drag.Reset();
+	Highlighted.Reset();
 	if (auto* Nav = GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>())
 	{
 		if (auto* Board = Nav->Board())
@@ -363,7 +416,7 @@ void AEGChessPlayerController::CancelDrag()
 			Board->SetPlanning(false);
 		}
 	}
-	OnDrag.Broadcast(nullptr, FVector2D::ZeroVector, FVector::ZeroVector);
+	OnDrag.Broadcast(nullptr);
 }
 
 void AEGChessPlayerController::Back()

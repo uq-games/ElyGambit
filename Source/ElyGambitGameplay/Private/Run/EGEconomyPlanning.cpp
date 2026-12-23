@@ -113,7 +113,7 @@ bool UEGEconomySubsystem::PlanOpening(const UEGRunDataAsset& Campaign, int32 See
 }
 
 bool UEGEconomySubsystem::PlanStage(const UEGRunDataAsset& Campaign, int32 Number, int32 Corruption,
-									  FEGInventory& Candidate)
+									FEGInventory& Candidate)
 {
 	auto& W = Candidate.Wallet;
 	const auto* Stage = Campaign.Stage(Number);
@@ -162,35 +162,62 @@ bool UEGEconomySubsystem::PlanOverflow(const UEGRunDataAsset& Campaign, FEGInven
 	return Excess <= 0;
 }
 
+namespace
+{
+	EResult MergeGain(const FEGUnitRecord& Target, int32 Copies, int64 PaidCost, int32& Out)
+	{
+		const auto* Stats = Target.Hero() ? Target.Hero()->FindStats() : nullptr;
+		if (!Stats || Stats->SameNameLevelGain < 1 || Copies < 1 || PaidCost < 0)
+		{
+			return EResult::InvalidCatalog;
+		}
+		const int64 Levels = int64(Stats->SameNameLevelGain) * Copies;
+		if (Levels > MAX_int32 - Target.Level || Copies > MAX_int32 - Target.Copies ||
+			PaidCost > MAX_int64 - Target.PaidCost)
+		{
+			return EResult::ArithmeticOverflow;
+		}
+		Out = int32(Levels);
+		return EResult::Success;
+	}
+} // namespace
+
 const FEGUnitRecord* UEGEconomySubsystem::MergeTarget(const FEGOrder& Order, int32* Gain) const
 {
 	if (Order.Revision != Serial || !GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>()->CanEditBoard())
 	{
 		return nullptr;
 	}
-	const auto* Source = Order.Action == EEGOrder::Deploy ? Party().Find(Order.Unit) : nullptr;
-	const auto* Card = Source && Source->Location == EEGLocation::Hand ? Source->BaseCard.Get() :
-		Order.Action == EEGOrder::BuyAndDeploy ? ShopCard(Order.Slot) : nullptr;
-	if (Card)
+
+	const auto& RosterState = Party();
+	const auto* Source = Order.Action == EEGOrder::Deploy ? RosterState.Find(Order.Unit) : nullptr;
+	// Promotion changes the displayed offer and price, never the merge identity.
+	auto* Base = Source && Source->Location == EEGLocation::Hand ? Source->BaseCard.Get()
+				 : Order.Action == EEGOrder::BuyAndDeploy		 ? BaseOffer(Order.Slot)
+																 : nullptr;
+	if (!Base)
 	{
-		for (const auto& Row : Party().Records)
-		{
-			if (Row.IsDeployed() && Row.BaseCard == Card && Row.Hero())
-			{
-				const auto* Stats = Row.Hero()->FindStats();
-				const int64 Levels = Stats ? int64(Stats->SameNameLevelGain) * (Source ? Source->Copies : 1) : 0;
-				if (Levels > 0 && Levels <= MAX_int32 - Row.Level)
-				{
-					if (Gain)
-					{
-						*Gain = int32(Levels);
-					}
-					return &Row;
-				}
-			}
-		}
+		return nullptr;
 	}
-	return nullptr;
+	const auto* Target =
+		RosterState.Records.FindByPredicate([Base](const auto& R) { return R.IsDeployed() && R.BaseCard == Base; });
+	if (!Target)
+	{
+		return nullptr;
+	}
+
+	int32 Levels = 0;
+	const auto* Offer = Source ? Source->Card.Get() : RosterState.Resolve(Base);
+	if (!Offer || MergeGain(*Target, Source ? Source->Copies : 1, Source ? Source->PaidCost : Offer->Cost, Levels) !=
+					  EResult::Success)
+	{
+		return nullptr;
+	}
+	if (Gain)
+	{
+		*Gain = Levels;
+	}
+	return Target;
 }
 
 EResult UEGEconomySubsystem::Merge(FEGInventory& Next, FEGUnitRecord& Source, FEGUnitRecord& Target) const
@@ -200,18 +227,13 @@ EResult UEGEconomySubsystem::Merge(FEGInventory& Next, FEGUnitRecord& Source, FE
 	{
 		return EResult::Mismatched;
 	}
-	const auto* Stats = Target.Hero()->FindStats();
-	if (!Stats || Stats->SameNameLevelGain < 1)
+	int32 Gain = 0;
+	const auto Result = MergeGain(Target, Source.Copies, Source.PaidCost, Gain);
+	if (Result != EResult::Success)
 	{
-		return EResult::InvalidCatalog;
+		return Result;
 	}
-	const int64 Gain = int64(Stats->SameNameLevelGain) * Source.Copies;
-	if (Gain > MAX_int32 - Target.Level || Source.Copies > MAX_int32 - Target.Copies ||
-		Source.PaidCost > MAX_int64 - Target.PaidCost)
-	{
-		return EResult::ArithmeticOverflow;
-	}
-	Target.Level += static_cast<int32>(Gain);
+	Target.Level += Gain;
 	Target.Copies += Source.Copies;
 	Target.PaidCost += Source.PaidCost;
 	Target.bOverflowProtected |= Source.bOverflowProtected;
@@ -300,88 +322,52 @@ EResult UEGEconomySubsystem::Deploy(FEGInventory& Next, FEGUnitRecord& Record, c
 	return EResult::Success;
 }
 
-#if WITH_DEV_AUTOMATION_TESTS
-bool UEGEconomySubsystem::PlanReviewPIE(FEGInventory& Stock) const
+EResult UEGEconomySubsystem::Buy(const FEGOrder& Order, FEGInventory& Next) const
 {
-	if (!GetWorld()->IsPlayInEditor() || Stock.Party.Records.Num() != 3) return false;
-	// Never hand-place a reviewed unit. Vill-V's compound footprint, in particular,
-	// requires two legal device cells as well as her own cell.
-	for (int32 Index = 0; Index < 3; ++Index)
+	auto& W = Next.Wallet;
+	auto& P = Next.Party;
+	if (!W.Shop.IsValidIndex(Order.Slot) || !W.Shop[Order.Slot])
 	{
-		auto& Member = Stock.Party.Records[Index];
-		auto Order = NewOrder(EEGOrder::Deploy, Member.Id);
-		Order.Cell = FIntPoint(1 + 2 * Index, 1);
-		if (Deploy(Stock, Member, Order) != EResult::Success || Stock.Party.Records.Num() != 3)
-			return false;
+		return EResult::NotFound;
 	}
-	return true;
+	if (Order.Slot == W.ContaminatedSlot)
+	{
+		return EResult::Contaminated;
+	}
+	auto* Base = W.Shop[Order.Slot].Get();
+	auto* Actual = P.Resolve(Base);
+	if (!Actual || Actual->Cost < 0)
+	{
+		return EResult::InvalidCatalog;
+	}
+	if (W.Gold < Actual->Cost)
+	{
+		return EResult::InsufficientGold;
+	}
+	if (Order.Action == EEGOrder::Buy && P.HandCount() >= Rules->HandLimit)
+	{
+		return EResult::HandFull;
+	}
+	W.Gold -= Actual->Cost;
+	W.Shop[Order.Slot] = nullptr;
+	auto& Entry = AddCard(Next, Base, Actual->Cost);
+	if (Order.Action == EEGOrder::BuyAndDeploy)
+	{
+		return Deploy(Next, Entry, Order);
+	}
+	return EResult::Success;
 }
-#endif
 
-EResult UEGEconomySubsystem::Plan(const FEGOrder& Order, FEGInventory& Next) const
+EResult UEGEconomySubsystem::ApplyOrder(const FEGOrder& Order, FEGInventory& Next, int32 Corruption) const
 {
-	const auto* Director = GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>();
-	if (!Rules || !Director || !Director->CanTradeShop())
-	{
-		return EResult::WrongPhase;
-	}
-	if (Order.Revision != Serial)
-	{
-		return EResult::Stale;
-	}
-	Next = Snapshot();
 	auto& W = Next.Wallet;
 	auto& P = Next.Party;
 	auto* Record = P.Find(Order.Unit);
-	if (!Director->CanEditBoard())
-	{
-		const auto* To = P.Find(Order.Target);
-		const bool bStock = Order.Action == EEGOrder::Buy || Order.Action == EEGOrder::Refresh ||
-							Order.Action == EEGOrder::LockShop;
-		const bool bHand = Record && !Record->IsDeployed() &&
-			(Order.Action == EEGOrder::Sell || ((Order.Action == EEGOrder::Reorder || Order.Action == EEGOrder::Merge) &&
-				To && !To->IsDeployed()));
-		if (!bStock && !bHand)
-		{
-			return EResult::WrongPhase;
-		}
-	}
 	switch (Order.Action)
 	{
 		case EEGOrder::Buy:
 		case EEGOrder::BuyAndDeploy:
-		{
-			if (!W.Shop.IsValidIndex(Order.Slot) || !W.Shop[Order.Slot])
-			{
-				return EResult::NotFound;
-			}
-			if (Order.Slot == W.ContaminatedSlot)
-			{
-				return EResult::Contaminated;
-			}
-			auto* Base = W.Shop[Order.Slot].Get();
-			auto* Actual = P.Resolve(Base);
-			if (!Actual || Actual->Cost < 0)
-			{
-				return EResult::InvalidCatalog;
-			}
-			if (W.Gold < Actual->Cost)
-			{
-				return EResult::InsufficientGold;
-			}
-			if (Order.Action == EEGOrder::Buy && P.HandCount() >= Rules->HandLimit)
-			{
-				return EResult::HandFull;
-			}
-			W.Gold -= Actual->Cost;
-			W.Shop[Order.Slot] = nullptr;
-			auto& Entry = AddCard(Next, Base, Actual->Cost);
-			if (Order.Action == EEGOrder::BuyAndDeploy)
-			{
-				return Deploy(Next, Entry, Order);
-			}
-			break;
-		}
+			return Buy(Order, Next);
 		case EEGOrder::Refresh:
 		{
 			const int32 Price = RefreshCost();
@@ -394,7 +380,7 @@ EResult UEGEconomySubsystem::Plan(const FEGOrder& Order, FEGInventory& Next) con
 				--W.FreeRefreshes;
 			}
 			W.Gold -= Price;
-			Roll(*Rules, Next, Director->Corruption(), false);
+			Roll(*Rules, Next, Corruption, false);
 			break;
 		}
 		case EEGOrder::LockShop:

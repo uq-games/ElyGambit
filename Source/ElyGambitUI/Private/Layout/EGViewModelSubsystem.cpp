@@ -12,6 +12,7 @@
 #include "Game/EGChessPlayerController.h"
 #include "InputMappingContext.h"
 #include "Kismet/GameplayStatics.h"
+#include "Layout/EGModelRegistry.h"
 #include "Layout/EGRootLayoutWidget.h"
 #include "Layout/EGScreen.h"
 #include "Screens/EGBoardScreens.h"
@@ -31,17 +32,6 @@
 #include "ViewModels/EGCombatViewModels.h"
 #include "ViewModels/EGStigmataViewModel.h"
 #include "ViewModels/EGCombatFeedbackViewModel.h"
-
-namespace
-{
-	FMVVMViewModelContext ContextFor(UClass* Class)
-	{
-		FMVVMViewModelContext Key;
-		Key.ContextClass = Class;
-		Key.ContextName = Class->GetFName();
-		return Key;
-	}
-} // namespace
 
 void UEGViewModelSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -86,53 +76,56 @@ void UEGViewModelSubsystem::OnWorldBeginPlay(UWorld& World)
 		UE_LOG(LogTemp, Error, TEXT("EG UI is missing its world contracts"));
 		return;
 	}
+	auto* Models = Game->GetSubsystem<UMVVMGameSubsystem>();
+	Registry = Models ? Models->GetViewModelCollection() : nullptr;
+	if (ensure(Registry) && InstallModels())
+	{
+		Mount(World);
+	}
+}
+
+bool UEGViewModelSubsystem::InstallModels()
+{
+	// Listen before the first add: an observer may vacate a key before
+	// Install returns. Defer retries to Tick, never reenter this transaction.
+	bInstallRequested = false;
+	auto& Changes = Registry->OnCollectionChanged();
+	Changes.RemoveAll(this);
+	Changes.AddWeakLambda(this, [this]() { bInstallRequested = true; });
+	Instances = EGModels::Install(*this, *Registry);
+	if (Instances.IsEmpty())
+	{
+		if (!bClosing && !bInstallRequested)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("EG UI waiting for shared view model contexts"));
+		}
+		return false;
+	}
+	Changes.RemoveAll(this);
+	bInstallRequested = false;
+
 	Scene()->SceneChanged().AddUObject(this, &ThisClass::SceneChanged);
 	Flow->OnPhaseChanged.AddUObject(this, &ThisClass::PhaseChanged);
 	Trade->OnChanged.AddUObject(this, &ThisClass::RecordTrade);
-	InstallModels();
-	Mount(World);
-}
-
-void UEGViewModelSubsystem::InstallModels()
-{
-	auto* Game = GetWorld()->GetGameInstance()->GetSubsystem<UMVVMGameSubsystem>();
-	Registry = Game ? Game->GetViewModelCollection() : nullptr;
-	if (!ensure(Registry))
-	{
-		return;
-	}
-	const TArray<UClass*> Classes = {
-		UEGSceneViewModel::StaticClass(),		   UEGSettingsViewModel::StaticClass(),
-		UEGLivePatchViewModel::StaticClass(),	   UEGMatchViewModel::StaticClass(),
-		UEGEconomyViewModel::StaticClass(),		   UEGHandViewModel::StaticClass(),
-		UEGUnitInspectionViewModel::StaticClass(), UEGBattleStatsViewModel::StaticClass(),
-		UEGBossStatusViewModel::StaticClass(),	   UEGStigmataViewModel::StaticClass(),
-		UEGResultsViewModel::StaticClass(),		   UEGCombatFeedbackViewModel::StaticClass()};
-	for (auto* Class : Classes)
-	{
-		const auto Key = ContextFor(Class);
-		auto* Instance = NewObject<UEGViewModel>(this, Class);
-		if (!ensureAlwaysMsgf(Registry->AddViewModelInstance(Key, Instance), TEXT("Duplicate model %s"),
-							  *Class->GetName()))
-		{
-			continue;
-		}
-		Instances.Add(Instance);
-	}
 	for (UEGViewModel* Instance : Instances)
 	{
 		Instance->Connect();
 	}
+	return true;
 }
 
 UEGViewModel* UEGViewModelSubsystem::ModelByClass(UClass* Class) const
 {
-	if (!Class || !Registry)
+	// The world owns these models. Resolve locally even while the collection
+	// is changing, so teardown can detach the exact listeners it connected.
+	for (UEGViewModel* Instance : Instances)
 	{
-		return nullptr;
+		if (Instance->GetClass() == Class)
+		{
+			return Instance;
+		}
 	}
-	auto* Value = Cast<UEGViewModel>(Registry->FindViewModelInstance(ContextFor(Class)));
-	return Value && Value->GetOuter() == this ? Value : nullptr;
+	return nullptr;
 }
 
 void UEGViewModelSubsystem::BindSources(UUserWidget& Widget) const
@@ -172,7 +165,6 @@ void UEGViewModelSubsystem::Mount(UWorld& World)
 	{
 		return;
 	}
-	Controller = PC;
 	PC->SetBoardInput(false);
 	const auto* Data = EGGameData::Config();
 	TArray<FSoftObjectPath> Classes;
@@ -191,8 +183,24 @@ void UEGViewModelSubsystem::Mount(UWorld& World)
 	if (!LayoutClass || !LayoutClass->IsChildOf(UEGRootLayoutWidget::StaticClass()))
 	{
 		UE_LOG(LogTemp, Error, TEXT("No configured WBP_RootLayout in the selected game configuration"));
+		Unmount();
 		return;
 	}
+
+	// Publish input bindings only after the layout has a valid player layer.
+	auto* Layout = CreateWidget<UEGRootLayoutWidget>(PC, LayoutClass);
+	if (!ensure(Layout) || !Layout->AddToPlayerScreen(0))
+	{
+		if (Layout)
+		{
+			Layout->RemoveFromParent();
+		}
+		UE_LOG(LogTemp, Error, TEXT("Cannot add the board UI to the local player's viewport"));
+		Unmount();
+		return;
+	}
+	Root = Layout;
+	Controller = PC;
 	PC->OnBack.AddUObject(this, &ThisClass::Back);
 	PC->OnBoardPress.AddWeakLambda(this,
 								   [this]()
@@ -207,21 +215,17 @@ void UEGViewModelSubsystem::Mount(UWorld& World)
 	PC->OnDrag.AddUObject(this, &ThisClass::TrackDrag);
 	PC->OnFeedback.AddUObject(Model<UEGMatchViewModel>(), &UEGMatchViewModel::Feedback);
 	PC->ResolveDrop.BindUObject(this, &ThisClass::ResolveDrop);
-	UIInput = EGGameData::Load<UInputMappingContext>(TEXT("UIInput"));
-	if (UIInput)
+	if (auto* Mapping = EGGameData::Load<UInputMappingContext>(TEXT("UIInput")))
 	{
-		if (auto* Input = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
+		auto* Input = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer());
+		if (Input && !Input->HasMappingContext(Mapping))
 		{
-			Input->AddMappingContext(UIInput, 10);
+			UIInput = Mapping;
+			InputOwner = Input;
+			Input->AddMappingContext(Mapping, 10);
 		}
 	}
 
-	Root = CreateWidget<UEGRootLayoutWidget>(PC, LayoutClass);
-	if (!ensure(Root))
-	{
-		return;
-	}
-	Root->AddToPlayerScreen(0);
 	bRequestSync = true;
 	Synchronize();
 }
@@ -231,6 +235,44 @@ UClass* UEGViewModelSubsystem::WidgetClass(FName Key) const
 	const auto* Data = EGGameData::Config();
 	const auto* Entry = Data ? Data->Screens.Find(Key) : nullptr;
 	return Entry ? Entry->Get() : nullptr;
+}
+
+void UEGViewModelSubsystem::ReleasePlayer()
+{
+	CancelBoardRefresh();
+	if (auto* PC = Player())
+	{
+		PC->OnBack.RemoveAll(this);
+		PC->OnInspect.RemoveAll(this);
+		PC->OnBoardPress.RemoveAll(this);
+		PC->OnDrag.RemoveAll(this);
+		if (PC->ResolveDrop.IsBoundToObject(this))
+		{
+			PC->ResolveDrop.Unbind();
+		}
+		if (auto* Match = Model<UEGMatchViewModel>())
+		{
+			PC->OnFeedback.RemoveAll(Match);
+		}
+		PC->SetBoardInput(false);
+	}
+	// EndPlay may detach the local player before the world subsystem shuts down.
+	if (UIInput && InputOwner.IsValid())
+	{
+		InputOwner->RemoveMappingContext(UIInput);
+	}
+	InputOwner.Reset();
+	UIInput = nullptr;
+	if (Root)
+	{
+		Root->ResetLayout();
+		Root->RemoveFromParent();
+	}
+	Root = nullptr;
+	Controller.Reset();
+	Displayed = EEGSceneState::Dormant;
+	ShownPhase = EEGRunPhase::Inactive;
+	PendingRefresh = EInventoryRefresh::Party;
 }
 
 void UEGViewModelSubsystem::Unmount()
@@ -252,55 +294,22 @@ void UEGViewModelSubsystem::Unmount()
 	{
 		Trade->OnChanged.RemoveAll(this);
 	}
-	if (auto* PC = Player())
-	{
-		PC->OnBack.RemoveAll(this);
-		PC->OnInspect.RemoveAll(this);
-		PC->OnBoardPress.RemoveAll(this);
-		PC->OnDrag.RemoveAll(this);
-		PC->ResolveDrop.Unbind();
-		if (auto* Match = Model<UEGMatchViewModel>())
-		{
-			PC->OnFeedback.RemoveAll(Match);
-		}
-		PC->SetBoardInput(false);
-		if (UIInput && PC->GetLocalPlayer())
-		{
-			if (auto* Input = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
-			{
-				Input->RemoveMappingContext(UIInput);
-			}
-		}
-	}
-	if (Root)
-	{
-		Root->ResetLayout();
-		Root->RemoveFromParent();
-	}
-	Root = nullptr;
+	ReleasePlayer();
 	for (UEGViewModel* Instance : Instances)
 	{
 		Instance->Disconnect();
 	}
 	if (Registry)
 	{
-		for (UEGViewModel* Instance : Instances)
-		{
-			const auto Key = ContextFor(Instance->GetClass());
-			if (Registry->FindViewModelInstance(Key) == Instance)
-			{
-				Registry->RemoveViewModel(Key);
-			}
-		}
+		Registry->OnCollectionChanged().RemoveAll(this);
+		EGModels::Release(*Registry, Instances);
 	}
 	Instances.Reset();
 	Registry = nullptr;
-	UIInput = nullptr;
 	Styles.Reset();
 	SceneObject.Reset();
 	AudioObject.Reset();
 	PatchObject.Reset();
-	Controller.Reset();
 	RestorePauseView();
 }
 
@@ -327,7 +336,16 @@ void UEGViewModelSubsystem::Tick(float DeltaSeconds)
 	{
 		return;
 	}
-	if (!Root && !Controller.IsValid())
+	if (Instances.IsEmpty() && (!bInstallRequested || !InstallModels()))
+	{
+		return;
+	}
+	if (Root && (!Player() || !Player()->GetLocalPlayer()))
+	{
+		ReleasePlayer();
+		ResumeOwnedPause();
+	}
+	if (!Root)
 	{
 		Mount(*GetWorld());
 	}

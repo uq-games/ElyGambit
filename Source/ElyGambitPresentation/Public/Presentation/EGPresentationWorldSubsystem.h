@@ -13,7 +13,8 @@ class ACameraActor;
 class AEGChessBoard;
 class AEGChessPlayerController;
 class FEGAvatarRig;
-struct FEGOrder;
+struct FEGDragPreview;
+class UEGHeroDataAsset;
 class AEGChessUnit;
 class AEGSettlementDirector;
 class UEGAudioSubsystem;
@@ -57,6 +58,7 @@ public:
 	UFUNCTION(BlueprintPure)
 	virtual FText Subtitle() const override;
 	int32 MoviesOpened() const { return OpenedCount; }
+	int32 MoviesStarted() const { return StartedCount; }
 	int32 MoviesCompleted() const { return CompletedCount; }
 	int32 ImpactCount() const;
 	virtual float SettlementImpactAge() const override;
@@ -75,7 +77,11 @@ public:
 private:
 	void Publish(EEGSceneState Next);
 	void Shutdown();
-	void PreviewDrop(const FEGOrder* Intent, FVector2D Pixel, FVector CursorWorldPoint);
+	void SetPreviewController(AEGChessPlayerController* Player);
+	void TickPreview(float DeltaSeconds);
+	void PreviewDrop(const FEGDragPreview* Preview);
+	void ShowGhost(const UEGHeroDataAsset& Hero, FVector Ground);
+	void ReleaseGhost();
 	void ClearPreview();
 	void HighlightMerge(AEGChessUnit* Target, bool bNear);
 	TWeakObjectPtr<AEGChessUnit> MergeFocus;
@@ -84,7 +90,7 @@ private:
 	float MergeSize = 1.f;
 	TWeakObjectPtr<AEGChessPlayerController> PreviewController;
 	TWeakObjectPtr<AActor> PreviewActor;
-	TWeakObjectPtr<const class UEGHeroDataAsset> PreviewHero;
+	TWeakObjectPtr<const UEGHeroDataAsset> PreviewHero;
 	TWeakObjectPtr<class USkeletalMeshComponent> PreviewBody;
 	TSharedPtr<FEGAvatarRig> PreviewRig;
 	void Disconnect();
@@ -101,6 +107,7 @@ private:
 	void EndFrame();
 	void ResetStage();
 	void FitCamera();
+	void UpdateRewards(EEGRunPhase Previous, EEGRunPhase Next);
 	void RewardCue(FName Id, float Strength, bool bImpression = false);
 	FName PendingImpression;
 	uint64 ImpressionFrame = 0;
@@ -112,7 +119,11 @@ private:
 	bool BeginInterlude(FGuid Token, AEGChessUnit& Actor, FGameplayTag Cue);
 	void EndInterlude(FGuid Token);
 	void FinishMovie();
+	void AttachMovie();
+	void DetachMovie();
 	void ResetMovie();
+	UFUNCTION()
+	void MovieStarted();
 	UFUNCTION()
 	void MovieOpened(FString Address);
 	UFUNCTION()
@@ -132,6 +143,8 @@ private:
 	TObjectPtr<AEGSettlementDirector> Masters;
 	UPROPERTY(Transient)
 	TObjectPtr<ACameraActor> Tactical;
+	// Between completed interludes a run can retain one stopped decoder. The
+	// texture and callback bindings belong only to the active pause token.
 	UPROPERTY(Transient)
 	TObjectPtr<UMediaPlayer> Media;
 	UPROPERTY(Transient)
@@ -145,10 +158,17 @@ private:
 	FVector FrameFrom = FVector::ZeroVector;
 	FVector FrameTo = FVector::ZeroVector;
 	int32 OpenedCount = 0;
+	int32 StartedCount = 0;
 	int32 CompletedCount = 0;
 	double BeatDeadline = 0.;
 	bool bOwnWorldPause = false;
-	bool bMovieEnded = false;
+	enum class EMovieResult : uint8
+	{
+		Pending,
+		Completed,
+		Failed
+	};
+	EMovieResult MovieResult = EMovieResult::Pending;
 	void StartOrbit(FGuid Run);
 	FGuid OpeningRun;
 	bool bOrbitArrived = false;

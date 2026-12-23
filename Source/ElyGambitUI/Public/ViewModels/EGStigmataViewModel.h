@@ -5,6 +5,8 @@
 #include "ViewModels/EGViewModel.h"
 #include "EGStigmataViewModel.generated.h"
 
+struct FEGRewardLineup;
+
 class UTexture2D;
 
 USTRUCT(BlueprintType)
@@ -84,7 +86,7 @@ public:
 	ESlateVisibility StripVisible = ESlateVisibility::Collapsed;
 
 private:
-	FEGSignetChoice Describe(FName Id, bool bOwned) const;
+	FEGSignetChoice Describe(FName Id, bool bOwned, const FEGRewardLineup& Lineup) const;
 	void ShowSelection();
 	FName Previewed;
 	FGuid OfferRun;
