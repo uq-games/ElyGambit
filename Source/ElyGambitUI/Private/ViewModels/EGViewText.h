@@ -17,6 +17,44 @@ namespace EGView
 	{
 		return bVisible ? ESlateVisibility::Visible : ESlateVisibility::Collapsed;
 	}
+	inline void Roles(const TArray<FText>& Labels, const FText& Source, FText& First, FText& Second)
+	{
+		if (!Labels.IsEmpty())
+		{
+			First = Labels[0];
+			Second = Labels.Num() > 1 ? Labels[1] : FText();
+			return;
+		}
+		TArray<FString> Words;
+		Source.ToString().ParseIntoArrayWS(Words);
+		First = Words.IsEmpty() ? FText() : FText::FromString(Words[0]);
+		Second = Words.Num() < 2 ? FText() : FText::FromString(Words.Last());
+	}
+
+	// Escape authored text before inserting rich runs, including decimal values and percentages.
+	inline FText Highlight(const FText& Source)
+	{
+		const FString Plain = Source.ToString()
+								  .Replace(TEXT("&"), TEXT("&amp;"))
+								  .Replace(TEXT("<"), TEXT("&lt;"))
+								  .Replace(TEXT(">"), TEXT("&gt;"));
+		FString Markup;
+		for (int32 I = 0; I < Plain.Len();)
+		{
+			if (!FChar::IsDigit(Plain[I]))
+			{
+				Markup.AppendChar(Plain[I++]);
+				continue;
+			}
+			Markup += TEXT("<Skill>");
+			do
+			{
+				Markup.AppendChar(Plain[I++]);
+			} while (I < Plain.Len() && (FChar::IsDigit(Plain[I]) || Plain[I] == '.' || Plain[I] == '%'));
+			Markup += TEXT("</>");
+		}
+		return FText::FromString(Markup);
+	}
 	inline FText Number(int32 Value)
 	{
 		return FText::AsNumber(Value, &FNumberFormattingOptions::DefaultNoGrouping());

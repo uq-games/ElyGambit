@@ -1,5 +1,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
+#include "ProfilingDebugging/TraceAuxiliary.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 
 #include "Animation/SkeletalMeshActor.h"
 #include "Board/EGChessUnit.h"
@@ -15,6 +17,8 @@
 #include "Editor/UnrealEdEngine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/Texture2D.h"
+#include "GameFramework/WorldSettings.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Game/EGChessPlayerController.h"
@@ -22,6 +26,7 @@
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "PlayInEditorDataTypes.h"
 #include "Presentation/EGAudioSubsystem.h"
@@ -38,7 +43,11 @@
 #include "UnrealEdGlobals.h"
 #include "Widgets/SWindow.h"
 #include "EGUIPlay.h"
+#include "EGCampaignShots.h"
 #include "Components/DynamicEntryBox.h"
+#include "Components/Image.h"
+#include "Components/TextBlock.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "EGGameplayTags.h"
 #include "Layout/EGRootLayoutWidget.h"
 #include "Layout/EGViewModelSubsystem.h"
@@ -64,12 +73,19 @@ namespace
 	}
 
 	// A legal player policy. It observes the public shop, pays every cost and never touches combat state or the RNG.
-	TOptional<FEGOrder> NextPurchase(const UEGEconomySubsystem& Economy)
+	TOptional<FEGOrder> NextPurchase(const UEGEconomySubsystem& Economy, int32 SaveForStory)
 	{
 		const auto& Party = Economy.Party();
+		// Keep two paid cards for the retry case. Nine Story gifts alone fit the ten-card hand.
+		// Still click a real offer and pay. Never insert test inventory or bypass the card limit.
+		const bool bReserve = SaveForStory > 0;
+		if (bReserve && Party.HandCount() >= SaveForStory)
+		{
+			return {};
+		}
 		for (const auto& Card : Party.Records)
 		{
-			if (Card.Location != EEGLocation::Hand)
+			if (bReserve || Card.Location != EEGLocation::Hand)
 			{
 				continue;
 			}
@@ -86,7 +102,7 @@ namespace
 				return Order;
 			}
 		}
-		const bool bRoom = Party.Count(EEGLocation::Board) < Economy.Wallet().Population;
+		const bool bRoom = !bReserve && Party.Count(EEGLocation::Board) < Economy.Wallet().Population;
 		if (bRoom)
 		{
 			const FEGUnitRecord* Best = nullptr;
@@ -125,13 +141,13 @@ namespace
 			}
 			const bool bDuplicate = Party.Records.ContainsByPredicate(
 				[Card](const auto& Hero) { return Hero.IsDeployed() && Hero.Card == Card; });
-			if (!bRoom && !bDuplicate)
+			if (!bRoom && !bDuplicate && !bReserve)
 			{
 				continue;
 			}
 			auto Order = Economy.NewOrder(EEGOrder::Buy);
 			Order.Slot = I;
-			const int32 Rank = CardRank(Card) + (bRoom && bDuplicate ? 20 : 0);
+			const int32 Rank = CardRank(Card) + ((bRoom && bDuplicate) || (bReserve && !bDuplicate) ? 20 : 0);
 			if (Rank < Score && Economy.Preview(Order) == EEGOrderResult::Success)
 			{
 				Score = Rank;
@@ -159,6 +175,7 @@ namespace
 		int32 AudioCount = 0;
 		int32 ActiveSounds = 0;
 		int32 Releases = 0;
+		int32 Ultimates = 0;
 		int32 Damage = 0;
 	};
 
@@ -173,11 +190,23 @@ namespace
 			FParse::Value(FCommandLine::Get(), TEXT("EGBalanceRoute="), Choice);
 			Route = FName(*Choice);
 			FParse::Value(FCommandLine::Get(), TEXT("EGContractOutput="), Folder);
+			if (!Folder.IsEmpty())
+			{
+				Samples.Reserve(1024 * 1024);
+				Samples = TEXT("frame,seconds,ms,stage,phase,actions,ultimates,damage,capture\n");
+			}
 			LastChange = FPlatformTime::Seconds();
 		}
 		virtual bool Update() override;
-		~FEGObserveCampaign()
+		~FEGObserveCampaign() override
 		{
+			if (bTraceOwned) FTraceAuxiliary::Stop();
+			if (Shots) Shots->WriteLabels(Folder);
+			if (!Samples.IsEmpty())
+			{
+				FFileHelper::SaveStringToFile(Samples, *(Folder / TEXT("CampaignFrames.csv")),
+					FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+			}
 			if (FX.IsValid())
 			{
 				FX->OnSpawn.Remove(CueHandle);
@@ -208,34 +237,78 @@ namespace
 			Test->AddError(Message);
 			return true;
 		}
+		bool TextureSeries(const FString& Id)
+		{
+			if (!bTextureReview) return false;
+			int32& Frame = TextureFrames.FindOrAdd(Id);
+			if (Frame >= 6) return false;
+			if (GFrameCounter > NextPhoto)
+			{
+				Capture(FString::Printf(TEXT("Textures_%s_%02d"), *Id, ++Frame));
+				NextPhoto = GFrameCounter + 3;
+			}
+			return true;
+		}
+		const bool bTextureReview = FParse::Param(FCommandLine::Get(), TEXT("EGTextureReview"));
+		const bool bNoScreenshots = FParse::Param(FCommandLine::Get(), TEXT("EGTimingOnly"));
+		EGPlay::FImageBatch Captures;
+		EGPlay::FWindowCaptures HoldFrames;
+		TMap<FString,int32> TextureFrames;
+		uint64 NextPhoto = 0;
 		void Capture(const FString& Name)
 		{
+			if (bNoScreenshots && Name != TEXT("Failure")) return;
 			if (Folder.IsEmpty() || Pictures.Contains(Name) || FScreenshotRequest::IsScreenshotRequested())
 			{
 				return;
 			}
 			Pictures.Add(Name);
-			FScreenshotRequest::RequestScreenshot(FPaths::Combine(Folder, Name + TEXT(".png")), true, false);
+			bCaptured = true;
+			if (Name == TEXT("RouteHold") || Name.StartsWith(TEXT("RewardHold")))
+			{
+				// A synchronous redraw can stretch a short press past the seal
+				// threshold. Observe the actual partially filled ring in flight.
+				HoldFrames.CaptureNext(Name);
+				return;
+			}
+			EGPlay::Picture(Name, &Captures);
 		}
+		TSharedPtr<FEGCampaignShots> Shots;
 		void Listen(UWorld& World)
 		{
 			Battle = World.GetSubsystem<UEGBattleSubsystem>();
 			FX = World.GetSubsystem<UEGCueWorldSubsystem>();
 			Audio = World.GetGameInstance()->GetSubsystem<UEGAudioSubsystem>();
+			if (FParse::Param(FCommandLine::Get(), TEXT("EGActionReview")) && !bNoScreenshots)
+			{
+				Shots = MakeShared<FEGCampaignShots>();
+			}
 			CueHandle = FX->OnSpawn.AddLambda(
-				[Stats = Outputs](FGameplayTag Tag, UNiagaraComponent* System)
+				[Stats = Outputs, Photo = Shots](FGameplayTag Tag, UNiagaraComponent* System,
+												 const USceneComponent* Mesh, FName Socket)
 				{
 					if (Tag.IsValid() && System)
 					{
 						++Stats->CueCount;
+						if (Photo) Photo->Launch(Tag, *System, Mesh, Socket);
 					}
 				});
 			SoundHandle = Audio->OnRequested.AddLambda([Stats = Outputs](FName, USoundBase*, EEGAudioBus)
 													   { ++Stats->AudioCount; });
-			StartHandle = Audio->OnStarted.AddLambda([Stats = Outputs](FName, USoundBase*, EEGAudioBus)
-													 { ++Stats->ActiveSounds; });
-			ReleaseHandle =
-				Battle->OnAction.AddLambda([Stats = Outputs](AEGChessUnit&, FGameplayTag) { ++Stats->Releases; });
+			StartHandle = Audio->OnStarted.AddLambda(
+				[Stats = Outputs](FName Bank, USoundBase*, EEGAudioBus)
+				{
+					++Stats->ActiveSounds;
+					if (Bank == TEXT("StigmaHover") || Bank == TEXT("StigmaHold") || Bank == TEXT("StigmaConfirm"))
+					{
+						UE_LOG(LogTemp, Display, TEXT("EG PIE UI_AUDIO=started %s"), *Bank.ToString());
+					}
+				});
+			ReleaseHandle = Battle->OnAction.AddLambda([Stats = Outputs](AEGChessUnit&, FGameplayTag Tag)
+			{
+				++Stats->Releases;
+				Stats->Ultimates += Tag == EGTags::Ultimate;
+			});
 			DamageHandle = Battle->OnCombatResolved.AddLambda(
 				[Stats = Outputs](AEGChessUnit&, AEGChessUnit&, const FEGCombatResolution& R)
 				{
@@ -254,18 +327,24 @@ namespace
 		FName Route;
 		bool bVerifyRetry = false;
 		bool bRetried = false, bCapturedFailure = false, bSawGifts = false;
+		bool bOverflowChecked = false;
+		TArray<FGuid> ExpectedHand;
+		int32 ExpectedWallet = INDEX_NONE;
 		FEGRunCheckpoint Checkpoint;
 		int64 RouteRevision = 0;
 		FGuid Selling;
 		int32 Seed = 110500;
 		FString Folder;
+		FString Samples;
+		double LastSample = 0.;
+		bool bCaptured = false;
 		TSet<FString> Pictures;
 		double LastChange = 0.;
 		double Observed = 0.;
 		EEGSceneState Scene = EEGSceneState::Dormant;
 		EEGRunPhase Phase = EEGRunPhase::Inactive;
 		int32 Stage = 0;
-		int32 PreviousBeat = INDEX_NONE;
+		int32 DecodedTransformations = 0;
 		int32 Started = 0;
 		int32 Recorded = 0;
 		enum class EInputStep
@@ -281,15 +360,22 @@ namespace
 		FIntPoint Address = FIntPoint::ZeroValue;
 		double NextAction = 0.;
 		uint64 NextInputFrame = 0;
+		double PublicationDeadline = 0.;
 		int32 Previewed = 0;
 		int32 ChoicePicture = 0;
+		int32 GalleryPicture = 0;
+		FName HeldChoice;
+		double HoldStarted = 0.;
+		double SealObserved = 0.;
+		bool bSampledHold = false;
 		int32 Orders = 0;
 		int32 Merges = 0;
 		FName ExpectedReward;
 		bool bClickStarted = false, bPauseRequested = false, bGauges = false, bFloating = false,
 			 bCapturedVictory = false;
 		FGuid FirstRun;
-		bool bMenu = false, bOrbit = false, bFinale = false, bRestart = false, bReturning = false;
+		bool bTraceOwned = false;
+		bool bMenu = false, bOrbit = false, bDirectResult = false, bRestart = false, bReturning = false;
 		bool bPausedForMovie = false, bResumedAfterMovie = false;
 		int32 DecodedBeforePause = 0;
 		float ClockAtPause = 0.f;
@@ -343,6 +429,22 @@ namespace
 								*UEnum::GetValueAsString(Phase), *World->GetMapName()));
 		}
 		const double Age = Now - Observed;
+		if (!Samples.IsEmpty())
+		{
+			if (LastSample > 0.)
+			{
+				Samples.Appendf(TEXT("%llu,%.6f,%.3f,%d,%s,%d,%d,%d,%d\n"), GFrameCounter, Now,
+					(Now - LastSample) * 1000., Stage, *UEnum::GetValueAsString(Phase), Outputs->Releases,
+					Outputs->Ultimates, Outputs->Damage, int32(bCaptured));
+			}
+			LastSample = Now;
+			bCaptured = false;
+		}
+		HoldFrames.Pump(Gesture.Active());
+		if (Shots && Shots->Update(*World, Stage))
+		{
+			bCaptured = true;
+		}
 		if (Scene == EEGSceneState::Failed)
 		{
 			return Fail(TEXT("Presentation reported a failed transition"));
@@ -446,8 +548,34 @@ namespace
 		{
 			return Fail(TEXT("Preparation without completed presentation preload"));
 		}
+		if (World->GetWorldSettings()->bHighPriorityLoadingLocal)
+		{
+			return Fail(TEXT("Loading screen priority remained active after the opening"));
+		}
 		auto& Economy = *World->GetSubsystem<UEGEconomySubsystem>();
 		auto& Rewards = *World->GetSubsystem<UEGStigmataSubsystem>();
+		if (Phase == EEGRunPhase::Preparation && HoldStarted > 0.)
+		{
+			Gesture.Cancel();
+			const double Finished = FPlatformTime::Seconds();
+			if (SealObserved <= 0. || Finished - SealObserved < .15 || Finished - SealObserved > .35 ||
+				Finished - HoldStarted < 1.065)
+			{
+				return Fail(FString::Printf(TEXT("Missing or mistimed 220 ms seal before the grant, held=%.5f observed=%.5f"),
+					Finished - HoldStarted, SealObserved > 0. ? Finished - SealObserved : 0.));
+			}
+			if (!bSampledHold || !Rewards.Owns(HeldChoice))
+			{
+				return Fail(TEXT("Hold did not grant the displayed choice"));
+			}
+			Log(FString::Printf(TEXT("SEAL=checked reward=%s held=%.5f observed=%.5f"), *HeldChoice.ToString(),
+				Finished - HoldStarted, Finished - SealObserved));
+			SealObserved = 0.;
+			ExpectedReward = HeldChoice;
+			Log(FString::Printf(TEXT("HOLD=checked reward=%s stage=%d"), *HeldChoice.ToString(), Stage - 1));
+			HoldStarted = 0.;
+			bSampledHold = false;
+		}
 		if (Scene == EEGSceneState::Transformation)
 		{
 			if (!World->IsPaused() || !Battle->Suspended() || !View->MovieFrame())
@@ -477,24 +605,43 @@ namespace
 				return Fail(TEXT("The battle never recovered its media pause"));
 			}
 			Log(TEXT("TRANSFORMATION=decoded_paused_resumed"));
+			++DecodedTransformations;
 			bResumedAfterMovie = true;
 			bPausedForMovie = false;
 		}
 		if (Scene == EEGSceneState::Finale)
 		{
-			bFinale = true;
-			if (View->Beat() != PreviousBeat)
+			return Fail(TEXT("Retired finale intercepted the result"));
+		}
+		if (Phase == EEGRunPhase::Finished && Director->Won() && !bDirectResult)
+		{
+			if (Scene != EEGSceneState::Board || View->IsBlocking() || View->MovieFrame() ||
+				!View->Subtitle().IsEmpty() || !View->Speaker().IsEmpty() || World->IsPaused() ||
+				Director->Results().Num() != UEGRunDataAsset::StageCount)
 			{
-				PreviousBeat = View->Beat();
-				Observed = Now;
-				Log(FString::Printf(TEXT("Finale=%d movie=%d speech=%d"), PreviousBeat, View->MovieFrame() != nullptr,
-									!View->Subtitle().IsEmpty()));
+				return Fail(TEXT("Last receipt did not go straight to the result"));
 			}
-			if (Age > .5)
+			// Snapshot only resident objects after combat. Never load or rebuild content for the audit.
+			if (!Folder.IsEmpty())
 			{
-				Capture(View->MovieFrame() ? TEXT("FinaleMovie") : TEXT("FinaleDialogue"));
+				FString Textures(TEXT("path,width,height,group,format,mips,resident_mips,resident_bytes,never_stream\n"));
+				const FName ProjectMount = FPackageName::GetPackageMountPoint(EGGameData::BoardMapName().ToString());
+				for (TObjectIterator<UTexture2D> It; It; ++It)
+				{
+					if (!It->GetResource() || FPackageName::GetPackageMountPoint(It->GetPackage()->GetName()) != ProjectMount)
+					{
+						continue;
+					}
+					Textures.Appendf(TEXT("%s,%d,%d,%s,%s,%d,%d,%u,%d\n"), *It->GetPathName(), It->GetSizeX(),
+						It->GetSizeY(), *UEnum::GetValueAsString(It->LODGroup.GetValue()), GPixelFormats[It->GetPixelFormat()].Name,
+						It->GetNumMips(), It->GetNumResidentMips(), It->CalcTextureMemorySizeEnum(TMC_ResidentMips),
+						int32(It->NeverStream));
+				}
+				FFileHelper::SaveStringToFile(Textures, *(Folder / TEXT("Textures.csv")),
+					FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 			}
-			return false;
+			bDirectResult = true;
+			Log(TEXT("RESULT=direct stage=7 receipt=7"));
 		}
 		if (Phase == EEGRunPhase::Settlement)
 		{
@@ -502,7 +649,7 @@ namespace
 			{
 				return Fail(TEXT("Settlement without chess master sequence"));
 			}
-			if (Age > 1.0)
+			if (Age > EGGameData::Balance().CombatResolveHoldSeconds + 1.55)
 			{
 				Capture(TEXT("MasterStrike"));
 			}
@@ -526,6 +673,7 @@ namespace
 			}
 			if (!bPauseRequested)
 			{
+				TRACE_CPUPROFILER_EVENT_SCOPE(EG_Pause_Click);
 				Log(TEXT("ROUND_TRIP=checked stage=1"));
 				if (!EGPlay::Click(Game, TEXT("PauseGame"), Why))
 				{
@@ -534,6 +682,7 @@ namespace
 				bPauseRequested = true;
 				return false;
 			}
+			TRACE_CPUPROFILER_EVENT_SCOPE(EG_Pause_ToTitle);
 			if (!Cast<UEGPauseMenu>(Window) || !World->IsPaused() || !EGPlay::Click(Window, TEXT("ToTitle"), Why))
 			{
 				return Fail(TEXT("Return to menu rejected ") + Why);
@@ -557,7 +706,10 @@ namespace
 		}
 		if (Phase == EEGRunPhase::Reward)
 		{
-			if (Age < .5 || !Ready() || FScreenshotRequest::IsScreenshotRequested())
+			// Ready() paces input at 160 ms. After sampling the held pointer we issue no
+			// further input. Observe every frame of the 220 ms seal instead of aliasing it.
+			const bool bObserveHold = Stage == 2 && HoldStarted > 0. && bSampledHold;
+			if (Age < .5 || (!bObserveHold && !Ready()) || FScreenshotRequest::IsScreenshotRequested())
 			{
 				return false;
 			}
@@ -593,11 +745,15 @@ namespace
 			{
 				return Fail(TEXT("Missing reward in offer"));
 			}
-			if (ExpectedReward.IsNone())
+			// A completed hold owns a short, non-interactive flash. It has a selection but
+			// no grant or manual confirmation. Validate this separately from initial selection.
+			if (Stage == 2 && HoldStarted > 0. && bSampledHold && !Signets->Selected.IsNone())
 			{
-				if (Signets->bCanConfirm || !Signets->Selected.IsNone())
+				const double At = FPlatformTime::Seconds();
+				if (!Gesture.Active() || Choice != HeldChoice || Signets->Selected != Choice || Signets->bCanConfirm ||
+					!ExpectedReward.IsNone() || Rewards.Owns(Choice) || At - HoldStarted < .845 || At - HoldStarted > 1.3)
 				{
-					return Fail(TEXT("Unselected reward already confirmable"));
+					return Fail(TEXT("Early, conflicting or unlocked seal"));
 				}
 				for (auto* Option : List->GetAllEntries())
 				{
@@ -606,7 +762,83 @@ namespace
 					{
 						continue;
 					}
-					if (!EGPlay::Click(Card, Why))
+					const auto* Ring = Cast<UImage>(Card->GetWidgetFromName(TEXT("HoldProgress")));
+					const auto* Mark = Card->GetWidgetFromName(TEXT("SelectedMark"));
+					auto* Fill = Ring ? Cast<UMaterialInstanceDynamic>(Ring->GetBrush().GetResourceObject()) : nullptr;
+					if (!Fill || Fill->K2_GetScalarParameterValue(TEXT("Progress")) != 1.f ||
+						!Mark || Mark->GetRenderOpacity() < .9f || !EGPlay::ClearEngraving(*Card, true, Why))
+					{
+						return Fail(TEXT("Seal flash missing the full ring and marker ") + Why);
+					}
+					if (SealObserved <= 0.)
+					{
+						SealObserved = At;
+					}
+					return false;
+				}
+				return Fail(TEXT("Missing held choice during the seal"));
+			}
+			if (ExpectedReward.IsNone())
+			{
+				if (Signets->bCanConfirm || !Signets->Selected.IsNone())
+				{
+					return Fail(TEXT("Unselected reward already confirmable"));
+				}
+				if (TextureSeries(Offer.bRoutes ? TEXT("Routes") : FString::Printf(TEXT("Reward%d"), Stage)))
+					return false;
+				if (GalleryPicture != Stage)
+				{
+					GalleryPicture = Stage;
+					Capture(Offer.bRoutes ? FString(TEXT("RouteGallery")) : FString::Printf(TEXT("Gallery%d"), Stage));
+					return false;
+				}
+				for (auto* Option : List->GetAllEntries())
+				{
+					auto* Card = Cast<UEGSignetCard>(Option);
+					if (!Card || Card->Key() != Choice)
+					{
+						continue;
+					}
+					if (HoldStarted == 0.)
+					{
+						if (!Gesture.Begin(Card, Why))
+						{
+							return Fail(Why);
+						}
+						HeldChoice = Choice;
+						HoldStarted = FPlatformTime::Seconds();
+						return false;
+					}
+					if (!bSampledHold)
+					{
+						if (FPlatformTime::Seconds() - HoldStarted < .38)
+						{
+							return false;
+						}
+						if (!Card->GetWidgetFromName(TEXT("HoldProgress"))->IsVisible())
+						{
+							return Fail(TEXT("No hold progress"));
+						}
+						if (!EGPlay::ClearEngraving(*Card, true, Why))
+						{
+							return Fail(Why);
+						}
+						Capture(Offer.bRoutes ? TEXT("RouteHold") : FString::Printf(TEXT("RewardHold%d"), Stage));
+						bSampledHold = true;
+						return false;
+					}
+					if (Stage == 2)
+					{
+						// Let one real pointer hold complete. Other offers exercise release + explicit confirmation.
+						if (FPlatformTime::Seconds() - HoldStarted > 3.)
+						{
+							return Fail(TEXT("Hold never confirmed"));
+						}
+						return false;
+					}
+					HoldStarted = 0.;
+					bSampledHold = false;
+					if (!Gesture.Release(Why))
 					{
 						return Fail(Why);
 					}
@@ -646,6 +878,10 @@ namespace
 		}
 		if (Phase == EEGRunPhase::Preparation)
 		{
+			if (Director->IsCombatQueued())
+			{
+				return Director->CanEditBoard() || Started != Stage ? Fail(TEXT("Unstable queued order")) : false;
+			}
 			if (!FirstRun.IsValid())
 			{
 				for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
@@ -670,11 +906,12 @@ namespace
 				}
 				FirstRun = Director->RunId();
 			}
-			if (Age < .4 || !Ready() || FScreenshotRequest::IsScreenshotRequested())
+			if (Age < .4 || !Ready() || FScreenshotRequest::IsScreenshotRequested() ||
+				Cast<UEGOpeningLoadingOverlay>(Layout->Active(EGTags::UILayerOverlay)))
 			{
 				return false;
 			}
-			if (Director->Seed() != Seed || Stage != Started + 1 || !Director->CanTrade() || !Game || Window)
+			if (Director->Seed() != Seed || Stage != Started + 1 || !Director->CanEditBoard() || !Game || Window)
 			{
 				return Fail(TEXT("Unexpected seed, stage or board interactivity"));
 			}
@@ -683,11 +920,22 @@ namespace
 			if (Shop->Revision() != Economy.Revision() ||
 				Signets->Owned.Num() != Rewards.Read().Acquired.Num() + int32(!Rewards.Read().Route.IsNone()))
 			{
+				// Slate may dispatch release between the world and viewport ticks on a slow frame.
+				// Do not send another input until both revisions match. A stuck view is still a failure.
+				if (PublicationDeadline == 0.)
+				{
+					PublicationDeadline = Now + 2.;
+				}
+				if (Now < PublicationDeadline)
+				{
+					return false;
+				}
 				return Fail(FString::Printf(
 					TEXT("HUD publication mismatch stage=%d input=%d order=%d revisions=%lld/%lld rewards=%d/%d"),
 					Stage, int32(Action), int32(Issued.Action), Shop->Revision(), Economy.Revision(),
 					Signets->Owned.Num(), Rewards.Read().Acquired.Num() + int32(!Rewards.Read().Route.IsNone())));
 			}
+			PublicationDeadline = 0.;
 			if (!ExpectedReward.IsNone())
 			{
 				auto* Icons = Cast<UDynamicEntryBox>(Game->GetWidgetFromName(TEXT("SignetIcons")));
@@ -749,11 +997,45 @@ namespace
 				if (!bSawGifts)
 				{
 					bSawGifts = true;
-					if (Economy.Party().HandCount() < Director->Run()->CardPool.Num() ||
-						UI->Model<UEGHandViewModel>()->Warning.IsEmpty())
+					const auto* Hand = UI->Model<UEGHandViewModel>();
+					const int32 Count = Economy.Party().HandCount();
+					const int32 Gifts = Director->Run()->CardPool.Num();
+					const int32 Limit = Director->Run()->HandLimit;
+					const int32 Saved = Checkpoint.Inventory.Party.HandCount();
+					if (Count < Gifts || Count != Saved + Gifts || Count != Limit + 1 || !Hand ||
+						Hand->Warning.IsEmpty() || !Hand->Cards.Num() || Hand->Cards.Num() != Count ||
+						Hand->WarningVisible == ESlateVisibility::Collapsed || Hand->WarningVisible == ESlateVisibility::Hidden)
 					{
-						return Fail(TEXT("Expected Story gift cards and an overflow warning"));
+						return Fail(FString::Printf(TEXT("Missing Story gifts or overflow warning, hand=%d limit=%d saved=%d gifts=%d"),
+							Count, Limit, Saved, Gifts));
 					}
+					// Inspect the actual bound text after Slate layout. The bright deployment edge
+					// used to pass directly through this line, even though the VM was correct.
+					auto* Notice = Game ? Cast<UTextBlock>(Game->GetWidgetFromName(TEXT("Overflow"))) : nullptr;
+					auto* Capacity = Game ? Cast<UTextBlock>(Game->GetWidgetFromName(TEXT("HandCount"))) : nullptr;
+					auto* Entries = Game ? Game->GetWidgetFromName(TEXT("HandCards")) : nullptr;
+					if (!Notice || !Notice->IsVisible() || !Notice->GetText().EqualTo(Hand->Warning) ||
+						!Capacity || !Capacity->IsVisible() || !Capacity->GetText().EqualTo(Hand->Count) || !Entries ||
+						Notice->GetFont().OutlineSettings.OutlineSize < 2 || Notice->GetRenderOpacity() < .95f)
+					{
+						return Fail(TEXT("Overflow notice or hand count lost its live text, outline or visibility"));
+					}
+					const auto Box = Notice->GetCachedGeometry().GetRenderBoundingRect();
+					const auto Label = Capacity->GetCachedGeometry().GetRenderBoundingRect();
+					const auto Root = Game->GetCachedGeometry().GetRenderBoundingRect();
+					const double Gap = Box.Left - (Label.Left + Label.Right + Capacity->GetDesiredSize().X) * .5;
+					const double CardsTop = Entries->GetCachedGeometry().GetRenderBoundingRect().Top;
+					if (Gap < 12. || Box.Top < Root.Top + Root.GetSize().Y * .80 ||
+						Box.Right > Root.Right || Box.GetSize().X < Notice->GetDesiredSize().X ||
+						Box.Bottom > CardsTop || FMath::Abs(Box.Top + Box.Bottom - Label.Top - Label.Bottom) > 8.)
+					{
+						return Fail(FString::Printf(TEXT("Obstructed overflow: gap=%.1f y=%.1f..%.1f count=%.1f..%.1f cards=%.1f"),
+							Gap, Box.Top, Box.Bottom, Label.Top, Label.Bottom, CardsTop));
+					}
+					Log(FString::Printf(TEXT("OVERFLOW_UI=checked gap=%.1f y=%.1f..%.1f cards=%.1f"),
+						Gap, Box.Top - Root.Top, Box.Bottom - Root.Top, CardsTop - Root.Top));
+					Log(FString::Printf(TEXT("STORY=checked saved=%d gifts=%d hand=%d limit=%d warning=1"),
+						Saved, Gifts, Count, Limit));
 					Capture(TEXT("Story"));
 					return false;
 				}
@@ -803,7 +1085,9 @@ namespace
 					return Fail(TEXT("Failure scenario must leave exactly one starter"));
 				}
 			}
-			auto Order = bStressRestore ? TOptional<FEGOrder>() : NextPurchase(Economy);
+			const int32 SaveForStory = bVerifyRetry && !bRetried && Stage == UEGRunDataAsset::StageCount - 1
+				? Director->Run()->HandLimit + 1 - Director->Run()->CardPool.Num() : 0;
+			auto Order = bStressRestore ? TOptional<FEGOrder>() : NextPurchase(Economy, SaveForStory);
 			const bool bShop = Order && (Order->Action == EEGOrder::Buy || Order->Action == EEGOrder::Refresh);
 			if (Drawer && !Cast<UEGShopDrawer>(Drawer))
 			{
@@ -878,6 +1162,26 @@ namespace
 				Previewed = Stage;
 				return false;
 			}
+			if (SaveForStory > 0 && Economy.Party().HandCount() != SaveForStory)
+			{
+				return Fail(TEXT("Insufficient paid cards for the Story overflow check"));
+			}
+			if (bStressRestore)
+			{
+				const auto* Hand = UI->Model<UEGHandViewModel>();
+				auto Plan = Economy.Snapshot();
+				if (!Hand || Hand->Warning.IsEmpty() || !UEGEconomySubsystem::PlanOverflow(*Director->Run(), Plan) ||
+					Plan.Party.HandCount() != Director->Run()->HandLimit ||
+					Hand->Refund() != Plan.Wallet.Gold - Economy.Wallet().Gold)
+				{
+					return Fail(TEXT("Displayed overflow refund does not match the sale plan"));
+				}
+				ExpectedWallet = Plan.Wallet.Gold;
+				for (const auto& R : Plan.Party.Records)
+				{
+					if (!R.IsDeployed()) ExpectedHand.Add(R.Id);
+				}
+			}
 			FString Roster;
 			for (const auto& R : Economy.Party().Records)
 			{
@@ -889,7 +1193,9 @@ namespace
 			}
 			Log(FString::Printf(TEXT("stage=%d gold=%d legal_orders=%d board=%s"), Stage, Economy.Wallet().Gold, Orders,
 								*Roster));
-			if (!EGPlay::Click(Game, TEXT("BeginCombat"), Why) || Director->Phase() != EEGRunPhase::Combat)
+			UE_LOG(LogTemp, Display, TEXT("EG requested combat stage=%d"), Stage);
+			if (!EGPlay::Click(Game, TEXT("BeginCombat"), Why) ||
+				(Director->Phase() != EEGRunPhase::Combat && !Director->IsCombatQueued()))
 			{
 				return Fail(TEXT("BeginCombat button rejected ") + Why);
 			}
@@ -898,6 +1204,25 @@ namespace
 		}
 		if (Phase == EEGRunPhase::Combat)
 		{
+			if (bVerifyRetry && !bRetried && Stage == UEGRunDataAsset::StageCount && !bOverflowChecked)
+			{
+				const auto& Party = Economy.Party();
+				if (ExpectedHand.Num() != Director->Run()->HandLimit || Party.HandCount() != ExpectedHand.Num() ||
+					Economy.Wallet().Gold != ExpectedWallet || ExpectedHand.ContainsByPredicate([&Party](FGuid Id)
+					{
+						const auto* Unit = Party.Find(Id);
+						return !Unit || Unit->IsDeployed();
+					}))
+				{
+					return Fail(TEXT("Combat start changed the expected overflow sale, hand identities or refund"));
+				}
+				Log(FString::Printf(TEXT("OVERFLOW=checked hand=%d gold=%d"), Party.HandCount(), ExpectedWallet));
+				bOverflowChecked = true;
+			}
+			if (View->HasPendingEffects() || !View->WarmSystemCount() || (Stage >= 2 && View->WarmSignetCount() != 20))
+			{
+				return Fail(TEXT("Combat entered with Niagara work pending or incomplete signet list"));
+			}
 			if (Game && Age > .3)
 			{
 				const auto* Meters = Cast<UDynamicEntryBox>(Game->GetWidgetFromName(TEXT("Vitals")));
@@ -906,10 +1231,22 @@ namespace
 				{
 					return Fail(TEXT("Combat HUD missing meter layers"));
 				}
+				if (Shots && Stage == 7)
+				{
+					const auto* Model = UI->Model<UEGCombatFeedbackViewModel>();
+					if (!Model) return Fail(TEXT("Number layout requires the combat view model"));
+					const auto* BossPanel = Game->GetWidgetFromName(TEXT("Boss"));
+					if (!BossPanel) return Fail(TEXT("No live boss readout"));
+					Shots->MeasureLabels(*Hits, *Model, *BossPanel);
+				}
 				const auto Visible = [](UUserWidget* Item)
 				{ return Item && Item->IsVisible() && Item->GetCachedGeometry().GetLocalSize().X > 0.; };
 				bGauges |= Meters->GetAllEntries().ContainsByPredicate(Visible);
 				bFloating |= Hits->GetAllEntries().ContainsByPredicate(Visible);
+				if ((Stage == 1 || Stage == 7) && Age > 1.2)
+					TextureSeries(Stage == 1 ? TEXT("Combat") : TEXT("Boss"));
+				if (Shots && Stage == 7 && Age > 3.25)
+					TextureSeries(TEXT("DuelFront"));
 				if (Age > 2. && !Hits->GetAllEntries().IsEmpty())
 				{
 					Capture(Stage == 7 ? FString(TEXT("Boss")) : FString::Printf(TEXT("Battle%d"), Stage));
@@ -943,7 +1280,7 @@ namespace
 			if (bVerifyRetry && !bRetried)
 			{
 				if (Stage != UEGRunDataAsset::StageCount || Director->Won() || !Director->CanRetryFinal() ||
-					Window->Id() != TEXT("FailureModal") || !bSawGifts)
+					Window->Id() != TEXT("FailureModal") || !bSawGifts || !bOverflowChecked)
 				{
 					return Fail(TEXT("Expected the final failure screen with an eligible checkpoint"));
 				}
@@ -1005,28 +1342,32 @@ namespace
 			{
 				return Fail(FString::Printf(TEXT("Natural defeat at stage %d"), Stage));
 			}
-			int32 MovieCount = 0;
-			for (const auto& Entry : EGGameData::Config()->Finale)
+			if (View->MoviesOpened() != DecodedTransformations || View->MoviesCompleted() != DecodedTransformations)
 			{
-				MovieCount += !Entry.Movie.IsNull();
-			}
-			if (MovieCount < 1 || View->MoviesCompleted() < MovieCount ||
-				View->MoviesOpened() != View->MoviesCompleted())
-			{
-				return Fail(TEXT("Cinematic decoders did not complete all movies"));
+				return Fail(TEXT("Unexpected decoder or incomplete transformation before direct result"));
 			}
 			if (Route == TEXT("OriginFlower") && !bResumedAfterMovie)
 			{
 				return Fail(TEXT("The solo route did not perform its transformation"));
 			}
-			if (Recorded != 7 || Started != 7 || !bFinale || PreviousBeat != EGGameData::Config()->Finale.Num() - 1 ||
+			if (Recorded != 7 || Started != 7 || !bDirectResult ||
 				Rewards.Read().Route != Route || Outputs->CueCount == 0 || Outputs->Releases == 0 ||
 				Outputs->Damage == 0 || Outputs->AudioCount == 0 ||
 				(World->AllowAudioPlayback() && Outputs->ActiveSounds == 0))
 			{
-				return Fail(TEXT("Incomplete seven-stage, finale, cue or audio evidence"));
+				return Fail(TEXT("Incomplete seven-stage, direct result, cue or audio evidence"));
 			}
 			Log(FString::Printf(TEXT("OUTCOME=natural_victory stage=7 route=%s"), *Route.ToString()));
+			if (FParse::Param(FCommandLine::Get(), TEXT("EGTraceReturn")))
+			{
+				FTraceAuxiliary::FOptions TraceOptions;
+				TraceOptions.bExcludeTail = true;
+				if (Folder.IsEmpty() || FTraceAuxiliary::IsConnected() ||
+					!FTraceAuxiliary::Start(FTraceAuxiliary::EConnectionType::File, *(Folder / TEXT("Pause.utrace")),
+										   TEXT("cpu,frame,bookmark,gpu,loadtime"), &TraceOptions))
+					return Fail(TEXT("Could not capture restart trace"));
+				bTraceOwned = true;
+			}
 			bRestart = true;
 			Log(FString::Printf(TEXT("INPUT=checked orders=%d merges=%d meters=%d hits=%d"), Orders, Merges, bGauges,
 								bFloating));

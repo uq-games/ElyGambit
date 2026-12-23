@@ -4,6 +4,8 @@
 #include "Board/EGChessUnit.h"
 #include "EGGameplayTags.h"
 #include "GAS/EGCombatEffects.h"
+#include "Run/EGEconomySubsystem.h"
+#include "Engine/World.h"
 
 TArray<AEGChessUnit*> UEGBattleSubsystem::Within(EEGTeam Side, FVector Location, float Radius) const
 {
@@ -42,6 +44,23 @@ TArray<AEGChessUnit*> UEGBattleSubsystem::FindSummonsByTag(FGuid Owner, FGamepla
 		}
 	}
 	return Results;
+}
+
+bool UEGBattleSubsystem::CollectFirstKill(TEGWriteKey<UGA_Reward_DuskStreet>, FName Origin, int32 Amount)
+{
+	if (!Running() || PaidGold || !RoundGold.Contains(Origin) || Amount <= 0 || Amount > MAX_int32 - RoundGold[Origin])
+	{
+		return false;
+	}
+	PaidGold = Amount;
+	RoundGold[Origin] += Amount;
+	if (!GetWorld()->GetSubsystem<UEGEconomySubsystem>()->Collect(TEGWriteKey<UEGBattleSubsystem>(), Amount))
+	{
+		RoundGold[Origin] -= Amount;
+		PaidGold = 0;
+		return false;
+	}
+	return true;
 }
 
 bool UEGBattleSubsystem::Earn(TEGWriteKey<UEGPassiveAbility>, const AEGChessUnit& Source, FName Origin, int32 Amount)
@@ -151,6 +170,10 @@ void UEGBattleSubsystem::Record(TEGWriteKey<UEGAttributeSet>, AEGChessUnit& Sour
 	if (Receipt.bLethal)
 	{
 		FEGCombatEffects::Signal(Target, Source, EGTags::EventCombatDeath, Receipt.HealthLoss);
+		if (!Target.Spec().OwnerId.IsValid())
+		{
+			(Target.Team() == EEGTeam::Allies ? LastFallenAlly : LastFallenEnemy) = Target.GroundPosition();
+		}
 		Target.Eliminate(TEGWriteKey<UEGBattleSubsystem>());
 		bCheckVictory = true;
 	}
@@ -161,9 +184,12 @@ void UEGBattleSubsystem::Record(TEGWriteKey<UEGAttributeSet>, AEGChessUnit& Sour
 	}
 	if (Receipt.Hit())
 	{
-		const FGameplayTag Cue = Receipt.bLethal		  ? EGTags::GameplayCueCombatHitKill
+		// One impact per receipt. Interception and lethal results own the visual priority.
+		const bool bStrong = Receipt.bHeavy || Receipt.bCritical;
+		const FGameplayTag Cue = Receipt.bLethal          ? EGTags::GameplayCueCombatHitKill
 								 : Receipt.bShieldBroken  ? EGTags::GameplayCueCombatHitShieldBreak
 								 : Receipt.Absorbed > 0.f ? EGTags::GameplayCueCombatHitShield
+								 : bStrong                ? EGTags::GameplayCueCombatHitCrit
 														  : EGTags::GameplayCueCombatHitGeneric;
 		FEGCombatEffects::Cue(Source, Target, Cue, Receipt.Loss());
 		if (Receipt.bBasic)
@@ -179,6 +205,7 @@ void UEGBattleSubsystem::Record(TEGWriteKey<UEGAttributeSet>, AEGChessUnit& Sour
 	OnCombatResolved.Broadcast(Source, Target, Receipt);
 	if (Receipt.bLethal)
 	{
+		FEGCombatEffects::Cue(Source, Target, EGTags::GameplayCueCombatDeath, Receipt.Loss());
 		OnEliminated.Broadcast(Target);
 	}
 	Pipeline.Visit(Source, Target, Receipt.Cause,

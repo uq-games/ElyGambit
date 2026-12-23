@@ -1,0 +1,194 @@
+{
+  "Hero.Elysia.Projectile": {
+    "name": "SM_Flight_Petal",
+    "spin": 75,
+    "flat": false,
+    "triangles": 1440,
+    "dimensions": [
+      348.38,
+      120.6,
+      49.09
+    ],
+    "sha256": "56610bc00d83f8327d0141578cc26d1edb2cce6aadba3b5cdf8aadcca17443c8"
+  },
+  "Hero.Elysia.Charged": {
+    "name": "SM_Flight_HeartLance",
+    "spin": -84,
+    "flat": false,
+    "triangles": 1240,
+    "dimensions": [
+      470.61,
+      245.98,
+      96.0
+    ],
+    "sha256": "3689952a4c51ccf2df6722054ba57432f7dc7d602f37a0ff9493cedbbb862dc3"
+  },
+  "Hero.Elysia.Bounce": {
+    "name": "SM_Flight_Refraction",
+    "spin": 386,
+    "flat": false,
+    "triangles": 844,
+    "dimensions": [
+      297.92,
+      179.76,
+      128.43
+    ],
+    "sha256": "b88b01dd38ebf4d3ad88585e8983fe74946fce1d73c42ae7094ff9ea88fb722b"
+  },
+  "Hero.Human.Arrow": {
+    "name": "SM_Flight_Aster",
+    "spin": 52,
+    "flat": false,
+    "triangles": 1280,
+    "dimensions": [
+      480.18,
+      294.79,
+      90.66
+    ],
+    "sha256": "f324a2e3c33cb3110b08f15d5b3a1d87eb28e5d21c118c649ad3fcfd1fc8858a"
+  },
+  "Hero.Human.Bow": {
+    "name": "SM_Flight_Frostpin",
+    "spin": -118,
+    "flat": false,
+    "triangles": 1408,
+    "dimensions": [
+      380.04,
+      135.92,
+      34.03
+    ],
+    "sha256": "e710e9406d8990ce006903aa3f40057f551d24676ea81ecee01c806e1041d027"
+  },
+  "Hero.VillV.Burst": {
+    "name": "SM_Flight_Ratchet",
+    "spin": 884,
+    "flat": false,
+    "triangles": 836,
+    "dimensions": [
+      315,
+      68.0,
+      62.0
+    ],
+    "sha256": "3a617a4234bd31747aef1c7c4c2ef86ee1d477d62189a0de9b020ef0b1f678d8"
+  },
+  "Hero.VillV.Cannon": {
+    "name": "SM_Flight_Foundry",
+    "spin": -296,
+    "flat": false,
+    "triangles": 1184,
+    "dimensions": [
+      296,
+      156.0,
+      168.0
+    ],
+    "sha256": "40545c9eb1f4d11c61be01f43339c9275a642c17aab88bbe333b4eaa19397c15"
+  },
+  "Hero.Mobius.Projectile": {
+    "name": "SM_Flight_Adder",
+    "spin": -85,
+    "flat": false,
+    "triangles": 1344,
+    "dimensions": [
+      419.44,
+      172.88,
+      82.87
+    ],
+    "sha256": "100ebc668d9da1e824ce6f31b7eafadbd65a994648276c9d2c9832545c7868ea"
+  },
+  "Hero.Pardo.Throw": {
+    "name": "SM_Flight_Sunwheel",
+    "spin": 805,
+    "flat": true,
+    "triangles": 1416,
+    "dimensions": [
+      279.06,
+      275.93,
+      64.74
+    ],
+    "sha256": "99b7d0cbc6901148bbc2b669f730d3afd9b760a4da57aad1492d4360fb57a5df"
+  },
+  "Hero.Pardo.Leap": {
+    "name": "SM_Flight_LuckyPaw",
+    "spin": -132,
+    "flat": true,
+    "triangles": 1280,
+    "dimensions": [
+      279.0,
+      223.57,
+      56.75
+    ],
+    "sha256": "7e3a889d7f4c657506505fad038eff0233c27d58916f146a080ddab05c945df9"
+  },
+  "Hero.Griseo.Projectile": {
+    "name": "SM_Flight_Polaris",
+    "spin": -74,
+    "flat": false,
+    "triangles": 1382,
+    "dimensions": [
+      506.62,
+      208.35,
+      28.09
+    ],
+    "sha256": "05b27ca674f8e0e4f85959ad32ef8f04088bfc3bb250caa111b7d32453a9f770"
+  },
+  "Hero.Eden.Projectile": {
+    "name": "SM_Flight_Cadence",
+    "spin": 58,
+    "flat": false,
+    "triangles": 1400,
+    "dimensions": [
+      504.3,
+      189.48,
+      43.63
+    ],
+    "sha256": "9b515085ed1e0d6ac957fc6aeb191f4dda399aec96fb47c4b1765cde98f75265"
+  },
+  "Hero.Aponia.Projectile": {
+    "name": "SM_Flight_Vesper",
+    "spin": 64,
+    "flat": false,
+    "triangles": 1468,
+    "dimensions": [
+      504.46,
+      255.3,
+      32.63
+    ],
+    "sha256": "dfcc33cfaf4377679645585ac993517a3246887832d7708d03a88c0952d59eb9"
+  },
+  "Combat.Projectile": {
+    "name": "SM_Flight_Rime",
+    "spin": 302,
+    "flat": false,
+    "triangles": 740,
+    "dimensions": [
+      315.0,
+      153.0,
+      136.0
+    ],
+    "sha256": "c16dd8ca19fe3767d69165c9c1d5c37581ed95ce98e2d617cf7b14ef3b909d08"
+  },
+  "Monster.Eye.Blast": {
+    "name": "SM_Flight_CinderEye",
+    "spin": 125,
+    "flat": false,
+    "triangles": 716,
+    "dimensions": [
+      366.28,
+      225.5,
+      150.72
+    ],
+    "sha256": "addb9a01939804af17737ef98e7b33b3015714c6de8ee561ea896979a240fcd3"
+  },
+  "Boss.Corruption.Basic": {
+    "name": "SM_Flight_Briar",
+    "spin": -69,
+    "flat": false,
+    "triangles": 700,
+    "dimensions": [
+      432,
+      226.0,
+      77.82
+    ],
+    "sha256": "d4144ff45a47cb560c81cec671bf9c3de5e797d5cfa111a730c059eb9e345f07"
+  }
+}

@@ -154,7 +154,7 @@ bool UEGRunDataAsset::CheckCampaign(FString& Error) const
 			StageRow->CopyExtraLevel < 0 || !FMath::IsFinite(StageRow->CopyAttackScale) ||
 			!FMath::IsFinite(StageRow->CopyHealthScale) || StageRow->CopyHealthScale <= 0.f ||
 			StageRow->CopyAttackScale <= 0.f || StageRow->Level < 1 || StageRow->Income < 0 ||
-			(bFinal ? StageRow->Seconds != 0 : StageRow->Seconds <= 0) || !FMath::IsFinite(StageRow->HealthScale) ||
+			StageRow->PreparationSeconds < 0 || (bFinal ? StageRow->Seconds != 0 : StageRow->Seconds <= 0) || !FMath::IsFinite(StageRow->HealthScale) ||
 			StageRow->HealthScale <= 0.f || !FMath::IsFinite(StageRow->AttackScale) || StageRow->AttackScale <= 0.f)
 		{
 			return Reject(TEXT("Missing row or invalid level, time, income or multipliers."));

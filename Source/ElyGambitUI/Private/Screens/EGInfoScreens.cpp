@@ -13,7 +13,6 @@ void UEGUnitInspector::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	auto* Inspection = Session().Model<UEGUnitInspectionViewModel>();
-	CloseInfo->OnClicked().AddUObject(&Session(), &UEGViewModelSubsystem::Back);
 	Recall->OnClicked().AddUObject(Inspection, &UEGUnitInspectionViewModel::Recall);
 	Sell->OnClicked().AddUObject(Inspection, &UEGUnitInspectionViewModel::Sell);
 	Buy->OnClicked().AddUObject(Inspection, &UEGUnitInspectionViewModel::Buy);
@@ -22,7 +21,18 @@ void UEGUnitInspector::NativeOnInitialized()
 void UEGUnitInspector::NativeOnActivated()
 {
 	Super::NativeOnActivated();
+	ResetScroll();
+}
+
+void UEGUnitInspector::ResetScroll()
+{
 	Skills->ScrollToStart();
+	// The MVVM binding swaps only the resource. Crop the artwork in UV space to keep a 5:7 portrait undistorted.
+	auto Frame = HeroFace->GetBrush();
+	// Start below the baked crest so tall ears and headdresses do not push the eyes into the lower fade.
+	constexpr double Top = .18;
+	Frame.SetUVRegion(FBox2D(FVector2D(0., Top), FVector2D(1., Top + 251. / (402. * 1.4))));
+	HeroFace->SetBrush(Frame);
 }
 
 void UEGUnitInspector::NativeOnDeactivated()

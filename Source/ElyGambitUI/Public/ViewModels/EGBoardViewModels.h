@@ -30,12 +30,18 @@ struct ELYGAMBITUI_API FEGCardSlot
 	GENERATED_BODY()
 	UPROPERTY(BlueprintReadOnly)
 	FEGOrder Order;
+	UPROPERTY()
+	uint32 StockGeneration = 0;
 	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<UTexture2D> Artwork;
 	UPROPERTY(BlueprintReadOnly)
 	FText Name;
 	UPROPERTY(BlueprintReadOnly)
 	FText Role;
+	UPROPERTY(BlueprintReadOnly)
+	FText Specialty;
+	UPROPERTY(BlueprintReadOnly)
+	FText Level;
 	UPROPERTY(BlueprintReadOnly)
 	FText Label;
 	UPROPERTY(BlueprintReadOnly)
@@ -47,9 +53,24 @@ struct ELYGAMBITUI_API FEGCardSlot
 	UPROPERTY(BlueprintReadOnly)
 	bool bEmpty = false;
 	UPROPERTY(BlueprintReadOnly)
+	bool bPolluted = false;
+	UPROPERTY(BlueprintReadOnly)
 	bool bEnhanced = false;
 	UPROPERTY(BlueprintReadOnly)
 	bool bUnaffordable = false;
+};
+
+struct ELYGAMBITUI_API FEGPressureView
+{
+	int32 Active = INDEX_NONE;
+	int32 Selection = INDEX_NONE;
+	float Fill = 0.f;
+	FIntVector Modifiers = FIntVector::ZeroValue;
+	FText Title;
+	FText Outcome;
+	FText Army;
+	FText Shop;
+	FText Note;
 };
 
 UCLASS()
@@ -63,12 +84,17 @@ public:
 	void ClockChanged(const FEGPhaseClockView& View);
 	void Start();
 	void ToggleStages();
+	FEGPressureView DescribePressure(int32 Requested) const;
 	void Feedback(EEGOrderResult Result);
 	void Notice(FText Message, float Duration = 2.f);
 	void DismissNotice();
 	void Tick();
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText StageName;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText BattleLabel;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	bool bTradeEnabled = false;
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText StageCount;
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
@@ -127,11 +153,15 @@ public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Gold;
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText NextIncome;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Population;
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText RefreshLabel;
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText LockLabel;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	ESlateVisibility UnlockedVisible = ESlateVisibility::Collapsed;
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText ShopTitle;
 	UPROPERTY(BlueprintReadOnly, FieldNotify)

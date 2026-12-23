@@ -1,0 +1,37 @@
+// One additive border on the authored 514 x 766 option. All distances are local pixels.
+// The lower corners use the print from the original selection set. Mirror it at the crown.
+float Strength = State.r;
+float Charge = State.g;
+float Flash = State.b;
+float2 c = UV * float2(514., 766.);
+float2 p = min(c, float2(514.,766.) - c);
+float2 q = p - float2(10., 12.);
+float d = min(q.x, q.y);
+float2 cornerUV = float2((c.x - 10.) * .906 / 494. + .047, .896 - q.y / 328.);
+float3 printInk = Texture2DSample(Corners, CornersSampler, saturate(cornerUV)).rgb;
+float local = 1. - smoothstep(15., 27., p.y);
+float3 gold = float3(1., .64, .26);
+float3 pearl = float3(1., .87, .59);
+float edge = (1. - smoothstep(.44, 1.6, abs(d))) * smoothstep(-3., 3., min(q.x,q.y)+2.);
+float margin = saturate(1. - p.x / 232.);
+float side = saturate((p.y - 14.) / 60.);
+float fine = .16 + .39 * max(margin, side);
+float peak = exp2(-abs(c.y - lerp(738., 19., Charge)) * .032);
+float chase = peak * smoothstep(0.,.12,Charge) * smoothstep(0.,.1,1.04-Charge);
+float glint = pow(saturate(1. - abs(length(float2(q.x, q.y - 26.)) - 2.) * .35),2.);
+float filament = exp2(-.56*abs(d)) + .075*exp2(-.095*abs(d));
+float diamond = abs(abs(c.x-257.) + abs(q.y) - 5.3);
+float brooch = (1. - smoothstep(.62, 1.85,diamond)) * (1. - smoothstep(4.,9.,abs(c.x-257.)));
+float phase = frac(Clock * .34 + .02);
+float run = exp2(-abs(c.y - lerp(810.,-40.,phase))* .038);
+float3 ink = pearl * run * filament * .58 + gold * (filament * (.10 + .18*Flash) + .055*glint);
+ink += lerp(gold,pearl,margin) * (fine * edge * (.96 + .77*Flash) + brooch);
+ink += min(2.1, printInk * 2.16) * local;
+ink += (pearl + .24) * (1.14*chase*(edge+filament) + .14*Flash*exp2(-.17*abs(d)));
+// A fine travelling edge and two small highlights leave the skin tones intact.
+float bead=exp2(-.11*abs(p.y-lerp(350.,15.,Flash))-.33*abs(q.x));
+ink+=Flash*(bead*1.36*pearl + .27*gold*exp2(-.35*abs(d)));
+// Keep the field itself dark behind the copy. No additive wash over a face.
+// Fade outside the corner rather than revealing the quad edge against the board.
+float trim=smoothstep(0.,9.,min(p.x,p.y));
+return float4(ink*.84, saturate(Strength)*trim);

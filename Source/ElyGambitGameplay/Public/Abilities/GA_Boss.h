@@ -49,6 +49,8 @@ protected:
 	float Radius = 0.f;
 	FGameplayTag Action;
 	FGameplayTag ActiveZone;
+	// Visual recipients only. Resolve always recomputes the authoritative live target set.
+	TArray<TWeakObjectPtr<AEGChessUnit>> WarningRecipients;
 
 private:
 	UFUNCTION()
@@ -78,6 +80,7 @@ private:
 	virtual float Warn(UEGBossPhaseComponent& Phase) override;
 	virtual void Resolve(UEGBossPhaseComponent& Phase) override;
 	FEGEchoPattern Pattern;
+	float MarkerRadius = 0.f;
 };
 
 UCLASS()

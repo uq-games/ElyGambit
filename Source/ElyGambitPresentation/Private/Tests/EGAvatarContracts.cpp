@@ -31,7 +31,7 @@ namespace
 		bool bHasAudioMarker = false;
 		FString Label;
 
-		bool Start(FAutomationTestBase& Test, FString Asset, bool bSkill)
+		bool Start(FAutomationTestBase& Test, FString Asset, bool bSkill, bool bHaste = false)
 		{
 			Label = Asset + (bSkill ? TEXT(".Ultimate") : TEXT(".Basic"));
 			bUltimate = bSkill;
@@ -149,6 +149,10 @@ namespace
 						++Commits;
 					}
 				});
+			if (bHaste)
+			{
+				FEGCombatEffects::Apply(*Unit, *Unit, UGE_EGHaste::StaticClass(), EGTags::StateHaste, 3.f, 8.f);
+			}
 			Active = Session.Start(*Unit, bUltimate);
 			if (!Test.TestTrue(Label + TEXT(" starts PlayMontageAndWait"),
 							   Active.IsValid() && Active->ActiveClip() &&
@@ -194,6 +198,190 @@ namespace
 		}
 	};
 } // namespace
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGOvertimeContract, "ElyGambit.Contract.Presentation.OvertimeTransition",
+								 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+namespace
+{
+	// Skinned meshes guard evaluation by engine frame. Multiple UWorld::Tick calls in
+	// a synchronous test advance timers, but do not tick a montage multiple times.
+	class FEGOvertimePlayback final : public IAutomationLatentCommand
+	{
+	public:
+		FEGOvertimePlayback(FAutomationTestBase& InTest, bool bInSkill) : Test(InTest), bSkill(bInSkill) {}
+
+		virtual bool Update() override
+		{
+			if (!Fixture)
+			{
+				Fixture = MakeUnique<FAnimatedAction>();
+				if (!Test.TestTrue(TEXT("Spawn and arm overtime caster"),
+									Fixture->Start(Test, TEXT("Hero_Elysia"), bSkill, true))) return true;
+				Clip = Fixture->Active->ActiveClip();
+			}
+			auto& F = Fixture->Session;
+			auto* Anim = CastChecked<UEGCombatAnimInstance>(Fixture->Unit->GetMesh()->GetAnimInstance());
+			if (!Test.TestTrue(TEXT("Cast retained its animation asset"), Clip.IsValid())) return true;
+			if (Fixture->Steps++ == 0)
+			{
+				F.World->Tick(LEVELTICK_All, .05f);
+				const float Cap = bSkill ? 1.45f : 2.25f;
+				const float Before = Anim->Montage_GetPlayRate(Clip.Get()) * Clip->RateScale;
+				Test.TestTrue(TEXT("Exercises a clip that would exceed the cap at overtime"),
+							  Before * EGGameData::Balance().OvertimeSpeed > Cap);
+				F.Director->Tick(F.Director->Time().Remaining + .05f);
+				const auto Clock = F.Director->Time();
+				const float Effective = Anim->Montage_GetPlayRate(Clip.Get()) * Clip->RateScale *
+										F.World->GetWorldSettings()->GetEffectiveTimeDilation();
+				Test.TestTrue(TEXT("Real overtime"), Clock.bOvertime && Clock.Speed > 1.f);
+				Test.TestEqual(TEXT("Screen-space montage rate"), Effective, Cap, .001f);
+				Test.AddInfo(FString::Printf(TEXT("%s cast %.3f overtime %.3f effective %.3f"),
+					*Clip->GetName(), Before, Clock.Speed, Effective));
+				return false;
+			}
+			F.World->Tick(LEVELTICK_All, .0125f);
+			float Position = 0.f, Weight = 0.f;
+			if (AfterRelease == 0)
+			{
+				if (Fixture->Active.IsValid() && Fixture->Active->IsActive() && Fixture->Steps <= 420)
+					return false;
+				Test.TestTrue(TEXT("Ability finished before timeout"), Fixture->Steps <= 420);
+				Test.TestTrue(TEXT("Released in overtime"), Fixture->Hits > 0 && Fixture->Commits == 1);
+				Test.TestTrue(TEXT("No stranded casting tag"),
+					!Fixture->Unit->GetAbilitySystemComponent()->HasMatchingGameplayTag(EGTags::Acting));
+				Test.TestTrue(TEXT("Weapon continues through blend-out"),
+					Anim->GetDominantActionMontage(Position, Weight) == Clip.Get() && Weight > .15f);
+				Test.AddInfo(FString::Printf(TEXT("%s ticks %d markers %d releases %d blend %.3f weight %.3f"),
+					*Clip->GetName(), Fixture->Steps, Fixture->Hits, Fixture->Commits, Position, Weight));
+			}
+			if (++AfterRelease <= 24) return false;
+			Test.TestTrue(TEXT("Blend-out relinquishes the weapon"), !Anim->GetDominantActionMontage(Position, Weight));
+			Test.TestEqual(TEXT("No second release during blend-out"), Fixture->Commits, 1);
+			return true;
+		}
+
+	private:
+		FAutomationTestBase& Test;
+		const bool bSkill;
+		TUniquePtr<FAnimatedAction> Fixture;
+		TWeakObjectPtr<UAnimMontage> Clip;
+		int32 AfterRelease = 0;
+	};
+}
+
+bool FEGOvertimeContract::RunTest(const FString&)
+{
+	ADD_LATENT_AUTOMATION_COMMAND(FEGOvertimePlayback(*this, false));
+	ADD_LATENT_AUTOMATION_COMMAND(FEGOvertimePlayback(*this, true));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGTimingContract, "ElyGambit.Contract.Presentation.ActionTiming",
+								 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FEGTimingContract::RunTest(const FString&)
+{
+	using Policy = UEGGameplayAbility;
+	FEGActionClip Default;
+	TestEqual(TEXT("Slow minimum"), Policy::BoundedRate(.2f, Default, false, false), .9f);
+	TestEqual(TEXT("Ordinary attack ceiling"), Policy::BoundedRate(4.f, Default, false, false), 2.05f);
+	TestEqual(TEXT("Extreme ceiling"), Policy::BoundedRate(5.f, Default, false, true), 2.25f);
+	TestEqual(TEXT("Ultimate ceiling"), Policy::BoundedRate(5.f, Default, true, true), 1.45f);
+	TArray<FPrimaryAssetId> Forms;
+	auto& Assets = UAssetManager::Get();
+	Assets.GetPrimaryAssetIdList(TEXT("Hero"), Forms);
+	int32 Heroes = 0, Checked = 0;
+	for (const auto& Id : Forms)
+	{
+		const auto* Form = Cast<UEGHeroDataAsset>(Assets.GetPrimaryAssetPath(Id).TryLoad());
+		if (!Form || Form->Role != EEGUnitRole::Hero)
+		{
+			continue;
+		}
+		++Heroes;
+		const auto& Profile = Form->PresentationProfile;
+		auto FindPose = [&](EEGAvatarPose Pose)
+		{
+			return Profile.Motions.FindByPredicate([Pose](const FEGAvatarMotion& Motion)
+			{
+				return Motion.Pose == Pose && !Motion.RequiredState.IsValid();
+			});
+		};
+		// Swapping a main-body track restores all sections. Settlement must explicitly
+		// author any channel that prevents duplicate summons or built-in equipment.
+		const auto* Idle = FindPose(EEGAvatarPose::Idle);
+		if (const auto* AtRest = FindPose(EEGAvatarPose::Settlement); AtRest && Idle)
+		{
+			for (const auto& Base : Idle->Tracks)
+			{
+				if (Base.Driver != EEGPartDriver::Main) continue;
+				for (const auto& Section : Base.Materials)
+				{
+					if (Section.Visibility.IsNull()) continue;
+					TestTrue(FString::Printf(TEXT("%s settlement owns visibility of body slot %d"),
+						*Form->GetName(), Section.Slot),
+						AtRest->Tracks.ContainsByPredicate([&](const FEGPartTrack& Part)
+						{
+							return Part.Driver == EEGPartDriver::Main &&
+								   Part.Materials.ContainsByPredicate([&](const FEGMaterialTrack& Slot)
+								   {
+									   return Slot.Slot == Section.Slot && !Slot.Visibility.IsNull();
+								   });
+						}));
+				}
+			}
+		}
+		auto Check = [&](const FEGActionClip& Item, bool bSkill)
+		{
+			const auto* Clip = Item.Montage.LoadSynchronous();
+			if (!TestNotNull(Form->GetName() + TEXT(" montage"), Clip))
+			{
+				return;
+			}
+			++Checked;
+			float Finish = -1.f, Release = -1.f;
+			int32 Count = 0;
+			for (const auto& Event : Clip->Notifies)
+			{
+				const auto* Signal = Cast<UAnimNotify_EGGameplayEvent>(Event.Notify);
+				if (!Signal) continue;
+				if (Signal->EventTag == EGTags::EventAnimFinish)
+				{
+					Finish = Event.GetTime();
+					++Count;
+				}
+				if (Signal->EventTag == EGTags::EventAnimLaunch || Signal->EventTag == EGTags::EventAnimHit)
+				{
+					Release = Event.GetTime();
+				}
+			}
+			TestTrue(Clip->GetName() + TEXT(" exactly one finish after release"), Count == 1 && Release >= 0.f &&
+					 Finish > Release && Finish <= Clip->GetPlayLength());
+			TestEqual(Clip->GetName() + TEXT(" tagged window"), Policy::ActiveWindow(*Clip, Item), Finish, .001f);
+			FEGActionClip Override = Item;
+			Override.ActiveWindowSeconds = .4f;
+			TestEqual(TEXT("Explicit override"), Policy::ActiveWindow(*Clip, Override), .4f);
+			if (bSkill)
+			{
+				const float Speed = Policy::BoundedRate(FMath::Clamp(Profile.UltimatePlaybackRate,
+					Finish / 3.16f, Finish / 1.8f), Item, true, false);
+				const float Duration = FMath::Max(1.8f, Finish / Speed);
+				TestTrue(Clip->GetName() + TEXT(" ultimate window"), Duration >= 1.8f && Duration <= 3.2f && Speed <= 1.45f);
+				AddInfo(FString::Printf(TEXT("%s launch %.3f finish %.3f rate %.2f gate %.3f"), *Clip->GetName(), Release, Finish, Speed, Duration));
+			}
+		};
+		for (const auto& Entry : Profile.AttackSequence) Check(Entry, false);
+		if (Profile.UltimateSequence.IsEmpty())
+		{
+			FEGActionClip Single;
+			Single.Montage = Profile.SkillMontage;
+			Check(Single, true);
+		}
+		for (const auto& Entry : Profile.UltimateSequence) Check(Entry, true);
+	}
+	TestTrue(TEXT("All playable forms and rotations"), Heroes >= 12 && Checked >= 60);
+	return !HasAnyErrors();
+}
 
 DEFINE_LATENT_AUTOMATION_COMMAND_TWO_PARAMETER(FEGAnimatedTick, TSharedPtr<FAnimatedAction>, Run, FAutomationTestBase*,
 											   Test);

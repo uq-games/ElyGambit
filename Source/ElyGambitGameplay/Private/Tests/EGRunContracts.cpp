@@ -41,7 +41,7 @@ bool FEGProgressionContract::RunTest(const FString&)
 		TestTrue(TEXT("Same physical starter across rounds"), E.Unit(Originals[0].Id) == OriginalAvatar);
 		if (!Row->bOfferSignet && !Row->bOfferRoute)
 		{
-			TestTrue(TEXT("No reward between ordinary stages"), D.CanTrade());
+			TestTrue(TEXT("No reward between ordinary stages"), D.CanEditBoard());
 			continue;
 		}
 		auto Current = F.Rewards->Offer();
@@ -208,18 +208,20 @@ bool FEGClockContract::RunTest(const FString&)
 	}
 	D.OnOpeningRequested.Remove(Handle);
 	D.Tick(120.f);
-	TestTrue(TEXT("Intro does not spend preparation time"), D.Phase() == EEGRunPhase::Opening && !D.CanTrade());
+	TestTrue(TEXT("Intro does not spend preparation time"), D.Phase() == EEGRunPhase::Opening && !D.CanEditBoard());
 	TestFalse(TEXT("Wrong run token"), D.FinishOpening(FGuid::NewGuid()));
 	TestTrue(TEXT("Consume correct token"), D.FinishOpening(Token));
 	TestFalse(TEXT("No double start"), D.FinishOpening(Token));
 	const auto& Rules = EGGameData::Balance();
-	D.Tick(Rules.PreparationRealSeconds + 1.f);
-	TestTrue(TEXT("Empty board recovers after timeout"), D.CanTrade());
 	if (!TestTrue(TEXT("Deploy starter"), F.Deploy(F.Economy->Party().Records[0].Id, {3, 0})))
 	{
 		return false;
 	}
-	D.Tick(Rules.PreparationRealSeconds + .1f);
+	for (int32 Index = 1; Index <= UEGRunDataAsset::StageCount; ++Index)
+	{
+		TestEqual(TEXT("Campaign preparation duration"), F.Campaign->Stage(Index)->PreparationSeconds, 90);
+	}
+	D.Tick(F.Campaign->Stage(1)->PreparationSeconds + .1f);
 	TestTrue(TEXT("Timeout starts ready party"), F.Battle->Running());
 	const float OriginalRate = F.World->GetWorldSettings()->TimeDilation;
 	D.Tick(F.Campaign->Stage(1)->Seconds + .01f);
@@ -228,7 +230,10 @@ bool FEGClockContract::RunTest(const FString&)
 	TestTrue(TEXT("Overtime settlement"), D.Phase() == EEGRunPhase::Settlement);
 	TestEqual(TEXT("Restore time dilation"), F.World->GetWorldSettings()->TimeDilation, OriginalRate);
 	D.Tick(Rules.SettlementRealSeconds + .01f);
-	TestTrue(TEXT("Automatic next stage"), D.CanTrade() && D.Stage() == 2);
+	TestTrue(TEXT("Recovery is separate from the four beats"), D.Phase() == EEGRunPhase::Settlement &&
+			 !D.Settlement().bFinalElimination && D.SettlementElapsed() >= Rules.SettlementRealSeconds);
+	D.Tick(Rules.CombatResolveHoldSeconds);
+	TestTrue(TEXT("Automatic next stage"), D.CanEditBoard() && D.Stage() == 2);
 	FEGRunPhaseClock Clock;
 	Clock.Reset(EEGRunPhase::Combat, *F.Campaign->Stage(7), Rules);
 	TestFalse(TEXT("Boss does not expire"), Clock.Advance(500.f));
@@ -278,6 +283,122 @@ bool FEGEncounterContract::RunTest(const FString&)
 	TestTrue(TEXT("New identity, no stale grants"),
 			 F.Director->RunId() != Previous && F.Economy->Party().HandCount() == 2 &&
 				 F.Rewards->Read().Acquired.IsEmpty() && F.Director->Results().IsEmpty());
+	return true;
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGEmptyDefeatTest, "ElyGambit.Contract.Run.EmptyDefeat",
+								 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FEGEmptyDefeatTest::RunTest(const FString&)
+{
+	for (bool bTimeout : {false, true})
+	{
+		FEGContractWorld F;
+		if (!TestTrue(TEXT("Empty world"), F.Init(857, nullptr, false)))
+		{
+			return false;
+		}
+		auto& D = *F.Director;
+		if (!TestTrue(TEXT("Empty opening"), D.BeginRun(*F.Campaign, 857, true) && D.CanEditBoard() &&
+												 F.Economy->Party().Count(EEGLocation::Board) == 0))
+		{
+			return false;
+		}
+		int32 Events = 0;
+		FGuid Observed;
+		const auto Handle = D.OnEmptyBoardForfeit.AddLambda(
+			[&](FGuid Id)
+			{
+				++Events;
+				Observed = Id;
+			});
+		const int32 Gold = F.Economy->Wallet().Gold;
+		const auto* Row = F.Campaign->Stage(1);
+		const int32 Before = D.Corruption();
+		if (bTimeout)
+		{
+			D.Tick(EGGameData::Balance().PreparationRealSeconds + .01f);
+		}
+		else
+		{
+			TestTrue(TEXT("Manual empty start"), D.BeginCombat());
+		}
+		D.OnEmptyBoardForfeit.Remove(Handle);
+		const auto Receipt = D.Settlement();
+		TestTrue(TEXT("Single explicit defeat"), Events == 1 && Observed.IsValid() && Receipt.RoundId == Observed &&
+													 F.Battle->RoundId() == Observed && !F.Battle->Running() &&
+													 Receipt.bEmptyBoard && !Receipt.bWon && Receipt.Stage == 1 &&
+													 D.Phase() == EEGRunPhase::Settlement && !D.CanEditBoard());
+		TestFalse(TEXT("Foreign round rejected"), D.FinishSettlement(FGuid::NewGuid()));
+		D.Tick(EGGameData::Balance().SettlementRealSeconds + .01f);
+		TestTrue(TEXT("Empty loss held without a fabricated final blow"),
+				 D.Phase() == EEGRunPhase::Settlement && !Receipt.bFinalElimination && D.Results().IsEmpty() &&
+				 D.Corruption() == Before && D.ProjectedCorruption() == Before + Row->CorruptionDelta);
+		D.Tick(EGGameData::Balance().CombatResolveHoldSeconds);
+		TestTrue(TEXT("Advance, no reset"), D.CanEditBoard() && D.Stage() == 2 && D.Results().Num() == 1);
+		TestEqual(TEXT("Loss corruption"), D.Corruption(), Before + Row->CorruptionDelta);
+		TestEqual(TEXT("Income paid"), F.Economy->Wallet().Gold, Gold + Row->Income);
+		TestFalse(TEXT("No second payout"), D.FinishSettlement(Observed));
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGEmptyCheckpointTest, "ElyGambit.Contract.Run.EmptyCheckpoint",
+								 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FEGEmptyCheckpointTest::RunTest(const FString&)
+{
+	FEGContractWorld F;
+	if (!TestTrue(TEXT("Initial deployment"), F.Opening()))
+	{
+		return false;
+	}
+	auto& D = *F.Director;
+	auto& E = *F.Economy;
+	for (int32 Stage = 1; Stage <= 5; ++Stage)
+	{
+		if (!TestTrue(TEXT("Advance"), F.ResolveRound(true)))
+		{
+			return false;
+		}
+		if (D.Phase() == EEGRunPhase::Reward)
+		{
+			const auto Offer = F.Rewards->Offer();
+			if (!TestTrue(TEXT("Select signet"), !Offer.Ids.IsEmpty() && D.Choose(Offer.Ids[0], Offer.Revision)))
+			{
+				return false;
+			}
+		}
+	}
+	const auto Roster = E.Party().Records;
+	for (const auto& Entry : Roster)
+	{
+		if (Entry.IsDeployed())
+		{
+			TestTrue(TEXT("Empty the board"),
+					 E.Execute(E.NewOrder(EEGOrder::Withdraw, Entry.Id)) == EEGOrderResult::Success);
+		}
+	}
+	if (!TestTrue(TEXT("Empty sixth round still offers routes"),
+				  D.Stage() == 6 && D.BeginCombat() && D.Settlement().bEmptyBoard &&
+					  D.FinishSettlement(D.Settlement().RoundId) && F.Rewards->Offer().bRoutes))
+	{
+		return false;
+	}
+	for (FName Route : {FName(TEXT("Unity")), FName(TEXT("Story"))})
+	{
+		const auto Revision = F.Rewards->Offer().Revision;
+		TestFalse(TEXT("No fusion without deployed material"), D.Choose(TEXT("OriginFlower"), Revision));
+		if (!TestTrue(TEXT("Other routes remain available"), D.Choose(Route, Revision) && D.Stage() == 7) ||
+			!TestTrue(TEXT("Empty boss loss"), D.BeginCombat() && D.Settlement().bEmptyBoard &&
+												   D.FinishSettlement(D.Settlement().RoundId) && !D.Won()) ||
+			!TestTrue(TEXT("Can restore empty sixth stage"), D.CanRetryFinal() && D.RetryFinal()))
+		{
+			return false;
+		}
+	}
+	TestTrue(TEXT("Retry restores authentic empty checkpoint"),
+			 D.Stage() == 6 && D.Results().Num() == 6 && D.Results().Last().bEmptyBoard && E.BoardUnits().IsEmpty() &&
+				 F.Rewards->Offer().bRoutes);
 	return true;
 }
 #endif

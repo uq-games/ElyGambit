@@ -1,0 +1,805 @@
+// Signed contours in the plane of the card. Positive Y points toward the crown.
+// Design = motif, order, orientation (degrees), projected aspect.
+// Motion = variation, expansion, angular velocity, vertical offset in cm.
+float t = saturate(Age);
+float2 p = float2(UV.x-.5, .5-UV.y)*2;
+float aa = clamp(length(float2(ddx(p.x),ddy(p.y)))*.55,.0015,.048);
+float phi = radians(Design.z);
+float2 q = float2(dot(p,float2(cos(phi),sin(phi))),dot(p,float2(-sin(phi),cos(phi))));
+q.y /= max(Design.w,.24);
+float r = max(.0001,length(q));
+float a = atan2(q.y,q.x+.000001);
+float angle = a+Motion.z*t;
+float order = max(2.,Design.y);
+float cell = frac(angle*order/6.2831853+.5)-.5;
+float f = cell * 6.2831853/order;
+float2 sector = r*float2(cos(f),abs(sin(f)));
+float rise = 1.0-pow(1.0-t,3);
+float pulse = sin(3.14159265*t);
+float swell = lerp(1.-Motion.y,1.,rise);
+float flash = exp2(-11.0*abs(t-.23));
+float gate = smoothstep(0.,.054,t)*(1.-smoothstep(.60,1.,t));
+float glint=0.,facet=0.,halo=0.,ink=0.;
+float3 paint=float3(.0,.0,.0);
+float pigment=.0;
+int style = (int)round(Design.x);
+#define EG_EDGE(dist,w) (1.-smoothstep((w)-aa,(w)+aa,abs(dist)))
+#define EG_FILL(dist) (1.-smoothstep(-aa,aa,(dist)))
+#define EG_GLOW(dist,w) exp2(-abs(dist)/(w))
+[branch] if (style==0)
+{
+    // Bow tension: inward tapered petals and two interrupted gold filaments.
+    float radius = (.77-.51*t)*(.80+.2*rise);
+    float halfPetal = .20+.08*pulse;
+    float x=(sector.x-radius)/halfPetal;
+    float wing = max(0.,1.-abs(x))*(.048+.07*pulse)*(.72+.28*x);
+    float d=max(sector.y-wing,abs(x)*halfPetal-halfPetal);
+    float band=abs(r-radius*.92);
+    float notch=smoothstep(.02,.19,abs(sin(angle*order*.5)));
+    glint=EG_EDGE(d,.009)*.9 + EG_EDGE(band,.009)*notch + EG_EDGE(r-radius*1.13,.005)*(.3+.5*cos(3.*a+5.*t));
+    facet=EG_FILL(d)*(.22+.32*step(0.,cell)+.3*max(0.,1.-abs(x)));
+    halo=.46*EG_GLOW(band,.07)+.85*EG_GLOW(r,.21);
+    ink=EG_FILL(d+.005);
+    float2 star=abs(q);
+    glint+=EG_FILL(max(star.x,star.y)-.5*pulse+.035)*EG_GLOW(star.x*star.y,.0028)+EG_GLOW(r,.085);
+}
+else if (style==1)
+{
+    // Split fletching and a thin wake. The point is the solid mesh.
+    float x=abs(q.x), y=q.y;
+    float fin=max(abs(x-.111*(.37-y))-.011,abs(y+.29)-.25);
+    float thread=max(x-(.016+.017*(y+.91)),abs(y+.41)-.497);
+    float bevel=max(abs(x-.11*(.44-y))-.007,abs(y-.08)-.26);
+    glint=EG_FILL(thread)*.95+EG_FILL(fin)*.67+EG_FILL(bevel)*.34;
+    facet=EG_GLOW(thread,.035)*.61+EG_GLOW(bevel,.031)*.27;
+    ink=EG_FILL(max(x-.11*(.91+y),abs(y+.31)-.603))*.58;
+    halo=EG_GLOW(thread,.116)*.52+EG_GLOW(fin,.086)*.28;
+    gate=smoothstep(.0,.012,t)*(1.-smoothstep(.90,1.,t));
+    // The inlaid metal leads the trail. Leave the flower, openwork and dark
+    // stone clear of the hot spine, then give each wake its own contour.
+    int detail=(int)round(Motion.x);
+    float v=-y;
+    if(detail==1)
+    {
+        float leaf=abs(abs(x-.083)-.051*saturate(1.-pow(abs(v-.44)*5.4,2.)));
+        float vein=max(leaf-.009,abs(v-.44)-.182);
+        glint=.78*glint+.49*EG_FILL(vein);
+        facet+=EG_GLOW(vein,.028)*.39;
+        gate*=.30+.70*smoothstep(-.08,.28,v);
+    }
+    else if(detail==2)
+    {
+        // Twin satin ribbons cross behind the heart.
+        float folds=.14*abs(sin(8.5*v-4.*t))*(.74+.22*v);
+        float cord=max(abs(x-folds)-.013,abs(v-.58)-.32);
+        glint=.55*glint+.91*EG_FILL(cord);
+        halo+=EG_GLOW(cord,.054)*.32;
+        gate*=.41+.59*smoothstep(.087,.4,v);
+    }
+    else if(detail==3)
+    {
+        // A broken line of diamonds follows the loose astrolabe.
+        float cutDiamond=abs(frac(v*4.1-2.9*t+.5)-.5)*.47+x*1.34;
+        float d=max(abs(cutDiamond-.148)-.015,abs(v-.552)-.304);
+        glint=.79*glint+.81*EG_FILL(d);
+        halo+=EG_GLOW(d,.043)*.25;
+    }
+    else if(detail==4)
+    {
+        // Broadening bow wave from the tips of the ray.
+        float wave=max(abs(x-.133-.18*v-.038*sin(8.*v-2.*t))-.009,abs(v-.36)-.44);
+        glint=.86*glint+.54*EG_FILL(wave);
+        facet+=.38*EG_GLOW(wave,.032);
+        gate*=.49+.51*smoothstep(.05,.32,v);
+    }
+    else if(detail==5)
+    {
+        // Offset dashes following the camber of a single quill.
+        float toothed=frac(v*6.74+q.x*2.9+.74*t);
+        float stripe=max(max(abs(q.x-.119)-.046,abs(toothed-.5)-.108),abs(v-.46)-.32);
+        glint=.88*glint+.65*EG_FILL(stripe);
+        gate*=.67+.33*smoothstep(.05,.26,v);
+    }
+    if(detail>0) gate*=1.-smoothstep(.62,.984,v+.78*x);
+}
+else if (style==2)
+{
+    // Crystal impact: an asymmetric nova with a second set of narrow splinters.
+    float beam=pow(max(.0,cos(angle*order)),16.);
+    float minor=pow(max(.0,cos(angle*(order+3.)+1.1)),42.);
+    float radius=(.19+.58*beam+.36*minor)*swell;
+    float d=(r-radius);
+    glint=EG_FILL(d)*(.27+beam+minor)*exp2(-3.*r)+EG_GLOW(r,.157);
+    float rim=r-(.2+.56*rise);
+    glint+=EG_EDGE(rim,.008)*(1.-t)*saturate(sin(3.*angle+1.));
+    facet=EG_FILL(d)*(.48+.42*step(0.,cell));
+    ink=EG_GLOW(rim,.08)*.53;
+    halo=EG_GLOW(d,.095)*.37+EG_GLOW(r,.285)*.62;
+}
+else if (style==3)
+{
+    // Bounded magic circle with an open centre. Alternate the bright and shaded cuts.
+    float R=.81*swell;
+    float edge=r-R;
+    float folded=abs(sin(order*.5*angle));
+    float lattice=sector.x-R*.80;
+    float filigree=max(abs(sector.x-R)*.68+sector.y-.052,abs(edge)-.105);
+    float aperture=1.-smoothstep(R*.46,R*.95,r);
+    glint=EG_EDGE(edge,.010)+EG_EDGE(lattice,.006)*.65+EG_EDGE(r-R*.69,.008)*folded;
+    glint+=EG_EDGE(r-R*1.055,.005)*smoothstep(.58,.74,folded)+EG_FILL(filigree);
+    facet=EG_FILL(max(abs(edge+.09)-.066,sector.y-.17))*(.14+.44*folded);
+    ink=EG_EDGE(edge,.046)*.6+aperture*.18;
+    halo=EG_GLOW(edge,.063)*.68;
+    gate=smoothstep(0.,.096,t)*(1.-smoothstep(.75,1.,t));
+}
+else if (style==4)
+{
+    // Dome, rose window, ribs and a projected foot ellipse.
+    float2 j=(q+float2(0.,.21))/max(.16,swell);
+    float R=length(j);
+    float foot=length(j*float2(1.,2.85))-.834;
+    float theta=atan2(j.y,abs(j.x)+.00001);
+    float rib=abs(sin((theta-.08)*order));
+    float petal=R-(.53+.245*pow(1.-rib,.65));
+    float cap=smoothstep(-.025,.02,j.y);
+    float fence=length(j*float2(1.,j.y>0.?1.:2.85))-.83;
+    float gap=1.-smoothstep(.88,.97,rib);
+    glint=EG_EDGE(fence,.009)*.9+EG_EDGE(foot,.008)*(.48+.45*step(0.,-j.y));
+    glint+=cap*EG_EDGE(petal,.007)*gap+EG_EDGE(R-.76,.004)*cap*gap;
+    facet=cap*EG_FILL(fence)*pow(saturate(R*1.18),3.)*(.17+.33*gap);
+    ink=EG_FILL(fence)*.21+EG_GLOW(foot,.082)*.62;
+    halo=EG_GLOW(fence,.082)*.56+EG_GLOW(petal,.025)*cap*.29;
+    gate=smoothstep(0.,.14,t)*(1.-smoothstep(.70,1.,t));
+}
+
+else if (style==5)
+{
+    // Cephalic fins, a curved leading edge and two translucent lobes on the trailing edge.
+    float2 j=q/max(.36,swell);
+    float wave=sin(t*7.4+.41);
+    j.y-=.078*sin(5.5*t);
+    float x=abs(j.x);
+    float tip=pow(saturate(x/.88),1.48);
+    float back=1.0-smoothstep(.10,.89,x);
+    float mid=.039+.18*back+.34*wave*tip+.073*sin(6.*x-2.4*t);
+    float top=mid+(.14+.15*sqrt(saturate(back)))*sqrt(saturate(1.-x/.894));
+    float bottom=mid-(.12+.39*exp2(-5.4*x)+.18*exp2(-abs(x-.46)*8.))*sqrt(saturate(1.-x/.894));
+    float wing=max(max(j.y-top,bottom-j.y),x-.894);
+    float trunk=length(float2(j.x*2.24,(j.y-.039)*.94))-.46;
+    float horn=max(abs(x-.131-.045*sin((j.y-.32)*15.))-(.042-.019*smoothstep(.43,.67,j.y)),
+                   abs(j.y-.492)-.186);
+    float shape=min(min(wing,trunk),horn);
+    float inside=EG_FILL(shape);
+    float h=saturate((.13-j.y)*1.1);
+    float bend=.049*sin(h*6.28+6.4*t)*h+.56*h*h;
+    float tail=max(abs(j.x-bend)-lerp(.052,.009,h),abs(j.y+.38)-.5);
+    float frontLine=abs(j.y-top+.08+.036*sin(x*8.));
+    float freckle=length(float2(frac(x*7.+.19)-.5,frac((j.y-mid+.15*x)*7.+.12)-.5))-.10;
+    float eye=length(float2(x-.178,(j.y-.348)*1.65))-.019;
+    float gill=abs(j.y+.11+x*.36-.19*cos(21.*x));
+    glint=EG_EDGE(shape,.011)+EG_FILL(tail)*.86+EG_FILL(eye);
+    glint+=inside*(EG_EDGE(frontLine,.011)*.72+EG_FILL(freckle)*smoothstep(.14,.39,x)+.84*EG_GLOW(x,.031));
+    facet=inside*(.13+.32*step(mid,j.y)+.29*EG_GLOW(x,.22)+.18*EG_EDGE(gill,.022));
+    ink=inside*(.49+.28*sin((j.y-mid)*29.+7.*x))+.21*EG_FILL(trunk);
+    halo=EG_GLOW(shape,.038)*.41+EG_GLOW(tail,.054)*.44;
+}
+else if (style==6)
+{
+    // Short, tapering crescents drawn toward the fist. Interrupted counterstroke.
+    float2 j=q/max(.28,swell);
+    float run=saturate((j.x+.92)*.58);
+    float circle=length(float2(j.x*.72,j.y+.42))-.87;
+    float slice=abs(circle)-.134*pow(run,.6)*(1.-smoothstep(.68,.84,j.x));
+    float seam=circle-.25*run+.12;
+    float gateX=smoothstep(-.90,-.43,j.x)*(1.-smoothstep(.75,.91,j.x));
+    float heel=length(j-float2(.62,.17));
+    glint=(EG_EDGE(slice,.012)+EG_EDGE(seam,.009)+EG_FILL(slice)*run*.60)*gateX;
+    glint+=EG_GLOW(heel,.08);
+    facet=EG_FILL(slice)*gateX*(.43+.47*step(0.,circle));
+    ink=EG_GLOW(circle,.2)*gateX;
+    halo=EG_GLOW(slice,.056)*gateX*.62+EG_GLOW(heel,.25);
+}
+else if (style==7)
+{
+    // A spreading fan of pinions, each with a sharp quill and separated vanes.
+    float2 j=(q+float2(0.,.071))/max(.24,swell);
+    j.x=abs(j.x);
+    float theta=atan2(j.y,j.x+.00001);
+    float index=clamp(floor((theta+.28)*order*.65),0.,order-1.);
+    float axis=(index+.5)/(.65*order)-.28;
+    float2 local=float2(dot(j,float2(cos(axis),sin(axis))), dot(j,float2(-sin(axis),cos(axis))));
+    float reach=.84+.21*cos(axis*1.84-1.2)-.022*index;
+    float v=local.x/reach;
+    float u=local.y-.044*sin(v*5.);
+    float tr=smoothstep(.04,.38,v)*(1.-smoothstep(.47,1.,v));
+    float barbs=smoothstep(.25,.34,sin(55.*v-abs(u)*42.));
+    float d=max(abs(u)-(.052+.027*barbs)*tr,abs(v-.55)-.45);
+    glint=EG_EDGE(d,.006)*.77+EG_GLOW(u,.012)*tr+EG_GLOW(length(j),.091);
+    facet=EG_FILL(d)*(.37+.35*step(0.,u)+.19*barbs);
+    ink=EG_FILL(d)*.94;
+    halo=EG_GLOW(d,.042)*.59+EG_GLOW(length(j),.26)*.47;
+    // Leave a slit between the first quills so the lean and the raised fists stay legible.
+    gate*=lerp(.08,1.,smoothstep(.052,.257,j.x+.29*max(0.,j.y)));
+}
+else if (style==8)
+{
+    // Uneven magma plates, radial cracks and a chipped pressure rim.
+    float front=.86*swell;
+    float jitter=sin(5.*a)*.012+sin(13.*a)*.016+sin(31.*a)*.009;
+    float fissure=abs(sector.y+sin(27.*r)*.014+sin(49.*r)*.011);
+    float vein=min(fissure,abs(fissure-.28*r+.07*sin(17.*r)));
+    float rim=r-front-jitter;
+    if(Motion.x>2.)
+    {
+        float current=.061*sin(angle*5.+6.*t)+.034*cos(angle*13.-8.*t);
+        rim+=current;
+        float eddy=r+.074*cos(7.*a+4.*r+7.*t)-.44*swell;
+        float vacuole=length(float2(sector.x-.58*swell,sector.y-.081))-.072-.041*sin(angle*5.+8.*t);
+        vein=min(abs(vacuole),min(abs(eddy),abs(rim+.16+.049*cos(angle*5.))));
+    }
+    float mask=EG_FILL(rim)*(1.-smoothstep(.18,.84,r))*(.48+.52*pulse);
+    float chips=smoothstep(-.4,.68,sin(6.*angle)+sin(angle*19.));
+    glint=EG_EDGE(vein,.009)*mask+EG_EDGE(rim,.013)*(.52+.48*chips)+EG_GLOW(r,.13);
+    facet=mask*EG_GLOW(vein,.055)+EG_EDGE(rim+.08,.017)*chips;
+    ink=mask*.51+EG_GLOW(rim,.098)*.84;
+    halo=EG_GLOW(vein,.062)*mask+.63*EG_GLOW(rim,.048)+flash*EG_GLOW(r,.32);
+    if(Motion.x<0.) gate*=.11+.89*smoothstep(.07,.31,r);
+    // The bioluminescent front contracts around its cell walls. Keep the
+    // central socket readable after contact, especially under a second bolt.
+    if(Motion.x>2.) gate*=lerp(1.,.17+.83*smoothstep(.14,.43,r),smoothstep(.025,.15,t));
+}
+else if (style==9)
+{
+    // Alternating lengths and a brass pressure wave over a white-hot muzzle.
+    float spokes=pow(saturate(.5+.5*cos(angle*order)),18.);
+    float blade=pow(saturate(.5+.5*cos(angle*order*.5)),24.);
+    float radius=(.21+(.30*spokes+.43*blade)*(.77+.21*sin(6.*a)))*swell;
+    float d=r-radius;
+    float ring=r-.76*rise;
+    float star=max(abs(q.x*q.y)-.009, r-.83*swell);
+    glint=EG_FILL(d)*(.53+blade+spokes)+EG_FILL(star)*.52+EG_GLOW(r,.17);
+    glint+=EG_EDGE(ring,.014)*(1.-t);
+    facet=EG_FILL(d)*.83+EG_EDGE(ring-.057,.007);
+    ink=.74*EG_GLOW(d,.11);
+    halo=EG_GLOW(r,.25)+EG_GLOW(ring,.092)*.48;
+    if(Motion.x<0.)
+    {
+        gate*=.037+.963*smoothstep(.183,.361,r);
+        glint+=.86*EG_EDGE(ring+.103,.019)*step(.42,frac(angle*order*.15915));
+    }
+}
+else if (style==10)
+{
+    // The serpent traces an S with a diamond-shaped head, an eye and a bright split tongue.
+    float2 j=q/max(.38,swell);
+    float y=j.y;
+    float bend=.41*sin((y+.07)*4.96+Motion.x+1.45*t);
+    float u=j.x-bend*(1.-smoothstep(.16,.59,y));
+    float spine=max(abs(u)-(.073+.055*sin(3.4*y+2.)),abs(y+.12)-.66);
+    float jaw=abs(j.x)*1.32+abs(j.y-.54)-.24;
+    float eye=length(float2(abs(j.x)-.079,(y-.54)*1.8))-.033;
+    float tongue=max(abs(abs(j.x)-.41*(y-.75))-.012,abs(y-.81)-.075);
+    float d=min(spine,jaw);
+    float scales=smoothstep(.03,.42,cos(y*53.+abs(u)*19.));
+    glint=EG_EDGE(d,.01)*.97+EG_FILL(eye)+EG_FILL(tongue)+EG_GLOW(u,.022)*EG_FILL(spine)*.55;
+    facet=EG_FILL(d)*(.23+.21*scales+.16*step(0.,u));
+    ink=EG_FILL(d)*.76;
+    halo=.71*EG_GLOW(d,.076)+EG_GLOW(jaw,.16)*.42;
+    if(Motion.x>2.)
+    {
+        // Two strands exchange depth as they retreat towards the top of the coil.
+        float c=6.8*y+4.85*t;
+        float radius=.56-.14*y;
+        float side=abs(j.x)-radius*abs(cos(c));
+        float tooth=abs(frac(y*12.-t*4.)-.5);
+        float bridge=max(abs(j.x)-radius*abs(cos(c)),tooth*.17-.006);
+        float phase=.5+.5*sign(j.x)*sin(c);
+        float joint=max(abs(side)*.74+tooth*.098-.037,abs(y)-.79);
+        glint=EG_EDGE(side,.013)*(.44+.53*phase)+EG_FILL(joint)*.87+EG_FILL(bridge)*.44;
+        facet=EG_EDGE(side,.048)*(.26+.5*phase);
+        ink=EG_GLOW(side,.057)*.88;
+        halo=EG_GLOW(side,.139)*.67;
+        gate*=smoothstep(-.78,-.49,y)*(1.-smoothstep(.41,.82,y));
+    }
+}
+else if (style==11)
+{
+    // Branching discharge to a sharp ground contact. Discontinuous flash on an eight-step clock.
+    float y=q.y+.48;
+    float b=floor(t*8.);
+    float seed=b*4.+Motion.x;
+    float tooth=abs(frac(y*6.7+seed*.31)-.5)-.25;
+    float hand=Motion.x>8.5 ? -1. : 1.;
+    float separate=Motion.x>7. ? (Motion.x>8.5 ? 1. : smoothstep(.03,.153,t)) : 0.;
+    float main=q.x-(tooth*.26+.142*sin(9.4*y+seed))*(.4+y*.57);
+    // The two conductors strike at the centre, then travel along opposite
+    // sides. Their upper forks join as the brighter centre yields to the target.
+    float forkShift=hand*separate*(.295+.075*cos(5.*y+6.*t))*(1.-smoothstep(.28,1.2,y));
+    main-=forkShift;
+    float side=abs(q.x)-(.31-.18*y+sin(y*9.+b)*.085+tooth*.21);
+    float h=smoothstep(-.05,.09,y)*(1.-smoothstep(1.,1.37,y));
+    float branchMask=smoothstep(.06,.16,y)*(1.-smoothstep(.38,.92,y));
+    float hit=length(float2(q.x-forkShift,y*1.54));
+    glint=EG_EDGE(main,.019)*h+EG_EDGE(side,.009)*branchMask+EG_GLOW(hit,.11);
+    facet=EG_EDGE(main,.05)*h*.62+EG_EDGE(side,.026)*branchMask*.68;
+    ink=EG_GLOW(main,.071)*h+EG_GLOW(side,.04)*branchMask;
+    halo=EG_GLOW(main,.12)*h*.83+EG_GLOW(hit,.22)*.9;
+    if(Motion.x>0.)
+    {
+        float mid=.12+.33*y;
+        float fork=abs(q.x)-(.47-.41*y+.11*sin(17.*y+seed)+.18*tooth);
+        float branch=abs(q.x)-mid+.083*sin(24.*y+b)+.076*tooth;
+        float lobe=min(abs(branch),abs(fork));
+        glint+=EG_EDGE(lobe,.007)*branchMask;
+        halo+=EG_GLOW(lobe,.072)*.64*branchMask;
+    }
+    float openingMask=smoothstep(.11,.32,abs(q.x))+.9*smoothstep(.45,1.,y);
+    gate*=lerp(1.,.065+.935*saturate(openingMask),separate);
+    gate*=.74+.26*cos(seed*2.);
+    if(Motion.x>7.)
+    {
+        // One short return stroke per fork. The two teeth discharge
+        // against the target before the outer leaders peel away.
+        float jag=.034*sin(46.*y+seed)+.009*sin(72.*y+b);
+        float gap=hand*(.043+.24*y+.025*cos(16.*y+3.*t));
+        float pin=q.x-gap-jag;
+        float width=.013+.009*(1.-smoothstep(.12,.43,y));
+        float endpoint=smoothstep(-.035,.05,y)*(1.-smoothstep(.29,.45,y));
+        float toothLight=endpoint*EG_EDGE(pin,width);
+        glint+=toothLight;
+        facet+=.40*EG_GLOW(pin,.034)*endpoint;
+        gate=max(gate,toothLight*smoothstep(.0,.06,t)*(1.-smoothstep(.43,.78,t)));
+    }
+}
+else if (style==12)
+{
+    // Intersecting elliptic orbits, travelling nodes and the central morning star.
+    float R=.78*swell;
+    float2 axis=float2(cos(angle),sin(angle))*r;
+    float rail=length(float2(axis.x,axis.y*2.84))-R;
+    float orbit=length(float2(axis.y,axis.x*1.91))-R*.86;
+    float h=sin(t*5.71+Motion.x);
+    float2 orbitNode=R*float2(cos(t*5.71+Motion.x),h/2.84);
+    float node=min(length(axis-orbitNode),length(axis+orbitNode));
+    float cross=max(abs(q.x*q.y)-.0035,r-.32);
+    glint=.64*EG_EDGE(rail,.009)+.79*EG_EDGE(orbit,.009)+EG_GLOW(node,.032)+EG_FILL(cross)*pulse;
+    facet=EG_FILL(node-.033)+EG_GLOW(rail,.061)*.29;
+    ink=EG_EDGE(orbit,.028)*.53+EG_GLOW(r,.27)*.36;
+    halo=EG_GLOW(node,.1)+EG_GLOW(orbit,.055)*.42+EG_GLOW(r,.18)*.67;
+}
+
+else if (style==13)
+{
+    // The igniter has one compact core and two fine trailing flare edges.
+    float x=abs(q.x), y=q.y;
+    float heavy=Motion.x;
+    float shaft=max(x-(.019+.013*heavy)*(1.+.79*y),abs(y+.46)-.476);
+    float slit=max(abs(x-(.065+.035*heavy)*(1.03+y))-.008,abs(y+.33)-.39);
+    float glow=length(float2(x*5.7,y+.29));
+    float cutoff=max(.1,1.-smoothstep(.06,.43,y));
+    glint=EG_FILL(shaft)+EG_FILL(slit)*.54+EG_GLOW(glow,.186)*.61;
+    facet=EG_GLOW(shaft,.044)*.77+EG_GLOW(slit,.019)*.24;
+    ink=EG_GLOW(shaft,.054);
+    halo=(EG_GLOW(glow,.46)*.67+EG_GLOW(shaft,.091)*.37)*cutoff;
+    gate=smoothstep(.0,.009,t)*(1.-smoothstep(.83,1.,t));
+    // A heavy clockwork chamber vents in two steps, while the
+    // rapid gun leaves a single tracer along the bore.
+    if(heavy>.95)
+    {
+        float nozzle=abs(q.x)-.116;
+        float pressure=length(float2(nozzle*1.68,(y+.554)*.63))-.125;
+        glint=.78*glint+.68*EG_EDGE(pressure,.014);
+        halo+=.46*EG_GLOW(pressure,.066);
+        gate*=1.-smoothstep(.6,.96,-y+.59*x);
+    }
+    else if(heavy>.8)
+    {
+        float lick=max(abs(q.x-.085*sin(9.*y+8.*t))-.044,abs(y+.45)-.38);
+        facet+=EG_FILL(lick)*.38;
+        halo+=EG_GLOW(lick,.11)*.23;
+        gate*=1.-smoothstep(.59,.99,-y+.44*x);
+    }
+    else if(heavy<.2)
+    {
+        gate*=1.-smoothstep(.65,.98,-y+.73*x);
+    }
+}
+else if (style==14)
+{
+    // Ratchet with chamfered teeth, deep slots, brass bevels and an eccentric inner escapement.
+    float R=.76*swell;
+    float rim=r-R;
+    float tooth=max(abs(sector.x-R)-.086,sector.y+.32*(sector.x-R)-.081);
+    float d=min(tooth,abs(rim+.045)-.057);
+    float stud=length(float2(sector.x-(R-.047),sector.y))-.023;
+    float idx=frac((a-1.65*t)*12./6.283185+.5)-.5;
+    float notch=max(abs(idx)-.36,abs(r-R*.75)-.021);
+    float sweep=pow(saturate(.5+.5*cos(a*3.+5.3*t)),3.);
+    glint=EG_EDGE(d,.007)*(.5+.5*sweep)+EG_EDGE(r-R+.118,.007)+EG_FILL(stud);
+    glint+=EG_EDGE(notch,.006)*sweep+EG_EDGE(r-R-.108,.006)*smoothstep(.21,.33,abs(cell));
+    facet=EG_FILL(d)*(.23+.28*step(0.,cell)+.31*sweep)+EG_FILL(notch)*.50;
+    ink=.93*EG_FILL(d)+EG_FILL(notch);
+    halo=EG_GLOW(d,.06)*(.42+.46*sweep);
+}
+else if (style==15)
+{
+    // Broad, broken muzzle wave. Pressure travels out from the bore and evaporates.
+    float rim=r-.83*swell;
+    float slots=smoothstep(.09,.39,abs(cell));
+    float spinA=angle*.5*order;
+    float wave=r-(.41+.37*rise+.052*cos(spinA));
+    float gateA=saturate(.28+.72*sin(spinA+1.));
+    glint=EG_EDGE(rim,.019)*(.36+.64*gateA)+EG_EDGE(wave+.107,.011)*slots;
+    glint+=EG_EDGE(wave,.027)*gateA*(1.-t);
+    facet=EG_FILL(abs(wave)-.064)*.59*slots;
+    ink=EG_GLOW(rim,.087)*.56;
+    halo=EG_GLOW(wave,.053)*.71+flash*EG_GLOW(r,.214);
+}
+else if (style==16)
+{
+    // Four translucent butterfly wings. Keep a slit over the figure, light up the veins from within.
+    float2 h=float2(abs(q.x),q.y)/max(.22,swell);
+    float flap=1.-.16*sin(t*8.6+Motion.x)*pulse;
+    h.x/=flap;
+    h.y-=.115*pulse;
+    float reach=length(h);
+    float heading=atan2(h.y,h.x+.0001);
+    float upper=saturate(1.-abs(heading-.55)*1.63);
+    float lower=saturate(1.-abs(heading+.69)*1.33);
+    float outer=max(.97*pow(upper,.49),.67*pow(lower,.58));
+    float track=heading*order+.7+reach*2.4;
+    float vein=abs(frac(track*.35)-.5)*reach;
+    float comb=.054*sin(track*2.2);
+    float edge=reach-outer*(.94+comb);
+    float mask=smoothstep(.07,.19,h.x)*EG_FILL(edge);
+    float bead=length(float2((edge+.113)*.93,vein*1.04))-.036;
+    glint=(EG_EDGE(edge,.010)+.73*EG_EDGE(edge+.040,.005))*smoothstep(.14,.36,reach);
+    glint+=mask*(.56*EG_EDGE(vein,.008)+EG_FILL(bead));
+    float fill=.27+.42*step(0.,sin(track*2.2))+.27*exp2(edge*4.);
+    facet=mask*fill;
+    ink=.59*mask;
+    halo=EG_GLOW(edge,.043)*.71*smoothstep(.17,.41,reach)+.44*EG_GLOW(reach-.19,.106);
+}
+else if (style==17)
+{
+    // The point of the descending blade meets the target before the transverse flare opens.
+    float fall=1.-smoothstep(.03,.32,t);
+    float x=abs(q.x), y=q.y-.63*fall;
+    float blade=max(abs(y-.055)*.129+x-.092,abs(y-.055)-.762);
+    float pommel=max(abs(y-.77)-.116,abs(x)-.025);
+    float bar=max(abs(y-.377)*1.37+x*.165-.062,abs(x)-.336);
+    float flare=length(float2(x*2.36,y+.63));
+    float chord=max(abs(x-.184*rise)-.006,abs(y-.29)-.49);
+    float cut=min(min(blade,bar),pommel);
+    glint=EG_EDGE(cut,.008)+EG_FILL(cut)*.56+EG_GLOW(flare,.087)+EG_FILL(chord)*(1.-t);
+    facet=EG_FILL(cut)*(.32+.65*step(0.,q.x));
+    ink=EG_EDGE(blade,.04)*.6;
+    halo=EG_GLOW(cut,.069)*.64+EG_GLOW(flare,.27)*.85;
+}
+else if (style==18)
+{
+    // Cat paw, lobed heel and separate toes framed by the tips of a pair of crescents.
+    float2 h=float2(abs(q.x),q.y)/max(.18,swell);
+    float2 toe=float2((h.x-.171)+.15*(h.y-.39),(h.y-.39)*.78);
+    float2 ear=float2((h.x-.472)+.51*(h.y-.16),(h.y-.16)*.69);
+    float pads=min(length(toe)-.128,length(ear)-.112);
+    float sole=length(float2(h.x,h.y+.18+.144*h.x))-.33;
+    sole=min(sole,length(h-float2(.203,-.348))-.203);
+    float paw=min(sole,pads);
+    float goldEdge=abs(r-.728*swell)-.025;
+    float cut=smoothstep(.27,.63,h.x)*(.63+.37*cos(3.*angle));
+    float crease=abs(h.x-.48*h.y-.12);
+    glint=EG_EDGE(paw,.019)+EG_FILL(paw)*(.17+.71*EG_GLOW(crease,.041));
+    glint+=EG_FILL(goldEdge)*cut;
+    facet=EG_FILL(paw)*(.47+.39*step(0.,h.y+h.x-.05));
+    ink=EG_FILL(paw)*.86;
+    halo=EG_GLOW(paw,.103)*.76+EG_GLOW(goldEdge,.033)*cut;
+}
+else if (style==19)
+{
+    // Coin spinning on edge, star-shaped punch and raised knurled rim.
+    float amount=lerp(1.,.13+.87*abs(cos(9.7*t)),saturate(Motion.x));
+    float2 h=q/max(.24,swell);
+    h.x/=amount;
+    float rim=length(h)-.65;
+    float mark=abs(h.x*h.y)*3.-.091;
+    float cut=max(mark,length(h)-.43);
+    float gap=smoothstep(.15,.25,abs(cell));
+    float sweep=abs(dot(h,float2(.8,.45))-.67+1.66*frac(t*1.28));
+    glint=EG_EDGE(rim,.014)+EG_EDGE(rim+.116,.010)+EG_EDGE(cut,.016);
+    glint+=EG_FILL(rim)*EG_GLOW(sweep,.061)*.94;
+    facet=EG_FILL(rim)*(.24+.17*step(0.,h.y)+EG_EDGE(rim+.05,.032)*gap*.54)+EG_FILL(cut)*.49;
+    ink=.74*EG_FILL(rim);
+    halo=EG_GLOW(rim,.075)*.59+EG_GLOW(cut,.033)*.35;
+}
+else if (style==20)
+{
+    // Three branches of a stave, punched rests and notes advancing against the current.
+    float R=.746*swell;
+    float phase=a*2.+t*4.+Motion.x;
+    float delta=r-R+.087*sin(phase);
+    float rail=abs(delta+.088)-.084;
+    float bow=.59+.41*sin(phase-1.55);
+    float head=length(float2(delta+.09,cell*r*.48))-.042;
+    float stick=max(abs(cell*r*.59+.052)-.009,abs(delta)-.098);
+    glint=(.76*EG_EDGE(rail,.008)+.72*EG_EDGE(delta+.09,.006))*bow;
+    glint+=EG_FILL(head)+EG_FILL(stick);
+    // Notes stay recognizable. Open the stave opposite its moving leading edge.
+    float phrase = smoothstep(-.55,.62,cos(a+1.7*t+Motion.x));
+    glint *= .22+.78*phrase;
+    facet=EG_EDGE(rail,.035)*bow*.41+EG_EDGE(head,.013);
+    ink=EG_GLOW(delta+.09,.108)*.36;
+    halo=EG_GLOW(head,.045)*.35+EG_GLOW(rail,.059)*bow*.29;
+    facet *= .34+.66*phrase;
+    ink *= phrase;
+}
+else if (style==21)
+{
+    // Curved wash with irregular pigment edges and split bristle marks.
+    float2 h=q/max(.19,swell);
+    float l=atan2(h.y,h.x+.0001)+Motion.z*t;
+    float pressure=.5+.5*sin(2.*l+.7);
+    float grain=sin(9.*l+.21*sin(20.*l))*.51+.33*cos(23.*l+4.7*t)+.13*sin(31.*l);
+    float edge=length(h)-.649-.048*sin(4.*l)-.026*grain;
+    float spline=abs(edge)-(.114+.066*grain)*(.32+.75*pressure);
+    float gaps=smoothstep(.05,.43,abs(sin(l+Motion.x)));
+    float scrape=abs(frac((edge+grain*.013)*21.)-.52);
+    glint=(.61*EG_EDGE(spline,.011)+.37*EG_FILL(spline)*EG_EDGE(scrape,.09))*gaps;
+    facet=EG_FILL(spline)*(.38+.37*pressure+.19*grain)*gaps;
+    ink=EG_FILL(spline)*.9*gaps;
+    halo=EG_GLOW(spline,.065)*.58*gaps;
+}
+else if (style==22)
+{
+    // Five pointed meteor cut into translucent panes. Leave a hollow inner star.
+    float R=.79*swell;
+    float u=abs(cell)*2.;
+    float edge=r-R*(.94-.48*u);
+    float pane=EG_FILL(edge)*(1.-EG_FILL(edge+.174*swell));
+    float inner=r-.71*R*(.94-.48*u);
+    float gleam=cos(f*order+2.3*t);
+    glint=EG_EDGE(edge,.014)+EG_EDGE(inner,.009)*.82+EG_EDGE(cell,.018)*pane;
+    facet=pane*(.42+.43*step(.0,cell));
+    ink=EG_FILL(edge)*(.16+.16*gleam);
+    halo=EG_GLOW(edge,.085)*.66+EG_GLOW(inner,.053)*.4;
+}
+else if (style==23)
+{
+    // Quick-draw. A needle of white crosses the screen, leaving two broken cherry-red afterimages.
+    float x=q.x;
+    float tip=-.96+2.*smoothstep(0.,.24,t);
+    float y=q.y-.16*x*x+.066;
+    float width=.037*(.54+.46*cos(x*3.14))*max(.27,1.-t);
+    float edge=abs(y)-width;
+    float mask=(1.-smoothstep(.61,.96,abs(x)))*(1.-smoothstep(tip-.04,tip+.05,x));
+    float thin=abs(y+.081+.064*x);
+    float echo=abs(y-.13+.064*x);
+    float wave=EG_GLOW(length(float2((x-tip)*.5,y)),.093);
+    glint=EG_FILL(edge)*mask+wave+EG_EDGE(thin,.006)*mask*(1.-smoothstep(.0,.28,x*x));
+    facet=EG_EDGE(edge,.036)*mask*(.61+.26*step(0.,x));
+    ink=(EG_EDGE(thin,.018)+EG_EDGE(echo,.011))*mask;
+    halo=EG_GLOW(y,.079)*mask*.93+EG_GLOW(echo,.042)*mask*.45;
+    gate=smoothstep(.0,.025,t)*(1.-smoothstep(.3,.96,t));
+}
+else if (style==24)
+{
+    // A sixfold ice flower. Crystal needles fork, bloom, and scatter at the delayed cut.
+    float2 h=sector/max(.15,swell);
+    float stem=max(abs(h.x-.474)-.341,h.y-.013);
+    float fork=max(abs(h.y-.89*(h.x-.396))-.011,abs(h.x-.498)-.113);
+    float diamond=abs(h.x-.31)*.91+h.y*1.83-.149;
+    float mark=length(float2(h.x-.735,h.y))-.032;
+    float edge=min(min(stem,fork),mark);
+    glint=EG_FILL(edge)+EG_EDGE(diamond,.013)+.47*EG_EDGE(r-.535*swell,.007);
+    facet=EG_FILL(diamond)*(.61+.32*step(.0,cell));
+    ink=EG_EDGE(edge,.023)*.63;
+    halo=EG_GLOW(edge,.061)*.65+EG_GLOW(diamond,.045)*.39;
+}
+else if (style==25)
+{
+    // Distance to danger is the immutable outer rim. Counter-rotating pointers and the inner
+    // front communicate time remaining without ever shrinking the indicated hit area.
+    float R=.834;
+    float rim=r-R;
+    float closing=r-(.108+.726*t);
+    float weight=.39+.61*pow(t,2.);
+    float stripes=sin(order*angle*2.);
+    float outerTab=max(abs(sector.x-.725)-.081,sector.y+.53*(.725-sector.x)-.044);
+    float reverse=abs(frac((a-Motion.z*t)*order*.15915494+.5)-.5);
+    float inlay=abs(r-.734)+.78*reverse-.072;
+    glint=EG_EDGE(rim,.014)*(.87+.13*sin(t*26.))+EG_EDGE(outerTab,.009)*.72;
+    glint+=EG_EDGE(closing,.012)*weight+EG_EDGE(inlay,.006)*.59;
+    facet=EG_FILL(outerTab)*.67+EG_FILL(inlay)*.59+EG_EDGE(rim+.053,.019)*smoothstep(.35,.51,stripes);
+    ink=EG_FILL(rim)*(.22+.069*stripes+.12*weight)+EG_EDGE(closing,.036)*.75;
+    halo=EG_GLOW(rim,.049)*.67+EG_GLOW(closing,.063)*.34;
+    gate=smoothstep(.0,.041,t);
+}
+else if (style==26)
+{
+    // The corrupted eye opens along a narrow horizontal seam.
+    float lid=.49*saturate(2.*rise)*(.76+.24*pulse);
+    float lens=abs(q.y)-lid*(1.-1.48*q.x*q.x);
+    float pupil=abs(q.x)*2.83+abs(q.y)-.281;
+    float ring=r-.312*swell;
+    float fire=saturate(.17+.84*pow(abs(sin(angle*order)),7.));
+    float surface=EG_FILL(lens);
+    float rib=EG_EDGE(ring,.014)+EG_EDGE(ring+.059,.006)*fire;
+    float tears=abs(lens+.092)-.018;
+    glint=EG_EDGE(lens,.018)+surface*(EG_EDGE(pupil,.013)+rib)+EG_EDGE(tears,.006)*fire;
+    facet=surface*(.22+.46*fire)*EG_FILL(ring)*(1.-EG_FILL(pupil));
+    ink=(.74+.24*cos(a*13.))*surface;
+    halo=EG_GLOW(lens,.055)*.66+EG_GLOW(ring,.067)*.37;
+}
+else if (style==27)
+{
+    // Cleft crown. Clusters of tapered shards step out from an empty centre.
+    float2 h=float2(abs(q.x),q.y)/max(.26,swell);
+    float arc=length(float2(h.x*.82,h.y+.44))-.713;
+    float tip=.5+.28*(.5+.5*cos(h.x*18.));
+    float shaft=abs(frac(h.x*5.1+.5)-.5);
+    float face=max(max(shaft-.385+.38*saturate(h.y/tip),h.y-tip),-arc);
+    float d=max(face,h.x-.716);
+    float rim=max(abs(arc)-.046,h.x-.77);
+    float rivet=length(float2((shaft-.12)*.24,arc+.02))-.035;
+    glint=EG_EDGE(d,.011)+EG_EDGE(rim,.012)+.87*EG_EDGE(rivet,.008)*step(h.x,.719);
+    facet=EG_FILL(d)*(.24+.57*step(.23,shaft))+.33*EG_FILL(rim);
+    ink=.73*EG_FILL(d)+EG_EDGE(rim,.023)*.51;
+    halo=EG_GLOW(rim,.052)*.67+EG_GLOW(d,.049)*.58;
+}
+else if (style==28)
+{
+    // A broken seal. Each tooth separates from a jagged faceted outer ring.
+    float spread=.25*rise;
+    float R=.45+.13*abs(sin(angle*order*1.5));
+    float edge=r-R-spread;
+    float sectorEdge=sector.x-R-spread*.73;
+    float shard=max(abs(sectorEdge+.07)-.162,sector.y-.087+.47*sectorEdge);
+    float gap=smoothstep(.053,.18,abs(cell));
+    glint=EG_EDGE(edge,.011)*gap+EG_EDGE(shard,.008)+EG_EDGE(r-(.27+.46*rise),.016)*.62*gap;
+    facet=EG_FILL(shard)*(.3+.41*step(.0,cell))+.43*EG_EDGE(edge,.068)*gap;
+    ink=.68*EG_FILL(shard);
+    halo=EG_GLOW(edge,.056)*.66+EG_GLOW(shard,.048)*.41;
+}
+else if (style==29)
+{
+    // A chord can only open as the strings are drawn out. Two travelling
+    // pressure fronts cross the staff and ring out at the far end.
+    float h=saturate(t*1.57);
+    float u=abs(q.x);
+    float v=q.y + .89*u*u/max(.3,h);
+    float beat=frac(t*2.41);
+    float opening=.37*h*(.57+.43*beat);
+    float curl=max(abs(v-(beat-.45)*.83*h)-.011,u-opening);
+    float echo=max(abs(v+.082-(beat-.45)*.79*h)-.006,u-opening*.82);
+    float crest=min(curl,echo);
+    float ring=sin(beat*3.14159);
+    float ping=length(float2(q.x,v-.56*(beat-.45)*h))-.021;
+    glint=.81*EG_FILL(crest)+.74*EG_FILL(ping);
+    facet=.89*EG_GLOW(crest,.021);
+    halo=.64*EG_GLOW(crest,.061)+.27*EG_GLOW(ping,.091);
+    gate=smoothstep(0.,.135,h)*(.1+.9*ring)*(1.-smoothstep(.72,1.,t));
+    paint=float3(1.,.19,.08);
+    pigment=.84*smoothstep(.07,.28,u);
+}
+else if (style==30)
+{
+    // Capillary streaks, pool of colour and broken edges. The long ribbons
+    // themselves are real low relief geometry on the board, not billboards.
+    float h=saturate(t*1.84);
+    float v=q.y;
+    float u=q.x+.145*h*sin(4.*v+2.6*t);
+    float brush=.31*h*(.75+.25*cos(3.*v))+.013*sin(84.*v+12.*t);
+    float strip=max(abs(u)-brush,abs(v)-.73*h);
+    float fibres=pow(abs(cos(46.*u+3.4*v+3.1*t)),10.);
+    float streak=max(abs(abs(u)-.9*brush)-.009,abs(v)-.63*h);
+    float ripples=pow(.5+.5*cos(17.*v-26.*t),4.);
+    glint=.5*EG_FILL(streak)+.41*fibres*EG_FILL(strip)*ripples;
+    facet=.4*EG_GLOW(streak,.035);
+    ink=.53*EG_FILL(strip);
+    halo=.32*EG_GLOW(strip,.116);
+    gate=smoothstep(.0,.12,h)*(1.-smoothstep(.68,1.,t));
+    paint=lerp(float3(1.,.21,.52),float3(.99,.71,.23),smoothstep(-.09,.17,u));
+    pigment=.79*smoothstep(.08,.19,abs(u));
+}
+else if (style==31)
+{
+    // Irregular step leader and a short white return stroke. No muzzle trail.
+    float h=saturate(t*1.66);
+    float v=q.y;
+    float segment=4.7*v;
+    float index=floor(segment);
+    float seed=floor(11.*t);
+    float lo=frac(sin(index*36.27+seed)*782.37);
+    float hi=frac(sin((index+1.)*36.27+seed)*782.37);
+    float x=q.x-.22*h*(lerp(lo,hi,frac(segment))-.5);
+    float leader=max(abs(x)-.012,abs(v)-.78*h);
+    float fork=max(abs(.72*x-.36*v+.091)-.005,abs(v-.37)-.162);
+    float crack=min(leader,max(fork,.41-h));
+    float strike=exp2(-18.*abs(.61-t));
+    glint=.95*EG_FILL(crack)+strike*.43*EG_GLOW(leader,.074);
+    facet=EG_GLOW(crack,.022);
+    halo=EG_GLOW(leader,.14)*(.48+.42*strike);
+    ink=.35*EG_GLOW(fork,.086)*h;
+    gate=smoothstep(.0,.12,h)*(1.-smoothstep(.72,1.,t))*(.38+.24*lo+.86*strike);
+    paint=float3(.62,.33,1.);
+    pigment=.71*smoothstep(.06,.22,abs(x));
+}
+else if (style==32)
+{
+    // Branching leaders radiate through the board in a broken six-spoke crown.
+    // A single fork turns once, then forks again before the ground fades.
+    float len=.64+.19*cos(floor(angle*order/6.2831853+.5)*4.17);
+    float l=sector.x;
+    float middle=r*sin(f);
+    float bend=.074*abs(frac(l*5.5+.2)-.5)*2.;
+    float leaderEdge=max(abs(middle-bend+.033)-.012,abs(l-.425)-.33);
+    float fork=max(abs(middle+.65*(l-.41)+.012*sin(l*48.))-.01,abs(l-.52)-.135);
+    float crack=max(min(leaderEdge,fork),l-len*rise);
+    float ring=max(abs(r-.54*rise)-.009,.07-sector.y);
+    glint=EG_FILL(crack)+.51*EG_FILL(ring);
+    facet=.63*EG_GLOW(crack,.021)+.51*EG_GLOW(ring,.017);
+    halo=.56*EG_GLOW(crack,.059);
+    gate=smoothstep(.0,.055,t)*(1.-smoothstep(.43,1.,t));
+    paint=float3(.49,.19,1.);
+    pigment=.79*smoothstep(.36,.79,r);
+}
+else if (style==33)
+{
+    // A water bloom with a softly bleeding edge, splatters and paper gaps.
+    float edge=.54+.06*sin(9.*a+1.4)+.053*cos(6.*a-.7)+.081*cos(4.*a)-.017*cos(21.*a);
+    float puddle=r-edge*rise;
+    float stars=length(float2(sector.x-.77*rise,sector.y*1.96))-.061*pulse;
+    float splash=sin(13.*a+27.*r)*sin(8.*a-32.*r);
+    glint=.78*EG_EDGE(puddle,.013)*saturate(.61+.82*splash)+.5*EG_FILL(stars);
+    facet=.86*EG_GLOW(puddle,.048);
+    ink=.72*EG_FILL(puddle)*(.69+.24*splash)+.83*EG_GLOW(stars,.04);
+    halo=.42*EG_GLOW(puddle,.078);
+    float3 amber=lerp(float3(.96,.44,.095),float3(1.,.11,.43),smoothstep(-.34,.5,q.x));
+    paint=lerp(amber,float3(.1,.87,1.),smoothstep(-.4,.48,q.y+q.x*.3+.19*sin(3.*a)));
+    pigment=.82;
+    gate=smoothstep(.0,.071,t)*(1.-smoothstep(.53,1.,t));
+}
+else if (style==34)
+{
+    // A pair of turning stave fragments. Leave the target and the number clear.
+    float wave=.79*(.32+.68*rise);
+    float side=smoothstep(.19,.61,abs(cos(angle+.24)));
+    float staves=min(abs(r-wave),min(abs(r-wave*.84),abs(r-wave*.68)));
+    float bead=length(float2(r-.84*wave, .68*sin(angle-.19)))-.046;
+    glint=side*EG_EDGE(staves,.011)+EG_FILL(bead);
+    facet=side*.63*EG_GLOW(staves,.022);
+    halo=side*.31*EG_GLOW(staves,.068);
+    gate=smoothstep(.0,.06,t)*(1.-smoothstep(.34,1.,t));
+    paint=float3(1.,.07,.12);
+    pigment=.76*(1.-smoothstep(.58,.87,r));
+}
+// Keep the core distinct from the darker body of a cut. Recover the warm reds in bright scenes.
+if(style==7 || style==8) glint*=.71+.23*flash;
+float core=saturate(glint);
+float body=saturate(facet);
+float soft=saturate(halo) * .42;
+float opacity=saturate(core*1.24+body*.72+ink*.39+soft*.46);
+float3 hue=lerp(Ink.rgb,Light.rgb,saturate(core*.94+body*.24));
+float3 rgb=hue*(.67+Ink.a*(.68*body+1.3*core+.26*soft))+.37*core*core*Light.rgb;
+rgb=lerp(rgb,paint*(1.+1.38*core),pigment);
+float envelope=1.-smoothstep(.91,1.,length(p));
+// Keep the hero's accent in the etched line, not in a second broad glow.
+// The return stroke, quill and metal tips must have their own colour against
+// the plum floor. Broad interiors still use the full desaturation curve.
+float edgeInk = smoothstep(.31,.88,core);
+float hero = smoothstep(.26,.69,Clarity.z);
+float stroke = edgeInk * (.38+.62*hero) * (.28+.72*Clarity.w);
+float nib = smoothstep(.38,.85,core) * (.14+.86*smoothstep(.2,.395,Clarity.z));
+// Restrict the exception to the primary mark. The film between the cuts
+// and any overlapping secondary copies follow the common curve.
+nib *= smoothstep(.39,1.,Clarity.w);
+if (style==1 || style==13 || style==31) nib = max(nib,edgeInk*.83);
+float3 mineral = Ink.rgb + .093 * Light.rgb;
+mineral /= max(.082,max(mineral.r,max(mineral.g,mineral.b)));
+float value = max(rgb.r,max(rgb.g,rgb.b));
+rgb = lerp(rgb, mineral*value, (.36+.15*hero)*stroke*(1.-pigment));
+rgb *= 1.+stroke*(.18+.09*flash);
+float4 signal = float4(max(rgb,0.),saturate(opacity*Light.a*gate*envelope));
+// Telegraph coverage is independent of other decorative masks.
+float safeEdge = style == 25 ? 1. - smoothstep(.018,.040,abs(r-.834)) : max(.39*stroke, .96*nib);
+#include "Readability.ush"

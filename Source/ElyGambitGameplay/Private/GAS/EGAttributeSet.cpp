@@ -210,6 +210,7 @@ void UEGAttributeSet::ResolveDamage(AEGChessUnit& Source, AEGChessUnit& Target, 
 		}
 		R.HealthLoss = FMath::Max(0.f, Before - GetHealth());
 	}
+	R.bHeavy |= R.Loss() >= .20f * FMath::Max(1.f, GetMaxHealth());
 	Hit.AttributeLoss(Shields, Before);
 	if (R.Hit() && Hit.Request.bAllowMana)
 	{

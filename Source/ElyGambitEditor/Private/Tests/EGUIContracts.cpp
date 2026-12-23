@@ -2,6 +2,10 @@
 #include "Blueprint/WidgetBlueprintGeneratedClass.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/DynamicEntryBox.h"
+#include "Components/CanvasPanel.h"
+#include "Components/SizeBox.h"
+#include "Components/CanvasPanelSlot.h"
+#include "CommonTextBlock.h"
 #include "EGGameConfigDataAsset.h"
 #include "EGGameplayTags.h"
 #include "Layout/EGRootLayoutWidget.h"
@@ -123,6 +127,15 @@ bool FEGDesignerContract::RunTest(const FString&)
 		TestTrue(Page.ToString() + TEXT(".") + List.ToString(),
 				 Widget && Type && Widget->GetEntryWidgetClass().Get() == Type);
 	};
+	if (const auto* Info = Tree(TEXT("UnitInspector")))
+	{
+		TestNull(TEXT("No modal close control on lightweight inspection"), Info->FindWidget(TEXT("CloseInfo")));
+		for (FName Name : {FName(TEXT("Obsidian")), FName(TEXT("RoleChip")), FName(TEXT("TraitChip")),
+						   FName(TEXT("BasicHeader")), FName(TEXT("PassiveHeader")), FName(TEXT("UltimateHeader"))})
+		{
+			TestNotNull(Name.ToString(), Info->FindWidget(Name));
+		}
+	}
 	EntryIs(TEXT("BoardHUD"), TEXT("HandCards"), TEXT("HandCard"));
 	EntryIs(TEXT("BoardHUD"), TEXT("Vitals"), TEXT("UnitVitals"));
 	EntryIs(TEXT("BoardHUD"), TEXT("FloatingNumbers"), TEXT("DamageNumber"));
@@ -131,6 +144,95 @@ bool FEGDesignerContract::RunTest(const FString&)
 	EntryIs(TEXT("BattleStatsDrawer"), TEXT("Leaders"), TEXT("StatisticEntry"));
 	EntryIs(TEXT("StigmataChoiceModal"), TEXT("Options"), TEXT("SignetCard"));
 	EntryIs(TEXT("EndgameRouteModal"), TEXT("Options"), TEXT("SignetCard"));
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGFloatingContract, "ElyGambit.Contract.UI.CombatReadability",
+								 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FEGFloatingContract::RunTest(const FString&)
+{
+	auto* Board = Tree(TEXT("BoardHUD"));
+	auto* Numbers = Board ? Board->FindWidget(TEXT("FloatingNumbers")) : nullptr;
+	auto* Canvas = Numbers ? Cast<UCanvasPanel>(Numbers->GetParent()) : nullptr;
+	auto* Layer = Numbers ? Cast<UCanvasPanelSlot>(Numbers->Slot) : nullptr;
+	if (!TestNotNull(TEXT("Floating canvas"), Canvas) || !TestNotNull(TEXT("Floating slot"), Layer))
+	{
+		return false;
+	}
+	TestTrue(TEXT("Topmost Z and click-through"), Layer->GetZOrder() >= 100 &&
+			 Numbers->GetVisibility() == ESlateVisibility::HitTestInvisible);
+	for (auto* Other : Canvas->GetAllChildren())
+	{
+		if (Other && Other != Numbers)
+		{
+			TestTrue(Other->GetName() + TEXT(" below numbers"), CastChecked<UCanvasPanelSlot>(Other->Slot)->GetZOrder() < Layer->GetZOrder());
+		}
+	}
+	FEGFloatingValue Value;
+	Value.Progress = .14f;
+	const float Strike = UEGDamageNumber::PopScale(Value);
+	Value.Kind = EEGFeedbackKind::Skill;
+	const float Skill = UEGDamageNumber::PopScale(Value);
+	Value.bCritical = true;
+	const float Gold = UEGDamageNumber::PopScale(Value);
+	TestTrue(TEXT("Three distinct overshoot tiers"), Strike < Skill && Skill < Gold && Gold >= 1.55f && Gold <= 1.75f);
+	Value.Progress = .44f;
+	TestTrue(TEXT("Rebound"), UEGDamageNumber::PopScale(Value) < 1.2f);
+	Value.Lane = 1;
+	const FVector2D Left = UEGDamageNumber::Travel(Value);
+	Value.Lane = 2;
+	TestTrue(TEXT("Spread away from adjacent lane"), Left.X < 0. && UEGDamageNumber::Travel(Value).X > 0.);
+	return !HasAnyErrors();
+}
+
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGUnitGaugeReadability, "ElyGambit.Contract.UI.UnitGaugeReadability",
+								 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FEGUnitGaugeReadability::RunTest(const FString&)
+{
+	auto* Template = Tree(TEXT("UnitVitals"));
+	if (!TestNotNull(TEXT("UnitVitals tree"), Template)) return false;
+	const auto* Box = Cast<USizeBox>(Template->FindWidget(TEXT("Bounds")));
+	if (!TestNotNull(TEXT("Meter bounds"), Box)) return false;
+	TestTrue(TEXT("Room for the badge and two coloured bands"),
+		Box->GetWidthOverride() >= 120.f && Box->GetHeightOverride() >= 48.f);
+	auto* Grade = Cast<UCommonTextBlock>(Template->FindWidget(TEXT("Level")));
+	if (!TestNotNull(TEXT("Level number"), Grade)) return false;
+	const auto* Property = FindFProperty<FClassProperty>(UCommonTextBlock::StaticClass(), TEXT("Style"));
+	auto* Style = Property ? Cast<UClass>(Property->GetObjectPropertyValue_InContainer(Grade)) : nullptr;
+	const auto* Design = Style ? Cast<UCommonTextStyle>(Style->GetDefaultObject()) : nullptr;
+	if (!TestNotNull(TEXT("Dedicated level style"), Design)) return false;
+	FSlateFontInfo Font;
+	Design->GetFont(Font);
+	FLinearColor Colour;
+	Design->GetColor(Colour);
+	TestTrue(TEXT("Bright, outlined two-digit typeface"),
+		Font.FontObject && Font.Size >= 18 && Font.OutlineSettings.OutlineSize >= 1 &&
+		Colour.GetLuminance() > .82f && Colour.A > .97f);
+	auto Rect = [this, Template, Box](FName Name)
+	{
+		const auto* Widget = Template->FindWidget(Name);
+		const auto* Slot = Widget ? Cast<UCanvasPanelSlot>(Widget->Slot) : nullptr;
+		if (!TestNotNull(Name.ToString(), Slot)) return FBox2D(FVector2D::ZeroVector,FVector2D::ZeroVector);
+		const auto A = Slot->GetPosition() - Slot->GetAlignment() * Slot->GetSize();
+		const auto B = A + Slot->GetSize();
+		TestTrue(Name.ToString() + TEXT(" inside vitals canvas"),
+			A.X >= 0. && A.Y >= 0. && B.X <= Box->GetWidthOverride() && B.Y <= Box->GetHeightOverride());
+		return FBox2D(A, B);
+	};
+	const auto Friendly = Rect(TEXT("FriendlyLife"));
+	const auto Hostile = Rect(TEXT("HostileLife"));
+	const auto Mana = Rect(TEXT("Energy"));
+	const auto Level = Rect(TEXT("LevelFit"));
+	const auto Shield = Rect(TEXT("Protection"));
+	TestTrue(TEXT("Same HP bounds, 90 wide and at least 10 high"),
+		Friendly == Hostile && Friendly.GetSize().X >= 90. && Friendly.GetSize().Y >= 10.);
+	TestTrue(TEXT("Distinct mana band"),
+		Mana.Min.Y > Friendly.Max.Y && Mana.GetSize().Y >= 3.);
+	TestTrue(TEXT("Shield has independent pixels"),
+		Shield.GetSize().Y >= 3. && Shield.Max.Y <= Friendly.Min.Y);
+	TestTrue(TEXT("Badge has its own space for two digits"),
+		Level.Max.X <= Friendly.Min.X && Level.GetSize().X >= 25. && Level.GetSize().Y >= 26.);
 	return !HasAnyErrors();
 }
 
@@ -181,7 +283,8 @@ bool FEGScreenLayerContract::RunTest(const FString&)
 			{
 				TestFalse(Id.ToString() + TEXT(" cannot abandon a transaction"), Screen->CanDismiss());
 			}
-			if (Id == TEXT("BoardHUD") || Id == TEXT("ShopDrawer"))
+			if (Id == TEXT("BoardHUD") || Id == TEXT("ShopDrawer") || Id == TEXT("UnitInspector") ||
+				Id == TEXT("BattleStatsDrawer"))
 			{
 				TestTrue(Id.ToString() + TEXT(" permits placement"), Screen->AllowsBoardInput());
 			}

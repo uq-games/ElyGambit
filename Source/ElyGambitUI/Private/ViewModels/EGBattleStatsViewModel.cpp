@@ -67,9 +67,8 @@ void UEGBattleStatsViewModel::Read()
 	UE_MVVM_SET_PROPERTY_VALUE(SideLabel,
 							   FText::FromString(Side == EEGTeam::Allies ? TEXT("我方  ›") : TEXT("敌方  ›")));
 	const FText Context =
-		Entries
-			? FText::FromString(FString::Printf(TEXT("第 %d 关   ·   %s"), Stage, bLive ? TEXT("实时") : TEXT("结算")))
-			: FText::FromString(TEXT("本轮统计"));
+		Entries ? FText::FromString(FString::Printf(TEXT("第 %d 关　%s"), Stage, bLive ? TEXT("实时") : TEXT("结算")))
+				: FText::FromString(TEXT("本轮统计"));
 	UE_MVVM_SET_PROPERTY_VALUE(Scope, Context);
 	TArray<FEGCombatTotals> Scores;
 	float Sum = 0.f;

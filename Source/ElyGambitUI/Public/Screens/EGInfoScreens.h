@@ -14,15 +14,18 @@ UCLASS(Abstract)
 class ELYGAMBITUI_API UEGUnitInspector : public UEGScreen
 {
 	GENERATED_BODY()
+public:
+	virtual bool AllowsBoardInput() const override { return true; }
+	void ResetScroll();
+
 protected:
 	virtual void NativeOnInitialized() override;
 	virtual void NativeOnActivated() override;
 	virtual void NativeOnDeactivated() override;
-	virtual UWidget* NativeGetDesiredFocusTarget() const override { return CloseInfo; }
 	UPROPERTY(BlueprintReadOnly, Category = "Controls", meta = (BindWidget))
 	TObjectPtr<UScrollBox> Skills;
 	UPROPERTY(BlueprintReadOnly, Category = "Controls", meta = (BindWidget))
-	TObjectPtr<UEGActionButton> CloseInfo;
+	TObjectPtr<UImage> HeroFace;
 	UPROPERTY(BlueprintReadOnly, Category = "Controls", meta = (BindWidget))
 	TObjectPtr<UEGActionButton> Recall;
 	UPROPERTY(BlueprintReadOnly, Category = "Controls", meta = (BindWidget))

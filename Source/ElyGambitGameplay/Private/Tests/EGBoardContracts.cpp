@@ -27,6 +27,11 @@ bool FEGGridContract::RunTest(const FString&)
 			TestTrue(TEXT("Transformed row/column round-trip"), F.Grid->WorldToCell(Center, Found) && Found == Cell);
 			TestTrue(TEXT("Cursor ray on board"),
 					 F.Grid->ProjectRay(Center + FVector(0, 0, 100.), FVector(0, 0, -1.), Found) && Found == Cell);
+			const FVector Offset = Center + F.Grid->GetActorRightVector() * (F.Grid->CellDepth * .28);
+			FVector Hit;
+			TestTrue(TEXT("Continuous intersection within a cell"),
+					 F.Grid->ProjectRay(Offset + FVector(0, 0, 100.), FVector(0, 0, -1.), Found, &Hit) &&
+						 Found == Cell && Hit.Equals(Offset, .001) && !Hit.Equals(Center));
 			Deployment += F.Grid->CanDeploy(Cell) ? 1 : 0;
 		}
 	}
@@ -93,8 +98,8 @@ bool FEGAvatarContract::RunTest(const FString&)
 	TestTrue(TEXT("Combat state and AI active"),
 			 Ally->IsFighting() && Ally->Brain()->IsActive() && ASC->HasMatchingGameplayTag(EGTags::Combat));
 	TestFalse(TEXT("No duplicate round"), F.Director->BeginCombat());
-	TestTrue(TEXT("Closed transactions"),
-			 F.Economy->Execute(F.Economy->NewOrder(EEGOrder::Refresh)) == EEGOrderResult::WrongPhase);
+	TestTrue(TEXT("Live board locked"),
+			 F.Economy->Execute(F.Economy->NewOrder(EEGOrder::Withdraw, Ally->Id())) == EEGOrderResult::WrongPhase);
 	auto* Other = F.Economy->BoardUnits()[1];
 	TestTrue(TEXT("First claimant succeeds"), F.Nav->Reserve(*Ally, {3, 3}));
 	TestFalse(TEXT("No double reservation"), F.Nav->Reserve(*Other, {3, 3}));
@@ -110,6 +115,7 @@ bool FEGAvatarContract::RunTest(const FString&)
 	TestFalse(TEXT("Dead unit cannot act"), Ally->Brain()->IsActive());
 	TestTrue(TEXT("Dead unit releases claim"), F.Nav->Reserve(*Other, {3, 3}));
 	TestTrue(TEXT("Settle defeat"), F.Director->Concede());
+	TestFalse(TEXT("Conceding never replays an earlier death"), F.Director->Settlement().bFinalElimination);
 	TestTrue(TEXT("Same instance in settlement"), Ally->Mode() == EEGUnitMode::Settlement && !Ally->Round().IsValid());
 	TestTrue(TEXT("End settlement"), F.Director->FinishSettlement(Round));
 	TestFalse(TEXT("Receipt consumed once"), F.Director->FinishSettlement(Round));

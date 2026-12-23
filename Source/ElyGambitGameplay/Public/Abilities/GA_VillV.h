@@ -78,6 +78,8 @@ UCLASS()
 class ELYGAMBITGAMEPLAY_API UGA_VillV_Artillery final : public UGA_BasicAttack
 {
 	GENERATED_BODY()
+	// The active device and automatic covering fire both announce each muzzle at launch.
+	virtual FGameplayTag ActionCue() const override { return {}; }
 	virtual bool CanStart(const AEGChessUnit& Actor) const override;
 	virtual UAnimMontage* SelectClip(const FEGUnitPresentationProfile& Profile) const override;
 	virtual void Release(AEGChessUnit& Actor, AEGChessUnit* Victim) override;

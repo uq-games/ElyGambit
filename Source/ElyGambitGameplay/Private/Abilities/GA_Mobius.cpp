@@ -77,8 +77,9 @@ void UGA_Mobius_Link::LinkPair(AEGChessUnit& Target)
 	for (auto* Member : {&Target, Neighbour})
 	{
 		FEGCombatEffects::State(Actor, *Member, EGTags::StateLink, Param(TEXT("LinkDuration")));
-		FEGCombatEffects::Cue(Actor, *Member, CueFor(TEXT("Link")), Param(TEXT("LinkDuration")));
 	}
+	FEGCombatEffects::Cue(Actor, *Neighbour, CueFor(TEXT("Link")), Param(TEXT("LinkDuration")),
+						  Target.GroundPosition(), Target.GetRootComponent());
 }
 
 void UGA_Mobius_Link::AfterDamage(AEGChessUnit& Source, AEGChessUnit& Target, const FEGCombatResolution& Receipt)
@@ -106,7 +107,8 @@ void UGA_Mobius_Link::AfterDamage(AEGChessUnit& Source, AEGChessUnit& Target, co
 			{
 				continue;
 			}
-			FEGCombatEffects::Cue(Actor, *Other, CueFor(TEXT("Discharge")), Pulse.Flat, Target.GroundPosition());
+			FEGCombatEffects::Cue(Actor, *Other, CueFor(TEXT("Discharge")), Pulse.Flat,
+								  Target.GroundPosition(), Target.GetRootComponent());
 			FEGCombatEffects::Damage(Actor, *Other, Pulse);
 		}
 	}
@@ -132,11 +134,17 @@ void UGA_Mobius_Storm::Release(AEGChessUnit& Actor, AEGChessUnit* Victim)
 	}
 	if (Connected.Num() > 1)
 	{
+		AEGChessUnit* Previous = nullptr;
 		for (auto* Member : Connected)
 		{
 			FEGCombatEffects::State(Actor, *Member, EGTags::StateLink, Param(TEXT("LinkDuration")));
 			FEGCombatEffects::State(Actor, *Member, EGTags::StateChainGroup, Param(TEXT("LinkDuration")));
-			FEGCombatEffects::Cue(Actor, *Member, CueFor(TEXT("Link")), Param(TEXT("LinkDuration")));
+			if (Previous)
+			{
+				FEGCombatEffects::Cue(Actor, *Member, CueFor(TEXT("Link")), Param(TEXT("LinkDuration")),
+									  Previous->GroundPosition(), Previous->GetRootComponent());
+			}
+			Previous = Member;
 		}
 	}
 	if (Actor.Tier() >= 2)

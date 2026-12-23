@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Tests/EGAbilityFixture.h"
+#include "EngineUtils.h"
 
 #include "Abilities/GA_Human.h"
 #include "Abilities/GA_EdenAponia.h"
@@ -70,11 +71,26 @@ bool FEGChargeContract::RunTest(const FString&)
 	{
 		return false;
 	}
+	const auto Surface = [&F, Hero]() -> AEGStarSeaField*
+	{
+		for (TActorIterator<AEGStarSeaField> It(F.World); It; ++It)
+		{
+			if (IsValid(*It) && It->GetOwner() == Hero)
+			{
+				return *It;
+			}
+		}
+		return nullptr;
+	};
+	auto* FirstSurface = Surface();
+	TestTrue(TEXT("Visible field created before camera return without spending Origin"),
+			 FirstSurface && FirstSurface->Remaining() == 0.f && !UGA_Human_CrystalMirror::Get(*Hero)->InOrigin());
 	const auto Old = Token;
 	const auto Time = F.Battle->Elapsed();
 	F.Battle->Tick(1.f);
 	TestEqual(TEXT("Paused combat clock"), F.Battle->Elapsed(), Time);
 	Entry->K2_CancelAbility();
+	TestTrue(TEXT("Cancelling a paused transform removes its field"), !IsValid(FirstSurface) && !Surface());
 	TestEqual(TEXT("Cancel returned cost"), Stats.GetMana(), Stats.GetMaxMana());
 	TestTrue(TEXT("Release on cancel"), !F.Battle->Suspended() && Ended == 1);
 	Entry = F.Start(*Hero);
@@ -84,6 +100,12 @@ bool FEGChargeContract::RunTest(const FString&)
 	}
 	TestFalse(TEXT("Stale media callback rejected"), F.Battle->ReleaseInterlude(Old));
 	TestTrue(TEXT("Only owning movie can resume"), F.Battle->Suspended() && F.Battle->ReleaseInterlude(Token));
+	TestTrue(TEXT("Entry remains a valid damage target after the movie"),
+			 Hero->CanBeTargeted() && !Hero->GetAbilitySystemComponent()->HasMatchingGameplayTag(EGTags::StateInvulnerable));
+	TestTrue(TEXT("No early finisher or Origin on resume"),
+			 Surface() && Surface()->Remaining() == 0.f &&
+			 !Hero->GetAbilitySystemComponent()->HasMatchingGameplayTag(EGTags::StateFinisherReady) &&
+			 !UGA_Human_CrystalMirror::Get(*Hero)->InOrigin());
 	F.Commit(Entry);
 	TestEqual(TEXT("No post-release refund"), Stats.GetMana(), 0.f);
 	TestFalse(TEXT("Cancellation does not leak a form"),
@@ -145,6 +167,8 @@ bool FEGOriginTick::Update()
 	{
 		return true;
 	}
+	Test->TestTrue(TEXT("Finisher retains targetability without immunity"),
+				   Hero.CanBeTargeted() && !ASC->HasMatchingGameplayTag(EGTags::StateInvulnerable));
 	const auto Health = F.Enemy->Attributes().GetShield() + F.Enemy->Attributes().GetHealth();
 	if (!Test->TestTrue(TEXT("Finisher impact"), F.Commit(CastAbility)))
 	{

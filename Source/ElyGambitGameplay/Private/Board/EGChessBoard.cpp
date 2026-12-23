@@ -10,7 +10,8 @@
 
 AEGChessBoard::AEGChessBoard()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("GridOrigin")));
 }
 
@@ -79,7 +80,7 @@ bool AEGChessBoard::WorldToCell(FVector Position, FIntPoint& Cell) const
 	return IsCell(Cell);
 }
 
-bool AEGChessBoard::ProjectRay(FVector Origin, FVector Direction, FIntPoint& Cell) const
+bool AEGChessBoard::ProjectRay(FVector Origin, FVector Direction, FIntPoint& Cell, FVector* OutPoint) const
 {
 	const FVector Normal = GetActorUpVector();
 	const double Cosine = FVector::DotProduct(Direction, Normal);
@@ -88,7 +89,16 @@ bool AEGChessBoard::ProjectRay(FVector Origin, FVector Direction, FIntPoint& Cel
 		return false;
 	}
 	const double Distance = FVector::DotProduct(GetActorLocation() - Origin, Normal) / Cosine;
-	return Distance >= 0 && WorldToCell(Origin + Direction * Distance, Cell);
+	const FVector Intersection = Origin + Direction * Distance;
+	if (Distance < 0 || !WorldToCell(Intersection, Cell))
+	{
+		return false;
+	}
+	if (OutPoint)
+	{
+		*OutPoint = Intersection;
+	}
+	return true;
 }
 
 FVector AEGChessBoard::ClampToSurface(FVector Position, float Padding) const
@@ -170,10 +180,10 @@ void AEGChessBoard::BuildGrid()
 	for (int32 Boundary : {PlayerRows, Rows - PlayerRows})
 	{
 		auto* Tint = UMaterialInstanceDynamic::Create(Edge, this);
-		Tint->SetVectorParameterValue(TEXT("Tint"), Boundary == PlayerRows ? FLinearColor(.2f, .7f, .8f)
+		Tint->SetVectorParameterValue(TEXT("Tint"), Boundary == PlayerRows ? FLinearColor(.12f, 1.5f, 2.2f)
 																		   : FLinearColor(.8f, .24f, .38f));
 		PlanningLines.Add(
-			Layer(FVector(0, Boundary * CellDepth - E.Y, 1.4), FVector(E.X / 50., Width / 290., 1.), 0, Tint));
+			Layer(FVector(0, Boundary * CellDepth - E.Y, 1.4), FVector(E.X / 50., Width / 60., 1.), 0, Tint));
 	}
 	if (auto* Grid = EGGameData::Load<UMaterialInterface>(TEXT("MI_ChessBoardGhost")))
 	{
@@ -184,19 +194,67 @@ void AEGChessBoard::BuildGrid()
 	}
 	if (auto* Hint = EGGameData::Load<UMaterialInterface>(TEXT("MI_ChessCellHighlight")))
 	{
+		Field = UMaterialInstanceDynamic::Create(Hint, this);
+		Field->SetScalarParameterValue(TEXT("IsLegal"), 1.f);
+		Field->SetVectorParameterValue(TEXT("LegalColor"), FLinearColor(.017f, .64f, 1.3f));
+		Field->SetScalarParameterValue(TEXT("BorderWidth"), .012f);
+		Field->SetScalarParameterValue(TEXT("Glow"), 1.2f);
+		for (int32 Row = 0; Row < PlayerRows; ++Row)
+		{
+			for (int32 Col = 0; Col < Columns; ++Col)
+			{
+				const FVector Local = GetActorTransform().InverseTransformPosition(CellToWorld({Col, Row}));
+				PlanningLines.Add(
+					Layer(Local + FVector::UpVector, FVector(CellWidth / 101., CellDepth / 101., 1.), 0, Field));
+			}
+		}
 		HoverMaterial = UMaterialInstanceDynamic::Create(Hint, this);
+		HoverMaterial->SetScalarParameterValue(TEXT("Opacity"), .82f);
+		HoverMaterial->SetScalarParameterValue(TEXT("Glow"), 2.5f);
 		Hover = Layer(FVector::ZeroVector, FVector::OneVector, 0, HoverMaterial);
 		Hover->SetTranslucentSortPriority(3);
 	}
-	SetPlanning(true);
+	SetPlanning(false);
 }
 
 void AEGChessBoard::SetPlanning(bool bEnabled)
 {
 	ClearHighlight();
-	for (UStaticMeshComponent* Line : PlanningLines)
+	bPlanning = bEnabled;
+	if (bPlanning || FieldAlpha == 0.f)
 	{
-		Line->SetVisibility(bEnabled);
+		for (UStaticMeshComponent* Line : PlanningLines)
+		{
+			Line->SetVisibility(bEnabled);
+		}
+	}
+	if (Field)
+	{
+		Field->SetScalarParameterValue(TEXT("Opacity"), FieldAlpha * .57f);
+	}
+	SetActorTickEnabled(bPlanning || FieldAlpha > 0.f);
+}
+
+bool AEGChessBoard::PlanningVisible() const
+{
+	return !PlanningLines.IsEmpty() && PlanningLines.Last()->IsVisible();
+}
+
+void AEGChessBoard::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	FieldAlpha = FMath::FInterpConstantTo(FieldAlpha, bPlanning ? 1.f : 0.f, DeltaSeconds, 10.f);
+	if (Field)
+	{
+		Field->SetScalarParameterValue(TEXT("Opacity"), FieldAlpha * .57f);
+	}
+	if (FieldAlpha <= 0.f)
+	{
+		SetPlanning(false);
+	}
+	else if (FieldAlpha >= 1.f)
+	{
+		SetActorTickEnabled(false);
 	}
 }
 

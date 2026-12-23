@@ -26,7 +26,7 @@ private:
 };
 
 UCLASS()
-class ELYGAMBITGAMEPLAY_API UGA_Mobius_Storm final : public UGA_ProtectedUltimate
+class ELYGAMBITGAMEPLAY_API UGA_Mobius_Storm final : public UGA_Ultimate
 {
 	GENERATED_BODY()
 protected:

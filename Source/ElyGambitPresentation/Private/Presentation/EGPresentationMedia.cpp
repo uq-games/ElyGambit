@@ -1,23 +1,14 @@
 #include "Presentation/EGPresentationWorldSubsystem.h"
 
-#include "Animation/AnimSequence.h"
 #include "Board/EGChessUnit.h"
-#include "Camera/CameraActor.h"
-#include "Camera/CameraComponent.h"
 #include "Combat/EGBattleSubsystem.h"
-#include "Components/AudioComponent.h"
 #include "EGGameConfigDataAsset.h"
 #include "Engine/World.h"
-#include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "MediaPlayer.h"
 #include "MediaSource.h"
 #include "MediaTexture.h"
 #include "Misc/App.h"
-#include "Presentation/EGAudioSubsystem.h"
-#include "Presentation/EGSettlementDirector.h"
-#include "Run/EGRunDirectorSubsystem.h"
-#include "Sound/SoundBase.h"
 
 UTexture* UEGPresentationWorldSubsystem::MovieFrame() const
 {
@@ -26,23 +17,16 @@ UTexture* UEGPresentationWorldSubsystem::MovieFrame() const
 
 FText UEGPresentationWorldSubsystem::Speaker() const
 {
-	const auto* Data = EGGameData::Config();
-	return Data && Data->Finale.IsValidIndex(ClosingIndex) ? Data->Finale[ClosingIndex].Speaker : FText::GetEmpty();
+	return FText::GetEmpty();
 }
 
 FText UEGPresentationWorldSubsystem::Subtitle() const
 {
-	const auto* Data = EGGameData::Config();
-	return Data && Data->Finale.IsValidIndex(ClosingIndex) ? Data->Finale[ClosingIndex].Subtitle : FText::GetEmpty();
+	return FText::GetEmpty();
 }
 
 void UEGPresentationWorldSubsystem::ResetMovie()
 {
-	if (Voice.IsValid())
-	{
-		Voice->Stop();
-	}
-	Voice.Reset();
 	if (Media)
 	{
 		Media->OnMediaOpened.RemoveAll(this);
@@ -95,24 +79,24 @@ void UEGPresentationWorldSubsystem::MovieOpened(FString Address)
 	++OpenedCount;
 	const double Duration = Media->GetDuration().GetTotalSeconds();
 	BeatDeadline = FPlatformTime::Seconds() + (Duration > 0. && Duration < 300. ? Duration + 3. : 30.);
-	UE_LOG(LogTemp, Log, TEXT("EG cinematic opened beat=%d duration=%.3fs"), ClosingIndex, Duration);
+	UE_LOG(LogTemp, Log, TEXT("EG transformation opened duration=%.3fs"), Duration);
 }
 
 void UEGPresentationWorldSubsystem::MovieFailed(FString Address)
 {
-	UE_LOG(LogTemp, Warning, TEXT("EG cinematic media open failed on beat %d"), ClosingIndex);
+	UE_LOG(LogTemp, Warning, TEXT("EG transformation media open failed"));
 	bMovieEnded = true;
 }
 
 void UEGPresentationWorldSubsystem::MovieFinished()
 {
-	// Closing MediaPlayer in its own decoder callback can re-enter the next beat. Tick advances once.
+	// Closing MediaPlayer in its own decoder callback can re-enter gameplay. Tick advances once.
 	if (!bMovieEnded)
 	{
 		++CompletedCount;
 	}
 	bMovieEnded = true;
-	UE_LOG(LogTemp, Log, TEXT("EG cinematic completed beat=%d"), ClosingIndex);
+	UE_LOG(LogTemp, Log, TEXT("EG transformation completed"));
 }
 
 bool UEGPresentationWorldSubsystem::BeginInterlude(FGuid Token, AEGChessUnit& Actor, FGameplayTag Cue)
@@ -167,113 +151,4 @@ void UEGPresentationWorldSubsystem::FinishMovie()
 			EndInterlude(Token);
 		}
 	}
-	else if (Current == EEGSceneState::Finale)
-	{
-		NextBeat();
-	}
-}
-
-void UEGPresentationWorldSubsystem::BeginFinale()
-{
-	if (bClosed || Current == EEGSceneState::Finale)
-	{
-		return;
-	}
-	if (Audio)
-	{
-		Audio->SetMusic(NAME_None);
-	}
-	Current = EEGSceneState::Finale;
-	ClosingIndex = INDEX_NONE;
-	NextBeat();
-}
-
-void UEGPresentationWorldSubsystem::NextBeat()
-{
-	ResetMovie();
-	const auto* Config = EGGameData::Config();
-	if (bClosed || Current != EEGSceneState::Finale || !Config)
-	{
-		return;
-	}
-	while (Config->Finale.IsValidIndex(++ClosingIndex))
-	{
-		const auto& Line = Config->Finale[ClosingIndex];
-		if (!Line.Movie.IsNull())
-		{
-			if (!BeginMovie(Line.Movie.Get()))
-			{
-				continue;
-			}
-		}
-		else
-		{
-			Dialogue(Line);
-		}
-		OnSceneChanged.Broadcast();
-		return;
-	}
-	EndFinale();
-}
-
-void UEGPresentationWorldSubsystem::Dialogue(const FEGClosingBeat& Line)
-{
-	if (IsValid(Masters))
-	{
-		Masters->Address(Line.Animation.Get());
-		if (!Closeup)
-		{
-			Closeup = GetWorld()->SpawnActor<ACameraActor>();
-		}
-		if (Closeup)
-		{
-			const auto Target = Masters->Focus();
-			const auto Axis = Masters->Facing();
-			const auto Eye = Target + Axis * Line.CloseUp.Y +
-							 FVector::CrossProduct(FVector::UpVector, Axis) * Line.CloseUp.X +
-							 FVector::UpVector * Line.CloseUp.Z * .25;
-			Closeup->SetActorLocationAndRotation(Eye, (Target - Eye).Rotation());
-			Closeup->GetCameraComponent()->SetConstraintAspectRatio(false);
-			Closeup->GetCameraComponent()->SetFieldOfView(Line.FieldOfView);
-			if (auto* PC = GetWorld()->GetFirstPlayerController())
-			{
-				PC->SetViewTargetWithBlend(Closeup, .22f);
-			}
-		}
-	}
-	auto* Sound = Line.Voice.Get();
-	if (Audio)
-	{
-		Voice = Audio->Play(TEXT("Finale"), Sound, EEGAudioBus::Voice);
-	}
-	const double VoiceSeconds = Sound ? Sound->GetDuration() : 0.;
-	BeatDeadline = FPlatformTime::Seconds() + FMath::Clamp(VoiceSeconds + .45, 2.3, 18.);
-	UE_LOG(LogTemp, Log, TEXT("EG cinematic dialogue beat=%d voice=%s"), ClosingIndex, *GetNameSafe(Sound));
-}
-
-void UEGPresentationWorldSubsystem::EndFinale()
-{
-	if (Current != EEGSceneState::Finale)
-	{
-		return;
-	}
-	ResetMovie();
-	ClosingIndex = INDEX_NONE;
-	if (IsValid(Tactical))
-	{
-		if (auto* PC = GetWorld()->GetFirstPlayerController())
-		{
-			PC->SetViewTarget(Tactical);
-		}
-	}
-	if (IsValid(Closeup))
-	{
-		Closeup->Destroy();
-	}
-	Closeup = nullptr;
-	if (Audio)
-	{
-		Audio->SetMusic(TEXT("Victory"));
-	}
-	Publish(EEGSceneState::Board);
 }

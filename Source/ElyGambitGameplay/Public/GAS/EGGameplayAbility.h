@@ -87,6 +87,9 @@ public:
 	bool HasCommittedImpact() const { return bReleased; }
 	bool IsUltimate() const { return bUltimate; }
 	virtual FGameplayTag Action() const;
+	/** Pure timing policy, shared by live playback and the catalog audit. */
+	static float ActiveWindow(const UAnimMontage& Montage, const FEGActionClip& Entry);
+	static float BoundedRate(float Desired, const FEGActionClip& Entry, bool bSkill, bool bExtreme);
 	float PlaybackRate() const { return PlayRate; }
 	FVector AimPoint() const { return Location; }
 	UAnimMontage* ActiveClip() const { return Clip; }
@@ -103,6 +106,8 @@ protected:
 	virtual void FinishCast(bool bCancelled) {}
 	virtual void OnAdditionalEvent(const FGameplayEventData& Event) {}
 	virtual UAnimMontage* SelectClip(const FEGUnitPresentationProfile& Profile) const;
+	float AdjustRate(const UAnimMontage* Montage, float Multiplier) const;
+	void RetuneActiveClip(float InRate);
 	virtual float RateFor(const UAnimMontage* Montage) const;
 	virtual FName StartSection() const { return NAME_None; }
 	virtual float SimulatedDuration() const;
@@ -128,6 +133,15 @@ private:
 	void MontageInterrupted();
 	UFUNCTION()
 	void Watchdog();
+	UFUNCTION()
+	void RecoveryElapsed();
+	void RequestRecovery();
+	void RespectOvertime(const struct FEGPhaseClockView& Clock);
+	FDelegateHandle ClockHandle;
+	FEGActionClip Timing;
+	double EarliestEnd = 0.;
+	bool bRecoveryQueued = false;
+	bool bSkillTiming = false;
 	int32 MontageInstanceId = INDEX_NONE;
 	int32 NextIndex = 0;
 	float PaidCost = 0.f;
@@ -144,6 +158,7 @@ class ELYGAMBITGAMEPLAY_API UGA_BasicAttack : public UEGGameplayAbility
 protected:
 	virtual void Release(AEGChessUnit& Actor, AEGChessUnit* Victim) override;
 	virtual float BasicMultiplier() const;
+	virtual FGameplayTag ActionCue() const override;
 	virtual FGameplayTag SimulatedEvent() const override;
 };
 
@@ -153,13 +168,4 @@ class ELYGAMBITGAMEPLAY_API UGA_Ultimate : public UEGGameplayAbility
 	GENERATED_BODY()
 public:
 	UGA_Ultimate();
-};
-
-/** Protected only while the cast task is active, including its interruption path. */
-UCLASS(Abstract)
-class ELYGAMBITGAMEPLAY_API UGA_ProtectedUltimate : public UGA_Ultimate
-{
-	GENERATED_BODY()
-public:
-	UGA_ProtectedUltimate();
 };

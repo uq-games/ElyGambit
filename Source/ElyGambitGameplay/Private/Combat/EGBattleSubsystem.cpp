@@ -114,6 +114,7 @@ bool UEGBattleSubsystem::Start(TEGWriteKey<UEGRunDirectorSubsystem>, int32 Stage
 	Totals.Reset();
 	RewardContributions.Reset();
 	RoundGold.Reset();
+	PaidGold = 0;
 	bResolving = false;
 	bPaused = false;
 	bCheckVictory = false;
@@ -364,8 +365,28 @@ void UEGBattleSubsystem::Tick(float DeltaTime)
 	}
 	if (!bPlayer || !bOpponent)
 	{
-		Resolve(bPlayer && !bOpponent);
+		const bool bWon = bPlayer && !bOpponent;
+		Resolve(bWon, bWon ? LastFallenEnemy : LastFallenAlly);
 	}
+	LastFallenAlly.Reset();
+	LastFallenEnemy.Reset();
+}
+
+FEGRoundReceipt UEGBattleSubsystem::EmptyDefeat(TEGWriteKey<UEGRunDirectorSubsystem>, int32 Stage)
+{
+	// No formation or GAS grants are needed. Retain the identity through the normal settlement.
+	check(!CurrentRound.IsValid());
+	Cleanup();
+	bResolving = true;
+	CurrentRound = FGuid::NewGuid();
+	Number = Stage;
+	FEGRoundReceipt Receipt;
+	Receipt.Stage = Number;
+	Receipt.RoundId = CurrentRound;
+	Receipt.bWon = false;
+	Receipt.bEmptyBoard = true;
+	OnResolved.Broadcast(Receipt);
+	return Receipt;
 }
 
 void UEGBattleSubsystem::Forfeit(TEGWriteKey<UEGRunDirectorSubsystem>)
@@ -376,7 +397,7 @@ void UEGBattleSubsystem::Forfeit(TEGWriteKey<UEGRunDirectorSubsystem>)
 	}
 }
 
-void UEGBattleSubsystem::Resolve(bool bWon)
+void UEGBattleSubsystem::Resolve(bool bWon, TOptional<FVector> LastDefeat)
 {
 	if (!Running())
 	{
@@ -389,11 +410,17 @@ void UEGBattleSubsystem::Resolve(bool bWon)
 	Result.RoundId = CurrentRound;
 	Result.Stage = Number;
 	Result.bWon = bWon;
+	if (LastDefeat.IsSet())
+	{
+		Result.bFinalElimination = true;
+		Result.LastDefeatPoint = LastDefeat.GetValue();
+	}
 	Result.Time = Seconds;
 	Result.Totals = Totals;
 	Result.RewardContributions = RewardContributions;
 	Result.RewardStats = RewardStats;
 	Result.BonusGold = RoundGold;
+	Result.PaidGold = PaidGold;
 	const auto Frame = Participants;
 	for (AEGChessUnit* Unit : Frame)
 	{
@@ -457,6 +484,8 @@ void UEGBattleSubsystem::Cleanup()
 	SharedProcs.Reset();
 	RewardStats.Reset();
 	CurrentRound.Invalidate();
+	LastFallenAlly.Reset();
+	LastFallenEnemy.Reset();
 	bResolving = false;
 	bCheckVictory = false;
 	Seconds = 0.f;

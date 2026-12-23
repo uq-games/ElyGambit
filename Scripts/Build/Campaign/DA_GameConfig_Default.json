@@ -81,6 +81,9 @@
       "T_Card_Corruption": {
         "refPath": "/Game/Assets/Cards/Enemies/T_Card_Corruption.T_Card_Corruption"
       },
+      "T_Card_Corruption_Chibi": {
+        "refPath": "/Game/Assets/Cards/Enemies/T_Card_Corruption_Chibi.T_Card_Corruption_Chibi"
+      },
       "T_Card_Corruption_Phase1": {
         "refPath": "/Game/Assets/Cards/Enemies/T_Card_Corruption_Phase1.T_Card_Corruption_Phase1"
       },
@@ -505,13 +508,13 @@
         "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/card_art_bg_blue.card_art_bg_blue"
       },
       "card_back_01": {
-        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/card_back_01.card_back_01"
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/T_UI_CardBack_FireMoth_v3.T_UI_CardBack_FireMoth_v3"
       },
       "card_back_02": {
-        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/card_back_02.card_back_02"
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/T_UI_CardBack_FireMoth_v3.T_UI_CardBack_FireMoth_v3"
       },
       "card_back_03": {
-        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/card_back_03.card_back_03"
+        "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/T_UI_CardBack_FireMoth_v3.T_UI_CardBack_FireMoth_v3"
       },
       "card_frame_01": {
         "refPath": "/Game/Assets/UI/Textures/BoardTheme/Cards/card_frame_01.card_frame_01"
@@ -765,7 +768,7 @@
     "CopyLevelBonusMid": 1,
     "CopyLevelBonusHigh": 2,
     "CopyLevelCap": 11,
-    "PreparationRealSeconds": 45.0,
+    "PreparationRealSeconds": 90.0,
     "BossNormalRealSeconds": 60.0,
     "OvertimeRealSeconds": 15.0,
     "OvertimeSpeed": 1.5,
@@ -774,7 +777,58 @@
     "LowCorruption": 40,
     "HighCorruption": 70,
     "MaxCorruption": 200,
-    "SettlementRealSeconds": 2.6
+    "CorruptionTiers": [
+      {
+        "StartAt": 0,
+        "Label": "净化",
+        "AttackPct": -3,
+        "DefensePct": -4,
+        "HealthPct": -5,
+        "PollutionChancePct": 0
+      },
+      {
+        "StartAt": 20,
+        "Label": "微痕",
+        "AttackPct": 0,
+        "DefensePct": 0,
+        "HealthPct": 0,
+        "PollutionChancePct": 0
+      },
+      {
+        "StartAt": 40,
+        "Label": "侵染",
+        "AttackPct": 2,
+        "DefensePct": 3,
+        "HealthPct": 3,
+        "PollutionChancePct": 0
+      },
+      {
+        "StartAt": 55,
+        "Label": "蔓延",
+        "AttackPct": 3,
+        "DefensePct": 4,
+        "HealthPct": 5,
+        "PollutionChancePct": 0
+      },
+      {
+        "StartAt": 71,
+        "Label": "失控",
+        "AttackPct": 5,
+        "DefensePct": 6,
+        "HealthPct": 7,
+        "PollutionChancePct": 10
+      },
+      {
+        "StartAt": 90,
+        "Label": "深蚀",
+        "AttackPct": 7,
+        "DefensePct": 8,
+        "HealthPct": 10,
+        "PollutionChancePct": 20
+      }
+    ],
+    "CombatResolveHoldSeconds": 0.9,
+    "SettlementRealSeconds": 4.3
   },
   "Boss": {
     "LowHealthMultiplier": 0.75,
@@ -1152,6 +1206,30 @@
     },
     "NS_EnemyStageArrival": {
       "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/EnemyArrival20261210/NS_EnemyStageArrival.NS_EnemyStageArrival"
+    },
+    "SM_Flight_RoseLyre": {
+      "refPath": "/Game/Assets/FXs/Shared/Showdown/SM_Flight_RoseLyre.SM_Flight_RoseLyre"
+    },
+    "SM_Flight_VoidMandible": {
+      "refPath": "/Game/Assets/FXs/Shared/Showdown/SM_Flight_VoidMandible.SM_Flight_VoidMandible"
+    },
+    "NS_Showdown_RoseDraw": {
+      "refPath": "/Game/Assets/FXs/Shared/Showdown/NS_Showdown_RoseDraw.NS_Showdown_RoseDraw"
+    },
+    "NS_Showdown_RoseHit": {
+      "refPath": "/Game/Assets/FXs/Shared/Showdown/NS_Showdown_RoseHit.NS_Showdown_RoseHit"
+    },
+    "NS_Showdown_ThornDraw": {
+      "refPath": "/Game/Assets/FXs/Shared/Showdown/NS_Showdown_ThornDraw.NS_Showdown_ThornDraw"
+    },
+    "NS_Showdown_RoseWake": {
+      "refPath": "/Game/Assets/FXs/Shared/Showdown/NS_Showdown_RoseWake.NS_Showdown_RoseWake"
+    },
+    "NS_Showdown_ThornWake": {
+      "refPath": "/Game/Assets/FXs/Shared/Showdown/NS_Showdown_ThornWake.NS_Showdown_ThornWake"
+    },
+    "NS_Showdown_ThornHit": {
+      "refPath": "/Game/Assets/FXs/Shared/Showdown/NS_Showdown_ThornHit.NS_Showdown_ThornHit"
     },
     "NS_KillSkywardV3": {
       "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_KillSkywardV3.NS_KillSkywardV3"

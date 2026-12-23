@@ -1,0 +1,5 @@
+// Niagara sprites retain a world-space size when the system is scaled.
+// Keep the particle pivot fixed. The actor-side effect scale is uniform.
+float gain = length(GetLocalToWorld3x3(Parameters)[0]);
+float3 resize = (VertexWS-PivotWS)*(gain-1.);
+return resize + float3(0.,0.,Motion.w);

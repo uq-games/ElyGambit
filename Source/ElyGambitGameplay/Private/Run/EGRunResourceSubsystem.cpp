@@ -114,7 +114,7 @@ void UEGRunResourceSubsystem::Complete(uint64 RequestId)
 	Handler.ExecuteIfBound(bReady);
 }
 
-bool UEGRunResourceSubsystem::Pin(const TArray<FSoftObjectPath>& Paths, FSimpleDelegate Loaded)
+bool UEGRunResourceSubsystem::Pin(const TArray<FSoftObjectPath>& Paths, FSimpleDelegate Loaded, bool bTitle)
 {
 	if (Paths.IsEmpty())
 	{
@@ -133,15 +133,37 @@ bool UEGRunResourceSubsystem::Pin(const TArray<FSoftObjectPath>& Paths, FSimpleD
 											  });
 	if (auto Handle = UAssetManager::GetStreamableManager().RequestAsyncLoad(Paths, MoveTemp(Callback)))
 	{
-		Pinned.Add(Handle);
+		(bTitle ? TitlePins : Pinned).Add(Handle);
 		return true;
 	}
 	return false;
 }
 
+float UEGRunResourceSubsystem::Progress() const
+{
+	// The primary catalog resolves the soft paths for the much larger rig/FX batch.
+	if (!Catalog)
+	{
+		return TitlePins.IsEmpty() ? 0.f
+								   : (TitlePins.Num() > 1 ? .1f : 0.f) +
+										 (TitlePins.Num() > 1 ? .9f : .1f) * TitlePins.Last()->GetProgress();
+	}
+	if (Pinned.IsEmpty())
+	{
+		return .05f * Catalog->GetProgress();
+	}
+	float Total = 0.f;
+	for (const auto& Handle : Pinned)
+	{
+		Total += Handle->GetProgress();
+	}
+	return .05f + .85f * (Total / Pinned.Num()) + .1f * PreparationProgress;
+}
+
 void UEGRunResourceSubsystem::Release()
 {
 	++Generation;
+	PreparationProgress = 1.f;
 	bReady = false;
 	Completion.Unbind();
 	if (Catalog)
@@ -163,5 +185,10 @@ void UEGRunResourceSubsystem::Release()
 void UEGRunResourceSubsystem::Deinitialize()
 {
 	Release();
+	for (const auto& Handle : TitlePins)
+	{
+		Handle->CancelHandle();
+	}
+	TitlePins.Reset();
 	Super::Deinitialize();
 }

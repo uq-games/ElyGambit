@@ -8,6 +8,7 @@
 #include "Run/EGEconomySubsystem.h"
 #include "Run/EGRunDirectorSubsystem.h"
 #include "Screens/EGBoardScreens.h"
+#include "Screens/EGInfoScreens.h"
 #include "ViewModels/EGCombatViewModels.h"
 #include "ViewModels/EGStigmataViewModel.h"
 
@@ -42,6 +43,7 @@ void UEGViewModelSubsystem::RecordTrade(int64 Revision, EEGOrder Order)
 	FName Sound;
 	switch (Order)
 	{
+		case EEGOrder::Collect:
 		case EEGOrder::Sell:
 			Sound = TEXT("Sell");
 			break;
@@ -87,7 +89,7 @@ void UEGViewModelSubsystem::ToggleDrawer(FName Name)
 
 void UEGViewModelSubsystem::ToggleShop()
 {
-	if (Director().CanTrade())
+	if (Director().CanTradeShop())
 	{
 		ToggleDrawer(TEXT("ShopDrawer"));
 	}
@@ -100,37 +102,60 @@ void UEGViewModelSubsystem::ToggleStats()
 
 void UEGViewModelSubsystem::InspectCard(const FEGOrder& Card)
 {
-	if (!Root || !Player() || Player()->IsDragging() || Root->Active(EGTags::UILayerModal) || !Director().CanTrade() ||
+	if (!Root || !Player() || Player()->IsDragging() || Root->Active(EGTags::UILayerModal) || !Director().CanTradeShop() ||
 		!Root->Active(EGTags::UILayerGame))
 	{
 		return;
 	}
 	if (Model<UEGUnitInspectionViewModel>()->Inspect(Card))
 	{
-		Show(TEXT("UnitInspector"));
+		if (auto* Panel = Cast<UEGUnitInspector>(Show(TEXT("UnitInspector"))))
+		{
+			Panel->ResetScroll();
+		}
 	}
 }
 
 void UEGViewModelSubsystem::InspectUnit(AEGChessUnit* Unit)
 {
-	if (!Unit || !Root || !Player() || Player()->IsDragging() || bClosing || bTravelling ||
-		Root->Active(EGTags::UILayerModal) || !Root->Active(EGTags::UILayerGame))
+	if (!Root || !Player() || Player()->IsDragging() || bClosing || bTravelling || Root->Active(EGTags::UILayerModal) ||
+		!Root->Active(EGTags::UILayerGame))
 	{
+		return;
+	}
+	if (!Unit)
+	{
+		if (auto* Drawer = Root->Active(EGTags::UILayerGameMenu); Drawer && Drawer->AllowsBoardInput())
+		{
+			Back();
+		}
 		return;
 	}
 	if (Model<UEGUnitInspectionViewModel>()->Inspect(Unit))
 	{
-		Show(TEXT("UnitInspector"));
+		if (auto* Panel = Cast<UEGUnitInspector>(Show(TEXT("UnitInspector"))))
+		{
+			Panel->ResetScroll();
+		}
 	}
 }
 
-bool UEGViewModelSubsystem::ResolveDrop(FVector2D Pixel, FEGOrder& Order)
+EEGDropZone UEGViewModelSubsystem::ResolveDrop(FVector2D Pixel, FEGOrder& Order)
 {
 	const auto* HUD = Root ? Cast<UEGBoardHUD>(Root->Active(EGTags::UILayerGame)) : nullptr;
-	return HUD && HUD->ResolveDrop(Pixel, Order);
+	if (!HUD)
+	{
+		return EEGDropZone::Cancel;
+	}
+	if (auto* Shop = Cast<UEGShopDrawer>(Root->Active(EGTags::UILayerGameMenu));
+		Shop && Shop->ContainsOfferPanel(Pixel))
+	{
+		return EEGDropZone::Cancel;
+	}
+	return HUD->ResolveDrop(Pixel, Order) ? EEGDropZone::Order : EEGDropZone::Board;
 }
 
-void UEGViewModelSubsystem::TrackDrag(const FEGOrder* Intent, FVector2D Pixel)
+void UEGViewModelSubsystem::TrackDrag(const FEGOrder* Intent, FVector2D Pixel, FVector CursorWorldPoint)
 {
 	if (bClosing || !Root)
 	{
@@ -140,8 +165,26 @@ void UEGViewModelSubsystem::TrackDrag(const FEGOrder* Intent, FVector2D Pixel)
 	const bool bStart = Intent && !Hand->bDragging;
 	DragPoint = Pixel;
 	Hand->DragChanged(Intent);
+	auto* HUD = Cast<UEGBoardHUD>(Root->Active(EGTags::UILayerGame));
+	if (HUD)
+	{
+		HUD->UpdateSale(Pixel, Intent != nullptr);
+		if (bStart)
+		{
+			HUD->HoverCard(nullptr, nullptr);
+			HUD->HoverUnit(nullptr, Pixel);
+		}
+	}
+	if (auto* Shop = Cast<UEGShopDrawer>(Root->Active(EGTags::UILayerGameMenu)))
+	{
+		Shop->TrackPurchase(Intent && Intent->Action == EEGOrder::BuyAndDeploy);
+	}
 	if (bStart)
 	{
+		if (auto* Info = Cast<UEGUnitInspector>(Root->Active(EGTags::UILayerGameMenu)))
+		{
+			Info->DeactivateWidget();
+		}
 		Model<UEGMatchViewModel>()->DismissNotice();
 		Root->Clear(EGTags::UILayerOverlay);
 		Show(TEXT("DragFeedback"));
@@ -151,6 +194,10 @@ void UEGViewModelSubsystem::TrackDrag(const FEGOrder* Intent, FVector2D Pixel)
 	{
 		if (auto* Feedback = Cast<UEGDragFeedback>(Root->Active(EGTags::UILayerOverlay)))
 		{
+			int32 Gain = 0;
+			const auto* Merge = Economy().MergeTarget(*Intent, &Gain);
+			Feedback->ShowMerge(Merge ? Economy().Unit(Merge->Id) : nullptr, Gain);
+			Feedback->SetTokenVisible(Intent->Cell.X < 0 || (Merge && Intent->Cell != Merge->Cell));
 			Feedback->Track(Pixel);
 		}
 	}
@@ -187,7 +234,10 @@ void UEGViewModelSubsystem::BoardTick(float DeltaTime)
 	{
 		if (!Front)
 		{
-			Show(TEXT("EncounterNotice"));
+			if (auto* Banner = Show(TEXT("EncounterNotice")))
+			{
+				Banner->SetRenderOpacity(1.f);
+			}
 		}
 	}
 	else if (Front && Front->Id() == TEXT("EncounterNotice"))
@@ -201,6 +251,15 @@ void UEGViewModelSubsystem::BoardTick(float DeltaTime)
 	}
 	RefreshIn = .1;
 	const auto* Page = Root->Active(EGTags::UILayerGameMenu);
+	if (auto* HUD = Cast<UEGBoardHUD>(Root->Active(EGTags::UILayerGame)))
+	{
+		float X = 0.f, Y = 0.f;
+		auto* PC = Player();
+		const bool bPick = PC && !Page && !HUD->PressureOpen() && !PC->IsDragging() && !Root->Active(EGTags::UILayerModal) &&
+						   Match->MapVisible == ESlateVisibility::Collapsed && PC->GetMousePosition(X, Y);
+		const FVector2D Pixel(X, Y);
+		HUD->HoverUnit(bPick ? PC->Pick(Pixel) : nullptr, Pixel);
+	}
 	if (Page && Page->Id() == TEXT("UnitInspector") && !Model<UEGUnitInspectionViewModel>()->Refresh())
 	{
 		Back();

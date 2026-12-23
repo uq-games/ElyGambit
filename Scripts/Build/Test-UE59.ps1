@@ -22,6 +22,12 @@ if ($LASTEXITCODE -ne 0) { throw "Check the dependency report at $report" }
 & python (Join-Path $root 'Scripts/LivePatch/test_livepatch.py') -v
 if ($LASTEXITCODE -ne 0) { throw 'LivePatch 1.0 contract failed' }
 
+& python (Join-Path $PSScriptRoot 'test_numbers.py') -v
+if ($LASTEXITCODE -ne 0) { throw 'Floating number audit checks failed' }
+
+& python (Join-Path $PSScriptRoot 'verify_signets.py')
+if ($LASTEXITCODE -ne 0) { throw 'Signet source or catalog differs' }
+
 if (!$SkipBuild) {
     foreach ($target in 'ElyGambitEditor','ElyGambit') {
         $log=Join-Path $dir "$target-build.log"
@@ -46,6 +52,8 @@ foreach ($index in 'UnrealEditor.modules','UnrealEditor.uclasses') {
     }
 }
 
+& python (Join-Path $PSScriptRoot 'check_player_copy.py')
+if ($LASTEXITCODE -ne 0) { throw 'Player-facing copy differs from the reviewed document' }
 # Check every fixed contract and derive the expected reward and montage suites from production data.
 # A missing scenario, an unregistered class or an empty parameter list must fail the run.
 $required=@(
@@ -54,14 +62,23 @@ $required=@(
     'Contract.Data.GrowthPromotionsAndRewards','Contract.Maps.FormalEntryAndSingleBoard',
     'Contract.Board.SharedAvatarAndRoundCleanup','Contract.Board.GeometryAndPath',
     'Contract.Board.CompositeDeployment','Contract.Board.HeadOnAvoidance',
-    'Contract.Economy.AtomicOrders','Contract.Economy.MergeWithdrawAndCostBasis','Contract.Economy.PromotionsGiftsAndOverflow',
-    'Contract.Run.SevenStagesAndAtomicRetry','Contract.Run.EnemyPlansAndCancellation','Contract.Run.PhaseClockAndIntroToken',
+    'Contract.Board.CornerQueue','Contract.Board.ApproachAndFill','Contract.Board.DiagonalMeeting','Contract.Board.BarrierReach',
+    'Contract.GAS.CastRetainsFocus','Contract.Run.CombatReadiness',
+    'Contract.Economy.AtomicOrders','Contract.Economy.CombatTrade','Contract.Economy.MergeWithdrawAndCostBasis','Contract.Economy.PromotionsGiftsAndOverflow',
+    'Contract.Run.CorruptionStatsAndEncounters','Contract.Run.PollutionLockBuyAndCleanse',
+    'Contract.Run.PollutedCheckpointAndReroll','Contract.Run.PollutionProbabilityPerShop',
+    'Contract.Run.SevenStagesAndAtomicRetry','Contract.Run.EnemyPlansAndCancellation','Contract.Run.PhaseClockAndIntroToken','Contract.Run.EmptyDefeat','Contract.Run.EmptyCheckpoint',
     'Contract.GAS.MetaDamageHealingAndLayeredShield','Contract.GAS.CostControlAndCommitOnce','Contract.GAS.FatalPreventionAndDeath',
     'Contract.GAS.Monsters.ProjectileHasteHealAndSeed','Contract.GAS.Boss.PhasesAndNavigation',
     'Contract.GAS.Boss.SpreadMimicAndSeed','Contract.GAS.Boss.TimeoutAndEnrage',
-    'Contract.Presentation.MountedParts','Contract.Presentation.NiagaraCatalog',
-    'Contract.LivePatch.BoundedStorage','Contract.LivePatch.MenuConfirmationSnapshot','Contract.LivePatch.SignedBaselineAndValidation',
-    'Contract.UI.ActivationAndInput','Contract.UI.DesignerAndBindings','Contract.UI.CompiledViewModels'
+    'Contract.Presentation.StreamingCueLibrary','Contract.Presentation.StreamBudget','Contract.Presentation.MountedParts','Contract.Presentation.NiagaraCatalog','Contract.Presentation.EffectBindings','Contract.Presentation.NiagaraSpriteAxes','Contract.Presentation.SignetImpressions','Contract.Presentation.FlightArc','Contract.Presentation.FlightProfiles','Contract.Presentation.WingBank','Contract.Presentation.GlassBow','Contract.Presentation.GrowingStroke','Contract.GAS.ConfirmedShot',
+    'Contract.GAS.LaunchClock','Contract.Presentation.ContactClock','Contract.UI.OwnerColumn',
+    'Contract.UI.SubtotalFreeze','Contract.UI.CrowdedBoss',
+    'Contract.UI.ThreeFocusLanes','Contract.UI.FocusHandover','Contract.UI.NumberSubtotal','Contract.UI.PeriodicColumns',
+    'Contract.UI.DisplayTrial','Contract.UI.SplitShieldLoss','Contract.UI.UnitGaugeReadability','Contract.UI.NumberBadgeRows','Contract.UI.FinaleCrowd',
+    'Contract.UI.RiseAndHold','Contract.UI.VitalsMiddleColumn',
+    'Contract.LivePatch.Ed25519Release','Contract.LivePatch.BoundedStorage','Contract.LivePatch.MenuConfirmationSnapshot','Contract.LivePatch.SignedBaselineAndValidation',
+    'Contract.UI.CombatReadability','Contract.UI.CriticalColumn','Contract.UI.NumberMeterClearance','Contract.UI.NumberSharedMeters','Contract.UI.NumberBetweenRows','Contract.Presentation.ActionTiming','Contract.Presentation.OvertimeTransition','Contract.UI.ActivationAndInput','Contract.UI.DesignerAndBindings','Contract.UI.CompiledViewModels'
 )
 foreach ($hero in 'AponiaDiscipline','EdenNotesAndPeriodicSong','Elysia','GriseoAdultAndKnight','HuaAndCollapsedHua',
     'HumanBowAndEntry','HumanOriginAndFinisher','MobiusNonRecursiveLink','PardoAndCan','SakuraFacingAndExecution','VillV') {
@@ -85,7 +102,7 @@ $checks=Join-Path $root 'Scripts/Optimization/Run-Checks.ps1'
 
 if ($DataValidation) {
     $log=Join-Path $dir 'DataValidation.log'
-    & "$EngineRoot\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" $project -run=DataValidation -unattended -nop4 -nosplash `
+    & "$EngineRoot\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" $project -run=DataValidation -unattended -NoEOS -DisablePlugins=Fab -nop4 -nosplash `
         -NoLiveCoding -nullrhi -nosound -culture=en '-logcmds=LogDataValidation Log,LogContentValidation Log' "-abslog=$log"
     if ($LASTEXITCODE -ne 0) { throw "DataValidation failed. Inspect $log" }
     $text=Get-Content -LiteralPath $log -Raw -Encoding utf8

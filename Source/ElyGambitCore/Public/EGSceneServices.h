@@ -49,6 +49,9 @@ public:
 	virtual FText Speaker() const = 0;
 	virtual FText Subtitle() const = 0;
 	virtual bool IsBlocking() const = 0;
+	/** Negative until this world's two masters have made contact. */
+	virtual float SettlementImpactAge() const = 0;
+	virtual bool CanSkipSettlement() const = 0;
 };
 
 UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))

@@ -23,6 +23,8 @@ struct ELYGAMBITUI_API FEGSignetChoice
 	FText Description;
 	UPROPERTY(BlueprintReadOnly)
 	FText Availability;
+	TArray<FText> Members;
+	TArray<bool> Present;
 	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<UTexture2D> Artwork;
 	UPROPERTY(BlueprintReadOnly)
@@ -33,6 +35,7 @@ struct ELYGAMBITUI_API FEGSignetChoice
 	bool bRoute = false;
 	UPROPERTY(BlueprintReadOnly)
 	bool bOwned = false;
+	double ImprintStart = -1.;
 };
 
 UCLASS()
@@ -45,6 +48,9 @@ public:
 	void Preview(FName Id);
 	void ClearPreview(FName Id);
 	void Confirm();
+	bool BeginSeal(FName Id, int64 Revision);
+	void EndSeal(FName Id, int64 Revision, bool bAccept);
+	void RecordImprint();
 	int64 Revision() const { return OfferRevision; }
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	TArray<FEGSignetChoice> Candidates;
@@ -58,6 +64,10 @@ public:
 	FText Prompt;
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Title;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText OwnedLabel;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	ESlateVisibility ConfirmVisible = ESlateVisibility::Collapsed;
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText DetailName;
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
@@ -80,6 +90,10 @@ private:
 	FGuid OfferRun;
 	int64 OfferRevision = 0;
 	bool bSubmitting = false;
+	bool bSealing = false;
+	FGuid ImprintRun;
+	FName ImprintId;
+	double ImprintTime = -1.;
 };
 
 UCLASS()

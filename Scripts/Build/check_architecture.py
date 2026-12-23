@@ -210,14 +210,18 @@ def check(final=False):
                 continue
             text = path.read_text(encoding="utf-8-sig")
             hits = {key: len(re.findall(regex, text)) for key, regex in METRICS.items()}
+            module = path.relative_to(root).parts[0]
+            if final and module in VIEWS:
+                for line, source in enumerate(text.splitlines(), 1):
+                    if match := re.search(r"\b(?:ULineBatchComponent|DrawLines|DrawDebug\w*)\b", source):
+                        errors.append(f"{path.relative_to(ROOT)}:{line}: debug rendering {match[0]}")
             if "Tests" in path.parts:
                 if final:
                     for key, n in hits.items():
-                        if n and key not in {"assetPaths", "gameModeLookups"}:
+                        if n and key != "gameModeLookups":
                             errors.append(f"{path.relative_to(ROOT)}: obsolete test dependency {key} x{n}")
                 continue
             counts.update(hits)
-            module = path.relative_to(root).parts[0]
             sources.setdefault(module, []).append(text)
             if module in {CORE, GAMEPLAY, PATCH, *VIEWS}:
                 for key in ("assetPaths", "constructorFinders", "constructedWidgets", "heroKind", "sourceEffect", "oldAnimInstance"):

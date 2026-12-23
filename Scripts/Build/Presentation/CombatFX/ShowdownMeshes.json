@@ -1,0 +1,26 @@
+{
+  "Showdown.Crystal": {
+    "name": "SM_Flight_RoseLyre",
+    "spin": -73,
+    "flat": false,
+    "triangles": 1208,
+    "dimensions": [
+      548,
+      271.47,
+      81.78
+    ],
+    "sha256": "bd96ad5a38c91ebdf122791ecf49c4facf87c87bcb4b8695088b5b309a63a8db"
+  },
+  "Showdown.Corruption": {
+    "name": "SM_Flight_VoidMandible",
+    "spin": 68,
+    "flat": true,
+    "triangles": 1468,
+    "dimensions": [
+      445.95,
+      416.34,
+      134.77
+    ],
+    "sha256": "70623651012a28aa615f533752912a56f0db74d4d457a22e2e1c880906e9866f"
+  }
+}

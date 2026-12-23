@@ -99,7 +99,7 @@ struct FEGContractWorld
 		{
 			return false;
 		}
-		return !bStart || (Director->BeginRun(*Campaign, Seed, true) && Director->CanTrade());
+		return !bStart || (Director->BeginRun(*Campaign, Seed, true) && Director->CanEditBoard());
 	}
 
 	bool Deploy(FGuid Id, FIntPoint Cell)

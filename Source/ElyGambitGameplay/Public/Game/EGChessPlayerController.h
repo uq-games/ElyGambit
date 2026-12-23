@@ -13,8 +13,14 @@ class UEGEconomySubsystem;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FEGInspectUnit, AEGChessUnit*);
 DECLARE_MULTICAST_DELEGATE_OneParam(FEGOrderFeedback, EEGOrderResult);
-DECLARE_MULTICAST_DELEGATE_TwoParams(FEGDragView, const FEGOrder*, FVector2D);
-DECLARE_DELEGATE_RetVal_TwoParams(bool, FEGResolveDrop, FVector2D, FEGOrder&);
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FEGDragView, const FEGOrder*, FVector2D, FVector);
+enum class EEGDropZone : uint8
+{
+	Board,
+	Order,
+	Cancel
+};
+DECLARE_DELEGATE_RetVal_TwoParams(EEGDropZone, FEGResolveDrop, FVector2D, FEGOrder&);
 
 /** Enhanced Input and the HUD submit the same intent and revision. */
 UCLASS()
@@ -32,9 +38,11 @@ public:
 	EEGOrderResult Drop(FVector2D Screen);
 	void CancelDrag();
 	bool IsDragging() const { return Drag.IsSet(); }
-	bool CellAt(FVector2D Position, FIntPoint& Out) const;
+	bool CellAt(FVector2D Position, FIntPoint& Out, FVector* OutPoint = nullptr) const;
 	AEGChessUnit* Pick(FVector2D Screen) const;
 	void SetBoardInput(bool bEnabled);
+	bool BoardInputEnabled() const { return bBoardInput; }
+	FSimpleMulticastDelegate OnBoardPress;
 	FEGInspectUnit OnInspect;
 	FEGOrderFeedback OnFeedback;
 	FEGDragView OnDrag;
@@ -43,13 +51,14 @@ public:
 
 private:
 	void Press();
+	void Secondary();
 	void Release();
 	void Back();
 	void StartFight();
 	void Roll();
 	void Toggle();
 	void PhaseChanged(EEGRunPhase Previous, EEGRunPhase Current);
-	bool BuildDrop(FVector2D Screen, FEGOrder& Order) const;
+	EEGDropZone BuildDrop(FVector2D Screen, FEGOrder& Order, FVector* OutPoint = nullptr) const;
 	FVector2D Cursor() const;
 
 	UPROPERTY(Transient)
@@ -61,4 +70,5 @@ private:
 	FVector2D Down = FVector2D::ZeroVector;
 	bool bBoardInput = true;
 	bool bBoardDrag = false;
+	bool bPressedBoard = false;
 };

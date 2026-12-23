@@ -120,6 +120,8 @@ FText EGOrders::Describe(EEGOrderResult Reason)
 			return NSLOCTEXT("EGOrders", "Occupied", "落点已被占用");
 		case EEGOrderResult::Mismatched:
 			return NSLOCTEXT("EGOrders", "Merge", "只有同名卡牌可以合成");
+		case EEGOrderResult::Contaminated:
+			return NSLOCTEXT("EGOrders", "Contaminated", "牌库污染，无法购买");
 		case EEGOrderResult::Protected:
 			return NSLOCTEXT("EGOrders", "Protected", "初始英桀不可出售");
 		default:

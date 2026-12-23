@@ -43,7 +43,7 @@ void AEGChessPlayerController::SetupInputComponent()
 	Enhanced->BindAction(Primary, ETriggerEvent::Completed, this, &ThisClass::Release);
 	Enhanced->BindAction(Primary, ETriggerEvent::Canceled, this, &ThisClass::CancelDrag);
 	Enhanced->BindAction(Action(EKeys::Escape), ETriggerEvent::Started, this, &ThisClass::Back);
-	Enhanced->BindAction(Action(EKeys::RightMouseButton), ETriggerEvent::Started, this, &ThisClass::CancelDrag);
+	Enhanced->BindAction(Action(EKeys::RightMouseButton), ETriggerEvent::Started, this, &ThisClass::Secondary);
 	Enhanced->BindAction(Action(EKeys::SpaceBar), ETriggerEvent::Started, this, &ThisClass::StartFight);
 	Enhanced->BindAction(Action(EKeys::D), ETriggerEvent::Started, this, &ThisClass::Roll);
 	Enhanced->BindAction(Action(EKeys::L), ETriggerEvent::Started, this, &ThisClass::Toggle);
@@ -113,13 +113,13 @@ FVector2D AEGChessPlayerController::Cursor() const
 	return FVector2D(X, Y);
 }
 
-bool AEGChessPlayerController::CellAt(FVector2D Position, FIntPoint& Out) const
+bool AEGChessPlayerController::CellAt(FVector2D Position, FIntPoint& Out, FVector* OutPoint) const
 {
 	const auto* Nav = GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>();
 	const auto* Board = Nav ? Nav->Board() : nullptr;
 	FVector Origin, Direction;
 	return Board && DeprojectScreenPositionToWorld(Position.X, Position.Y, Origin, Direction) &&
-		   Board->ProjectRay(Origin, Direction, Out);
+		   Board->ProjectRay(Origin, Direction, Out, OutPoint);
 }
 
 AEGChessUnit* AEGChessPlayerController::Pick(FVector2D Screen) const
@@ -190,10 +190,18 @@ AEGChessUnit* AEGChessPlayerController::Pick(FVector2D Screen) const
 
 void AEGChessPlayerController::Press()
 {
+	if (const auto* Flow = GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>();
+		Flow && Flow->Phase() == EEGRunPhase::Settlement)
+	{
+		OnBack.Broadcast();
+		return;
+	}
 	if (!bBoardInput || Drag.IsSet())
 	{
 		return;
 	}
+	OnBoardPress.Broadcast();
+	bPressedBoard = true;
 	Down = Cursor();
 	Pressed = Pick(Down);
 }
@@ -219,12 +227,26 @@ void AEGChessPlayerController::PlayerTick(float DeltaSeconds)
 	}
 }
 
+void AEGChessPlayerController::Secondary()
+{
+	if (Drag)
+	{
+		CancelDrag();
+	}
+	else if (bBoardInput)
+	{
+		OnBoardPress.Broadcast();
+		OnInspect.Broadcast(nullptr);
+	}
+}
+
 void AEGChessPlayerController::Release()
 {
-	if (!bBoardInput)
+	if (!bBoardInput || !bPressedBoard)
 	{
 		return;
 	}
+	bPressedBoard = false;
 	if (bBoardDrag && Drag)
 	{
 		Drop(Cursor());
@@ -239,28 +261,41 @@ void AEGChessPlayerController::Release()
 bool AEGChessPlayerController::BeginDrag(const FEGOrder& Intent, FVector2D Screen)
 {
 	if (!Economy || !bBoardInput || Drag.IsSet() || Intent.Revision != Economy->Revision() ||
-		!GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>()->CanTrade())
+		!GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>()->CanTradeShop())
+	{
+		return false;
+	}
+	const bool bEdit = GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>()->CanEditBoard();
+	if (!bEdit && Intent.Action == EEGOrder::Move)
 	{
 		return false;
 	}
 	Drag = Intent;
 	Down = Screen;
-	OnDrag.Broadcast(&Drag.GetValue(), Screen);
+	if (auto* Board = GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>()->Board())
+	{
+		Board->SetPlanning(bEdit && !Economy->MergeTarget(Intent));
+	}
+	PreviewDrag(Screen);
 	return true;
 }
 
-bool AEGChessPlayerController::BuildDrop(FVector2D Screen, FEGOrder& Order) const
+EEGDropZone AEGChessPlayerController::BuildDrop(FVector2D Screen, FEGOrder& Order, FVector* OutPoint) const
 {
 	if (!Drag)
 	{
-		return false;
+		return EEGDropZone::Cancel;
 	}
 	Order = Drag.GetValue();
-	if (ResolveDrop.IsBound() && ResolveDrop.Execute(Screen, Order))
+	if (ResolveDrop.IsBound())
 	{
-		return true;
+		const auto Zone = ResolveDrop.Execute(Screen, Order);
+		if (Zone != EEGDropZone::Board)
+		{
+			return Zone;
+		}
 	}
-	return CellAt(Screen, Order.Cell);
+	return CellAt(Screen, Order.Cell, OutPoint) ? EEGDropZone::Order : EEGDropZone::Cancel;
 }
 
 void AEGChessPlayerController::PreviewDrag(FVector2D Screen)
@@ -275,30 +310,46 @@ void AEGChessPlayerController::PreviewDrag(FVector2D Screen)
 		return;
 	}
 	FEGOrder Candidate;
-	if (BuildDrop(Screen, Candidate) && Board->IsCell(Candidate.Cell))
+	auto Preview = Drag.GetValue();
+	Preview.Cell = FIntPoint(INDEX_NONE, INDEX_NONE);
+	FVector CursorWorldPoint = FVector::ZeroVector;
+	if (GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>()->CanEditBoard() &&
+		BuildDrop(Screen, Candidate, &CursorWorldPoint) == EEGDropZone::Order && Board->IsCell(Candidate.Cell))
 	{
-		Board->Highlight(Candidate.Cell, Economy->Preview(Candidate) == EEGOrderResult::Success);
+		Preview.Cell = Candidate.Cell;
+		if (!Economy->MergeTarget(Preview))
+		{
+			Board->Highlight(Candidate.Cell, Economy->Preview(Candidate) == EEGOrderResult::Success);
+		}
+		else
+		{
+			Board->ClearHighlight();
+		}
 	}
 	else
 	{
 		Board->ClearHighlight();
 	}
-	OnDrag.Broadcast(&Drag.GetValue(), Screen);
+	OnDrag.Broadcast(&Preview, Screen, CursorWorldPoint);
 }
 
 EEGOrderResult AEGChessPlayerController::Drop(FVector2D Screen)
 {
 	FEGOrder Candidate;
-	const bool bValid = BuildDrop(Screen, Candidate);
+	const bool bValid = BuildDrop(Screen, Candidate) == EEGDropZone::Order;
 	CancelDrag();
 	const auto Outcome = bValid && Economy ? Economy->Execute(Candidate) : EEGOrderResult::InvalidCell;
-	OnFeedback.Broadcast(Outcome);
+	if (bValid)
+	{
+		OnFeedback.Broadcast(Outcome);
+	}
 	return Outcome;
 }
 
 void AEGChessPlayerController::CancelDrag()
 {
 	Pressed.Reset();
+	bPressedBoard = false;
 	bBoardDrag = false;
 	if (!Drag)
 	{
@@ -309,10 +360,10 @@ void AEGChessPlayerController::CancelDrag()
 	{
 		if (auto* Board = Nav->Board())
 		{
-			Board->ClearHighlight();
+			Board->SetPlanning(false);
 		}
 	}
-	OnDrag.Broadcast(nullptr, FVector2D::ZeroVector);
+	OnDrag.Broadcast(nullptr, FVector2D::ZeroVector, FVector::ZeroVector);
 }
 
 void AEGChessPlayerController::Back()
@@ -329,6 +380,12 @@ void AEGChessPlayerController::Back()
 
 void AEGChessPlayerController::StartFight()
 {
+	if (const auto* Flow = GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>();
+		Flow && Flow->Phase() == EEGRunPhase::Settlement)
+	{
+		OnBack.Broadcast();
+		return;
+	}
 	if (!bBoardInput || Drag)
 	{
 		return;

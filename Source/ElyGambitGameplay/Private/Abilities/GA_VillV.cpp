@@ -96,7 +96,10 @@ void AEGVillVEmplacement::Fire(AEGChessUnit& Pilot, AEGChessUnit& Victim, const 
 		auto* RoundShot = Service->SpawnObject<AEGCombatProjectile>(Pilot, GroundPosition() + FVector(0, 0, 210));
 		if (RoundShot)
 		{
-			RoundShot->Launch(Victim, Travel + I * Tuning.Value(TEXT("BurstInterval"), .09f), Request, Radius, Shot);
+			const float Delay = I * Tuning.Value(TEXT("BurstInterval"), .09f);
+			RoundShot->SetVolley(*this, I, Delay, Tuning.Cues.FindRef(bCannon ? TEXT("MainMuzzle") : TEXT("Basic")),
+								 bCannon ? Tuning.Cues.FindRef(TEXT("Detonation")) : FGameplayTag());
+			RoundShot->Launch(Victim, Travel + Delay, Request, Radius, Shot);
 		}
 	}
 }
@@ -111,7 +114,8 @@ void UGA_VillV_Mechanism::BeginPassive()
 	}
 	Part->Brain()->Stop();
 	const float Hp = Owner->Attributes().GetMaxHealth() * Param(TEXT("HullFraction"), .5f);
-	const float Difference = Hp - Part->Attributes().GetMaxHealth();
+	// Machine armour is additive, before independent percentage bonuses on the device.
+	const float Difference = Hp - Part->GetAbilitySystemComponent()->GetNumericAttributeBase(UEGAttributeSet::GetMaxHealthAttribute());
 	Track(*Part, FEGCombatEffects::Apply(*Part, *Part, UGE_EGHealthBonus::StaticClass(), EGTags::StateMachineArmor,
 										 Difference, UGameplayEffect::INFINITE_DURATION));
 	if (Difference > 0.f)
@@ -192,7 +196,16 @@ void UGA_VillV_Pilot::Travel(AEGVillVEmplacement& Next, bool bWalk)
 					   : Param(TEXT("LeapSeconds"), .48f);
 	Track(Actor, FEGCombatEffects::State(Actor, Actor, EGTags::StateMountTransit, UGameplayEffect::INFINITE_DURATION));
 	GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>()->Ride(Actor, Next, From, 0.f);
-	FEGCombatEffects::Cue(Actor, Next, CueFor(bWalk ? TEXT("Board") : TEXT("Leap")), TravelTime, Next.GroundPosition());
+	// The deployment ring belongs to the device. During transfer both skeletons have a pelvis bone,
+	// but only the pilot moves. Keep the plume on her until she reaches the other seat.
+	if (bWalk)
+	{
+		FEGCombatEffects::Cue(Actor, Next, CueFor(TEXT("Board")), TravelTime, Next.GroundPosition());
+	}
+	else
+	{
+		FEGCombatEffects::Cue(Actor, Actor, CueFor(TEXT("Leap")), TravelTime, From);
+	}
 	if (TravelTime <= 0.f)
 	{
 		Arrive();

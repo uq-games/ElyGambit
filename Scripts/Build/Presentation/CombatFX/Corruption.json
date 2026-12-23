@@ -1,0 +1,69 @@
+{
+  "NS_CorruptionDissolve": {
+    "CollapsingGlyph": {
+      "count": 1,
+      "color": [
+        0.9662,
+        0.385,
+        1.5324,
+        0.3185
+      ]
+    },
+    "Fracture": {
+      "count": 1,
+      "color": [
+        1.278,
+        0.5544,
+        1.8198,
+        0.3395
+      ]
+    },
+    "RisingResidue": {
+      "count": 4,
+      "color": [
+        0.9703,
+        0.4807,
+        1.569,
+        0.322
+      ]
+    }
+  },
+  "NS_CorruptionManifest": {
+    "BrokenSeal": {
+      "count": 1,
+      "color": [
+        1.684,
+        0.3587,
+        0.9277,
+        0.48
+      ]
+    },
+    "ConvergingFlare": {
+      "count": 1,
+      "color": [
+        1.5887,
+        0.4611,
+        1.1691,
+        0.4752
+      ]
+    },
+    "ResidualRipple": {
+      "count": 1,
+      "color": [
+        0.7093,
+        0.2902,
+        0.8997,
+        0.384
+      ]
+    },
+    "ShardRelease": {
+      "count": 4,
+      "color": [
+        1.4453,
+        0.459,
+        1.1521,
+        0.4656
+      ]
+    }
+  }
+}

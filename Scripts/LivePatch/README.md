@@ -16,7 +16,9 @@ python Scripts/LivePatch/livepatch.py verify
 python Scripts/LivePatch/test_livepatch.py -v
 ```
 
-UE 自动化过滤器为 `ElyGambit.Contract.LivePatch.`。测试向量由独立临时密钥签发，不能被随包公钥接受。C++ 在 Win64 使用系统 CNG 验证 ECDSA P-256，其他平台拒绝扩展配置。
+UE 自动化过滤器为 `ElyGambit.Contract.LivePatch.`。测试向量由独立临时密钥签发，不能被随包公钥接受。Win64 客户端通过 UE 自带的 OpenSSL 验证 Ed25519 签名，并用系统 CNG 校验 SHA-256。发布端使用 Python cryptography。实现参见 [OpenSSL 的 Ed25519 接口](https://docs.openssl.org/1.1.1/man7/Ed25519/) 和 [cryptography 的 Ed25519 接口](https://cryptography.io/en/latest/hazmat/primitives/asymmetric/ed25519/)。
+
+1.0.0-ue59-final 的信任起点在 `Plugins/EGLivePatch/Resources/Ed25519/`，由 32 字节公钥与修订 0 组成。协议版本仍为 1.0。上级目录原有 P-256 公钥与基线作历史测试向量保留。打包与正式加载只使用新目录。旧缓存留在磁盘，其签名不会被新客户端接受。
 
 ## 更换发布方
 
@@ -24,7 +26,7 @@ UE 自动化过滤器为 `ElyGambit.Contract.LivePatch.`。测试向量由独立
 
 ```powershell
 $signer = Join-Path $env:USERPROFILE 'ElyGambit-issuer.pem'
-$resources = 'Plugins/EGLivePatch/Resources'
+$resources = 'Plugins/EGLivePatch/Resources/Ed25519'
 python Scripts/LivePatch/livepatch.py keygen --private $signer
 python Scripts/LivePatch/livepatch.py build --private $signer --revision 0 --public "$resources/manifest.pub" --output "$resources/base.json"
 python Scripts/LivePatch/livepatch.py verify
@@ -37,4 +39,4 @@ python Scripts/LivePatch/livepatch.py build --private $signer --revision 1 --gol
 python Scripts/LivePatch/livepatch.py verify --manifest Saved/LivePatch/manifest.json
 ```
 
-文件为无 BOM、无尾换行的紧凑 ASCII JSON。外层依次包含 `payload`、`sha256` 和 `signature`。载荷编码为标准 Base64，SHA-256 为小写十六进制，签名是 32 字节 r 与 32 字节 s 的串接。验签针对解码后的载荷字节执行。
+文件为无 BOM、无尾换行的紧凑 ASCII JSON。外层依次包含 `payload`、`sha256` 和 `signature`。载荷编码为标准 Base64，SHA-256 为小写十六进制，公钥和 64 字节 Ed25519 签名使用标准 Base64。验签使用解码后未经改写的载荷字节。SHA-256 单独计算。

@@ -11,10 +11,12 @@ from pathlib import Path
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec, utils
+from cryptography.hazmat.primitives.asymmetric import ec, ed25519, utils
 
 ROOT = Path(__file__).resolve().parents[2]
-RESOURCES = ROOT / "Plugins" / "EGLivePatch" / "Resources"
+LEGACY = ROOT / "Plugins" / "EGLivePatch" / "Resources"
+RESOURCES = LEGACY / "Ed25519"
+SigningKey = ed25519.Ed25519PrivateKey | ec.EllipticCurvePrivateKey
 LIMIT = 4096
 
 
@@ -49,17 +51,25 @@ def payload(revision: int, gold: int | None) -> dict:
     return fields
 
 
-def public_key(key: ec.EllipticCurvePrivateKey) -> str:
+def public_key(key: SigningKey) -> str:
+    if isinstance(key, ed25519.Ed25519PrivateKey):
+        return b64(key.public_key().public_bytes_raw())
+    # Retain the pre-RC public fixtures for offline interoperability tests.
     if not isinstance(key, ec.EllipticCurvePrivateKey) or not isinstance(key.curve, ec.SECP256R1):
-        raise ValueError("a P-256 signing key is required")
+        raise ValueError("unsupported signing key")
     point = key.public_key().public_numbers()
     return b64(point.x.to_bytes(32, "big") + point.y.to_bytes(32, "big"))
 
 
-def sign(key: ec.EllipticCurvePrivateKey, revision: int, gold: int | None) -> bytes:
+def sign(key: SigningKey, revision: int, gold: int | None) -> bytes:
     plain = canonical(payload(revision, gold))
-    r, s = utils.decode_dss_signature(key.sign(plain, ec.ECDSA(hashes.SHA256())))
-    signature = r.to_bytes(32, "big") + s.to_bytes(32, "big")
+    if isinstance(key, ed25519.Ed25519PrivateKey):
+        signature = key.sign(plain)
+    else:
+        if not isinstance(key, ec.EllipticCurvePrivateKey) or not isinstance(key.curve, ec.SECP256R1):
+            raise ValueError("unsupported signing key")
+        r, s = utils.decode_dss_signature(key.sign(plain, ec.ECDSA(hashes.SHA256())))
+        signature = r.to_bytes(32, "big") + s.to_bytes(32, "big")
     envelope = canonical({"payload": b64(plain), "sha256": hashlib.sha256(plain).hexdigest(), "signature": b64(signature)})
     verify(envelope, public_key(key))
     return envelope
@@ -75,9 +85,16 @@ def verify(envelope: bytes, pinned_key: str) -> dict:
     if hashlib.sha256(plain).hexdigest() != record["sha256"]:
         raise ValueError("wrong SHA-256")
     signature = decode(record["signature"], 64)
-    key = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), b"\x04" + decode(pinned_key, 64))
-    der = utils.encode_dss_signature(int.from_bytes(signature[:32], "big"), int.from_bytes(signature[32:], "big"))
-    key.verify(der, plain, ec.ECDSA(hashes.SHA256()))
+    # The caller supplies the trust anchor. The envelope cannot select a verifier.
+    raw = decode(pinned_key)
+    if len(raw) == 32:
+        ed25519.Ed25519PublicKey.from_public_bytes(raw).verify(signature, plain)
+    elif len(raw) == 64:
+        key = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), b"\x04" + raw)
+        der = utils.encode_dss_signature(int.from_bytes(signature[:32], "big"), int.from_bytes(signature[32:], "big"))
+        key.verify(der, plain, ec.ECDSA(hashes.SHA256()))
+    else:
+        raise ValueError("unsupported verification key")
     fields = json.loads(plain.decode("ascii"))
     if not isinstance(fields, dict) or canonical(payload(fields.get("revision"), fields.get("gold"))) != plain:
         raise ValueError("invalid product, version or fields")
@@ -93,7 +110,7 @@ def key_path(path: Path) -> Path:
 
 def generate(path: Path) -> str:
     path = key_path(path)
-    key = ec.generate_private_key(ec.SECP256R1())
+    key = ed25519.Ed25519PrivateKey.generate()
     with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as f:
         f.write(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
     return public_key(key)
@@ -134,14 +151,18 @@ def main() -> None:
                     args.public.resolve() in {path, args.output.resolve()})):
                 raise ValueError("the signing key, verification key and baseline must be separate files")
             key = serialization.load_pem_private_key(path.read_bytes(), password=None)
+            if not isinstance(key, ed25519.Ed25519PrivateKey):
+                raise ValueError("release manifests require an Ed25519 signing key")
             body = sign(key, args.revision, args.gold)
             if args.public:
                 save(args.public, public_key(key).encode("ascii"))
             save(args.output, body)
             print(f"1.0 r{args.revision} ({len(body)} bytes)")
         else:
+            pinned = args.public.read_bytes().decode("ascii")
+            decode(pinned, 32)
             with args.manifest.open("rb") as source:
-                fields = verify(source.read(LIMIT + 1), args.public.read_text(encoding="ascii").strip())
+                fields = verify(source.read(LIMIT + 1), pinned)
             print(canonical(fields).decode("ascii"))
     except (ValueError, OSError, InvalidSignature, RecursionError) as exc:
         parser.error(str(exc) or "invalid signature")

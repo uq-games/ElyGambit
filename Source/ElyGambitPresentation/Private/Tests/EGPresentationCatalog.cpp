@@ -58,10 +58,76 @@ bool FEGCueCatalogContract::RunTest(const FString&)
 		Observed.Add(Tag);
 		Effects.Add(Appearance.System.Get());
 	}
-	TestTrue(TEXT("Burst and loop coverage"), Observed.Num() >= 135 && Effects.Num() >= 104 && Loops >= 7);
+	TestTrue(TEXT("Burst and loop coverage"), Observed.Num() >= 140 && Effects.Num() >= 106 && Loops >= 7);
 	AddInfo(FString::Printf(TEXT("Validated %d notifications / %d continuous / %d distinct systems"), Observed.Num(),
 							Loops, Effects.Num()));
 	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGEffectBindings, "ElyGambit.Contract.Presentation.EffectBindings",
+								 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FEGEffectBindings::RunTest(const FString&)
+{
+	auto* Manager = UAbilitySystemGlobals::Get().GetGameplayCueManager();
+	auto* Set = Manager ? Manager->GetRuntimeCueSet() : nullptr;
+	if (!TestNotNull(TEXT("Cue set"), Set)) return false;
+	int32 Flights = 0, Beams = 0, WeaponEffects = 0;
+	bool bAlternate = false;
+	TSet<UNiagaraSystem*> Dedicated;
+	for (const auto& Entry : Set->GameplayCueData)
+	{
+		const FString Name = Entry.GameplayCueTag.ToString();
+		if (!Name.StartsWith(TEXT("GameplayCue.Hero.")) && !Name.StartsWith(TEXT("GameplayCue.Boss.")) &&
+			Entry.GameplayCueTag != EGTags::GameplayCueCombatDeath) continue;
+		auto* Class = Cast<UClass>(Entry.GameplayCueNotifyObj.TryLoad());
+		if (!TestNotNull(Name, Class)) continue;
+		const auto* Burst = Cast<UEGCombatBurst>(Class->GetDefaultObject());
+		const auto* Zone = Cast<AEGCombatZone>(Class->GetDefaultObject());
+		if (!TestTrue(Name, Burst || Zone)) continue;
+		const auto& Look = Burst ? Burst->Appearance : Zone->Appearance;
+		if (!TestNotNull(Name, Look.System.Get())) continue;
+		if (Entry.GameplayCueTag == EGTags::GameplayCueCombatDeath)
+		{
+			bAlternate = Look.AlliedSystem && Look.AlliedSystem != Look.System;
+			TestTrue(TEXT("Allied star dust and enemy dissolve"), bAlternate &&
+				Look.System->GetFName() == TEXT("NS_CorruptionDissolve") &&
+				Look.AlliedSystem->GetFName() == TEXT("NS_Allies_StellarFarewell"));
+			continue;
+		}
+		TestFalse(Name + TEXT(" reused system"), Dedicated.Contains(Look.System.Get()));
+		Dedicated.Add(Look.System.Get());
+		if (Name == TEXT("GameplayCue.Hero.Griseo.Bubble"))
+			TestTrue(Name + TEXT(" bubble state"), Look.WhileActive == EGTags::StateBubble && Look.bFollow);
+		if (Name == TEXT("GameplayCue.Hero.CollapsedHua.Shield"))
+			TestTrue(Name + TEXT(" phoenix state"), Look.WhileActive == EGTags::StatePhoenixGuard && Look.bFollow);
+		if (Name == TEXT("GameplayCue.Boss.Corruption.Barrier"))
+			TestTrue(Name + TEXT(" divider"), Look.WhileActive == EGTags::StateBossBarrier &&
+				Look.Origin == EEGEffectOrigin::Board && Look.ReferenceRadius > 0.f);
+		const bool bFlight = Look.Origin == EEGEffectOrigin::Flight;
+		const bool bBeam = Look.Origin == EEGEffectOrigin::Beam;
+		if (bFlight || bBeam)
+		{
+			Flights += bFlight;
+			Beams += bBeam;
+			const FNiagaraVariableBase Param(FNiagaraTypeDefinition::GetVec3Def(),
+				bFlight ? FName(TEXT("User.Flight")) : FName(TEXT("User.BeamOffset")));
+			TestTrue(Name + TEXT(" typed motion vector"), Look.bFollow &&
+				Look.System->GetExposedParameters().FindParameterOffset(Param) != nullptr);
+		}
+		if (Look.Origin == EEGEffectOrigin::Weapon)
+		{
+			++WeaponEffects;
+			TestTrue(Name + TEXT(" mesh anchor"), !Look.Sockets.IsEmpty() && !Look.Sockets.Contains(NAME_None));
+		}
+		if (Name == TEXT("GameplayCue.Hero.VillV.Basic") || Name == TEXT("GameplayCue.Hero.VillV.Burst"))
+			TestTrue(Name + TEXT(" sequential muzzles"), Look.Sockets == TArray<FName>{TEXT("FirePoint1"), TEXT("FirePoint2"), TEXT("FirePoint3")});
+		if (Name == TEXT("GameplayCue.Hero.VillV.MainMuzzle") || Name == TEXT("GameplayCue.Hero.VillV.Cannon"))
+			TestTrue(Name + TEXT(" cannon muzzle"), Look.Sockets == TArray<FName>{TEXT("CannonFire")});
+	}
+	TestTrue(TEXT("Distinct hero, summon and boss effects plus team-specific death"), Dedicated.Num() >= 99 && bAlternate);
+	TestTrue(TEXT("Socket, ballistic and linked effects"), WeaponEffects >= 17 && Flights >= 14 && Beams >= 2);
+	return !HasAnyErrors();
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGDoubleSeatContract, "ElyGambit.Contract.Presentation.MountedParts",

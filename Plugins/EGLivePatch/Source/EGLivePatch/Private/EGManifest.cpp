@@ -9,6 +9,11 @@
 #include "Serialization/JsonSerializer.h"
 
 #if PLATFORM_WINDOWS
+#define UI UI_ST
+THIRD_PARTY_INCLUDES_START
+#include <openssl/evp.h>
+THIRD_PARTY_INCLUDES_END
+#undef UI
 #include "Windows/WindowsHWrapper.h"
 #include "Windows/AllowWindowsPlatformTypes.h"
 #include <bcrypt.h>
@@ -23,7 +28,7 @@ namespace EGManifest
 							const FString& Digest)
 		{
 #if PLATFORM_WINDOWS
-			if (Key.Num() != 64 || Signature.Num() != 64 || Data.IsEmpty())
+			if (Signature.Num() != 64 || Data.IsEmpty())
 			{
 				return false;
 			}
@@ -53,6 +58,26 @@ namespace EGManifest
 				return false;
 			}
 
+			// The envelope checksum is independent of the Ed25519 signature. Verify
+			// the entire canonical payload once, using the engine's OpenSSL library.
+			if (Key.Num() == 32)
+			{
+				EVP_PKEY* Issuer = EVP_PKEY_new_raw_public_key(EVP_PKEY_ED25519, nullptr, Key.GetData(), Key.Num());
+				if (!Issuer) return false;
+				ON_SCOPE_EXIT { EVP_PKEY_free(Issuer); };
+				EVP_MD_CTX* Context = EVP_MD_CTX_new();
+				if (!Context) return false;
+				ON_SCOPE_EXIT { EVP_MD_CTX_free(Context); };
+				return EVP_DigestVerifyInit(Context, nullptr, nullptr, nullptr, Issuer) == 1 &&
+					   EVP_DigestVerify(Context, Signature.GetData(), Signature.Num(), Data.GetData(), Data.Num()) == 1;
+			}
+#if WITH_DEV_AUTOMATION_TESTS
+			// Historical P-256 fixtures stay covered. No legacy key is staged or
+			// accepted by ReadBaseline and no legacy verifier is compiled in Shipping.
+			if (Key.Num() != 64)
+			{
+				return false;
+			}
 			BCRYPT_ALG_HANDLE Curve = nullptr;
 			if (BCryptOpenAlgorithmProvider(&Curve, BCRYPT_ECDSA_P256_ALGORITHM, nullptr, 0) < 0)
 			{
@@ -83,6 +108,9 @@ namespace EGManifest
 #else
 			return false;
 #endif
+#else
+			return false;
+#endif
 		}
 
 		bool Decode(const FString& Encoded, TArray<uint8>& Out)
@@ -110,11 +138,33 @@ namespace EGManifest
 		}
 	} // namespace
 
+	bool ReadBaseline(FString& PublicKey, TArray<uint8>& Body)
+	{
+		const FString Root =
+			FPaths::Combine(FPaths::ProjectPluginsDir(), TEXT("EGLivePatch"), TEXT("Resources"), TEXT("Ed25519"));
+		TArray<uint8> Encoded, Raw;
+		if (!ReadFile(Root / TEXT("manifest.pub"), Encoded) || Encoded.Num() != PublicKeyChars)
+		{
+			return false;
+		}
+		const FString Candidate(Encoded.Num(), reinterpret_cast<const ANSICHAR*>(Encoded.GetData()));
+		if (!Decode(Candidate, Raw) || Raw.Num() != 32 || !ReadFile(Root / TEXT("base.json"), Body))
+		{
+			return false;
+		}
+		PublicKey = Candidate;
+		return true;
+	}
+
 	bool Verify(TConstArrayView<uint8> Body, const FString& Key, FEGRunConfigSnapshot& Out)
 	{
 		FString Raw, Payload, Digest, Signature;
 		TSharedPtr<FJsonObject> Outer;
-		if (Key.Len() != 88 || !ParseFlat(Body, Raw, Outer) || Outer->Values.Num() != 3 ||
+		bool bPinnedLength = Key.Len() == PublicKeyChars;
+#if WITH_DEV_AUTOMATION_TESTS
+		bPinnedLength |= Key.Len() == 88;
+#endif
+		if (!bPinnedLength || !ParseFlat(Body, Raw, Outer) || Outer->Values.Num() != 3 ||
 			!Outer->TryGetStringField(TEXT("payload"), Payload) || !Outer->TryGetStringField(TEXT("sha256"), Digest) ||
 			!Outer->TryGetStringField(TEXT("signature"), Signature) || Digest.Len() != 64 || Signature.Len() != 88)
 		{

@@ -162,32 +162,49 @@ USkeletalMeshComponent* FEGAvatarRig::Resolve(FLayer& Layer, const FEGPartTrack&
 	}
 	if (Layer.Previous != &Track)
 	{
+		const bool bSocket = Track.Driver == EEGPartDriver::Socket;
+		const bool bMeshChanged = Component->GetSkeletalMeshAsset() != Asset;
+		const bool bSocketChanged = Component->GetAttachSocketName() != Track.Socket;
+		const bool bGraphChanged = Component->GetAnimClass() != Track.AnimClass.Get();
+		const bool bFollower = Track.Driver == EEGPartDriver::Follower;
+		const bool bDriverChanged = !Layer.Previous || Layer.Previous->Driver != Track.Driver;
 		Clear(Layer);
-		Component->SetLeaderPoseComponent(nullptr);
-		if (Component->GetSkeletalMeshAsset() != Asset)
+		if (bDriverChanged || bMeshChanged)
+		{
+			Component->SetLeaderPoseComponent(nullptr);
+		}
+		if (bMeshChanged)
 		{
 			Component->SetAnimInstanceClass(nullptr);
 			Component->SetSkeletalMesh(Asset, true);
 		}
-		if (Component->GetAttachSocketName() != Track.Socket)
+		if (bSocketChanged)
 		{
 			Component->AttachToComponent(Root, FAttachmentTransformRules::SnapToTargetIncludingScale, Track.Socket);
 		}
-		// A socket contributes translation and rotation. Its imported bone scale can contain
-		// the centimetre conversion a second time. Size the part in the body component's space.
-		const bool bSocket = Track.Driver == EEGPartDriver::Socket;
-		Component->SetAbsolute(false, false, bSocket);
+		if (Component->IsUsingAbsoluteScale() != bSocket)
+		{
+			Component->SetAbsolute(false, false, bSocket);
+		}
 		FTransform Relative = Track.Offset;
+		// Imported hand-bone scale already includes the centimetre conversion.
 		if (bSocket)
 		{
 			Relative.SetScale3D(Track.Offset.GetScale3D() * Root->GetComponentScale());
 		}
-		Component->SetRelativeTransform(Relative);
-		Component->SetAnimInstanceClass(Track.AnimClass.Get());
-		if (Track.Driver == EEGPartDriver::Follower)
+		if (!Component->GetRelativeTransform().Equals(Relative))
+		{
+			Component->SetRelativeTransform(Relative);
+		}
+		if (bMeshChanged || bGraphChanged)
+		{
+			Component->SetAnimInstanceClass(Track.AnimClass.Get());
+		}
+		if (bFollower && (bDriverChanged || bMeshChanged))
 		{
 			Component->SetLeaderPoseComponent(Root);
 		}
+		Layer.bFirstSample = !bFollower && (bMeshChanged || bGraphChanged || bDriverChanged || bSocketChanged);
 	}
 	return Component;
 }
@@ -210,7 +227,7 @@ void FEGAvatarRig::Sample(FLayer& Layer, const FEGPartTrack& Track, float Local,
 				Mesh->SetMaterial(Slot.Slot, Slot.Material.Get());
 			}
 		}
-		if (!Track.Scalars.IsEmpty())
+		if (!Track.Scalars.IsEmpty() || !Track.RetractParameter.IsNone())
 		{
 			for (int32 I = 0; I < Mesh->GetNumMaterials(); ++I)
 			{
@@ -219,7 +236,11 @@ void FEGAvatarRig::Sample(FLayer& Layer, const FEGPartTrack& Track, float Local,
 		}
 	}
 	Layer.Frame = Counter;
-	const bool bShow = bVisible && Track.bVisible && Shown(Track.Visibility.Get(), Local);
+	const bool bRetract = Track.Driver == EEGPartDriver::Graph && !Track.bLoop && Track.RetractSeconds > 0.f &&
+						  (Track.RetractDistance > 0.f || !Track.RetractParameter.IsNone()) && Track.Duration > 0.f;
+	const float Elapsed = Local - Track.SourceOffset;
+	const bool bShow = bVisible && Track.bVisible && (!bRetract || Elapsed < Track.Duration) &&
+					   Shown(Track.Visibility.Get(), Local);
 	Mesh->SetVisibility(bShow);
 	if (&Layer != &Main)
 	{
@@ -229,10 +250,38 @@ void FEGAvatarRig::Sample(FLayer& Layer, const FEGPartTrack& Track, float Local,
 	{
 		return;
 	}
+	if (bRetract)
+	{
+		// The presentation track can be sampled backwards or restarted during a blend.
+		// Reconstruct from the authored pose and never move the owning actor or its main mesh.
+		const float Phase = FMath::SmoothStep(FMath::Max(0.f, Track.Duration - Track.RetractSeconds),
+											  Track.Duration, Elapsed);
+		if (!Track.RetractParameter.IsNone())
+		{
+			for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
+			{
+				if (auto* Instance = Cast<UMaterialInstanceDynamic>(Mesh->GetMaterial(Slot)))
+				{
+					Instance->SetScalarParameterValue(Track.RetractParameter, Phase);
+				}
+			}
+		}
+		const FVector Target = Track.Offset.GetTranslation() - FVector::UpVector * (Track.RetractDistance * Phase);
+		if (!Mesh->GetRelativeLocation().Equals(Target))
+		{
+			Mesh->SetRelativeLocation(Target);
+		}
+	}
 	if (auto* Anim = Cast<UEGCombatPartAnimInstance>(Mesh->GetAnimInstance()))
 	{
 		auto* Clip = Track.Sequence.Get();
 		Anim->SamplePart(Clip, Clip ? FMath::Min(Local, Clip->GetPlayLength()) : 0.f);
+	}
+	if (Layer.bFirstSample)
+	{
+		Layer.bFirstSample = false;
+		Mesh->TickAnimation(0.f, false);
+		Mesh->RefreshBoneTransforms();
 	}
 	for (const auto& Slot : Track.Materials)
 	{
@@ -300,7 +349,7 @@ void FEGAvatarRig::Evaluate(const FEGAvatarMotion* Motion, float Time, bool bVis
 				}
 			}
 			auto& Layer = Track.Driver == EEGPartDriver::Main ? Main : Parts.FindOrAdd(Track.Part);
-			Sample(Layer, Track, Local, bVisible);
+			Sample(Layer, Track, Local + Track.SourceOffset, bVisible);
 		}
 	}
 	if (Main.Frame != Counter)

@@ -25,6 +25,7 @@ bool UEGBoardNavigationSubsystem::RegisterDivider(AActor& Object, AEGChessUnit& 
 		{
 			continue;
 		}
+		Agent.ClearRoute();
 		Release(*Actor);
 		const auto Position = Actor->GroundPosition();
 		if (Allows(Actor->Team(), Position, Actor->Radius()))

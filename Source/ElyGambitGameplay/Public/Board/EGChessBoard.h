@@ -25,12 +25,14 @@ public:
 	FVector CellToWorld(FIntPoint Cell) const;
 	UFUNCTION(BlueprintPure)
 	bool WorldToCell(FVector Position, FIntPoint& Cell) const;
-	bool ProjectRay(FVector Origin, FVector Direction, FIntPoint& Cell) const;
+	bool ProjectRay(FVector Origin, FVector Direction, FIntPoint& Cell, FVector* OutPoint = nullptr) const;
 	FVector ClampToSurface(FVector Position, float Padding) const;
 	TArray<FIntPoint> Footprint(FIntPoint Centre, FIntPoint Size) const;
 	FVector Station(bool bPlayer) const;
 	FVector2D Extent() const { return FVector2D(Columns * CellWidth, Rows * CellDepth) * .5; }
 	void SetPlanning(bool bEnabled);
+	virtual void Tick(float DeltaSeconds) override;
+	bool PlanningVisible() const;
 	void Highlight(FIntPoint Cell, bool bLegal, FIntPoint Size = FIntPoint(1, 1));
 	void ClearHighlight();
 
@@ -51,6 +53,10 @@ public:
 
 private:
 	void BuildGrid();
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> Field;
+	float FieldAlpha = 0.f;
+	bool bPlanning = false;
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> Hover;
 	UPROPERTY(Transient)

@@ -30,6 +30,7 @@ namespace EGActionCues
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(Griseo_Field, "GameplayCue.Hero.Griseo.Field");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(Griseo_Projectile, "GameplayCue.Hero.Griseo.Projectile");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(GriseoAdult_Basic, "GameplayCue.Hero.GriseoAdult.Basic");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(GriseoAdult_Comet, "GameplayCue.Hero.GriseoAdult.Comet");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(GriseoAdult_Ultimate, "GameplayCue.Hero.GriseoAdult.Ultimate");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(GriseoAdult_Impact, "GameplayCue.Hero.GriseoAdult.Impact");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(GriseoAdult_Aura, "GameplayCue.Hero.GriseoAdult.Aura");
@@ -37,11 +38,14 @@ namespace EGActionCues
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(Knight_Basic, "GameplayCue.Hero.Knight.Basic");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(Knight_Taunt, "GameplayCue.Hero.Knight.Taunt");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(Pardo_Basic, "GameplayCue.Hero.Pardo.Basic");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(Pardo_Glint, "GameplayCue.Hero.Pardo.Glint");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(Pardo_Ultimate, "GameplayCue.Hero.Pardo.Ultimate");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(Pardo_Coin, "GameplayCue.Hero.Pardo.Coin");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(Pardo_Throw, "GameplayCue.Hero.Pardo.Throw");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(Pardo_Blade, "GameplayCue.Hero.Pardo.Blade");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(Pardo_Leap, "GameplayCue.Hero.Pardo.Leap");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(Pardo_Impact, "GameplayCue.Hero.Pardo.Impact");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(Pardo_Landing, "GameplayCue.Hero.Pardo.Landing");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(Can_Basic, "GameplayCue.Hero.Can.Basic");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(Eden_Basic, "GameplayCue.Hero.Eden.Basic");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(Eden_Ultimate, "GameplayCue.Hero.Eden.Ultimate");
@@ -74,6 +78,8 @@ namespace EGActionCues
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(VillV_Leap, "GameplayCue.Hero.VillV.Leap");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(VillV_Mounted, "GameplayCue.Hero.VillV.Mounted");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(VillV_Cannon, "GameplayCue.Hero.VillV.Cannon");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(VillV_MainMuzzle, "GameplayCue.Hero.VillV.MainMuzzle");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(VillV_Detonation, "GameplayCue.Hero.VillV.Detonation");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(VillV_Burst, "GameplayCue.Hero.VillV.Burst");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(Human_Basic, "GameplayCue.Hero.Human.Basic");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(Human_Ultimate, "GameplayCue.Hero.Human.Ultimate");

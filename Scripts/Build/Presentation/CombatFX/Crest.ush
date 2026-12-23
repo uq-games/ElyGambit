@@ -1,0 +1,96 @@
+// The duel occupies a larger screen area than a combat strike. Pull the
+// contour away from its centre so the head and recoil are still readable.
+// Design.x selects an impact (0, 1) or a direction-aligned wake (2, 3).
+float2 p = float2(UV.x-.5,.5-UV.y)*2.;
+float t = saturate(Age);
+float aa = clamp(.55*length(float2(ddx(p.x),ddy(p.y))),.001,.04);
+float r = max(length(p),.0001);
+float a = atan2(p.y,p.x+.00001) + radians(Design.z) + Motion.z*t;
+float rise = 1.-pow(1.-t,4.);
+float shine = 0., face = 0., dark = 0., warm = 0.;
+float fade = smoothstep(.0,.062,t)*(1.-smoothstep(Motion.y,1.,t))*(1.-smoothstep(.89,1.,r));
+int mode = (int)round(Design.x);
+#define EG_CRE_LINE(d,w) (1.-smoothstep((w)-aa,(w)+aa,abs(d)))
+#define EG_CRE_LIGHT(d,w) exp2(-abs(d)/(w))
+[branch] if(mode < 2)
+{
+    float N = Design.y;
+    float cell = frac(a*N/6.2831853+.5)-.5;
+    float d = 6.2831853*cell/N;
+    float2 q = r*float2(cos(d),sin(d));
+    float R = lerp(Motion.x,.69,rise);
+    if(mode == 0)
+    {
+        // Rose-cut pendants open from their shoulders, picking up a gold
+        // reflection in alternating facets. The chiselled points stay clear.
+        float x = (q.x-R)*4.2;
+        float wide = max(0.,1.-abs(x))*.122;
+        float jewel = abs(q.y) - wide;
+        float wall = max(jewel,abs(q.x-R)-.238);
+        float lip = r-R-.031-.138*cos(2.*N*a);
+        float seam = abs(q.y+.042*x)+.01*abs(x);
+        float mirror = 1.-smoothstep(0.,aa,wall);
+        float rays = EG_CRE_LIGHT(q.y,.018)*smoothstep(.18,.55,r)*(1.-smoothstep(.72,.96,r));
+        face = mirror*(.46+.25*step(.0,q.y)+.3*step(.0,x));
+        shine = EG_CRE_LINE(wall,.008)+EG_CRE_LINE(lip,.006)*smoothstep(.15,.39,abs(cell))+
+                mirror*EG_CRE_LINE(seam,.009)+.53*rays;
+        warm = EG_CRE_LIGHT(wall,.052)*.52+.33*EG_CRE_LIGHT(lip,.048)+rays*.65;
+        dark = .55*mirror;
+    }
+    else
+    {
+        // An asymmetric, collapsing shutter. The seam breaks into discrete
+        // tabs and stair steps instead of a second ring of petals.
+        float id = floor(a*N/6.2831853+.5);
+        float k = .5+.5*cos(id*6.2831853*3./N);
+        float flash = .29+.71*pow(abs(cos(id+8.*t)),4.);
+        float drift = R-.07+.19*k+.16*cell;
+        float x = r-drift;
+        float g = max(max(abs(x)-.064,abs(cell+.02)-.315),.05-cell-2.36*x-.231);
+        float h = max(abs(x+.101)-.011,abs(cell+.17)-.21);
+        float b = max(abs(x-.119)-.019,abs(cell-.208)-.087);
+        float v = max(abs(q.y+.077-.25*x)-.007,abs(x+.028)-.17-.12*k);
+        float shard = min(g,min(h,b));
+        dark = 1.-smoothstep(0.,aa,g);
+        face = EG_CRE_LINE(h,.015)+EG_CRE_LINE(b,.021)+dark*(.18+.44*step(.0,cell));
+        shine = EG_CRE_LINE(shard,.009)*(.51+.58*flash)+EG_CRE_LINE(v,.006)*flash;
+        warm = .53*EG_CRE_LIGHT(g,.059)+.58*EG_CRE_LIGHT(b,.041);
+    }
+    fade *= smoothstep(.23,.40,r);
+}
+else
+{
+    // The tangent points up in sprite space. A fork of light welds the
+    // retained R2 trail to the back edge of the moving solid.
+    float v=-p.y, x=p.x;
+    float along = smoothstep(-.22,.18,v)*(1.-smoothstep(.48,.98,v));
+    float spread = EG_CRE_LIGHT(r-.26,.15);
+    if(mode==2)
+    {
+        float filament = abs(x)-(.146+.044*sin(v*11.-t*7.))*(1.-smoothstep(.19,.94,v));
+        float q = abs(x+.044*sin(v*12.-t*4.))-.284+.185*v;
+        float crest = abs(length(float2(1.29*x,v))-.384);
+        shine = along*(.71*EG_CRE_LINE(filament,.009)+.63*EG_CRE_LINE(x,.015))+
+            .72*EG_CRE_LINE(crest,.009)*smoothstep(.026,.27,-v);
+        face = along*(.86*EG_CRE_LIGHT(x,.06)+.37*EG_CRE_LIGHT(q,.02));
+        warm = .58*spread+.78*along*EG_CRE_LIGHT(filament,.043);
+    }
+    else
+    {
+        float u = abs(x+.039*sin(34.*v+7.*t));
+        float fold = u-.131+.116*v;
+        float notch = abs(frac(v*6.75+.49*p.x+.9*t)-.5);
+        float glitch = max(abs(fold)-.043,notch-.184);
+        float iris = r-.331-.025*sin(5.*a-5.*t);
+        float tear = smoothstep(.17,.5,abs(sin(4.*a+1.9*t)));
+        shine = EG_CRE_LINE(iris,.011)*tear+.83*along*EG_CRE_LINE(glitch,.011);
+        face = along*EG_CRE_LIGHT(fold,.044)*step(notch,.37)+.44*EG_CRE_LIGHT(iris,.026)*tear;
+        warm = .44*spread+.45*EG_CRE_LIGHT(iris,.064)+.75*EG_CRE_LIGHT(u,.069)*along;
+        dark = .7*along*EG_CRE_LIGHT(fold,.118);
+    }
+}
+float core = saturate(shine);
+float3 hue = lerp(Ink.rgb,Light.rgb,saturate(core*.92+face*.42+warm*.13));
+float3 rgb = hue*(.73+Ink.a*(1.26*core+.65*face+.42*warm))+.34*core*core*Light.rgb;
+float alpha = saturate(core*1.2+face*.79+warm*.49+dark*.67)*Light.a*fade;
+return float4(max(rgb,0.),saturate(alpha));

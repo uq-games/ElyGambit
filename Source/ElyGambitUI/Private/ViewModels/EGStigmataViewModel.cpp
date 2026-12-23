@@ -20,6 +20,10 @@ FEGSignetChoice UEGStigmataViewModel::Describe(FName Id, bool bOwned) const
 	Item.Id = Id;
 	Item.Revision = OfferRevision;
 	Item.bOwned = bOwned;
+	if (bOwned && Id == ImprintId && ImprintRun == Flow.RunId() && Flow.Phase() == EEGRunPhase::Preparation)
+	{
+		Item.ImprintStart = ImprintTime;
+	}
 	Item.bRoute = Data->RouteType == EEGRewardType::Route;
 	Item.bEffective = UEGStigmataSubsystem::IsEffective(*Data, Session().Economy().Party());
 	Item.Name = Data->DisplayName;
@@ -27,23 +31,59 @@ FEGSignetChoice UEGStigmataViewModel::Describe(FName Id, bool bOwned) const
 	Item.Description = Data->RichDescription;
 	Item.Icon = Data->Icon.Get();
 	Item.Artwork = Data->Artwork.Get();
+	const auto& Party = Session().Economy().Party();
 	if (Item.bRoute)
 	{
-		Item.Availability = FText::FromString(TEXT("终局路线"));
+		Item.Category = FText::FromString(Item.Category.ToString().Replace(TEXT(" · "), TEXT("  ")));
+		if (!Item.bEffective && !bOwned)
+		{
+			Item.Availability = FText::FromString(TEXT("需要上阵英桀"));
+		}
 	}
-	else if (Data->Grant != EEGRunGrant::None)
+	else if (Data->RouteType == EEGRewardType::Bond)
 	{
-		Item.Availability = FText::FromString(bOwned ? TEXT("已领取") : TEXT("领取时生效"));
+		const auto Deployed = Party.Tags(true);
+		TArray<FString> Status;
+		for (const auto& Tag : Data->Prerequisites)
+		{
+			for (const auto& Card : Flow.Run()->CardPool)
+			{
+				if (Card && Card->HeroAsset && Card->HeroAsset->HeroTag == Tag)
+				{
+					const bool bPresent = Deployed.HasTagExact(Tag);
+					Item.Members.Add(Card->DisplayName);
+					Item.Present.Add(bPresent);
+					Status.Add(Card->DisplayName.ToString() + (bPresent ? TEXT(" ✓") : TEXT(" ×")));
+					break;
+				}
+			}
+		}
+		Item.Availability = FText::FromString(FString::Join(Status, TEXT("  ")));
+		Item.Category = FText::FromString(TEXT("羁绊刻印"));
 	}
-	else
+	else if (Data->Grant == EEGRunGrant::Promote)
 	{
-		Item.Availability = FText::FromString(Item.bEffective ? TEXT("当前阵容可激活") : TEXT("需满足上阵条件"));
+		const auto* Base = Data->GrantCard.Get();
+		if (Base && Base->HeroAsset && !Party.Tags(false).HasTagExact(Base->HeroAsset->HeroTag))
+		{
+			Item.Availability = FText::Format(FText::FromString(TEXT("持有{0}后自动升变")), Base->DisplayName);
+		}
 	}
 	return Item;
 }
 
+void UEGStigmataViewModel::RecordImprint()
+{
+	const auto& Current = Session().Stigmata().Read();
+	ImprintId = !Current.Route.IsNone() ? Current.Route :
+		Current.Acquired.IsEmpty() ? NAME_None : Current.Acquired.Last();
+	ImprintRun = Session().Director().RunId();
+	ImprintTime = FPlatformTime::Seconds();
+}
+
 void UEGStigmataViewModel::Read()
 {
+	bSealing = false;
 	const auto& Flow = Session().Director();
 	const auto& Service = Session().Stigmata();
 	const auto& Offer = Service.Offer();
@@ -63,6 +103,7 @@ void UEGStigmataViewModel::Read()
 	{
 		Owned.Add(Describe(Current.Route, true));
 	}
+	UE_MVVM_SET_PROPERTY_VALUE(OwnedLabel, FText::FromString(FString::Printf(TEXT("已获刻印  %d"), Owned.Num())));
 	UE_MVVM_SET_PROPERTY_VALUE(StripVisible, EGView::Group(!Owned.IsEmpty()));
 	if (Flow.Run())
 	{
@@ -78,7 +119,7 @@ void UEGStigmataViewModel::Read()
 			Candidates.Add(Describe(Id, false));
 		}
 	}
-	UE_MVVM_SET_PROPERTY_VALUE(Title, FText::FromString(Offer.bRoutes ? TEXT("终局抉择") : TEXT("选择刻印")));
+	UE_MVVM_SET_PROPERTY_VALUE(Title, FText::FromString(Offer.bRoutes ? TEXT("选择终局刻印") : TEXT("选择刻印")));
 	UE_MVVM_SET_PROPERTY_VALUE(Selected, FName(NAME_None));
 	UE_MVVM_BROADCAST_FIELD_VALUE_CHANGED(Owned);
 	UE_MVVM_BROADCAST_FIELD_VALUE_CHANGED(Routes);
@@ -89,7 +130,8 @@ void UEGStigmataViewModel::Read()
 void UEGStigmataViewModel::ShowSelection()
 {
 	const auto* Entry = Candidates.FindByPredicate([this](const auto& Item) { return Item.Id == Selected; });
-	UE_MVVM_SET_PROPERTY_VALUE(bCanConfirm, Entry && !bSubmitting);
+	UE_MVVM_SET_PROPERTY_VALUE(bCanConfirm, Entry && !bSubmitting && !bSealing);
+	UE_MVVM_SET_PROPERTY_VALUE(ConfirmVisible, EGView::Action(bCanConfirm));
 	FText Hint;
 	if (Entry)
 	{
@@ -97,8 +139,8 @@ void UEGStigmataViewModel::ShowSelection()
 	}
 	else
 	{
-		Hint = FText::FromString(Session().Stigmata().Offer().bRoutes ? TEXT("选择一种阵容强化，迎战侵蚀之律者")
-																	  : TEXT("从以下三枚刻印中选择一枚"));
+		Hint = FText::FromString(Session().Stigmata().Offer().bRoutes ? TEXT("长按选择终局路线，或点击后确认")
+																	  : TEXT("长按选择，或点击后确认"));
 	}
 	UE_MVVM_SET_PROPERTY_VALUE(Prompt, Hint);
 }
@@ -106,8 +148,13 @@ void UEGStigmataViewModel::ShowSelection()
 bool UEGStigmataViewModel::Select(FName Id, int64 Revision)
 {
 	const auto& Offer = Session().Stigmata().Offer();
-	if (bSubmitting || Session().Director().Phase() != EEGRunPhase::Reward || OfferRevision != Revision ||
+	if (bSealing || bSubmitting || Session().Director().Phase() != EEGRunPhase::Reward || OfferRevision != Revision ||
 		Offer.Revision != Revision || OfferRun != Offer.RunId || !Offer.Ids.Contains(Id))
+	{
+		return false;
+	}
+	const auto* Choice = Candidates.FindByPredicate([Id](const auto& Item) { return Item.Id == Id; });
+	if (!Choice || (Choice->bRoute && !Choice->bEffective))
 	{
 		return false;
 	}
@@ -117,9 +164,35 @@ bool UEGStigmataViewModel::Select(FName Id, int64 Revision)
 	return true;
 }
 
+bool UEGStigmataViewModel::BeginSeal(FName Id, int64 Revision)
+{
+	if (!Select(Id, Revision))
+	{
+		return false;
+	}
+	bSealing = true;
+	ShowSelection();
+	return true;
+}
+
+void UEGStigmataViewModel::EndSeal(FName Id, int64 Revision, bool bAccept)
+{
+	if (!bSealing || Revision != OfferRevision || Id != Selected)
+	{
+		return;
+	}
+	bSealing = false;
+	ShowSelection();
+	if (bAccept)
+	{
+		Confirm();
+	}
+}
+
 void UEGStigmataViewModel::Confirm()
 {
-	if (bSubmitting || !bCanConfirm || Selected.IsNone() || Session().Director().RunId() != OfferRun)
+	if (bSealing || bSubmitting || !bCanConfirm || Selected.IsNone() || Session().Director().RunId() != OfferRun ||
+		Session().Director().Phase() != EEGRunPhase::Reward || Session().Stigmata().Offer().Revision != OfferRevision)
 	{
 		return;
 	}
@@ -188,7 +261,7 @@ void UEGResultsViewModel::Read()
 		{
 			if (!Names.IsEmpty())
 			{
-				Names += TEXT("   ·   ");
+				Names += TEXT("　");
 			}
 			Names += Reward->DisplayName.ToString();
 		}
@@ -226,7 +299,7 @@ void UEGResultsViewModel::Read()
 	const int32 Seconds = FMath::RoundToInt(TotalSeconds);
 	UE_MVVM_SET_PROPERTY_VALUE(Duration,
 							   FText::FromString(FString::Printf(TEXT("%02d:%02d"), Seconds / 60, Seconds % 60)));
-	UE_MVVM_SET_PROPERTY_VALUE(BestFighter, FText::Format(NSLOCTEXT("EGResult", "Leader", "主力  ·  {0}"), BestName));
+	UE_MVVM_SET_PROPERTY_VALUE(BestFighter, FText::Format(NSLOCTEXT("EGResult", "Leader", "主力　{0}"), BestName));
 	UE_MVVM_SET_PROPERTY_VALUE(BestStat, EGView::Number(FMath::RoundToInt(Best)));
 	// The final roster can lose its former leader through sale, fusion or a route change.
 	TObjectPtr<UTexture2D> Artwork = nullptr;

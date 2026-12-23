@@ -26,6 +26,7 @@ private:
 		TWeakObjectPtr<USkeletalMeshComponent> Surface;
 		const FEGPartTrack* Previous = nullptr;
 		uint32 Frame = 0;
+		bool bFirstSample = false;
 	};
 	void Sample(FLayer& Layer, const FEGPartTrack& Track, float Local, bool bVisible);
 	void Clear(FLayer& Layer);

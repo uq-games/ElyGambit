@@ -1,0 +1,19 @@
+// Align a fine inlay with the playable grid, leaving the original painted
+// UV islands, detailed normal, metallic and roughness intact.
+float2 grid = (BoardWS.xy-float2(-6.92953125,3.73640625))/float2(499.96054,500.67874) + 3.5;
+float2 q = abs(frac(grid) - .5);
+float2 gap = .5 - q;
+float2 px = max(1e-4, fwidth(grid));
+float2 dist = gap / px;
+float2 center = (grid - 3.5) / 3.5;
+float shade = 1.0 - .18 * smoothstep(.38, 1.44, dot(center,center));
+// Cool the wine tiles and lower the pearl highlights. Preserve a warm rim
+// at the joints so that deployment does not rely solely on the hue change.
+float3 ceramic = Albedo * float3(.305,.237,.277) + float3(.052,.078,.119);
+float seam = 1.0 - smoothstep(.24,1.24,min(dist.x,dist.y));
+float dp = max(px.x,px.y);
+float fillet = (1.0 - smoothstep(.0,1.25*dp,abs(gap.x+gap.y-.13))) * smoothstep(.024,.05,min(gap.x,gap.y));
+float jewel = 1.0 - smoothstep(.028,.03+dp,gap.x+gap.y);
+float3 glaze = lerp(ceramic, float3(.63,.386,.201), .62*seam);
+glaze += float3(.31,.20,.108)*(.31*fillet+.54*jewel);
+return max(.001,glaze*shade);

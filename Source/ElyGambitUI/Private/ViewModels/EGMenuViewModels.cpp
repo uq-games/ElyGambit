@@ -3,6 +3,8 @@
 #include "Engine/Texture.h"
 #include "Layout/EGViewModelSubsystem.h"
 #include "Run/EGRunDirectorSubsystem.h"
+#include "Run/EGRunResourceSubsystem.h"
+#include "Engine/World.h"
 
 UEGViewModelSubsystem& UEGViewModel::Session() const
 {
@@ -25,7 +27,13 @@ void UEGSceneViewModel::Update(bool bHasTitle)
 		return;
 	}
 	const auto State = View->State();
-	const bool bLoading = State == EEGSceneState::Loading;
+	const bool bLoading = State == EEGSceneState::Loading || State == EEGSceneState::Opening;
+	if (!bLoading)
+	{
+		UE_MVVM_SET_PROPERTY_VALUE(Progress, State == EEGSceneState::Board ? 1.f : 0.f);
+		UE_MVVM_SET_PROPERTY_VALUE(ProgressText,
+								   FText::FromString(State == EEGSceneState::Board ? TEXT("100%") : TEXT("0%")));
+	}
 	const bool bFailed = State == EEGSceneState::Failed;
 	const bool bMovie = View->MovieFrame() != nullptr;
 	const FText Line = View->Subtitle();
@@ -38,13 +46,26 @@ void UEGSceneViewModel::Update(bool bHasTitle)
 														 : bHasTitle ? TEXT("正在准备棋局")
 																	 : TEXT("正在进入庭院")));
 	UE_MVVM_SET_PROPERTY_VALUE(RetryVisible, bFailed ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
-	UE_MVVM_SET_PROPERTY_VALUE(ProgressVisible, LabelVisibility(bLoading));
+	UE_MVVM_SET_PROPERTY_VALUE(ProgressVisible, LabelVisibility(bLoading || State == EEGSceneState::Board));
 	UE_MVVM_SET_PROPERTY_VALUE(SkipVisible, bCanSkip ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 	UE_MVVM_SET_PROPERTY_VALUE(Speaker, View->Speaker());
 	UE_MVVM_SET_PROPERTY_VALUE(Subtitle, Line);
 	UE_MVVM_SET_PROPERTY_VALUE(DialogueVisible, LabelVisibility(bDialogue));
 	UE_MVVM_SET_PROPERTY_VALUE(MovieFrame, TObjectPtr<UTexture>(View->MovieFrame()));
 	UE_MVVM_SET_PROPERTY_VALUE(MovieVisible, LabelVisibility(bMovie));
+}
+
+void UEGSceneViewModel::Sample(float Delta)
+{
+	const auto* Stream = Session().GetWorld()->GetSubsystem<UEGRunResourceSubsystem>();
+	const float Actual = Stream->Progress();
+	const float Value = Actual >= 1.f ? 1.f : FMath::FInterpTo(Progress, FMath::Max(Progress, Actual), Delta, 9.f);
+	const int32 Percent = FMath::FloorToInt(Value * 100.f);
+	if (ProgressText.IsEmpty() || Percent != FMath::FloorToInt(Progress * 100.f))
+	{
+		UE_MVVM_SET_PROPERTY_VALUE(ProgressText, FText::FromString(FString::Printf(TEXT("%d%%"), Percent)));
+	}
+	UE_MVVM_SET_PROPERTY_VALUE(Progress, Value);
 }
 
 void UEGSceneViewModel::Play()
@@ -80,6 +101,7 @@ void UEGSceneViewModel::Disconnect()
 
 void UEGSettingsViewModel::Read()
 {
+	ReadVideo();
 	if (const auto* Service = Session().Audio())
 	{
 		for (auto Bus : {EEGAudioBus::Master, EEGAudioBus::Music, EEGAudioBus::Effects, EEGAudioBus::Voice})
@@ -123,6 +145,11 @@ void UEGSettingsViewModel::Adjust(EEGAudioBus Bus, float Value)
 	}
 	if (auto* Service = Session().Audio())
 	{
+		// A bound slider can echo its initial value during MVVM initialization.
+		if (FMath::IsNearlyEqual(Service->Level(Bus), Value))
+		{
+			return;
+		}
 		Service->SetLevel(Bus, FMath::Clamp(Value, 0.f, 1.f));
 		Show(Bus, Service->Level(Bus));
 	}
@@ -130,6 +157,7 @@ void UEGSettingsViewModel::Adjust(EEGAudioBus Bus, float Value)
 
 void UEGSettingsViewModel::Save()
 {
+	UndoVideo();
 	if (auto* Service = Session().Audio())
 	{
 		Service->SaveLevels();
@@ -184,8 +212,8 @@ void UEGLivePatchViewModel::Read()
 		default:
 			break;
 	}
-	UE_MVVM_SET_PROPERTY_VALUE(Version, FText::FromString(FString::Printf(TEXT("版本 %s    ·    配置 %d"),
-																		  FEGLivePatchStatus::Version, Current)));
+	UE_MVVM_SET_PROPERTY_VALUE(
+		Version, FText::FromString(FString::Printf(TEXT("版本 %s　配置 %d"), FEGLivePatchStatus::Version, Current)));
 	UE_MVVM_SET_PROPERTY_VALUE(Summary, FText::FromString(Text));
 	const auto Details = bOffer ? FString::Printf(TEXT("配置 %d  将下一局的初始崩坏能调整为 %d。"), Candidate,
 												  State.Pending->StartingGold.Get(0))

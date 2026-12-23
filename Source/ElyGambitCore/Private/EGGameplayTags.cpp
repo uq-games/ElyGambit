@@ -168,6 +168,10 @@ namespace EGTags
 	UE_DEFINE_GAMEPLAY_TAG(EffectReplenish, "Effect.Replenish");
 	UE_DEFINE_GAMEPLAY_TAG(AbilityClaim, "Ability.Claim");
 	UE_DEFINE_GAMEPLAY_TAG(StateRewardPower, "State.Reward.Power");
+	UE_DEFINE_GAMEPLAY_TAG(StateRewardInfinityStack, "State.Reward.InfinityStack");
+	UE_DEFINE_GAMEPLAY_TAG(StateRewardInfinitySpeed, "State.Reward.InfinitySpeed");
+	UE_DEFINE_GAMEPLAY_TAG(StateRewardDuskSpeed, "State.Reward.DuskSpeed");
+	UE_DEFINE_GAMEPLAY_TAG(StateRewardBloom, "State.Reward.Bloom");
 	UE_DEFINE_GAMEPLAY_TAG(StateRewardSpeed, "State.Reward.Speed");
 	UE_DEFINE_GAMEPLAY_TAG(StateRewardSkill, "State.Reward.Skill");
 	UE_DEFINE_GAMEPLAY_TAG(StateRewardHealth, "State.Reward.Health");

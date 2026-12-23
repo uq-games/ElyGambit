@@ -54,8 +54,8 @@ void UEGBossStatusViewModel::Read()
 	const auto* ASC = Boss->GetAbilitySystemComponent();
 	const TCHAR* State = Wall													  ? TEXT("侵蚀障壁")
 						 : Status->Life() == EEGBossLife::First					  ? TEXT("第一阶段")
-						 : ASC->HasMatchingGameplayTag(EGTags::StateBossWeakness) ? TEXT("第二阶段  ·  虚弱")
-						 : ASC->HasMatchingGameplayTag(EGTags::StateBossEnraged)  ? TEXT("第二阶段  ·  狂暴")
+						 : ASC->HasMatchingGameplayTag(EGTags::StateBossWeakness) ? TEXT("第二阶段　虚弱")
+						 : ASC->HasMatchingGameplayTag(EGTags::StateBossEnraged)  ? TEXT("第二阶段　狂暴")
 																				  : TEXT("第二阶段");
 	UE_MVVM_SET_PROPERTY_VALUE(BossVisible, EGView::Label(true));
 	UE_MVVM_SET_PROPERTY_VALUE(Name, Boss->Spec().Definition->DisplayName);

@@ -14,6 +14,9 @@
 #include "Kismet/GameplayStatics.h"
 #include "Layout/EGRootLayoutWidget.h"
 #include "Layout/EGScreen.h"
+#include "Screens/EGBoardScreens.h"
+#include "Framework/Application/SlateApplication.h"
+#include "EGGameplayTags.h"
 #include "MVVMGameSubsystem.h"
 #include "MVVMSubsystem.h"
 #include "Misc/PackageName.h"
@@ -191,6 +194,15 @@ void UEGViewModelSubsystem::Mount(UWorld& World)
 		return;
 	}
 	PC->OnBack.AddUObject(this, &ThisClass::Back);
+	PC->OnBoardPress.AddWeakLambda(this,
+								   [this]()
+								   {
+									   if (auto* HUD =
+											   Root ? Cast<UEGBoardHUD>(Root->Active(EGTags::UILayerGame)) : nullptr)
+									   {
+										   HUD->DismissOutside(FSlateApplication::Get().GetCursorPos());
+									   }
+								   });
 	PC->OnInspect.AddUObject(this, &ThisClass::InspectUnit);
 	PC->OnDrag.AddUObject(this, &ThisClass::TrackDrag);
 	PC->OnFeedback.AddUObject(Model<UEGMatchViewModel>(), &UEGMatchViewModel::Feedback);
@@ -244,6 +256,7 @@ void UEGViewModelSubsystem::Unmount()
 	{
 		PC->OnBack.RemoveAll(this);
 		PC->OnInspect.RemoveAll(this);
+		PC->OnBoardPress.RemoveAll(this);
 		PC->OnDrag.RemoveAll(this);
 		PC->ResolveDrop.Unbind();
 		if (auto* Match = Model<UEGMatchViewModel>())
@@ -288,7 +301,7 @@ void UEGViewModelSubsystem::Unmount()
 	AudioObject.Reset();
 	PatchObject.Reset();
 	Controller.Reset();
-	bPauseOwned = false;
+	RestorePauseView();
 }
 
 void UEGViewModelSubsystem::OnWorldEndPlay(UWorld& World)
@@ -324,7 +337,36 @@ void UEGViewModelSubsystem::Tick(float DeltaSeconds)
 	}
 	if (Root && Scene()->State() == EEGSceneState::Board && !GetWorld()->IsPaused())
 	{
+		if (auto* Front = Root->Active(EGTags::UILayerOverlay); Front && Front->Id() == TEXT("OpeningLoadingOverlay"))
+		{
+			Front->SetRenderOpacity(FMath::Max(0.f, Front->GetRenderOpacity() - DeltaSeconds * 5.f));
+			if (Front->GetRenderOpacity() <= 0.f)
+			{
+				RemoveSceneOverlay();
+			}
+		}
 		BoardTick(DeltaSeconds);
+	}
+	else if (Root && (Displayed == EEGSceneState::Loading || Displayed == EEGSceneState::Opening))
+	{
+		Model<UEGSceneViewModel>()->Sample(DeltaSeconds);
+	}
+	else if (Root && Displayed == EEGSceneState::Showdown && !GetWorld()->IsPaused())
+	{
+		Model<UEGCombatFeedbackViewModel>()->Update();
+		Model<UEGMatchViewModel>()->Tick();
+		if (!Director().Settlement().bEmptyBoard) return;
+		BannerAge += DeltaSeconds;
+		if (auto* Banner = Root->Active(EGTags::UILayerOverlay); Banner && Banner->Id() == TEXT("EncounterNotice"))
+		{
+			Banner->SetRenderOpacity(FMath::SmoothStep(0.f, .18f, BannerAge) *
+									 (1.f - FMath::SmoothStep(1.6f, 1.85f, BannerAge)));
+			if (BannerAge >= 1.85f)
+			{
+				Model<UEGMatchViewModel>()->DismissNotice();
+				Banner->DeactivateWidget();
+			}
+		}
 	}
 }
 

@@ -1,0 +1,98 @@
+// Sculpted sprite shards. Each family has its own profile and light-catching folds.
+int shape = (int)round(Design.x);
+float j=frac(Seed*319.15+.754), h=frac(Seed*147.117+.482);
+float A=saturate((Age - .18*j)/.82);
+bool tied=Motion.w>=3. && Motion.w<=6.;
+float t=tied ? frac(Gauge.z*2.+h) : A;
+float az=Seed*6.28318 + Design.y*t + radians(Design.z);
+if (shape==3 || shape==6 || shape==10) az=radians(Design.z)+.54*(j-.5)+Design.y*t;
+float2 p=(UV-.5)*2.;
+p=float2(dot(p,float2(cos(az),sin(az))),dot(p,float2(-sin(az),cos(az))));
+p/=lerp(.64,1.,h);
+p.x/=max(.24,Design.w);
+float2 a=abs(p);
+float aa=clamp(.58*(length(ddx(p))+length(ddy(p))),.017,.36);
+float d=a.x*1.56 + a.y - .82;
+float gleam=.17 + .39*step(0.,p.x);
+float vein=exp2(-abs(d)*13.);
+float limit=smoothstep(.015,.16,t)*(1.-smoothstep(.56+.17*j,1.,t));
+float r=length(p);
+[branch] if (shape==1) // One split sakura petal with a pale fold
+{
+    float mid=p.x+.105*sin(4.*p.y+h);
+    float notch=exp2(-abs(mid)*11.);
+    d=length(float2(mid*1.6,p.y-.27*notch))-.70+.2*p.y;
+    gleam=saturate(.5+.22*p.y+.28*sign(mid));
+    vein=.5*notch + .23*exp2(-abs(d)*12.);
+}
+else if (shape==2) // Quenched metal spark
+{
+    d=max(.69*a.x - .088*(1.-.67*p.y),a.y-.91);
+    gleam=.52-.52*p.y;
+    vein=exp2(-abs(d)*19.);
+}
+else if (shape==3) // Long enamel leaf with paired highlights
+{
+    float blade=p.x+.172*p.y*p.y;
+    d=a.y + abs(blade)*1.87 - .88;
+    gleam=.23 + .48*step(-.02,blade) + .18*step(.16,p.y);
+    vein=exp2(-abs(blade)*17.)*.72;
+}
+else if (shape==4) // Cleaved amethyst
+{
+    float q=max(dot(p,float2(.76,-.65)),dot(p,float2(-.91,-.39)));
+    d=max(q,max(dot(a,float2(.72,.44))-.14,p.y*.88))-.57;
+    gleam=.18+.26*sign(q+p.x*.71)+.39*step(p.y,p.x);
+    vein=exp2(-abs(d)*16.)+exp2(-abs(p.x+abs(p.y)*.46)*24.);
+}
+else if (shape==5) // Four point star
+{
+    d=min(max(a.x-.082,a.y-.89),max(a.y-.081,a.x-.63));
+    d=min(d,(a.x+a.y)*.73-.26);
+    gleam=.55;
+    vein=.81*exp2(-r*3.6);
+}
+else if (shape==6) // Gold coin, two bevels and a square central hole
+{
+    float flip=.49+.51*abs(cos(8.5*t+h));
+    float coin=length(float2(p.x/flip,p.y));
+    d=max(coin-.81,.215-max(a.x/flip,a.y));
+    gleam=.49+.25*sin(3.7*t+14.*(p.x-.3*p.y))+.21*step(.59,coin);
+    vein=exp2(-abs(coin-.60)*25.)+exp2(-abs(d)*19.);
+}
+else if (shape==7) // Pearl
+{
+    d=r-.51;
+    gleam=saturate(.78-.82*r);
+    vein=exp2(-r*4.)+.56*exp2(-abs(d)*11.);
+}
+else if (shape==8) // Pointed crescent on a tight orbit
+{
+    float2 u=float2(p.x*1.42,p.y);
+    d=max(length(u)-.79,.71-length(u-float2(.28,-.05)));
+    gleam=.52+.49*p.y;
+    vein=exp2(-abs(d)*15.)*.6;
+}
+else if (shape==9) // Tapered brush fleck
+{
+    d=length(float2((p.x-.13*sin(p.y*3.))*1.58,p.y))-.68-.16*p.y;
+    gleam=.34+.3*sin(h*21.);
+    vein=exp2(-r*2.7);
+}
+else if (shape==10) // A small note
+{
+    float bowl=length(float2(p.x+.18,(p.y-.47)*1.32))-.38;
+    d=min(bowl,max(abs(p.x-.104)-.066,abs(p.y+.06)-.59));
+    d=min(d,max(abs(p.y+.6-.31*p.x)-.116,abs(p.x-.31)-.24));
+    gleam=.53;
+    vein=.34*exp2(-abs(d)*11.);
+}
+float core=1.-smoothstep(-aa,aa,d);
+float aura=exp2(-r*4.4);
+float3 dye=(Motion.w==10.) ? Gauge.rgb : Ink.rgb;
+float3 pigment=lerp(dye,Light.rgb,saturate(gleam+.36*vein));
+float alpha=core+.56*aura+.14*vein*exp2(-3.*r);
+if (tied) limit*=Gauge.w*(.63+.33*Gauge.x+.37*Gauge.y);
+float4 signal = float4((pigment+Light.rgb*.27*vein)*Ink.a, saturate(alpha*limit*Light.a));
+float safeEdge = 0.;
+#include "Readability.ush"

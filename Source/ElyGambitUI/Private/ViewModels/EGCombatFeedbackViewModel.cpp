@@ -3,6 +3,7 @@
 #include "AbilitySystemComponent.h"
 #include "Board/EGChessUnit.h"
 #include "Combat/EGBattleSubsystem.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Combat/EGCombatResolution.h"
 #include "EGGameConfigDataAsset.h"
 #include "EGGameplayTags.h"
@@ -15,8 +16,11 @@
 
 namespace
 {
-	constexpr double Duration = .88;
-	constexpr double BatchWindow = .12;
+	// 263 ms rise, 402 ms steady, 210 ms fade at normal speed. Clock freezes with the world.
+	constexpr double Duration = .875;
+	constexpr double BatchWindow = .10;
+	constexpr double VolleyWindow = .55;
+	static_assert(VolleyWindow < Duration * .76);
 	constexpr int32 MaxValues = 80;
 
 	FVector HeadPosition(const AEGChessUnit& Unit)
@@ -64,6 +68,50 @@ namespace
 	}
 } // namespace
 
+bool FEGFloatingValue::SameChannel(const FEGFloatingValue& Next) const
+{
+	return Subject == Next.Subject && Kind == Next.Kind && bCritical == Next.bCritical &&
+		   bHeavy == Next.bHeavy && bConcentrated == Next.bConcentrated;
+}
+
+double FEGFloatingValue::ReleaseAt() const
+{
+	// Periodic skill pulses can be half a second apart. Reuse their own
+	// column after the .263 s rise and a readable pause. Longer running
+	// focus totals still need their full accumulation window.
+	const double Hold = !bConcentrated && Kind == EEGFeedbackKind::Skill && !bHeavy && !bCritical ? .47 : .605;
+	return FMath::Max(Birth + Hold, LastPulse + .23);
+}
+
+bool FEGFloatingValue::CanYieldTo(const FEGFloatingValue& Next) const
+{
+	// A fresh pulse may replace the previous readout only after it has risen,
+	// held, and displayed its final amount. Keep other types on separate tracks.
+	return SameChannel(Next) && Next.Birth >= ReleaseAt();
+}
+
+bool FEGFloatingValue::TryCombine(const FEGFloatingValue& Next, float MaxHealth)
+{
+	if (!SameChannel(Next) || Next.Birth < FMath::Max(Birth, LastPulse))
+	{
+		return false;
+	}
+	const double Age = Next.Birth - Birth;
+	if (Age > BatchWindow && (!bConcentrated || Age > VolleyWindow ||
+		!Anchor.Equals(Next.Anchor, 60.)))
+	{
+		return false;
+	}
+	LastPulse = Next.Birth;
+	Amount += Next.Amount;
+	Number = FMath::RoundToInt(Amount);
+	if (Kind == EEGFeedbackKind::Strike || Kind == EEGFeedbackKind::Skill || Kind == EEGFeedbackKind::Received)
+	{
+		Intensity = FMath::Clamp((Amount / FMath::Max(1.f, MaxHealth) - .12f) * 4.f, 0.f, 1.f);
+	}
+	return true;
+}
+
 void UEGCombatFeedbackViewModel::Connect()
 {
 	Session().Battle().OnCombatResolved.AddUObject(this, &ThisClass::Resolve);
@@ -79,6 +127,7 @@ void UEGCombatFeedbackViewModel::Reset()
 {
 	Meters.Reset();
 	Hits.Reset();
+	Numbers.Reset();
 	bHadValues = false;
 	ActiveRound.Invalidate();
 	UE_MVVM_BROADCAST_FIELD_VALUE_CHANGED(Meters);
@@ -92,6 +141,7 @@ void UEGCombatFeedbackViewModel::BeginRound(FGuid RoundId)
 		return;
 	}
 	Hits.Reset();
+	Numbers.Reset();
 	ActiveRound = RoundId;
 }
 
@@ -107,6 +157,11 @@ void UEGCombatFeedbackViewModel::Update()
 			Sample(Unit, true);
 		}
 	}
+	else if (Session().Director().Phase() == EEGRunPhase::Settlement)
+	{
+		// Allow the last hit to finish its existing flight. Do not sample frozen vitals.
+		if (Session().Director().SettlementElapsed() >= Duration) BeginRound(FGuid());
+	}
 	else
 	{
 		BeginRound(FGuid());
@@ -120,11 +175,12 @@ void UEGCombatFeedbackViewModel::Update()
 		}
 	}
 	UE_MVVM_BROADCAST_FIELD_VALUE_CHANGED(Meters);
+	const double Now = Session().GetWorld()->GetTimeSeconds();
+	Numbers.Flush(Hits, Now);
 	if (!bHadValues && Hits.IsEmpty())
 	{
 		return;
 	}
-	const double Now = Session().GetWorld()->GetTimeSeconds();
 	Hits.RemoveAll([Now](const FEGFloatingValue& Item) { return Now - Item.Birth >= Duration; });
 	for (auto& Value : Hits)
 	{
@@ -145,6 +201,17 @@ void UEGCombatFeedbackViewModel::Sample(const AEGChessUnit* Unit, bool bCombat)
 	auto& Value = Meters.AddDefaulted_GetRef();
 	Value.Id = Unit->Id();
 	Value.Anchor = HeadPosition(*Unit);
+	const auto& Rig = Info.Definition->PresentationProfile;
+	const auto* Body = Unit->GetMesh();
+	if (bCombat && Body && !Rig.VitalsBone.IsNone() && Body->DoesSocketExist(Rig.VitalsBone))
+	{
+		Value.Face = Body->GetSocketLocation(Rig.VitalsBone);
+		Value.Top = Value.Face.GetValue() + FVector::UpVector * (132. * Rig.BoardModelScale);
+	}
+	else if (bCombat && Info.Definition->Role != EEGUnitRole::Device)
+	{
+		Value.Face = Unit->GroundPosition() + FVector::UpVector * (.83 * Rig.PresentationHeight);
+	}
 	Value.Level = Info.Level;
 	Value.bAlly = Unit->Team() == EEGTeam::Allies;
 	Value.bAwakened = Info.bAwakened;
@@ -154,7 +221,12 @@ void UEGCombatFeedbackViewModel::Sample(const AEGChessUnit* Unit, bool bCombat)
 		Value.Life = EGView::Ratio(Stats.GetHealth(), Stats.GetMaxHealth());
 		Value.Mana = EGView::Ratio(Stats.GetMana(), Stats.GetMaxMana());
 		Value.Shield = EGView::Ratio(Stats.GetShield(), Stats.GetMaxHealth());
-		Value.State = EffectLabel(*Unit->GetAbilitySystemComponent());
+		const auto* ASC = Unit->GetAbilitySystemComponent();
+		Value.State = EffectLabel(*ASC);
+		if (Info.OwnerId.IsValid() && ASC->HasMatchingGameplayTag(EGTags::StateMounted))
+		{
+			Value.RiderId = Info.OwnerId;
+		}
 	}
 	else
 	{
@@ -182,7 +254,7 @@ void UEGCombatFeedbackViewModel::Resolve(AEGChessUnit& Source, AEGChessUnit& Tar
 		const auto Kind = Target.Team() == EEGTeam::Allies ? EEGFeedbackKind::Received
 						  : Result.bSkill				   ? EEGFeedbackKind::Skill
 														   : EEGFeedbackKind::Strike;
-		AddValue(Target, Kind, Result.HealthLoss);
+		AddValue(Target, Kind, Result.HealthLoss, &Result);
 	}
 	if (Result.Absorbed + Result.BarrierLoss > 0.f)
 	{
@@ -194,44 +266,94 @@ void UEGCombatFeedbackViewModel::Resolve(AEGChessUnit& Source, AEGChessUnit& Tar
 	}
 }
 
-void UEGCombatFeedbackViewModel::AddValue(const AEGChessUnit& Target, EEGFeedbackKind Kind, float Amount)
+void UEGCombatFeedbackViewModel::AddValue(const AEGChessUnit& Target, EEGFeedbackKind Kind, float Amount,
+										   const FEGCombatResolution* Damage)
 {
-	const double Now = Session().GetWorld()->GetTimeSeconds();
-	int32 Lane = 0;
+	FEGFloatingValue Pulse;
+	Pulse.Subject = Target.Id();
+	Pulse.Kind = Kind;
+	Pulse.Amount = Amount;
+	Pulse.Number = FMath::RoundToInt(Amount);
+	Pulse.Birth = Session().GetWorld()->GetTimeSeconds();
+	Pulse.Anchor = HeadPosition(Target);
+	Pulse.bCritical = Damage && Damage->bCritical;
+	Pulse.bHeavy = Damage && Damage->bHeavy;
+	Pulse.bConcentrated = Target.Spec().Definition->Role == EEGUnitRole::Boss &&
+						  (Damage || Kind == EEGFeedbackKind::Shield);
+	const float MaxHP = FMath::Max(1.f, Target.Attributes().GetMaxHealth());
+	Pulse.Intensity = Damage ? FMath::Clamp((Amount / MaxHP - .12f) * 4.f, 0.f, 1.f) : 0.f;
+	Numbers.Push(Hits, Pulse, MaxHP);
+}
+
+void FEGNumberQueue::Reset()
+{
+	Waiting.Reset();
+	Sequence = 0;
+}
+
+void FEGNumberQueue::Flush(TArray<FEGFloatingValue>& Hits, double Now)
+{
+	for (int32 I = 0; I < Waiting.Num();)
+	{
+		if (Now < Waiting[I].Ready)
+		{
+			++I;
+			continue;
+		}
+		const int32 Prior = Waiting[I].Prior;
+		Hits.RemoveAll([Prior](const FEGFloatingValue& Item) { return Item.Seed == Prior; });
+		auto Pulse = Waiting[I].Total;
+		Pulse.Birth = Now;
+		Launch(Hits, Pulse);
+		Waiting.RemoveAt(I, 1, EAllowShrinking::No);
+	}
+}
+
+void FEGNumberQueue::Push(TArray<FEGFloatingValue>& Hits, FEGFloatingValue Pulse, float MaxHP)
+{
+	if (Pulse.bConcentrated)
+	{
+		Flush(Hits, Pulse.Birth);
+		for (auto& Pending : Waiting)
+			if (Pending.Total.TryCombine(Pulse, MaxHP)) return;
+	}
 	bool bAssigned = false;
 	for (int32 I = Hits.Num() - 1; I >= 0; --I)
 	{
 		auto& Existing = Hits[I];
-		if (Now - Existing.Birth >= Duration * .56)
+		if (Pulse.Birth - Existing.Birth > Duration) break;
+		if (Existing.Subject != Pulse.Subject) continue;
+		if (Existing.TryCombine(Pulse, MaxHP)) return;
+		if (Existing.CanYieldTo(Pulse))
 		{
-			break;
-		}
-		if (Existing.Subject != Target.Id())
-		{
+			Hits.RemoveAt(I, 1, EAllowShrinking::No);
 			continue;
 		}
-		if (Existing.Kind == Kind && Now - Existing.Birth <= BatchWindow)
+		// Same victim, same tier, same place. If a late pellet just
+		// updated the amount, accumulate the next volley separately for
+		// at most .23 world seconds, then re-use the channel in place.
+		if (Pulse.bConcentrated && Existing.SameChannel(Pulse) &&
+			Pulse.Birth > Existing.Birth + VolleyWindow && Existing.Anchor.Equals(Pulse.Anchor, 60.) &&
+			Waiting.Num() < MaxValues)
 		{
-			Existing.Amount += Amount;
-			Existing.Number = FMath::RoundToInt(Existing.Amount);
+			Waiting.Add(FPending{Existing.Seed, Existing.ReleaseAt(), Pulse});
 			return;
 		}
 		if (!bAssigned)
 		{
-			Lane = (Existing.Lane + 1) % 3;
+			Pulse.Lane = (Existing.Lane + 1) % 3;
 			bAssigned = true;
 		}
 	}
+	Launch(Hits, Pulse);
+}
+
+void FEGNumberQueue::Launch(TArray<FEGFloatingValue>& Hits, FEGFloatingValue Pulse)
+{
 	if (Hits.Num() >= MaxValues)
 	{
 		Hits.RemoveAt(0, 1, EAllowShrinking::No);
 	}
-	auto& Value = Hits.AddDefaulted_GetRef();
-	Value.Subject = Target.Id();
-	Value.Kind = Kind;
-	Value.Amount = Amount;
-	Value.Number = FMath::RoundToInt(Amount);
-	Value.Birth = Now;
-	Value.Anchor = HeadPosition(Target);
-	Value.Lane = Lane;
+	Pulse.Seed = int32(++Sequence);
+	Hits.Add(Pulse);
 }

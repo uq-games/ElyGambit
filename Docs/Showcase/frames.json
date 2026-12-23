@@ -1,0 +1,72 @@
+{
+  "01-courtyard.png": {
+    "sha256": "9511c9a6498ce36594ef9bc697a608f0b7b25138c078305fd5ecce2252f8ce06",
+    "source": "Saved/UE59/FinalRelease/M6/ClarityB/Pass7/Unity/Menu.png",
+    "width": 1920,
+    "height": 1080,
+    "scope": "路线实战"
+  },
+  "02-draft.png": {
+    "sha256": "e139ef6c6003b94ce60058d6bb911504f9fddd52d274cc07c5601d6a19331579",
+    "source": "Saved/UE59/FinalRelease/M6/ClarityB/Controls/Board/ShopHover.png",
+    "width": 1920,
+    "height": 1080,
+    "scope": "交互实拍"
+  },
+  "03-starsea.png": {
+    "sha256": "2140a9ac117a8e06ac662388301ca8b63a9dd413c4571be193dd317283fe0721",
+    "source": "Saved/UE59/FinalRelease/M6/StarSeaC/Pass3/Ocean/Ocean_Human_StarSea_02.png",
+    "width": 1920,
+    "height": 1080,
+    "scope": "技能实拍"
+  },
+  "04-garuda.png": {
+    "sha256": "ec86c485bb96b481a9c99ed4e2eb5025633f24a045f8ba44abd6321d067e097a",
+    "source": "Saved/UE59/FinalRelease/M6/StarSeaC/Pass2/Ocean/Ocean_CollapsedHua_Ultimate_02.png",
+    "width": 1920,
+    "height": 1080,
+    "scope": "技能实拍"
+  },
+  "05-helix.png": {
+    "sha256": "83f9c478cb8d408256a3b05a8e256cb5bb35b2684a328b8768d4b0851311987d",
+    "source": "Saved/UE59/FinalRelease/M6/ClarityB/Pass7/Story/Live7_Hero_VillV_Ultimate_04.png",
+    "width": 1920,
+    "height": 1080,
+    "scope": "路线实战"
+  },
+  "06-mobius.png": {
+    "sha256": "365491fff4a879d6e4ea0e39c4de3e3820ab5e59e214dae9ba0e61a37e99aa08",
+    "source": "Saved/UE59/FinalRelease/M6/ClarityB/Pass6/Forge/Forge_Mobius_Storm_02.png",
+    "width": 1920,
+    "height": 1080,
+    "scope": "技能实拍"
+  },
+  "07-barrier.png": {
+    "sha256": "f8c3bb89b902767c3b9e7de5a2088b870127ec2cf022a6c6a8744c36fb86230c",
+    "source": "Saved/UE59/FinalRelease/M6/StarSeaC/Pass3/Abyss/Abyss_Corruption_Barrier_02.png",
+    "width": 1920,
+    "height": 1080,
+    "scope": "首领实拍"
+  },
+  "08-impact.png": {
+    "sha256": "b503e9cca59198740ff4972445295ca42f4cbc046dcc0c62b9b6954464c4b6ad",
+    "source": "Saved/UE59/FinalRelease/M6/ClarityB/Pass7/Showdown/Victory_Hit_02.png",
+    "width": 1920,
+    "height": 1080,
+    "scope": "结算实拍"
+  },
+  "09-choice.png": {
+    "sha256": "1c49015442835dcf3ce966cbaab833b6b72d19fccbe12ef559beb3ea313543aa",
+    "source": "Saved/UE59/FinalRelease/M6/ClarityB/Pass7/Unity/RouteHold.png",
+    "width": 1920,
+    "height": 1080,
+    "scope": "路线实战"
+  },
+  "10-victory.png": {
+    "sha256": "45730d64efa80988feac14e0d668dc4084e4bea02850aefbd4a556f3d7fe3d0d",
+    "source": "Saved/UE59/FinalRelease/M6/ClarityB/Pass7/OriginFlower/Victory.png",
+    "width": 1920,
+    "height": 1080,
+    "scope": "路线实战"
+  }
+}

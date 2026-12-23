@@ -48,7 +48,23 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Controls", meta = (BindWidget))
 	TObjectPtr<UEGActionButton> OpenUpdates;
 
+	virtual bool NativeOnHandleBackAction() override;
+	virtual void NativeTick(const FGeometry& Geometry, float DeltaTime) override;
+	UPROPERTY(BlueprintReadOnly, Category = "Controls", meta = (BindWidget))
+	TObjectPtr<UEGActionButton> WindowChoice;
+	UPROPERTY(BlueprintReadOnly, Category = "Controls", meta = (BindWidget))
+	TObjectPtr<UEGActionButton> ResolutionChoice;
+	UPROPERTY(BlueprintReadOnly, Category = "Controls", meta = (BindWidget))
+	TObjectPtr<UEGActionButton> ApplyDisplay;
+	UPROPERTY(BlueprintReadOnly, Category = "Controls", meta = (BindWidget))
+	TObjectPtr<UCommonTextBlock> VideoHint;
+
 private:
+	void ShowVideo();
+	void StepWindow();
+	void StepResolution();
+	void ApplyOrKeep();
+	void FinishOrUndo();
 	UFUNCTION()
 	void MasterChanged(float Value);
 	UFUNCTION()
@@ -100,6 +116,16 @@ protected:
 	virtual void NativeOnInitialized() override;
 	UPROPERTY(BlueprintReadOnly, Category = "Controls", meta = (BindWidget))
 	TObjectPtr<UEGActionButton> Reload;
+	UPROPERTY(BlueprintReadOnly, Category = "Controls", meta = (BindWidget))
+	TObjectPtr<UEGActionButton> SkipScene;
+	UPROPERTY(BlueprintReadOnly, Category = "Controls", meta = (BindWidget))
+	TObjectPtr<class UEGFeather> LoadingFill;
+	UPROPERTY(BlueprintReadOnly, Category = "Controls", meta = (BindWidget))
+	TObjectPtr<class UImage> LoadingSpark;
+
+public:
+	UFUNCTION(BlueprintCallable)
+	void SetProgress(float Fraction);
 };
 
 UCLASS(Abstract)

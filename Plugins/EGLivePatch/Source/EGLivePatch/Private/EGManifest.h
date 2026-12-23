@@ -6,6 +6,9 @@
 namespace EGManifest
 {
 	constexpr int32 MaxBytes = 4096;
+	// Exactly 32 raw bytes in canonical, padded Base64. Network data cannot choose a key.
+	constexpr int32 PublicKeyChars = 44;
+	bool ReadBaseline(FString& PublicKey, TArray<uint8>& Body);
 	bool Verify(TConstArrayView<uint8> Body, const FString& Key, FEGRunConfigSnapshot& Out);
 	bool AllowedAddress(const FString& URL);
 	bool ReadFile(const FString& Path, TArray<uint8>& Out);

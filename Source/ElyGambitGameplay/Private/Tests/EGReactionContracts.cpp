@@ -141,8 +141,9 @@ bool FEGDisciplineContract::RunTest(const FString&)
 		return false;
 	}
 	TestFalse(TEXT("Stacks consumed"), ASC->HasMatchingGameplayTag(EGTags::StateDiscipline));
-	TestTrue(TEXT("Judgment locks targetability"),
-			 ASC->HasMatchingGameplayTag(EGTags::StateJudgment) && !Hero->CanBeTargeted());
+	TestTrue(TEXT("Judgment locks actions but retains targetability"),
+			 ASC->HasMatchingGameplayTag(EGTags::StateJudgment) && ASC->HasMatchingGameplayTag(EGTags::Acting) &&
+				 Hero->CanBeTargeted() && F.Fixed(*F.Enemy, *Hero, 10.f).HealthLoss > 0.f);
 	const float InitialDamage = F.Battle->Stats().FindChecked(Hero->Id()).DamageDealt;
 	F.Battle->Tick(3.95f);
 	const float Penalties = F.Battle->Stats().FindChecked(Hero->Id()).DamageDealt;

@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Tests/EGRewardFixture.h"
+#include "AbilitySystemComponent.h"
 #include "Abilities/GA_Human.h"
 #include "Abilities/GA_VillV.h"
 #include "Misc/ScopeExit.h"
@@ -96,17 +97,24 @@ bool FEGDuskStreetGrantContract::RunTest(const FString&)
 	for (auto* Ally : F.Battle->Team(EEGTeam::Allies))
 	{
 		TestEqual(TEXT("Each opening unit gets the shield"), Ally->Attributes().GetShield(),
-				  Ally->Attributes().GetMaxHealth() * .35f, .05f);
+				  Ally->Attributes().GetMaxHealth() * .4f, .05f);
 	}
+	TestTrue(TEXT("Shield grants speed"), Actor.GetAbilitySystemComponent()->HasMatchingGameplayTag(EGTags::StateRewardDuskSpeed));
 	TestEqual(TEXT("One settlement credit per team"), F.Battle->PendingGold().FindRef(Id), 1);
 	F.Fixed(*F.Enemy, Actor, 40.f);
 	TestEqual(TEXT("Only effective absorption counted"), F.Record().Prevention, 40.f, .05f);
+	FEGCombatEffects::Revoke(Actor, Actor, EGTags::StateRewardShield);
+	TestFalse(TEXT("Shield removal also removes speed"), Actor.GetAbilitySystemComponent()->HasMatchingGameplayTag(EGTags::StateRewardDuskSpeed));
 	const auto Round = F.Battle->RoundId();
+	const int32 GoldBefore = F.Economy->Wallet().Gold;
+	TestTrue(TEXT("First kill"), F.ExecuteHit(*F.Enemy, Round));
+	TestEqual(TEXT("Spendable immediately"), F.Economy->Wallet().Gold, GoldBefore + 1);
+	TestEqual(TEXT("Team ledger"), F.Battle->PendingGold().FindRef(Id), 2);
 	if (!TestTrue(TEXT("Settlement"), F.Close() && F.Director->FinishSettlement(Round)))
 	{
 		return false;
 	}
-	TestEqual(TEXT("Paid once"), F.Rewards->Read().GoldEarned.FindRef(Id), 1);
+	TestEqual(TEXT("Both awards"), F.Rewards->Read().GoldEarned.FindRef(Id), 2);
 	TestFalse(TEXT("No double settlement"), F.Director->FinishSettlement(Round));
 	if (!TestTrue(TEXT("Withdraw one bond member"),
 				  F.Economy->Execute(F.Economy->NewOrder(EEGOrder::Withdraw, F.Ids[1])) == EEGOrderResult::Success &&
@@ -288,7 +296,7 @@ bool FEGUnityGrantContract::RunTest(const FString&)
 	}
 	auto& Owner = F.Ally(0);
 	const auto& Stats = Owner.Attributes();
-	TestEqual(TEXT("Stacked multiplicative health"), Stats.GetMaxHealth(), Owner.Spec().Stats.MaxHealth * 1.2f * 1.25f,
+	TestEqual(TEXT("Stacked multiplicative health"), Stats.GetMaxHealth(), Owner.Spec().Stats.MaxHealth * 1.25f,
 			  .05f);
 	TestEqual(TEXT("Damage attribute"), Stats.GetDamageMultiplier(), 1.35f, .01f);
 	const auto Children = F.Battle->FindSummonsByTag(Owner.Id());
@@ -297,11 +305,12 @@ bool FEGUnityGrantContract::RunTest(const FString&)
 		return false;
 	}
 	TestEqual(TEXT("Knight inherits once"), Children[0]->Attributes().GetMaxHealth(),
-			  Stats.GetMaxHealth() * Owner.Spec().Definition->AbilitySet->Value(TEXT("KnightHealthRatio")), .05f);
+			  Stats.GetMaxHealth() * Owner.Spec().Definition->AbilitySet->Value(TEXT("KnightHealthRatio")) * 1.25f, .05f);
 	for (auto* Member : F.Battle->Team(EEGTeam::Allies))
 	{
 		TestEqual(TEXT("Damage covers assets and summons"), Member->Attributes().GetDamageMultiplier(), 1.35f, .01f);
 	}
+	F.Battle->Tick(4.f);
 	const auto Hit = FEGCombatEffects::Damage(Owner, *F.Enemy, FEGDamageRequest(EGTags::DamageTypeBasic, 1.f));
 	TestTrue(TEXT("Both damage contributions visible"),
 			 Hit.Contributions.FindRef(Id) > 0.f && Hit.Contributions.FindRef(TEXT("Infinity")) > 0.f);

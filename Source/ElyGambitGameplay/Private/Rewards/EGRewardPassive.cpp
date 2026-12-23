@@ -34,7 +34,7 @@ FEGRewardTotals& UEGRewardPassive::Totals()
 	return Battle()->Track(TEGWriteKey<UEGRewardPassive>(), Id);
 }
 
-void UEGRewardPassive::Signal(float Magnitude, AEGChessUnit* At)
+void UEGRewardPassive::Signal(float Magnitude, AEGChessUnit* At, bool bShieldContact)
 {
 	if (!InRound())
 	{
@@ -43,7 +43,7 @@ void UEGRewardPassive::Signal(float Magnitude, AEGChessUnit* At)
 	++Totals().Triggers;
 	auto& Receiver = At ? *At : *Unit();
 	FEGCombatEffects::Signal(*Unit(), Receiver, EGTags::EventReward, Magnitude, Data());
-	FEGCombatEffects::Cue(*Unit(), Receiver, CueFor(TEXT("Trigger")), Magnitude, Receiver.GroundPosition());
+	FEGCombatEffects::Cue(*Unit(), Receiver, CueFor(TEXT("Trigger")), bShieldContact ? -Magnitude : Magnitude, Receiver.GroundPosition());
 }
 
 void UEGRewardPassive::Bonus(TSubclassOf<UGE_EGTimed> Effect, FGameplayTag Tag, float Value, float Seconds)
@@ -111,6 +111,46 @@ void UGA_Reward_LoveBeginning::Open()
 	}
 	Bonus(UGE_EGHaste::StaticClass(), EGTags::StateRewardSpeed, 1.f + Amount);
 	Signal(Amount);
+	Battle()->OnSimulationStep.AddUObject(this, &UGA_Reward_LoveBeginning::Step);
+}
+
+void UGA_Reward_LoveBeginning::Step(float)
+{
+	if (!InRound())
+	{
+		return;
+	}
+	auto& Proc = TeamProc();
+	const float Interval = Param(TEXT("LoveInterval"));
+	if (Interval <= 0.f || Battle()->Elapsed() < (Proc.Counter + 1) * Interval)
+	{
+		return;
+	}
+	// All holders share the clock. Rotate the origin among living heroes, independent of the shop RNG.
+	auto Heroes = Battle()->Team(Unit()->Team());
+	Heroes.RemoveAll([](const AEGChessUnit* U) { return U->Spec().OwnerId.IsValid(); });
+	if (Heroes.IsEmpty() || Heroes[Proc.Counter % Heroes.Num()] != Unit())
+	{
+		return;
+	}
+	++Proc.Counter;
+	auto& Actor = *Unit();
+	const float Radius = Param(TEXT("LoveRadius")) * GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>()->Board()->CellWidth;
+	Signal(Radius);
+	for (auto* Ally : Battle()->Within(Actor.Team(), Actor.GroundPosition(), Radius))
+	{
+		Track(*Ally, FEGCombatEffects::Apply(Actor, *Ally, UGE_EGHaste::StaticClass(), EGTags::StateRewardBloom,
+			1.f + Param(TEXT("LoveHaste")), Param(TEXT("LoveDuration")), false, Parameters()));
+	}
+	if (auto* Target = Battle()->Nearest(Actor, OpposingTeam()))
+	{
+		FEGDamageRequest Arrow(EGTags::DamageTypeStigmata, Param(TEXT("LoveArrow")));
+		Arrow.Origin = Id;
+		Arrow.bPrimaryHit = Arrow.bAllowMana = Arrow.bCanEvade = false;
+		Arrow.ExpectedRound = Round();
+		FEGCombatEffects::Cue(Actor, *Target, CueFor(TEXT("Trigger")), -1.f, Target->GroundPosition());
+		FEGCombatEffects::Damage(Actor, *Target, Arrow);
+	}
 }
 
 void UGA_Reward_Flawless::Open()
@@ -154,22 +194,54 @@ void UGA_Reward_Form::ModifyDamage(AEGChessUnit& From, AEGChessUnit& To, FEGDama
 
 void UGA_Reward_Infinity::Open()
 {
-	const float Gain = Param(TEXT("InfinityBonus"));
-	Health(Gain);
-	if (!Unit()->Spec().bInheritsAttack)
+	Stacks = 0;
+	IntervalIndex = FMath::FloorToInt(Battle()->Elapsed() / FMath::Max(.1f, Param(TEXT("InfinityInterval"))));
+	if (Unit()->Spec().OwnerId.IsValid())
 	{
-		Bonus(UGE_EGPower::StaticClass(), EGTags::StateRewardAttack, 1.f + Gain);
+		// The summon inherits the owner's vitals first. Its own bonus is independent of that snapshot.
+		Bonus(UGE_Reward_MaxHealth::StaticClass(), EGTags::StateRewardHealth, 1.f + Param(TEXT("InfinityHealth")));
+		FEGCombatEffects::Replenish(*Unit());
 	}
+	Battle()->OnSimulationStep.AddUObject(this, &UGA_Reward_Infinity::Step);
+	Battle()->OnEliminated.AddUObject(this, &UGA_Reward_Infinity::Lost);
 	Listen(10, EEGDamageScope::Outgoing);
-	Signal(Gain);
+}
+
+void UGA_Reward_Infinity::Step(float)
+{
+	const int32 Due = FMath::FloorToInt(Battle()->Elapsed() / FMath::Max(.1f, Param(TEXT("InfinityInterval"))));
+	while (IntervalIndex < Due && InRound())
+	{
+		++IntervalIndex;
+		Absorb();
+	}
+}
+
+void UGA_Reward_Infinity::Lost(AEGChessUnit& Ally)
+{
+	if (InRound() && Ally.Team() == Unit()->Team())
+	{
+		Absorb();
+	}
+}
+
+void UGA_Reward_Infinity::Absorb()
+{
+	if (InRound() && Stacks < Param(TEXT("InfinityLimit")))
+	{
+		++Stacks;
+		Bonus(UGE_EGPower::StaticClass(), EGTags::StateRewardInfinityStack, 1.f + Param(TEXT("InfinityPower")));
+		Bonus(UGE_EGHaste::StaticClass(), EGTags::StateRewardInfinitySpeed, 1.f + Param(TEXT("InfinitySpeed")));
+		Signal(float(Stacks));
+	}
 }
 
 void UGA_Reward_Infinity::ModifyDamage(AEGChessUnit& From, AEGChessUnit& To, FEGDamageEvaluation& Hit)
 {
 	const float Attack = Hit.Request.Coefficient * From.Attributes().GetAttackPower();
-	if (Attack > 0.f)
+	if (Attack > 0.f && Stacks)
 	{
-		Hit.CreditMultiplier(Id, 1.f + Param(TEXT("InfinityBonus")), Attack / (Attack + Hit.Request.Flat));
+		Hit.CreditMultiplier(Id, 1.f + Stacks * Param(TEXT("InfinityPower")), Attack / (Attack + Hit.Request.Flat));
 	}
 }
 

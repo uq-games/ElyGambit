@@ -29,10 +29,12 @@ bool UEGEconomySubsystem::Credit(FEGInventory& Candidate, int32 Amount)
 	return true;
 }
 
-void UEGEconomySubsystem::Roll(const UEGRunDataAsset& Campaign, FEGInventory& Candidate, bool bFirst)
+void UEGEconomySubsystem::Roll(const UEGRunDataAsset& Campaign, FEGInventory& Candidate, int32 Corruption, bool bFirst)
 {
 	auto& W = Candidate.Wallet;
+	++W.StockGeneration;
 	W.Shop.Reset();
+	W.ContaminatedSlot = INDEX_NONE;
 	if (Campaign.CardPool.IsEmpty())
 	{
 		return;
@@ -56,6 +58,18 @@ void UEGEconomySubsystem::Roll(const UEGRunDataAsset& Campaign, FEGInventory& Ca
 	{
 		W.Shop[0] = Unowned[W.Random.RandRange(0, Unowned.Num() - 1)];
 	}
+
+	// Single Bernoulli trial for the whole drawer. The conditional choice of
+	// slot consumes only the secondary stream and cannot change the card pool.
+	const int32 Chance = EGGameData::Balance().PollutionChance(Corruption);
+	if (Chance > 0 && !W.Shop.IsEmpty())
+	{
+		const uint64 Cutoff = (uint64(Chance) << 32) / 100;
+		if (uint64(W.PollutionRandom.GetUnsignedInt()) < Cutoff)
+		{
+			W.ContaminatedSlot = W.PollutionRandom.RandRange(0, W.Shop.Num() - 1);
+		}
+	}
 }
 
 bool UEGEconomySubsystem::PlanOpening(const UEGRunDataAsset& Campaign, int32 Seed, int32 Gold, FEGInventory& Out)
@@ -66,6 +80,7 @@ bool UEGEconomySubsystem::PlanOpening(const UEGRunDataAsset& Campaign, int32 See
 	}
 	FEGInventory Next;
 	Next.Wallet.Random.Initialize(Seed);
+	Next.Wallet.PollutionRandom.Initialize(Seed ^ 0x53484F50);
 	Next.Wallet.Gold = Gold;
 	for (UEGCardDataAsset* Starting : Campaign.StartingCards)
 	{
@@ -89,7 +104,7 @@ bool UEGEconomySubsystem::PlanOpening(const UEGRunDataAsset& Campaign, int32 See
 		AddCard(Next, Candidates[Index], 0);
 		Candidates.RemoveAt(Index);
 	}
-	if (!PlanStage(Campaign, 1, Next))
+	if (!PlanStage(Campaign, 1, Campaign.StartingCorruption, Next))
 	{
 		return false;
 	}
@@ -97,7 +112,8 @@ bool UEGEconomySubsystem::PlanOpening(const UEGRunDataAsset& Campaign, int32 See
 	return true;
 }
 
-bool UEGEconomySubsystem::PlanStage(const UEGRunDataAsset& Campaign, int32 Number, FEGInventory& Candidate)
+bool UEGEconomySubsystem::PlanStage(const UEGRunDataAsset& Campaign, int32 Number, int32 Corruption,
+									  FEGInventory& Candidate)
 {
 	auto& W = Candidate.Wallet;
 	const auto* Stage = Campaign.Stage(Number);
@@ -111,7 +127,11 @@ bool UEGEconomySubsystem::PlanStage(const UEGRunDataAsset& Campaign, int32 Numbe
 	W.Population = FMath::Max(W.PopulationFloor, Stage->Population);
 	if (!W.bShopLocked || W.Shop.IsEmpty())
 	{
-		Roll(Campaign, Candidate, Number == 1);
+		Roll(Campaign, Candidate, Corruption, Number == 1);
+	}
+	else if (!EGGameData::Balance().PollutionChance(Corruption))
+	{
+		W.ContaminatedSlot = INDEX_NONE;
 	}
 	return W.Shop.Num() == EGGameData::Balance().ShopSlots;
 }
@@ -140,6 +160,37 @@ bool UEGEconomySubsystem::PlanOverflow(const UEGRunDataAsset& Campaign, FEGInven
 		--Excess;
 	}
 	return Excess <= 0;
+}
+
+const FEGUnitRecord* UEGEconomySubsystem::MergeTarget(const FEGOrder& Order, int32* Gain) const
+{
+	if (Order.Revision != Serial || !GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>()->CanEditBoard())
+	{
+		return nullptr;
+	}
+	const auto* Source = Order.Action == EEGOrder::Deploy ? Party().Find(Order.Unit) : nullptr;
+	const auto* Card = Source && Source->Location == EEGLocation::Hand ? Source->BaseCard.Get() :
+		Order.Action == EEGOrder::BuyAndDeploy ? ShopCard(Order.Slot) : nullptr;
+	if (Card)
+	{
+		for (const auto& Row : Party().Records)
+		{
+			if (Row.IsDeployed() && Row.BaseCard == Card && Row.Hero())
+			{
+				const auto* Stats = Row.Hero()->FindStats();
+				const int64 Levels = Stats ? int64(Stats->SameNameLevelGain) * (Source ? Source->Copies : 1) : 0;
+				if (Levels > 0 && Levels <= MAX_int32 - Row.Level)
+				{
+					if (Gain)
+					{
+						*Gain = int32(Levels);
+					}
+					return &Row;
+				}
+			}
+		}
+	}
+	return nullptr;
 }
 
 EResult UEGEconomySubsystem::Merge(FEGInventory& Next, FEGUnitRecord& Source, FEGUnitRecord& Target) const
@@ -249,9 +300,28 @@ EResult UEGEconomySubsystem::Deploy(FEGInventory& Next, FEGUnitRecord& Record, c
 	return EResult::Success;
 }
 
+#if WITH_DEV_AUTOMATION_TESTS
+bool UEGEconomySubsystem::PlanReviewPIE(FEGInventory& Stock) const
+{
+	if (!GetWorld()->IsPlayInEditor() || Stock.Party.Records.Num() != 3) return false;
+	// Never hand-place a reviewed unit. Vill-V's compound footprint, in particular,
+	// requires two legal device cells as well as her own cell.
+	for (int32 Index = 0; Index < 3; ++Index)
+	{
+		auto& Member = Stock.Party.Records[Index];
+		auto Order = NewOrder(EEGOrder::Deploy, Member.Id);
+		Order.Cell = FIntPoint(1 + 2 * Index, 1);
+		if (Deploy(Stock, Member, Order) != EResult::Success || Stock.Party.Records.Num() != 3)
+			return false;
+	}
+	return true;
+}
+#endif
+
 EResult UEGEconomySubsystem::Plan(const FEGOrder& Order, FEGInventory& Next) const
 {
-	if (!Rules || !GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>()->CanTrade())
+	const auto* Director = GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>();
+	if (!Rules || !Director || !Director->CanTradeShop())
 	{
 		return EResult::WrongPhase;
 	}
@@ -263,6 +333,19 @@ EResult UEGEconomySubsystem::Plan(const FEGOrder& Order, FEGInventory& Next) con
 	auto& W = Next.Wallet;
 	auto& P = Next.Party;
 	auto* Record = P.Find(Order.Unit);
+	if (!Director->CanEditBoard())
+	{
+		const auto* To = P.Find(Order.Target);
+		const bool bStock = Order.Action == EEGOrder::Buy || Order.Action == EEGOrder::Refresh ||
+							Order.Action == EEGOrder::LockShop;
+		const bool bHand = Record && !Record->IsDeployed() &&
+			(Order.Action == EEGOrder::Sell || ((Order.Action == EEGOrder::Reorder || Order.Action == EEGOrder::Merge) &&
+				To && !To->IsDeployed()));
+		if (!bStock && !bHand)
+		{
+			return EResult::WrongPhase;
+		}
+	}
 	switch (Order.Action)
 	{
 		case EEGOrder::Buy:
@@ -271,6 +354,10 @@ EResult UEGEconomySubsystem::Plan(const FEGOrder& Order, FEGInventory& Next) con
 			if (!W.Shop.IsValidIndex(Order.Slot) || !W.Shop[Order.Slot])
 			{
 				return EResult::NotFound;
+			}
+			if (Order.Slot == W.ContaminatedSlot)
+			{
+				return EResult::Contaminated;
 			}
 			auto* Base = W.Shop[Order.Slot].Get();
 			auto* Actual = P.Resolve(Base);
@@ -307,7 +394,7 @@ EResult UEGEconomySubsystem::Plan(const FEGOrder& Order, FEGInventory& Next) con
 				--W.FreeRefreshes;
 			}
 			W.Gold -= Price;
-			Roll(*Rules, Next, false);
+			Roll(*Rules, Next, Director->Corruption(), false);
 			break;
 		}
 		case EEGOrder::LockShop:

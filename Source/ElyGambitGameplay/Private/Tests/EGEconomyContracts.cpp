@@ -1,6 +1,45 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Tests/EGContractWorld.h"
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGCombatTrade, "ElyGambit.Contract.Economy.CombatTrade",
+								 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FEGCombatTrade::RunTest(const FString&)
+{
+	FEGContractWorld F;
+	if (!TestTrue(TEXT("Start fight"), F.Opening() && F.Director->BeginCombat()))
+	{
+		return false;
+	}
+	auto& E = *F.Economy;
+	const auto Id = E.Party().Records[0].Id;
+	auto* Body = E.Unit(Id);
+	const auto Round = F.Battle->RoundId();
+	TestTrue(TEXT("Trade only"), F.Director->CanTradeShop() && !F.Director->CanEditBoard());
+	for (auto Action : {EEGOrder::Move, EEGOrder::BuyAndDeploy, EEGOrder::Withdraw, EEGOrder::Deploy, EEGOrder::Sell})
+	{
+		TestTrue(TEXT("Board locked"), E.Execute(E.NewOrder(Action, Id)) == EEGOrderResult::WrongPhase);
+	}
+	for (auto Action : {EEGOrder::LockShop, EEGOrder::Refresh, EEGOrder::LockShop})
+	{
+		TestTrue(TEXT("Shop available"), E.Execute(E.NewOrder(Action)) == EEGOrderResult::Success);
+	}
+	auto Buy = E.NewOrder(EEGOrder::Buy);
+	Buy.Slot = 0;
+	if (!TestTrue(TEXT("Buy into hand"), E.Execute(Buy) == EEGOrderResult::Success))
+	{
+		return false;
+	}
+	const FGuid Extra = E.Party().Records.Last().Id;
+	TestTrue(TEXT("No combat promotion"), !E.Party().Find(Extra)->IsDeployed());
+	auto Merge = E.NewOrder(EEGOrder::Merge, Extra);
+	Merge.Target = Id;
+	TestTrue(TEXT("No hand merge into active soldier"), E.Execute(Merge) == EEGOrderResult::WrongPhase);
+	TestTrue(TEXT("Hand sale"), E.Execute(E.NewOrder(EEGOrder::Sell, Extra)) == EEGOrderResult::Success);
+	TestTrue(TEXT("Actor and round preserved"), Body && E.Unit(Id) == Body && Body->Round() == Round && Body->IsFighting());
+	return F.Director->Concede();
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGOrderContract, "ElyGambit.Contract.Economy.AtomicOrders",
 								 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 
@@ -16,7 +55,7 @@ bool FEGOrderContract::RunTest(const FString&)
 	TestEqual(TEXT("Opening gold"), Initial.Wallet.Gold, F.Campaign->StartingGold);
 	TestEqual(TEXT("Two opening gifts"), Initial.Party.HandCount(), 2);
 	TestEqual(TEXT("No board yet"), F.Nav->AgentCount(), 0);
-	TestFalse(TEXT("Cannot fight with empty board"), F.Director->BeginCombat());
+	TestTrue(TEXT("Trades allowed with an empty formation"), F.Director->CanEditBoard());
 	const auto Free = E.RefreshCost();
 	TestEqual(TEXT("One free refresh"), Free, 0);
 	const auto Start = E.NewOrder(EEGOrder::Refresh);
@@ -225,7 +264,25 @@ bool FEGRewardContract::RunTest(const FString&)
 	{
 		TestTrue(TEXT("Gift keeps its cost and minimum level"), Record.Level >= 6 && Record.PaidCost == 0);
 	}
+	// Story grants nine cards. Exercise the production boundary even when that grant fits.
+	TestEqual(TEXT("Campaign soft limit"), F.Campaign->HandLimit, 10);
+	const auto* Gift = Snapshot.Party.Records.FindByPredicate(
+		[&](const FEGUnitRecord& Record)
+		{ return !Record.IsDeployed() && !F.Campaign->StartingCards.Contains(Record.BaseCard); });
+	if (!TestNotNull(TEXT("Sellable gift"), Gift))
+	{
+		return false;
+	}
+	auto* Base = Gift->BaseCard.Get();
+	const FGuid Tenth = UEGEconomySubsystem::AddCard(Snapshot, Base, 0).Id;
+	TestEqual(TEXT("At limit"), Snapshot.Party.HandCount(), 10);
+	TestTrue(TEXT("Ten fit without sale"), UEGEconomySubsystem::PlanOverflow(*F.Campaign, Snapshot));
+	TestEqual(TEXT("Entire hand retained"), Snapshot.Party.HandCount(), 10);
+	const FGuid Last = UEGEconomySubsystem::AddCard(Snapshot, Base, 0).Id;
+	TestEqual(TEXT("One excess gift"), Snapshot.Party.HandCount(), 11);
 	TestTrue(TEXT("Overflow resolved at battle start"), UEGEconomySubsystem::PlanOverflow(*F.Campaign, Snapshot));
+	TestNull(TEXT("Rightmost gift sold"), Snapshot.Party.Find(Last));
+	TestNotNull(TEXT("Previous gift retained"), Snapshot.Party.Find(Tenth));
 	TestEqual(TEXT("Hand capacity"), Snapshot.Party.HandCount(), F.Campaign->HandLimit);
 	TestEqual(TEXT("No profit from gifts"), Snapshot.Wallet.Gold, Gold);
 	TestEqual(TEXT("Planning does not mutate live roster"), F.Economy->Party().HandCount(), 0);

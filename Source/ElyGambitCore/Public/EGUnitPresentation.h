@@ -55,6 +55,15 @@ struct ELYGAMBITCORE_API FEGActionClip
 	TSoftObjectPtr<UAnimSequence> Animation;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TSoftObjectPtr<UAnimMontage> Montage;
+	/** Source seconds to the recovery marker. Zero derives the window from the montage. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "0"))
+	float ActiveWindowSeconds = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "0.9"))
+	float MinPlayRate = .9f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (ClampMax = "2.25"))
+	float MaxPlayRate = 2.05f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "0", ClampMax = "0.4"))
+	float BlendOutOnFinish = .14f;
 };
 UENUM(BlueprintType)
 enum class EEGAvatarPose : uint8
@@ -113,7 +122,17 @@ struct ELYGAMBITCORE_API FEGPartTrack
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	float Start = 0.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float SourceOffset = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	float Duration = 0.f;
+	/** Optional descent into the board at the end of an independent, non-looping part. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "0"))
+	float RetractSeconds = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "0"))
+	float RetractDistance = 0.f;
+	/** Optional 0..1 dissolution phase for the part's override materials. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FName RetractParameter;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	bool bLoop = false;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
@@ -134,6 +153,14 @@ struct ELYGAMBITCORE_API FEGAvatarMotion
 	EEGAvatarPose Pose = EEGAvatarPose::Idle;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	FGameplayTag RequiredState;
+	/** Body offset in actor space while this passive stance is in effect, including attacks. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FVector StanceTranslation = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float StanceYaw = 0.f;
+	/** Shared virtual rider bone on a chassis and its pilot. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FName StancePivot;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TSoftObjectPtr<UAnimMontage> Action;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
@@ -153,6 +180,17 @@ struct ELYGAMBITCORE_API FEGUnitPresentationProfile
 	float HoverAmplitude = 0.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Presentation|Hover", meta = (ClampMin = "0.01"))
 	float HoverFrequency = 1.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float GlidePitch = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float GlideLift = 0.f;
+	/** Optional moving top landmark. The authored ground height remains a floor. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	FName VitalsBone;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	TSoftObjectPtr<UMaterialInterface> HitVeil;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	bool bFadeOnDeath = false;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Presentation")
 	TSoftObjectPtr<UTexture2D> FormArtwork;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Presentation")

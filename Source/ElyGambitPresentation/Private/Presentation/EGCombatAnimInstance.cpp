@@ -1,6 +1,7 @@
 #include "Presentation/EGCombatAnimInstance.h"
 #include "AbilitySystemComponent.h"
 #include "Animation/AnimSequence.h"
+#include "Animation/AnimMontage.h"
 #include "Board/EGChessUnit.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "EGGameplayTags.h"
@@ -38,9 +39,34 @@ void UEGCombatAnimInstance::Configure(const UEGHeroDataAsset& Form)
 	ResetSourcePose();
 }
 
+UAnimMontage* UEGCombatAnimInstance::GetDominantActionMontage(float& OutPosition, float& OutWeight) const
+{
+	OutPosition = OutWeight = 0.f;
+	UAnimMontage* Result = nullptr;
+	// Newer instances win ties. An outgoing action can still drive the visible hands.
+	for (const FAnimMontageInstance* Instance : MontageInstances)
+	{
+		if (!Instance || !Instance->Montage || (!Instance->IsActive() && Instance->GetWeight() <= .15f))
+		{
+			continue;
+		}
+		if (!Result || Instance->GetWeight() >= OutWeight)
+		{
+			Result = Instance->Montage;
+			OutWeight = Instance->GetWeight();
+			OutPosition = Instance->GetPosition();
+		}
+	}
+	return Result;
+}
+
 void UEGCombatAnimInstance::React()
 {
-	if (HitClip && !bDead && !IsAnyMontagePlaying())
+	// A pose supplied as the base form's fallback is not a reaction. Replaying it
+	// after transformation would change the skeleton pose under the new equipment.
+	if (HitClip && HitClip != IdleClip && Definition &&
+		HitClip != Definition->PresentationProfile.IdleAnimation.Get() &&
+		!bDead && !bExternalPose && !IsAnyMontagePlaying())
 	{
 		bHit = true;
 	}
@@ -93,7 +119,9 @@ void UEGCombatAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	{
 		bHit = false;
 	}
-	bIdle = !bDead && !bHit && Speed < 1.f;
+	// A levitating form keeps its matching stance and weapon (including its transformed
+	// form). Playing a generic idle flourish as a gait restarts the spin on each short move.
+	bIdle = !bDead && !bHit && (Speed < 1.f || Rig.GlidePitch != 0.f);
 	bRun = !bIdle && !bDead && !bHit && RunClip && Speed >= Rig.RunAnimationMinSpeed;
 	bWalk = !bIdle && !bDead && !bHit && !bRun;
 	const float Reference = bRun ? Rig.RunReferenceSpeed : Rig.WalkReferenceSpeed;
@@ -159,7 +187,7 @@ void UEGCombatAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 																			  : FMath::Fmod(PassiveAge, Length))
 											: 0.f;
 		SetStateSample(PassiveClip, PassiveTime, NewState);
-		if (NewState == 4 && PassiveAge >= Length)
+		if (NewState == 4 && PassiveAge >= FMath::Min(.22f, Length))
 		{
 			bHit = false;
 			PassiveAge = 0;

@@ -35,6 +35,8 @@ class ELYGAMBITGAMEPLAY_API UGA_Reward_DuskStreet final : public UEGRewardPassiv
 {
 	GENERATED_BODY()
 	virtual void Open() override;
+	void Resolved(AEGChessUnit& From, AEGChessUnit& Target, const FEGCombatResolution& Hit);
+	void ShieldGone(const FGameplayEffectRemovalInfo& Info);
 };
 
 UCLASS()

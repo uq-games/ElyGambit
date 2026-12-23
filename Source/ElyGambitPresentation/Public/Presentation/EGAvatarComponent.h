@@ -25,7 +25,7 @@ public:
 	bool Refresh();
 	bool Ready() const;
 	int32 VisibleParts() const;
-	void React();
+	void React(bool bHeavy);
 	virtual void TickComponent(float Seconds, ELevelTick Type, FActorComponentTickFunction* Tick) override;
 	virtual void EndPlay(EEndPlayReason::Type Reason) override;
 
@@ -37,6 +37,8 @@ private:
 	void OnDepart(AEGChessUnit& Actor);
 	void BoardCue(FGameplayTag Cue);
 	void UpdateParts(float Seconds);
+	void ClearFeedback(USkeletalMeshComponent& Body);
+	void UpdateFeedback(float Seconds, AEGChessUnit& Unit);
 	UEGAudioSubsystem* Sound() const;
 	FDelegateHandle EventHandle;
 	TSharedPtr<FEGAvatarRig> Rig;
@@ -50,6 +52,19 @@ private:
 	int32 Level = 0;
 	float DeathElapsed = 0.f;
 	float MotionTime = 0.f;
+	float Glide = 0.f;
+	float Pulse = 0.f;
+	float TrailDelay = 0.f;
+	struct FTrail
+	{
+		TWeakObjectPtr<class UNiagaraComponent> Effect;
+		float Age = 0.f;
+	};
+	TArray<FTrail, TInlineAllocator<3>> Trails;
+	bool bBright = false;
+	bool bFading = false;
+	UPROPERTY(Transient)
+	TObjectPtr<class UMaterialInstanceDynamic> Veil;
 	float RestZ = 0.f;
 	bool bWasDead = false;
 };

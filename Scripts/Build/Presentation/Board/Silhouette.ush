@@ -1,0 +1,4 @@
+// Preserve solid black lashes while filtering the faint secondary print in cutouts.
+float opaque = smoothstep(.21, .64, Alpha);
+float edge = smoothstep(.002, .027, max(max(Color.r,Color.g),Color.b));
+return saturate(Alpha * opaque * lerp(edge,1.,smoothstep(.40,.75,Alpha)));

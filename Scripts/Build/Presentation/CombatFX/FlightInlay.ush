@@ -1,0 +1,36 @@
+// FBX UV0 stores an sRGB cut and a 3-bit emissive gain in each triangle.
+// Only 9 / 8 integer bits are needed per component, safe for half UV data.
+float2 bands = floor(saturate(UV) * float2(512.,256.));
+float energy = floor(bands.y/32.);
+float3 s = float3(fmod(bands.x,16.)/15.,floor(bands.x/16.)/31.,fmod(bands.y,32.)/31.);
+float3 base = pow(s,2.2);
+float3 n = normalize(Normal);
+float3 v = normalize(Eye);
+float3 lightDir = normalize(float3(-.38,.49,.81));
+float incidence = saturate(dot(n,lightDir)*.53+.47);
+float fresnel = pow(1.-saturate(abs(dot(v,n))),3.);
+float streak = pow(saturate(dot(n,normalize(v+lightDir))),16.);
+float emission = exp2(.41*energy-.73);
+float3 alloy = base * (.36 + .86*incidence) * emission;
+float3 gem = base * (.6+.63*incidence+fresnel*.66)*emission;
+float3 tint = lerp(alloy,gem,smoothstep(0.,3.4,energy));
+float3 cut = tint + streak*(.118+.185*energy)*lerp(s,1.,.38) + fresnel*.092*base;
+// A narrow reflection runs down the actual visible surface. EyeLocal points
+// towards the camera in prop space. Occlusion, roll and silhouette stay 3D.
+float2 wing = float2(-EyeLocal.z,EyeLocal.y);
+wing *= rsqrt(max(.00001, dot(wing,wing)));
+float distanceFromSpine = abs(dot(LocalPoint.yz,wing));
+float bias = smoothstep(-126.,98.,LocalPoint.x);
+float width = max(.75, Spine.w*(.78+.35*bias));
+float fillet = exp2(-pow(distanceFromSpine/width,2.));
+float keel = (.72+.44*bias)*fillet + .10*exp2(-distanceFromSpine*.11);
+float edgeLight = (.08+.07*fresnel)*step(1.,energy);
+// Oxidised metal, enamel and shadow cuts keep their low value even on the
+// centre line. Their local radiance index is authored per triangle.
+float polish = .17 + .83*smoothstep(.0,2.4,energy);
+float glint = pow(saturate(dot(n,normalize(float3(.74,-.3,.6)))),38.);
+float3 bounce = glint*.28*lerp(base, float3(.89,.73,1.),.33);
+float3 accent = bounce + Spine.xyz * (Spine.w > .25 ? keel*polish : edgeLight);
+// This is the opaque fillet on an actual mesh. Ink falloff is applied to
+// the translucent slipstream, independent of the object's orientation.
+return cut + accent;

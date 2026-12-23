@@ -1,6 +1,7 @@
 #include "ViewModels/EGBoardViewModels.h"
 
 #include "Engine/Texture2D.h"
+#include "EGGameConfigDataAsset.h"
 #include "Game/EGChessPlayerController.h"
 #include "Layout/EGViewModelSubsystem.h"
 #include "Run/EGEconomySubsystem.h"
@@ -19,7 +20,8 @@ namespace
 		}
 		Item.Artwork = Card->CardArtwork.Get();
 		Item.Name = Card->DisplayName;
-		Item.Role = Card->HeroAsset->Info.Roles;
+		EGView::Roles(Card->HeroAsset->Info.RoleLabels, Card->HeroAsset->Info.Roles, Item.Role, Item.Specialty);
+		Item.Level = FText::FromString(FString::Printf(TEXT("Lv.%d"), Entry ? Entry->Level : Party.LevelFloor));
 		Item.Summary = Card->HeroAsset->Info.Summary;
 		Item.Price = EGView::Number(Card->Cost);
 		Item.bEnhanced = Party.Unlocked.FindKey(Card) != nullptr;
@@ -35,10 +37,6 @@ namespace
 		{
 			Item.Label = FText::FromString(TEXT("觉醒"));
 		}
-		else if (Entry)
-		{
-			Item.Label = FText::FromString(FString::Printf(TEXT("Lv.%d"), Entry->Level));
-		}
 		else if (Item.bEnhanced)
 		{
 			Item.Label = FText::FromString(TEXT("进阶"));
@@ -53,25 +51,49 @@ void UEGEconomyViewModel::Read()
 	const auto& Party = Trade.Party();
 	const int32 Price = Trade.RefreshCost();
 	ShownRevision = Trade.Revision();
+	const auto& Director = Session().Director();
+	const auto* Stage = Director.Run() ? Director.Run()->Stage(Director.Stage()) : nullptr;
+	UE_MVVM_SET_PROPERTY_VALUE(NextIncome,
+							   Stage ? FText::FromString(FString::Printf(TEXT("+%d"), Stage->Income)) : FText());
 	UE_MVVM_SET_PROPERTY_VALUE(Gold, EGView::Number(State.Gold));
 	UE_MVVM_SET_PROPERTY_VALUE(Population, EGView::Fraction(Party.Count(EEGLocation::Board), State.Population));
 	UE_MVVM_SET_PROPERTY_VALUE(bLocked, State.bShopLocked);
 	UE_MVVM_SET_PROPERTY_VALUE(LockLabel, FText::FromString(bLocked ? TEXT("解锁") : TEXT("锁定")));
 	UE_MVVM_SET_PROPERTY_VALUE(LockVisible, EGView::Label(bLocked));
-	UE_MVVM_SET_PROPERTY_VALUE(ShopTitle, FText::FromString(bLocked ? TEXT("商店  ·  已锁定") : TEXT("商店")));
-	UE_MVVM_SET_PROPERTY_VALUE(bCanRefresh, State.Gold >= Price && Session().Director().CanTrade());
-	const FString Cost = State.FreeRefreshes > 0 ? FString::Printf(TEXT("免费刷新 ×%d"), State.FreeRefreshes)
-												 : FString::Printf(TEXT("刷新   %d"), Price);
+	UE_MVVM_SET_PROPERTY_VALUE(UnlockedVisible, EGView::Label(!bLocked));
+	UE_MVVM_SET_PROPERTY_VALUE(ShopTitle, FText::FromString(bLocked ? TEXT("商店　已锁定") : TEXT("商店")));
+	UE_MVVM_SET_PROPERTY_VALUE(bCanRefresh, State.Gold >= Price && Session().Director().CanTradeShop());
+	const FString Cost = State.FreeRefreshes > 0 ? FString::Printf(TEXT("免费 ×%d"), State.FreeRefreshes)
+												 : FString::Printf(TEXT("刷新 %d"), Price);
 	UE_MVVM_SET_PROPERTY_VALUE(RefreshLabel, FText::FromString(Cost));
 	Shop.Reset(State.Shop.Num());
+	const int32 Blocked = Trade.PollutedSlot();
 	for (int32 Index = 0; Index < State.Shop.Num(); ++Index)
 	{
 		auto& Offer = Shop.AddDefaulted_GetRef();
 		auto* Card = Trade.ShopCard(Index);
-		FillCard(Offer, Card, Party, nullptr);
+		if (Blocked == Index)
+		{
+			// The original offer stays in the stock snapshot. No hero or shop order
+			// ever resolves to the intrusion, including on an awakened inventory.
+			Offer.bPolluted = true;
+			Offer.Artwork = Cast<UTexture2D>(EGGameData::Resolve(TEXT("T_Card_Corruption_Chibi")).ResolveObject());
+			Offer.Name = FText::FromString(TEXT("侵蚀之律者"));
+			Offer.Level = FText::FromString(TEXT("污染"));
+			Offer.Role = FText::FromString(TEXT("牌库污染"));
+			Offer.Specialty = FText::FromString(TEXT("不可购买"));
+			Offer.Summary = FText::FromString(FString::Printf(
+				TEXT("刷新时有 %d%% 概率出现。\n每次至多一张，锁店保留。\n侵蚀降至 %d 点即恢复原卡。"),
+				EGGameData::Balance().PollutionChance(Session().Director().Corruption()), EGGameData::Balance().HighCorruption));
+		}
+		else
+		{
+			FillCard(Offer, Card, Party, nullptr);
+		}
 		Offer.bUnaffordable = Card && Card->Cost > State.Gold;
 		Offer.Order = Trade.NewOrder(EEGOrder::BuyAndDeploy);
 		Offer.Order.Slot = Index;
+		Offer.StockGeneration = State.StockGeneration;
 	}
 	UE_MVVM_BROADCAST_FIELD_VALUE_CHANGED(Shop);
 }
@@ -150,7 +172,7 @@ void UEGHandViewModel::Read()
 		}
 		else
 		{
-			Alert = FText::FromString(TEXT("备战席已满，请先部署或出售一张牌"));
+			Alert = FText::FromString(TEXT("手牌已满，请先部署或出售一张牌"));
 		}
 	}
 	UE_MVVM_SET_PROPERTY_VALUE(Warning, Alert);
@@ -158,11 +180,11 @@ void UEGHandViewModel::Read()
 	const bool bPrep = Session().Director().Phase() == EEGRunPhase::Preparation;
 	const bool bEmptyField = Party.Count(EEGLocation::Board) == 0;
 	const FString Help = bEmptyField	   ? TEXT("将英桀拖到己方三排，再开始战斗")
-						 : Cards.IsEmpty() ? TEXT("从商店招募英桀，或将棋子拖回备战席")
+						 : Cards.IsEmpty() ? TEXT("从商店招募英桀，或将棋子拖回手牌")
 										   : TEXT("拖至棋盘上阵，同名英桀可合成");
 	UE_MVVM_SET_PROPERTY_VALUE(Hint, FText::FromString(Help));
 	UE_MVVM_SET_PROPERTY_VALUE(HintVisible, EGView::Label(bPrep && !bDragging && Excess <= 0));
-	UE_MVVM_SET_PROPERTY_VALUE(ShopVisible, EGView::Group(!bDragging));
+	UE_MVVM_SET_PROPERTY_VALUE(ShopVisible, EGView::Group(true));
 }
 
 void UEGHandViewModel::DragChanged(const FEGOrder* Intent)
@@ -191,13 +213,13 @@ void UEGHandViewModel::DragChanged(const FEGOrder* Intent)
 	UE_MVVM_SET_PROPERTY_VALUE(bDragging, Intent != nullptr);
 	const bool bSell = Entry && Intent->Part == INDEX_NONE && !Trade.Protected(Entry->Id);
 	UE_MVVM_SET_PROPERTY_VALUE(DragVisible, EGView::Label(bDragging && Card));
-	UE_MVVM_SET_PROPERTY_VALUE(ShopVisible, EGView::Group(!bDragging));
-	UE_MVVM_SET_PROPERTY_VALUE(HintVisible, EGView::Label(!bDragging && Warning.IsEmpty()));
+	UE_MVVM_SET_PROPERTY_VALUE(ShopVisible, bDragging ? ESlateVisibility::HitTestInvisible : EGView::Group(true));
+	UE_MVVM_SET_PROPERTY_VALUE(HintVisible, EGView::Label(!bDragging && Warning.IsEmpty() && Session().Director().CanEditBoard()));
 	UE_MVVM_SET_PROPERTY_VALUE(DragArt, TObjectPtr<UTexture2D>(Card ? Card->CardArtwork.Get() : nullptr));
 	UE_MVVM_SET_PROPERTY_VALUE(DragName, Card ? Card->DisplayName : FText::GetEmpty());
 	UE_MVVM_SET_PROPERTY_VALUE(SaleVisible, EGView::Label(bSell));
 	const FText Price =
-		bSell ? FText::FromString(FString::Printf(TEXT("出售  +%d"), Trade.SaleValue(Entry->Id))) : FText();
+		bSell ? FText::FromString(FString::Printf(TEXT("出售\n+%d"), Trade.SaleValue(Entry->Id))) : FText();
 	UE_MVVM_SET_PROPERTY_VALUE(SaleLabel, Price);
 	FText Caption;
 	if (Offer)
@@ -214,7 +236,7 @@ void UEGHandViewModel::DragChanged(const FEGOrder* Intent)
 	}
 	else if (Entry)
 	{
-		Caption = FText::FromString(TEXT("部署或合成"));
+		Caption = FText::FromString(Session().Director().CanEditBoard() ? TEXT("部署或合成") : TEXT("排序或出售"));
 	}
 	UE_MVVM_SET_PROPERTY_VALUE(DragCaption, Caption);
 }

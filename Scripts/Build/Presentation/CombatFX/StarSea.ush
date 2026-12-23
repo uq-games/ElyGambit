@@ -1,0 +1,54 @@
+// The Origin field replaces the ground, not the units or their overlays.
+// Design: rows, cell width (cm), cue scale, unscaled Niagara sprite width.
+// Motion: independent cloud and star drift per second, elevation (cm).
+float seconds=saturate(Age)*12.;
+float span=Design.z*Design.w;
+float2 board=(UV-.5)*(span/(Design.x*Design.y))+.5;
+float radius=length((UV-.5)*2.);
+float2 skyUV=float2(board.x*.72+seconds*Motion.x,saturate(board.y*.72+.14));
+float2 starsUV=board*1.15+seconds*Motion.yz;
+float3 cloud=Texture2DSample(CloudMap,CloudMapSampler,skyUV).rgb;
+float3 stars=Texture2DSample(StarMap,StarMapSampler,starsUV).rgb;
+float mask=Texture2DSample(MaskMap,MaskMapSampler,board).r;
+float pulse=.88+.12*sin(seconds*1.2);
+float3 base=lerp(Ink.rgb,Light.rgb,saturate(board.y));
+float3 color=base+cloud*Ink.a+stars*(.97*pulse)+mask*float3(.012,.008,.025);
+
+// The original soft star texture is the distant layer. Pinpoint lights
+// remain fixed on the board and only breathe in value, never in position.
+float2 field=board*18.;
+float2 id=floor(field);
+float3 hash=frac(float3(id.x,id.y,id.x)*float3(.1031,.1030,.0973));
+hash+=dot(hash,hash.yzx+33.33);
+float3 pick=frac((hash.xxy+hash.yzz)*hash.zyx);
+float2 position=(frac(field)-(.14+.72*pick.xy))/max(fwidth(field),.0001);
+float2 offset=abs(position);
+float shine=.66+.34*sin(seconds*(1.1+pick.x)+17.*pick.y);
+float star=exp2(-dot(position,position)*lerp(2.1,.48,pick.z));
+float spark=exp2(-min(offset.x,offset.y)*2.9-max(offset.x,offset.y)*.36);
+float scatter=smoothstep(.45,.81,pick.z)*(star+.58*spark*step(.95,pick.z));
+color+=float3(.65,.80,1.)*scatter*shine*Clarity.z;
+
+// Only the seven playable rows have grid marks. The same sky continues past
+// all four corners onto the round apron without a second plane or UV seam.
+float2 cells=board*Design.x;
+float2 fw=max(fwidth(cells),.0001);
+float2 edge=abs(frac(cells+.5)-.5)/fw;
+float2 wall=(abs(cells-Design.x*.5)-Design.x*.5)/fw;
+float margin=max(wall.x,wall.y);
+float grid=(1.-smoothstep(.06,.96,min(edge.x,edge.y)))*(1.-smoothstep(-.5,1.,margin));
+float frame=1.-smoothstep(.32,1.29,abs(margin));
+color=lerp(color,float3(.19,.26,.46),grid*.48);
+color=lerp(color,float3(.34,.49,.93),frame*.57);
+
+// A single low wave follows the cut back to play. The clip and the eight
+// playable seconds share ONE surface. Combat zone removal owns its end.
+float opening=1.14*smoothstep(-.08,.39,seconds)-.012;
+float fade=smoothstep(-.13,.085,opening-radius)*(1.-smoothstep(11.56,12.,seconds));
+float crest=exp2(-abs(opening-radius)/.037);
+color+=crest*float3(.16,.32,.56)*Clarity.z;
+float3 soft=min(color,.42);
+color=soft+(color-soft)*Clarity.y;
+float luma=dot(color,float3(.27,.63,.10));
+color=lerp(luma.xxx,color,lerp(.75,1.,Clarity.x));
+return float4(color,Light.a*fade*(1.-smoothstep(.942,.965,radius)));

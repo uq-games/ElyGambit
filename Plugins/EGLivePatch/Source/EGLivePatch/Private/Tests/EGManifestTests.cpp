@@ -120,6 +120,80 @@ bool FEGConfirmationContract::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGEd25519Release, "ElyGambit.Contract.LivePatch.Ed25519Release",
+								 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FEGEd25519Release::RunTest(const FString&)
+{
+	// Offline cryptography Ed25519 test vectors from an independent ephemeral issuer.
+	const FString TestKey = TEXT("zp+axoJw6tHOSqojYl9+UPLZe/Fx4569r7ivP064sYI=");
+	const auto Zero = EGManifestTest::Bytes(
+		R"EG({"payload":"eyJwcm9kdWN0IjoiRWx5R2FtYml0IiwicmV2aXNpb24iOjAsInZlcnNpb24iOiIxLjAifQ==","sha256":"e1c77b854a253f3cb79b1f8fdbf84eb379641801452d33c0642e483a1bfbd894","signature":"VfhTt5orI3wApWw2NQZTY3uODjyziM2WkLkXjuddnuEdL7CMrDBiAZ2+3c3Gf+k7JTGujrMSQD73KsAOWMFIAg=="})EG");
+	const auto Four = EGManifestTest::Bytes(
+		R"EG({"payload":"eyJnb2xkIjo5LCJwcm9kdWN0IjoiRWx5R2FtYml0IiwicmV2aXNpb24iOjQsInZlcnNpb24iOiIxLjAifQ==","sha256":"c929a30aa0b821dacd67777bb591d1cc2587224d824f3b399ca9da03becf6b51","signature":"erMyHN//CKJ+ldHB+kG22Xu40FatmBqNoDZuRhZv3RsNPFwDsZmBvSAIGQtbysneae4aPJgOYa54YGHzguNtDw=="})EG");
+	const auto Different = EGManifestTest::Bytes(
+		R"EG({"payload":"eyJnb2xkIjo4LCJwcm9kdWN0IjoiRWx5R2FtYml0IiwicmV2aXNpb24iOjQsInZlcnNpb24iOiIxLjAifQ==","sha256":"98a9b2289eef52e0f3915819302fd863baddce68fb70fbaa81b148c7295af3d1","signature":"j6EDn0tfBFfszsHQBZMKE94HLpsECv6ISdm1iNg+rraEoWHaCfPL4dWuPFyqfPCgmgrSEcSod548O618/f8oBg=="})EG");
+	const auto Six = EGManifestTest::Bytes(
+		R"EG({"payload":"eyJnb2xkIjo3LCJwcm9kdWN0IjoiRWx5R2FtYml0IiwicmV2aXNpb24iOjYsInZlcnNpb24iOiIxLjAifQ==","sha256":"288325bf6a54a8b50d5e61789c70729164540c4ea231003320f18303b95b41e8","signature":"NlmDaPi3J+PhqQ8YuGwSDcssdpEi9Zq/v/MjmvAkZHGO+qpfgl+XOlbSinITvtyIDG7TURis7S3M2I6n8+cnDw=="})EG");
+
+	FString Pinned;
+	TArray<uint8> Base;
+	if (!TestTrue(TEXT("Staged Ed25519 issuer"), EGManifest::ReadBaseline(Pinned, Base) && Pinned.Len() == 44))
+	{
+		return false;
+	}
+	FEGRunConfigSnapshot Snapshot;
+	TestTrue(TEXT("Authored 1.0 economy"), EGManifest::Verify(Base, Pinned, Snapshot) &&
+			 Snapshot.IsValid() && Snapshot.Revision == 0 && !Snapshot.StartingGold.IsSet());
+	TestFalse(TEXT("Wrong issuer"), EGManifest::Verify(Zero, Pinned, Snapshot));
+	TestFalse(TEXT("Old signature is not a fallback"), EGManifest::Verify(EGManifestTest::Baseline, Pinned, Snapshot));
+	TestTrue(TEXT("Valid release fixture"), EGManifest::Verify(Four, TestKey, Snapshot) &&
+			 Snapshot.Revision == 4 && Snapshot.StartingGold.Get(-1) == 9);
+	for (int32 I = 0; I < Four.Num(); ++I)
+	{
+		auto Changed = Four;
+		Changed[I] ^= 1;
+		if (EGManifest::Verify(Changed, TestKey, Snapshot))
+		{
+			AddError(TEXT("Modified envelope was accepted"));
+			return false;
+		}
+	}
+	TestEqual(TEXT("Untrusted input does not replace a snapshot"), Snapshot.Revision, 4);
+	EGManifest::FChannel Installed;
+	TestTrue(TEXT("Boot using the packaged resources"), Installed.Open(Pinned, Base, {}));
+	TestFalse(TEXT("No legacy issuer for cached or downloaded revisions"), Installed.Offer(EGManifestTest::First));
+	TestFalse(TEXT("Test revision cannot affect the actual channel"), Installed.Offer(Four));
+	TestFalse(TEXT("A second open cannot replace the pinned issuer"), Installed.Open(TestKey, Zero, {}));
+	EGManifest::FChannel Channel;
+	TestTrue(TEXT("Authenticated pending revision"), Channel.Open(TestKey, Zero, {}) && Channel.Offer(Four));
+	TestFalse(TEXT("Same revision, conflicting content"), Channel.Offer(Different));
+	TestFalse(TEXT("Revision zero is not an update"), Channel.Offer(Zero));
+	TArray<uint8> Saved;
+	auto Save = [&](TConstArrayView<uint8> Bytes)
+	{
+		Saved.Reset();
+		Saved.Append(Bytes.GetData(), Bytes.Num());
+		TestFalse(TEXT("No callback re-entry"), Channel.Offer(Six));
+		return true;
+	};
+	TestFalse(TEXT("No mid-game update"), Channel.Confirm(4, false, Save));
+	TestFalse(TEXT("No state change on write failure"), Channel.Confirm(4, true, [](auto) { return false; }));
+	TestTrue(TEXT("No partial commit"), !Channel.Active().Revision && Channel.Candidate().IsSet() && Saved.IsEmpty());
+	TestTrue(TEXT("Title confirmation persists exactly the signed bytes"), Channel.Confirm(4, true, Save) && Saved == Four);
+	const auto Running = Channel.Active();
+	TestTrue(TEXT("Fresh pending revision"), Channel.Offer(Six));
+	TestFalse(TEXT("Reject stale UI"), Channel.Confirm(4, true, Save));
+	TestFalse(TEXT("Reject rollback"), Channel.Offer(Four));
+	TestTrue(TEXT("New snapshot on next run only"), Channel.Confirm(6, true, Save) && Saved == Six &&
+			 Channel.Active().StartingGold.Get(-1) == 7 && Running.StartingGold.Get(-1) == 9);
+	EGManifest::FChannel Reopened, Fallback;
+	TestTrue(TEXT("Reload validates again"), Reopened.Open(TestKey, Zero, Saved) && Reopened.Active().Revision == 6);
+	TestTrue(TEXT("Foreign cache rejected, baseline stays live"), !Fallback.Open(Pinned, Base, Saved) &&
+			 Fallback.Ready() && !Fallback.Active().Revision && !Fallback.Active().StartingGold.IsSet());
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEGStorageContract, "ElyGambit.Contract.LivePatch.BoundedStorage",
 								 EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 

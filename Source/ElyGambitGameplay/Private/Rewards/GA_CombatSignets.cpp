@@ -58,7 +58,11 @@ void UGA_Reward_Discipline::AfterDamage(AEGChessUnit& From, AEGChessUnit& To, co
 	Last = To.Id();
 	if (bContinued)
 	{
-		Signal(Hit.Contributions.FindRef(Id), &To);
+		Signal(float(Chain), &To);
+	}
+	else
+	{
+		FEGCombatEffects::Cue(From, To, CueFor(TEXT("Trigger")), 1.f, To.GroundPosition());
 	}
 }
 
@@ -134,6 +138,7 @@ void UGA_Reward_Helix::OnAction(AEGChessUnit& Source, FGameplayTag Action)
 		Track(Source, FEGCombatEffects::State(Source, Source, EGTags::StateRewardCharge,
 											  UGameplayEffect::INFINITE_DURATION, true));
 	}
+	FEGCombatEffects::Cue(Source, Source, CueFor(TEXT("Trigger")), -float(Count), Source.GroundPosition());
 }
 
 void UGA_Reward_Helix::AfterDamage(AEGChessUnit& From, AEGChessUnit& To, const FEGCombatResolution& Hit)
@@ -153,6 +158,8 @@ void UGA_Reward_Helix::AfterDamage(AEGChessUnit& From, AEGChessUnit& To, const F
 void UGA_Reward_Decimation::Open()
 {
 	Listen(30, EEGDamageScope::Outgoing);
+	auto& Actor = *Unit();
+	FEGCombatEffects::Cue(Actor, Actor, CueFor(TEXT("Trigger")), -1.f, Actor.GroundPosition());
 }
 
 void UGA_Reward_Decimation::ModifyDamage(AEGChessUnit& From, AEGChessUnit& To, FEGDamageEvaluation& Hit)
@@ -176,7 +183,7 @@ void UGA_Reward_Decimation::AfterDamage(AEGChessUnit& From, AEGChessUnit& To, co
 		const auto Result = FEGCombatEffects::Heal(From, From, Amount, Id);
 		if (Result.Healing > 0.f)
 		{
-			Signal(Result.Healing);
+			Signal(Result.Healing, &To);
 		}
 	}
 }

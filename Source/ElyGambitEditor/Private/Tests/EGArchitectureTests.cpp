@@ -85,6 +85,7 @@ bool FEGPatchProviderTest::RunTest(const FString&)
 				TestFalse(TEXT("Unversioned overrides rejected"), Copy.IsValid());
 				TestTrue(TEXT("No write-through"), Provider->CaptureRunConfig().StartingGold == Snapshot.StartingGold &&
 													   Provider->CaptureRunConfig().Revision == Snapshot.Revision);
+				TestTrue(TEXT("The packaged issuer has verified the signed baseline"), Status.bBaselineVerified);
 				TestFalse(TEXT("No confirmation without a live title scene"),
 						  Status.bCanConfirm ||
 							  Provider->ConfirmManifest(Status.Pending.IsSet() ? Status.Pending->Revision : 0));

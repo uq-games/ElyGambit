@@ -1,0 +1,496 @@
+{
+  "/Game/Assets/Cards/Aponia/T_Card_Aponia": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Aponia/T_Portrait_Clean_Aponia": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Can/T_Card_Can": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Eden/T_Card_Eden": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Eden/T_Portrait_Clean_Eden": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Elysia/T_Card_Elysia": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Elysia/T_Portrait_Clean_Elysia": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/ElysiaHerrscherOfHuman/T_Card_ElysiaHerrscherOfHuman": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/ElysiaHerrscherOfHuman/T_Card_ElysiaHerrscherOfHuman_Frame": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/ElysiaHerrscherOfHuman/T_Portrait_Clean_Human": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Enemies/T_Card_Chest": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Enemies/T_Card_Corruption": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Enemies/T_Card_Corruption_Chibi": {
+    "limit": 512,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Enemies/T_Card_Corruption_Phase1": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Enemies/T_Card_Corruption_Phase2": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Enemies/T_Card_Eye": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Enemies/T_Card_Flower": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Enemies/T_Card_Spore": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/FuHua/T_Card_Hua": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/FuHua/T_Portrait_Clean_Hua": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/FuHuaEnhanced/T_Card_HuaEnhanced": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/FuHuaEnhanced/T_Portrait_Clean_CollapsedHua": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Griseo/T_Card_Griseo": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Griseo/T_Portrait_Clean_Griseo": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/GriseoAdult/T_Card_GriseoAdult": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/GriseoAdult/T_Portrait_Clean_GriseoAdult": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Knight/T_Card_Knight": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Mobius/T_Card_Mobius": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Mobius/T_Portrait_Clean_Mobius": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Pardofelis/T_Card_Pardo": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Pardofelis/T_Portrait_Clean_Pardo": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Sakura/T_Card_Sakura": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/Sakura/T_Portrait_Clean_Sakura": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/VillV/T_Card_VillV": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "card"
+  },
+  "/Game/Assets/Cards/VillV/T_Portrait_Clean_VillV": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "card"
+  },
+  "/Game/Assets/FXs/ARPGVFXPack02/Textures/T_Fireflame1": {
+    "limit": 1024,
+    "usage": "vfx"
+  },
+  "/Game/Assets/FXs/ARPGVFXPack02/Textures/T_Page1": {
+    "limit": 1024,
+    "usage": "vfx_color"
+  },
+  "/Game/Assets/FXs/ARPGVFXPack02/Textures/T_SmokeSUB1": {
+    "limit": 1024,
+    "usage": "vfx"
+  },
+  "/Game/Assets/FXs/ARPGVFXPack02/Textures/T_SmokeSub2": {
+    "limit": 1024,
+    "usage": "vfx"
+  },
+  "/Game/Assets/FXs/ARPGVFXPack02/Textures/T_SmokeSub3": {
+    "limit": 1024,
+    "usage": "vfx"
+  },
+  "/Game/Assets/FXs/ARPGVFXPack02/Textures/T_Smoke_SubUV_8x8": {
+    "limit": 1024,
+    "usage": "vfx"
+  },
+  "/Game/Assets/FXs/CreystalPack/Texture/T_01": {
+    "limit": 1024,
+    "usage": "vfx_color"
+  },
+  "/Game/Assets/FXs/CreystalPack/Texture/T_03": {
+    "limit": 1024,
+    "usage": "vfx_color"
+  },
+  "/Game/Assets/FXs/ParticleShockwave/Texture/T_Ice_smoke_8x8": {
+    "limit": 1024,
+    "usage": "vfx"
+  },
+  "/Game/Assets/FXs/ParticleShockwave/Texture/T_smoke_8x8": {
+    "limit": 1024,
+    "usage": "vfx"
+  },
+  "/Game/Assets/FXs/PoisonFX/Resource/Texture/T_Ice_smoke_8x8": {
+    "limit": 1024,
+    "usage": "vfx"
+  },
+  "/Game/Assets/FXs/PoisonFX/Resource/Texture/T_smoke_8x8": {
+    "limit": 1024,
+    "usage": "vfx"
+  },
+  "/Game/Assets/FXs/ToonProjectiles2/Textures/T_Circle116": {
+    "limit": 1024,
+    "usage": "vfx"
+  },
+  "/Game/Assets/FXs/ToonProjectiles2/Textures/T_Flash31": {
+    "limit": 512,
+    "usage": "vfx_color"
+  },
+  "/Game/Assets/UI/Textures/BoardTheme/Cards/T_UI_CardBack_FireMoth_v3": {
+    "limit": 512,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/BoardTheme/Chrome/T_UI_Board_Panel_Dark": {
+    "limit": 512,
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/BoardTheme/Effects/fx_glow_star_thin_512": {
+    "limit": 512,
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/BoardTheme/Panels/T_PhaseHexPlate_GPT20261103": {
+    "limit": 512,
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/BoardTheme/T_Card_CrystalVeil": {
+    "limit": 1024,
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/Dialogue20261106/T_DialogueUnderlay": {
+    "limit": 512,
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/Endings/T_CorruptionFailure20261110": {
+    "limit": 1024,
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/GeneratedControls20261024/T_UI_GPT_Battle": {
+    "limit": 512,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/GeneratedControls20261024/T_UI_GPT_SellEdge": {
+    "limit": 512,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/GeneratedControls20261024/T_UI_GPT_Shop": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/PearlGold/Cards/T_UI_Pearl_CardFrame": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/ShopMotion20261024/T_UI_SM_ButtonPlate": {
+    "limit": 512,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/ShopMotion20261024/T_UI_SM_LockClosed": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/ShopMotion20261024/T_UI_SM_LockOpen": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/ShopMotion20261024/T_UI_SM_Refresh": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelection20261105/T_StigmataVeil": {
+    "limit": 1024,
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Portrait_Sakura": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Aponia": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Eden": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Elysia": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Hua": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Kalpas": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Kevin": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Kosma": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Mobius": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Pardo": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Sakura": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Su": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_VillV": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Backlight_Kevin": {
+    "limit": 1024,
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Divider": {
+    "limit": 512,
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_FocusGlow": {
+    "limit": 1024,
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_InfoPlateIdleV2": {
+    "limit": 512,
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_InfoPlateV2": {
+    "limit": 512,
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Portrait_HumanOfficial": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Portrait_VillVCompleteHat": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_SelectedCorners": {
+    "limit": 512,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_SelectedMarker": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_FlameMoth": {
+    "limit": 1024,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Aponia": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Eden": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Elysia": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Griseo": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Hua": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Kalpas": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Kevin": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Kosma": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Mobius": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Pardo": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Sakura": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Su": {
+    "limit": 1024,
+    "sampling": "screen",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/UltimateSignet20261109/T_Signet_Aponia": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/UltimateSignet20261109/T_Signet_Griseo": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/UltimateSignet20261109/T_Signet_Pardo": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  },
+  "/Game/Assets/UI/Textures/UltimateSignet20261109/T_Signet_VillV": {
+    "limit": 256,
+    "sampling": "minified",
+    "usage": "ui"
+  }
+}

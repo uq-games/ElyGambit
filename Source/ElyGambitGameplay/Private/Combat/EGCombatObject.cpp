@@ -94,6 +94,14 @@ EEGTeam AEGCombatObject::Opponents() const
 	return Source() && Source()->Team() == EEGTeam::Allies ? EEGTeam::Enemies : EEGTeam::Allies;
 }
 
+void AEGCombatObject::StartAtRelease()
+{
+	// World time has already advanced when actor ticks and montage notifies run.
+	// An explicit step between world ticks has its own full delta.
+	const UWorld* World = GetWorld();
+	if (World->bInTick) ReleaseWorldTime = World->GetTimeSeconds();
+}
+
 void AEGCombatObject::Advance(TEGWriteKey<UEGBattleSubsystem>, float DeltaTime)
 {
 	if (!Source() || !Battle()->Running() || RoundId != Battle()->RoundId())
@@ -101,8 +109,51 @@ void AEGCombatObject::Advance(TEGWriteKey<UEGBattleSubsystem>, float DeltaTime)
 		Destroy();
 		return;
 	}
+	// A new projectile is already at the socket. The current delta predates
+	// its launch, even if a hitch made that delta longer than the flight.
+	if (ReleaseWorldTime >= 0.)
+	{
+		const UWorld* World = GetWorld();
+		if (World->bInTick && ReleaseWorldTime == World->GetTimeSeconds()) return;
+		ReleaseWorldTime = -1.;
+	}
 	Elapsed += DeltaTime;
 	Step(DeltaTime);
+}
+
+void AEGCombatProjectile::SetVolley(AEGChessUnit& Device, int32 Index, float Delay, FGameplayTag Flash,
+									 FGameplayTag Impact)
+{
+	if (bLaunched || Device.Round() != Round())
+	{
+		return;
+	}
+	Mount = &Device;
+	Ordinal = FMath::Max(0, Index);
+	LaunchTime = FMath::Max(0.f, Delay);
+	Muzzle = Flash;
+	Detonation = Impact;
+}
+
+void AEGCombatProjectile::StartTrail()
+{
+	if (bTrailStarted || Age() < LaunchTime)
+	{
+		return;
+	}
+	bTrailStarted = true;
+	auto* Actor = Source();
+	auto* Victim = Tracking.Get();
+	auto* Device = Mount.Get();
+	if (!Actor || !Victim || (Muzzle.IsValid() && (!Device || !Device->IsFighting())))
+	{
+		return;
+	}
+	if (Device && Muzzle.IsValid())
+	{
+		FEGCombatEffects::Cue(*Actor, *Device, Muzzle, float(Ordinal));
+	}
+	FEGCombatEffects::Cue(*Actor, *Victim, Trail, Flight - LaunchTime, Start, GetRootComponent());
 }
 
 void AEGCombatProjectile::Launch(AEGChessUnit& TargetUnit, float Seconds, const FEGDamageRequest& Request, float Radius,
@@ -113,6 +164,7 @@ void AEGCombatProjectile::Launch(AEGChessUnit& TargetUnit, float Seconds, const 
 		return;
 	}
 	bLaunched = true;
+	StartAtRelease();
 	bTrack = bHoming;
 	Start = GetActorLocation();
 	Tracking = &TargetUnit;
@@ -126,7 +178,7 @@ void AEGCombatProjectile::Launch(AEGChessUnit& TargetUnit, float Seconds, const 
 	OnArrival = MoveTemp(Arrived);
 	Trail = Cue.IsValid() ? Cue : FGameplayTag(EGTags::GameplayCueCombatProjectile);
 	SetActorRotation((Destination - Start).Rotation());
-	FEGCombatEffects::Cue(*Source(), TargetUnit, Trail, Flight, Start, GetRootComponent());
+	StartTrail();
 }
 
 float AEGCombatProjectile::Progress() const
@@ -151,12 +203,17 @@ void AEGCombatProjectile::Step(float DeltaTime)
 	{
 		Destination = Victim->GroundPosition() + FVector(0, 0, 150);
 	}
+	StartTrail();
 	const float Alpha = Progress();
 	const FVector At = FMath::Lerp(Start, Destination, Alpha) + FVector(0, 0, 4.f * Alpha * (1.f - Alpha) * 90.f);
 	SetActorLocationAndRotation(At, (At - GetActorLocation()).Rotation());
 	if (Alpha < 1.f)
 	{
 		return;
+	}
+	if (Detonation.IsValid())
+	{
+		FEGCombatEffects::Cue(*Actor, *Actor, Detonation, Splash, Destination - FVector(0, 0, 150));
 	}
 	if (Splash > 0.f)
 	{
@@ -170,7 +227,11 @@ void AEGCombatProjectile::Step(float DeltaTime)
 	}
 	else if (Victim)
 	{
-		FEGCombatEffects::Damage(*Actor, *Victim, Damage);
+		const FEGCombatResolution Result = FEGCombatEffects::Damage(*Actor, *Victim, Damage);
+		if (Result.Hit() && IsValid(this))
+		{
+			Contacts.Broadcast(*this);
+		}
 	}
 	if (IsValid(Actor) && Actor->IsFighting() && Actor->Round() == Round())
 	{

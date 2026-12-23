@@ -1,0 +1,78 @@
+// Motion = spread, lift, curl or gravity, path. Paths 3..6 loop in local
+// space at different phases per particle and respect Niagara pause.
+float scale = length(GetLocalToWorld3x3(Parameters)[0]);
+float h=frac(Seed*147.117+.482), j=frac(Seed*319.15+.754), f=frac(Seed*169.361+.042);
+int mode=(int)round(Motion.w);
+float pulse=Gauge.y;
+float A = saturate((Age - .18*j)/.82);
+float t = (mode>=3 && mode<=6) ? frac(Gauge.z*2.+h) : A;
+float ease = 1.-pow(1.-t,2.3);
+float az=6.283185*Seed;
+float r = Motion.x * (.39+.61*h)*ease;
+float z = Motion.y*(.47+.53*j)*t-Motion.z*t*t;
+float3 offset=0.;
+[branch] if (mode==1 || mode==10)
+{
+    // Mode 10 carries the selected dye, 1 the instance color. Draw a handful of leaves toward the point as the seal lands.
+    r=Motion.x*(.6+.4*h)*(1.-ease*.95);
+    az+=2.7*t;
+    z=Motion.y*(.45+.55*f)*(1.-t)+Motion.z*sin(3.1416*t);
+}
+else if (mode==2)
+{
+    // Cascading leaf light. Drop in a small arc before the tip brushes the floor.
+    r=Motion.x*(.43+.57*j);
+    az+=1.3*t-.5;
+    z=Motion.y*(1.-t)*(.8+.2*f)+Motion.z*sin(3.14*t);
+}
+else if (mode==3)
+{
+    // Double helix. Seed selects strand, then a tight range of lateral drift.
+    az=(j>.5?3.1416:0.) + 5.74*t + .37*h + 6.283185*Gauge.z;
+    r=Motion.x*(.92+.13*h)*(.99-.38*t)*(1.+.12*pulse);
+    z=Motion.y*t+Motion.z*sin(t*6.+h);
+}
+else if (mode==4)
+{
+    // Broken quartz just inside the surface of the bubble.
+    az+=12.56637*Gauge.z;
+    float el=(f-.5)*1.67;
+    r=Motion.x*cos(el)*(.82+.15*j+.12*pulse);
+    z=Motion.y*sin(el)+Motion.z*sin(t*6.28+az);
+}
+else if (mode==5)
+{
+    // Oxidised metal and live cinders on shallow curling paths.
+    az+=6.283185*Gauge.z+1.74*t;
+    r=Motion.x*(.77+.20*f)*(1.-.25*t);
+    z=Motion.y*t*(.45+.55*j)-Motion.z*t*t;
+}
+else if (mode==6)
+{
+    az=6.283185*(Gauge.z+Seed)+1.7*t;
+    r=Motion.x*(.64+.34*f);
+    z=Motion.y*(1.-abs(t-.53)) + Motion.z*sin(az+.64);
+}
+else if (mode==7)
+{
+    // Petals follow the shearing swing and continue past its afterimage.
+    float2 across = float2(.91,.41);
+    float sweep = ease*1.22-.67+(j-.5)*.86;
+    offset.xy=Motion.x*(across*sweep+(h-.5)*.41*float2(-.41,.91));
+    r=0.;
+    z=Motion.y*(.16+j*.54+.31*ease)-Motion.z*t*t;
+}
+else if (mode==8)
+{
+    az+=1.85*ease;
+    r=Motion.x*(.46+.5*j)*(.25+.75*ease);
+    z=Motion.y*(.15+.85*t)*(.55+.45*h)+Motion.z*sin(t*3.14159+f);
+}
+else if (mode==9)
+{
+    r=Motion.x*(.36+.59*h)*(1.-t);
+    az-=3.*t;
+    z=Motion.y*(1.-t)*(.48+.5*j)+Motion.z*sin(3.14159*t);
+}
+offset += float3(cos(az)*r,sin(az)*r,z);
+return (VertexWS-PivotWS)*(scale-1.) + offset*scale;

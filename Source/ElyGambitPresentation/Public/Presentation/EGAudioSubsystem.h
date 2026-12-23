@@ -35,7 +35,7 @@ public:
 	void StopCombat();
 	void Cancel(const AEGChessUnit& Owner);
 	void PlayAction(AEGChessUnit& Actor, const FEGActionAudio& Event, FVector Point);
-	void PlayBank(FName Bank, EEGAudioBus Bus = EEGAudioBus::Effects);
+	UAudioComponent* PlayBank(FName Bank, EEGAudioBus Bus = EEGAudioBus::Effects);
 	UAudioComponent* Play(FName Id, USoundBase* Sound, EEGAudioBus Bus, float Gain = 1.f, AEGChessUnit* Owner = nullptr,
 						  bool bCancel = false, TOptional<FVector> At = {}, USoundAttenuation* Attenuation = nullptr,
 						  USoundConcurrency* Limit = nullptr);

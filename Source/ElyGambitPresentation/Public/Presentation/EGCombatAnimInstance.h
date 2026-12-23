@@ -17,6 +17,7 @@ public:
 	virtual void NativeUninitializeAnimation() override;
 	void Configure(const UEGHeroDataAsset& Form);
 	void React();
+	UAnimMontage* GetDominantActionMontage(float& OutPosition, float& OutWeight) const;
 	UFUNCTION(BlueprintCallable, Category = "Presentation")
 	void SetSourcePose(UAnimSequence* Clip, float Time, int32 State);
 	void ResetSourcePose();

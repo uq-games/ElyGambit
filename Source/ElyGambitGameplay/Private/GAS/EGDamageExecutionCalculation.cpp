@@ -64,6 +64,8 @@ void UEGDamageExecutionCalculation::Execute_Implementation(const FGameplayEffect
 	R.TargetTags = TargetASC->GetOwnedGameplayTags();
 	R.bBasic = R.Cause == EGTags::DamageTypeBasic && Request.bPrimaryHit;
 	R.bSkill = Request.bSkill || R.Cause.MatchesTag(EGTags::DamageTypeUltimate);
+	R.bCritical = Request.bCritical;
+	R.bHeavy = R.bCritical || bExecution || R.Cause.MatchesTag(EGTags::DamageTypeUltimate);
 	const auto& C = Captures();
 	FAggregatorEvaluateParameters Eval;
 	Eval.SourceTags = Spec.CapturedSourceTags.GetAggregatedTags();

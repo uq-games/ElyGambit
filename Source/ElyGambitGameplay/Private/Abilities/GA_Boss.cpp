@@ -123,9 +123,23 @@ void UGA_Boss_Invocation::Impact()
 void UGA_Boss_Invocation::EndAbility(FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* Info,
 									 FGameplayAbilityActivationInfo Activation, bool bReplicate, bool bCancelled)
 {
-	if (auto* Actor = Unit(); Actor && Actor->Round() == ActiveRound)
+	if (WarningRecipients.IsEmpty())
 	{
-		FEGCombatEffects::EndCue(*Actor, ActiveZone);
+		if (auto* Actor = Unit(); Actor && Actor->Round() == ActiveRound)
+		{
+			FEGCombatEffects::EndCue(*Actor, ActiveZone);
+		}
+	}
+	else
+	{
+		for (const auto& Ref : WarningRecipients)
+		{
+			if (auto* Recipient = Ref.Get(); Recipient && Recipient->Round() == ActiveRound)
+			{
+				FEGCombatEffects::EndCue(*Recipient, ActiveZone);
+			}
+		}
+		WarningRecipients.Reset();
 	}
 	ActiveZone = FGameplayTag();
 	ActiveRound.Invalidate();
@@ -182,13 +196,30 @@ float UGA_Boss_Mimic::Warn(UEGBossPhaseComponent& Phase)
 		Pattern.RadiusCells = Param(TEXT("DefaultEchoRadius"));
 		Pattern.DamageScale = Param(TEXT("DefaultEchoDamage"));
 	}
-	Radius = GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>()->Board()->CellWidth * Pattern.RadiusCells;
+	const float Cell = GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>()->Board()->CellWidth;
+	Radius = Cell * Pattern.RadiusCells;
+	MarkerRadius = Pattern.Target == EEGEchoTarget::Area ? Radius : .64f * Cell;
 	if (Pattern.Target == EEGEchoTarget::Self)
 	{
 		Center = Unit()->GroundPosition();
 	}
 	const auto Tag = CueFor(TEXT("Mimic"));
-	if (FEGCombatEffects::StartCue(*Unit(), Tag, *this, Center, Radius))
+	if (Pattern.Target == EEGEchoTarget::AllEnemies)
+	{
+		// This echo has zero area radius. Mark each opponent and follow movement instead of
+		// drawing a small fixed warning under the nearest unit. Attribution stays on the boss.
+		for (auto* Target : Battle()->Team(OpposingTeam()))
+		{
+			if (Target->CanBeTargeted() && FEGCombatEffects::StartCue(*Unit(), Tag, *this, Target->GroundPosition(),
+				MarkerRadius, Target->GetRootComponent(), Target))
+			{
+				WarningRecipients.Add(Target);
+				ActiveZone = Tag;
+			}
+		}
+	}
+	else if (FEGCombatEffects::StartCue(*Unit(), Tag, *this, Center, MarkerRadius,
+		Pattern.Target == EEGEchoTarget::Self ? Unit()->GetRootComponent() : nullptr))
 	{
 		ActiveZone = Tag;
 	}
@@ -213,7 +244,7 @@ void UGA_Boss_Mimic::Resolve(UEGBossPhaseComponent& Phase)
 		{
 			continue;
 		}
-		FEGCombatEffects::Cue(Actor, *Target, CueFor(TEXT("Impact")), Radius, Target->GroundPosition());
+		FEGCombatEffects::Cue(Actor, *Target, CueFor(TEXT("Impact")), MarkerRadius, Target->GroundPosition());
 		FEGCombatEffects::Damage(Actor, *Target, Hit);
 	}
 	if (InRound() && Pattern.Mana > 0.f)

@@ -34,6 +34,7 @@ struct ELYGAMBITCORE_API FEGLivePatchStatus
 	TOptional<FEGRunConfigSnapshot> Pending;
 	EEGManifestState State = EEGManifestState::Unavailable;
 	bool bCanConfirm = false;
+	bool bBaselineVerified = false;
 	static constexpr const TCHAR* Version = TEXT("1.0");
 };
 

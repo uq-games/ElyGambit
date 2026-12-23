@@ -1,0 +1,381 @@
+// Shared enamel. The value 0 is the claim imprint. R/G/B are its individual
+// dye and A selects the actual engraving. Permanent marks read their attached
+// combat phase. All other effects run on finite Niagara particle age.
+struct FStamp
+{
+    float2 turn(float2 p, float a)
+    {
+        return float2(dot(p,float2(cos(a),sin(a))),dot(p,float2(-sin(a),cos(a))));
+    }
+    float dash(float2 p, float2 a, float2 b)
+    {
+        float2 v=b-a;
+        return length(p-lerp(a,b,saturate(dot(p-a,v)/max(.0001,dot(v,v)))));
+    }
+    float iris(float2 p,float n,float bias)
+    {
+        float az=atan2(p.y,p.x+.00001) + bias;
+        float off=(frac(.5+az*n*.159154943)-.5)*6.283185/n;
+        return off;
+    }
+    float2 fan(float2 p,float n,float bias)
+    {
+        float off=iris(p,n,bias);
+        return length(p)*float2(cos(off),sin(off));
+    }
+    float star(float2 p,float t)
+    {
+        float2 b=abs(p);
+        return min(b.x+t*b.y,b.y+t*b.x);
+    }
+};
+FStamp draw;
+int code=(int)round(Design.x);
+bool printed = code==0;
+bool mount = code==21;
+int cut = printed ? (int)round(Gauge.a*20.) : code;
+bool looping = !printed && (code==2 || code==8 || code==9 || code==4) && Motion.x>=0.;
+float t=saturate(Age);
+float a=looping ? Gauge.z*6.283185 : t;
+float swell=looping ? Gauge.y : sin(3.14159265*t);
+float open=1.-pow(1.-saturate(t*2.4),3.);
+float env=looping ? saturate(Gauge.w*1.48) :
+    smoothstep(0.,.095,t)*(1.-smoothstep(.51,.98,t));
+float amp=looping ? (.7+.21*Gauge.x+.36*Gauge.y) : 1.;
+float2 uv=(UV-.5)*2.;
+uv.y=-uv.y;
+float resize=looping ? .93+.03*sin(2.*a)+swell*.045 :
+    printed ? .78+.20*open+.032*sin(t*3.14) :
+    mount ? .58+.33*open+.089*t : .56+.37*open+.06*swell;
+float rotation=radians(Design.z) + (looping ? a*Motion.z : (open-1.)*Motion.z);
+float2 q=draw.turn(uv,rotation)/resize;
+q.y/=max(Design.w,.41);
+float2 b=abs(q);
+float r=length(q);
+float theta=atan2(q.y,q.x+.00001);
+float aa=clamp(.54*max(length(ddx(q)),length(ddy(q))),.003,.088);
+float edge=100.;
+float linework=100.;
+float shade=.28;
+float shine=0.;
+float mist=.06*exp2(-r*2.6);
+float3 dye=printed || mount ? Gauge.rgb : Ink.rgb;
+float3 gold=Light.rgb;
+float pen=max(.009,.63*aa);
+
+[branch] if (cut==1) // Dawn. Split obsidian talons.
+{
+    float2 p=draw.turn(q,.24);
+    float band=clamp(round(p.x/.287),-1.,1.);
+    float w=p.x-.287*band-.14*p.y*p.y;
+    float y=p.y-.10*band;
+    float u=abs(y)/(.90-.15*abs(band));
+    edge=max(u-1.,abs(w)-.057*max(0.,1.-u*u));
+    linework=max(abs(w+.071)-.009,u-.78);
+    shade=.31+.54*saturate((.41-q.y)*1.33);
+    shine=exp2(-abs(w)*13.)*saturate(1.-u*u);
+    mist+=.19*shine;
+}
+else if (cut==2) // Kalpas. Six cracked embers emerge from a dark central void.
+{
+    float2 p=draw.fan(q,6.,.16*sin(2.*a));
+    float u=abs(p.y);
+    float d=p.x+.64*u;
+    float ring=.60+.055*sin(6.*theta+a*2.);
+    edge=max(max(d-.775,.49+.79*u-p.x),u-.18*(1.2-abs(p.x-.67)));
+    edge=min(edge,max(abs(r-.78)-.012,.61-sin(3.*theta+.6)));
+    linework=max(abs(r-ring)-.021,.38-cos(6.*theta));
+    shade=saturate(.24 + 1.35*u + step(0.,p.y)*.32);
+    shine=exp2(-abs(r-ring)*18.)*saturate(.28+.72*cos(6.*theta));
+    mist=exp2(-abs(r-.64)*9.)*.20;
+    if (looping) amp*=.37+.63*Gauge.x;
+}
+else if (cut==3) // A frost-bright blade standing between two swept quillons.
+{
+    edge=max(b.x+.15*abs(q.y-.13)-.104,abs(q.y-.08)-.76);
+    float2 p=float2(b.x,q.y);
+    float guard=draw.dash(p,float2(.0,-.19),float2(.48,-.024));
+    edge=min(edge,max(guard-(.047-.033*p.x),p.x-.48));
+    linework=abs(b.x+.39*abs(q.y-.24)-.30)-.014;
+    linework=min(linework,max(abs(r-.72)-.012,.30-b.x));
+    shade=.22+.56*step(0.,q.x);
+    shine=exp2(-draw.star(q-float2(0.,-.19),2.6)*8.);
+    mist+=.18*exp2(-b.x*5.);
+}
+else if (cut==4) // Discipline. A small open eye in a gilded lozenge.
+{
+    float diamond=b.x*1.36+b.y;
+    edge=min(diamond-.275,abs(diamond-.784)-.051);
+    float leaf=abs(length(float2(q.x,b.y+.43))-.74)-.037;
+    linework=min(leaf,max(abs(diamond-.51)-.014,b.y-.18));
+    shade=.46+.36*sign(q.x-q.y);
+    shine=.63*exp2(-r*5.);
+    mist=.27*exp2(-r*2.);
+    if (looping) env*=step((Motion.x-.5)/3.,Gauge.x);
+}
+else if (cut==5) // Dusk Street. The cushion of a paw is a faceted violet crystal.
+{
+    float2 p=float2(b.x,q.y);
+    float2 l=draw.turn(p-float2(.18,.405),-.16);
+    float2 o=draw.turn(p-float2(.494,.18),-.51);
+    float toe=min(length(l*float2(1.5,.97)),length(o*float2(1.55,1.1)))-.154;
+    edge=min(toe, length(float2(p.x,(p.y+.209+.10*smoothstep(.0,.34,p.x))*1.27))-.39);
+    linework=abs(b.x+b.y-.839)-.017;
+    shade=saturate(.23+.25*step(.0,q.x)+.29*step(-.16,q.y));
+    shine=exp2(-abs(length(p-float2(.035,-.12))-.24)*31.)*.55;
+}
+else if (cut==6) // Facets of the flawless prism.
+{
+    float2 p=draw.fan(q,4.,.7854);
+    float pointed=p.x+1.68*abs(p.y);
+    edge=min(abs(b.x*.93+b.y-.43)-.026,max(pointed-.81,.35-p.x));
+    linework=min(abs(draw.star(q,3.)-.81)-.026,abs(r-.19)-.016);
+    shade=.28+.34*step(0.,p.y)+.18*step(.49,r);
+    shine=exp2(-draw.star(q,2.)*3.);
+    mist=.19*exp2(-r*r*4.);
+}
+else if (cut==7) // A miniature lyre with bowed sides and a bridge.
+{
+    float2 p=float2(b.x,q.y);
+    float bow=abs(p.x - .35 - .142*sin((p.y+.45)*4.41));
+    edge=max(bow-.041,abs(p.y-.027)-.49);
+    edge=min(edge,max(abs(length(float2(p.x,p.y+.1))-.49)-.031,p.y+.22));
+    edge=min(edge,draw.dash(p,float2(0.,.34),float2(.367,.38))-.03);
+    float chord=min(abs(p.x-.099),abs(p.x-.238));
+    linework=max(chord-.012,abs(p.y+.017)-.359);
+    linework=min(linework,abs(r-.793)-.01);
+    shade=saturate(.19+.4*sin(p.y*14.+.8)+.44*p.x);
+    shine=.63*exp2(-abs(p.y+.32-t*.3)*22.);
+}
+else if (cut==8) // Helix. A cut brass escapement, open bore and five short spokes.
+{
+    float2 tooth=draw.fan(q,11.,.39);
+    float rim=.681+.129*(1.-smoothstep(.070,.106,abs(tooth.y)));
+    float2 hub=draw.fan(q,5.,.33);
+    edge=max(r-rim,.494-r);
+    edge=min(edge,max(abs(hub.y)-.045,abs(hub.x-.39)-.222));
+    edge=min(edge,abs(r-.194)-.073);
+    linework=min(abs(r-.57)-.023,abs(r-.308)-.014);
+    float metal=abs(dot(q,float2(.59,.81))+.145*sin(a));
+    shade=saturate(.28+.21*sign(tooth.y)+.34*sin(r*28.)+.53*exp2(-metal*11.));
+    shine=.34*exp2(-abs(r-.615)*24.)+.26*exp2(-metal*7.);
+    mist=.27*exp2(-r*3.);
+    if (looping) env*=step((Motion.x-.5)/3.,Gauge.x);
+}
+else if (cut==9) // Two serpent backs crossing through a jade infinity knot.
+{
+    float2 p=q*float2(1.,1.24);
+    float web=abs(dot(p,p)-.78*abs(p.x));
+    float wave=.049+.016*sin(5.*theta+3.*a);
+    float2 head=draw.turn(q,a*2.);
+    edge=web-wave;
+    edge=min(edge,max(abs(r-.839)-.021,.02-cos(theta*2.+2.*a)));
+    linework=max(abs(web-.082)-.007,.21-r);
+    float bead=length(float2(abs(head.x)-.839,head.y));
+    edge=min(edge,bead-.057);
+    shade=saturate(.18+.27*sign(p.x*p.y)+.34*smoothstep(.4,.81,r));
+    shine=exp2(-bead*15.)+.42*exp2(-web*47.);
+    mist=.18*exp2(-web*8.);
+}
+else if (cut==10) // Kindred. Twin snake fangs and an aperture sight.
+{
+    float2 p=float2(b.x,q.y);
+    edge=min(abs(r-.44)-.039,abs(r-.292)-.012);
+    float fang=abs(p.x-.58+.22*pow(abs(p.y+.14),2.));
+    edge=min(edge,max(fang-max(.01,.1*(p.y+.74)),abs(p.y+.07)-.62));
+    linework=min(abs(draw.star(q,4.)-.74)-.025,draw.star(q,1.81)-.25);
+    shade=.41+.31*sign(q.y+.1);
+    shine=exp2(-abs(r-.219)*19.);
+    mist=.24*exp2(-r*4.);
+}
+else if (cut==11) // Last Banquet. A chalice above three ornamental drops.
+{
+    float2 p=float2(b.x,q.y);
+    float cup = length(float2(p.x,p.y-.51));
+    edge=min(max(abs(cup-.492)-.039,p.y-.432), max(b.x-.033, abs(p.y+.29)-.309));
+    edge=min(edge,draw.dash(p,float2(0.,-.553),float2(.337,-.64))-.032);
+    edge=min(edge,max(cup-.412,p.y-.297+.034*sin(12.*q.x)));
+    linework=max(abs(p.y-.434)-.014,p.x-.525);
+    linework=min(linework,draw.star(q-float2(0.,.68),1.83)-.173);
+    shade=.34+.23*step(0.,q.x)+.25*sin(q.y*19.);
+    shine=exp2(-abs(cup-.412)*26.);
+    mist=.17*exp2(-abs(q.y-.32)*4.);
+}
+else if (cut==12) // Five interlocked rose quartz petals, with alternating leaf tips.
+{
+    float2 p=draw.fan(q,5.,-.31);
+    float2 u=draw.fan(q,5.,.318);
+    float petal=length(float2(p.x-.36,p.y*1.57))-.348+.087*exp2(-abs(p.y)*31.)*smoothstep(.47,.65,r);
+    float bud=abs(u.y)*1.46+abs(u.x-.53)*.74;
+    edge=min(abs(petal)-.023,max(petal,.24-r));
+    edge=min(edge,max(abs(bud-.235)-.013,.47-r));
+    linework=min(max(abs(p.y)-.014,abs(p.x-.359)-.237),abs(r-.135)-.017);
+    shade=saturate(.26+.32*sign(p.y)+.24*step(.54,r));
+    shine=exp2(-r*5.)+.44*exp2(-abs(petal)*24.);
+    mist=.19*exp2(-abs(r-.44)*6.);
+}
+else if (cut==13) // Origin. A drawn wing bow, double limbs and a luminous arrow.
+{
+    float2 p=float2(b.x,q.y);
+    float bow=abs(p.y-.26+.98*p.x*p.x+.055*cos(11.*p.x));
+    float stringer=draw.dash(p,float2(0.,-.54),float2(.73,-.245));
+    edge=min(max(bow-.054,p.x-.77),max(p.x-.031,abs(p.y-.04)-.81));
+    edge=min(edge,max(abs(p.y-.652)*.8+p.x*1.83-.153,.42-p.y));
+    linework=min(stringer-.011,max(abs(bow-.114)-.014,p.x-.581));
+    linework=min(linework,max(abs(p.x-.3*(p.y+.762))-.022,abs(p.y+.59)-.218));
+    shade=.32+.39*step(.0,q.x);
+    shine=exp2(-length(p-float2(0.,.646))*8.);
+    mist=.18*exp2(-b.x*12.);
+}
+else if (cut==14) // Dream. Minted sun coin, cat ears against the bevel.
+{
+    float2 p=float2(b.x,q.y);
+    float coin=abs(r-.604);
+    float face=max(abs(p.y)-.224,p.x-.32+.23*p.y);
+    float ear=abs(p.x+.036-.714*p.y)+abs(p.y-.295)*.687;
+    edge=min(coin-.062,abs(face)-.031);
+    edge=min(edge,max(ear-.127,.16-p.y));
+    linework=min(abs(coin-.102)-.015,draw.dash(p,float2(.105,.01),float2(.179,.05))-.025);
+    linework=min(linework,draw.dash(p,float2(.253,-.022),float2(.43,.014))-.014);
+    shade=saturate(.32+.27*sin(13.*(q.x+q.y))+.27*step(.0,q.x));
+    shine=.62*exp2(-coin*15.);
+}
+else if (cut==15) // Setsuna. Five notched blossom outlines, swept in a crescent.
+{
+    float2 p=draw.fan(q,5.,.32);
+    float notch=.12*exp2(-abs(p.y)*23.);
+    float lobe=length(float2(p.x-.312+notch,p.y*1.69));
+    float gap=.271+.033*step(.42,p.x);
+    edge=min(abs(lobe-gap)-.024,max(.62-r,lobe-gap));
+    linework=max(abs(p.y)-.012,abs(p.x-.275)-.191);
+    float arc=length(q-float2(-.121,.125));
+    edge=min(edge,max(abs(arc-.668)-.026,.09+q.x+q.y));
+    shade=.32+.32*sign(p.y);
+    shine=.48*exp2(-abs(r-.187)*14.);
+}
+else if (cut==16) // Watercolour. A five pointed star with three pigment stains.
+{
+    float2 p=draw.fan(q,5.,-.315);
+    float g=(p.x+.124)*.997+3.024*abs(p.y)-.948;
+    float b1=length(q-float2(.419,.358));
+    float b2=length(q-float2(-.51,-.318));
+    float b3=length(q-float2(-.61,.27));
+    edge=min(abs(g)-.052,max(g,.405-r));
+    edge=min(edge,min(min(b1-.072,b2-.11),b3-.045));
+    linework=max(abs(r-.648)-.018,.18-cos(3.*theta-.44));
+    shade=.43+.34*cos(2.*theta+1.8*t);
+    shine=exp2(-r*5.);
+    dye=lerp(dye,float3(1.,.19,.48),smoothstep(.2,.65,-q.x));
+}
+else if (cut==17) // Story. Two pages curling outwards around a guiding star.
+{
+    float arc=.485*sin(2.21*(b.x+.05))+.05;
+    float page=max(abs(q.y-.61*arc+.18)-.24,b.x-.713);
+    edge=abs(page)-.025;
+    edge=min(edge,max(b.x-.034,abs(q.y+.142)-.247));
+    float tail=abs(q.y+.492-.45*arc);
+    linework=min(max(tail-.013,b.x-.72),max(abs(q.y-.74*arc-.10)-.02,b.x-.602));
+    linework=min(linework,draw.star(q-float2(0.,.547),2.44)-.262);
+    shade=.36+.23*sign(q.x)+.11*step(.22,q.y);
+    shine=exp2(-length(q-float2(0.,.414))*8.);
+}
+else if (cut==18) // Unity. A trefoil of three overlapping seals.
+{
+    float2 p=draw.fan(q,3.,.52);
+    float2 o=draw.fan(q,3.,-.523);
+    float u=length((p-float2(.346,0.))*float2(.89,1.21));
+    float v=length((o-float2(.129,0.))*float2(1.3,.92));
+    edge=min(abs(u-.382)-.042,max(abs(v-.442)-.018,r-.58));
+    edge=min(edge,length(p-float2(.648,0.))-.071);
+    linework=min(abs(u-.22)-.025,abs(r-.122)-.021);
+    shade=.36+.29*sign(p.y)+.27*step(.4,p.x);
+    shine=.34*exp2(-abs(r-.13)*18.);
+    mist=.19*exp2(-abs(r-.45)*5.);
+}
+else if (cut==19) // Vicissitude. Opposing pairs of fire-feathers, swept into a double spiral.
+{
+    float2 p=q*(q.x<0.?-1.:1.);
+    float plume=length(p-float2(0.,.32));
+    edge=min(abs(r-.764)-.017,abs(plume-.338)-.043);
+    float2 bar=draw.turn(p-float2(.311,.08),.68);
+    float ridge=abs(bar.x+.151*bar.y*bar.y)+.21*abs(bar.y)-.109;
+    edge=min(edge,ridge);
+    linework=min(abs(ridge-.09)-.012,length(p-float2(.112,.34))-.061);
+    shade=.33+.31*sign(q.x);
+    shine=exp2(-abs(plume-.44)*18.)*.45;
+}
+else if (cut==20) // Bodhi. Brass venation and two rows of celadon lotus leaves.
+{
+    float2 p=draw.fan(q,8.,0.);
+    float2 s=draw.fan(q,8.,.392699);
+    float leaf=1.19*abs(p.y)+pow(abs(p.x-.461),1.52)-.189;
+    float inner=abs(s.y)*1.18+abs(s.x-.336)*.537-.144;
+    edge=min(max(abs(leaf)-.019,.183-r),max(abs(inner)-.014,.156-r));
+    // Open the cup around the victim. Separate the vein from the tip.
+    edge=min(edge,max(max(leaf,.53-r),p.y+.021));
+    linework=min(max(abs(p.y)-.012,abs(p.x-.526)-.208),max(abs(s.y)-.009,abs(s.x-.334)-.136));
+    linework=min(linework,min(abs(r-.142)-.013, max(abs(r-.89)-.01,.21-cos(8.*theta))));
+    shade=saturate(.048+.15*sign(s.y)+.11*step(inner,0.));
+    shine=exp2(-r*5.)+.18*exp2(-abs(leaf)*31.);
+    mist=.079*exp2(-abs(r-.51)*5.);
+}
+else // An outer, accelerating pearled circle seals the mark into the floor.
+{
+    float2 p=draw.fan(q,4.,.785398);
+    float2 s=draw.fan(q,12.,-1.57);
+    float jewel=abs(p.x-.792)*.85+abs(p.y)*1.62;
+    edge=min(abs(r-.693)-.012,max(abs(r-.746)-.008,.29-cos(4.*theta)));
+    edge=min(edge,min(jewel-.069,abs(jewel-.115)-.011));
+    linework=min(max(abs(r-.602)-.009,.22-sin(8.*theta)), length(s-float2(.653,0.))-.019);
+    shade=.54+.31*cos(6.*theta+16.*t);
+    shine=.43*exp2(-abs(r-.724)*29.);
+    mist=.11*exp2(-abs(r-.68)*10.);
+}
+
+if (printed)
+{
+    // Keep the enamel in the hollows. Fine raised edges catch the gold.
+    shade *= .54;
+    mist *= .44;
+    shine *= .74;
+}
+float silhouette=1.-smoothstep(-aa,aa,edge);
+float etch=1.-smoothstep(-pen,pen,linework);
+float mask=max(silhouette,etch);
+float vein=exp2(-abs(edge)*49.);
+float radius=saturate(1.-smoothstep(.894,.996,length(uv)));
+float trace=(.52+.48*sin(4.*theta-6.*t))*vein;
+float leafBias = cut==20 ? .45 : 1.;
+float3 patina=lerp(dye,gold,saturate(shade+leafBias*(.19*vein+.17*trace)));
+float3 color=lerp(dye,patina,saturate(mask+vein));
+color=lerp(color,gold,etch*.75) + gold*(.41*shine+.24*trace);
+float opacity=mask+.29*vein+.31*shine+mist;
+if (printed || mount)
+{
+    float burnish=exp2(-abs(t-.22)*14.);
+    color+=gold*(.15*burnish+.36*exp2(-abs(q.y-.92+2.*t)*17.));
+    opacity+=.19*burnish*exp2(-r*r*4.);
+}
+// Enamel sits inside the metal border. Claim and proc share the ink from
+// their signet. Idle seals stay quiet beneath a full formation.
+float raised = saturate(mask-.40*vein);
+float jewel = raised * (1.-smoothstep(.61,.78,r)) * (looping || mount ? 0. : 1.);
+float3 stone = dye / max(.16,max(dye.r,max(dye.b,dye.g)));
+color = lerp(color, stone*(.72+.19*trace)+.17*gold, jewel*(printed?.59:.45));
+float4 signal = float4(color*Ink.a*amp, saturate(opacity)*env*radius*Light.a);
+// A moving reflection catches the crown of a gear or the back of the
+// jade knot. Only a few facets are polished at once. Leave the floor
+// wash at the common aura opacity, including while multiple seals stack.
+float trim = 0.;
+if (looping && cut==8)
+{
+    float edgeLight=smoothstep(-.54,.89,cos(theta+.83-1.5*a));
+    trim=(.24+.36*edgeLight)*mask*smoothstep(.46,.64,r);
+}
+else if (looping && cut==9)
+{
+    float scaleLight=smoothstep(-.29,.93,cos(2.*theta+2.*a));
+    trim=(.20*etch+.29*mask*scaleLight)*smoothstep(.24,.42,r);
+}
+float safeEdge = max(.44*jewel,trim);
+#include "Readability.ush"

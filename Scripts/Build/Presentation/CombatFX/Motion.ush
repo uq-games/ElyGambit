@@ -1,0 +1,52 @@
+// Niagara sprites retain a world-space size when the system is scaled.
+// Keep the particle pivot fixed. The actor-side effect scale is uniform.
+float gain = length(GetLocalToWorld3x3(Parameters)[0]);
+float3 resize = (VertexWS-PivotWS)*(gain-1.);
+// True world-space paths. Each Niagara particle keeps a fixed random stream.
+float h = frac(Seed*31.17147 + .275);
+float j = frac(Seed*117.38 + .52);
+float k = frac(Seed*241.652+.1);
+float age = saturate((Age-.14*h)/.86);
+float az = 6.283185*Seed + radians(Design.z);
+float rad = Motion.x * (.37+.63*j);
+float vertical = Motion.y*(.38+.62*k);
+int mode = (int)round(Motion.w);
+float d = 1.0-pow(1.-age,2.6);
+float height=vertical*age-Motion.z*age*age;
+float radius = rad*d;
+[branch] if (mode==1)
+{
+    // Gather at an existing socket.
+    radius = rad*(1.-age)*(.8+.25*sin(age*6.28));
+    height = (1.-age)*vertical*(j*2.-1.)+sin(age*3.14159)*Motion.z;
+    az += age*3.2;
+}
+else if (mode==2)
+{
+    // Orbital, for fields and persistent status accents.
+    radius = rad*(.79+.19*sin(6.283*age+Seed*20.));
+    height = vertical*age + Motion.z*sin(6.283*age+az);
+    az += age*(3.+2.*k);
+}
+else if (mode==3)
+{
+    // Staggered fall with a small side wind.
+    float fall = frac(1.47*Age+j+.29*h);
+    height=vertical*(1.-fall);
+    radius=rad;
+    return resize + gain*float3(cos(az)*radius+Motion.z*(1.-fall), sin(az)*radius,height);
+}
+else if (mode==4)
+{
+    // Curling upward shards on two opposed helices.
+    az = (Seed<.5 ? 0.:3.14159)+7.3*age+2.2*h;
+    radius = Motion.x*(.65+.3*j)*(1.-.68*age);
+    height = vertical*age + Motion.z*(k-.5);
+}
+if (mode==5)
+{
+    // Break the divider across its whole width; scatter outward instead of from one point.
+    float x=Motion.x*(2.*Seed-1.);
+    return resize + gain*float3(x+age*(j-.5)*270.,(h-.5)*(312.+122.*d),height+Motion.y*.17*(1.-age));
+}
+return resize + gain*float3(radius*cos(az),radius*sin(az),height);

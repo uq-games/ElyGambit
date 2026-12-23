@@ -1,0 +1,2588 @@
+{
+  "Engraving.Gild": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild",
+    "profile": "Imprint",
+    "layers": [
+      {
+        "name": "Impression",
+        "material": "Engrave",
+        "ink": [
+          0.28,
+          0.058,
+          0.145,
+          1.39
+        ],
+        "light": [
+          1,
+          0.836,
+          0.53,
+          0.87
+        ],
+        "design": [
+          0,
+          1,
+          0,
+          1
+        ],
+        "motion": [
+          -1,
+          0.56,
+          0.19,
+          3
+        ],
+        "count": 1,
+        "units": 747,
+        "life": 0.816,
+        "delay": 0.023,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "floor": true
+      },
+      {
+        "name": "Rim",
+        "material": "Engrave",
+        "ink": [
+          0.28,
+          0.058,
+          0.145,
+          1.08
+        ],
+        "light": [
+          1,
+          0.836,
+          0.53,
+          0.56
+        ],
+        "design": [
+          21,
+          1,
+          -13,
+          1
+        ],
+        "motion": [
+          -1,
+          0.56,
+          -0.68,
+          0
+        ],
+        "count": 1,
+        "units": 1048,
+        "life": 0.802,
+        "delay": 0,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "floor": true
+      },
+      {
+        "name": "Inward",
+        "material": "Inclusion",
+        "ink": [
+          0.28,
+          0.058,
+          0.145,
+          1.72
+        ],
+        "light": [
+          1,
+          0.836,
+          0.53,
+          0.82
+        ],
+        "design": [
+          5,
+          0.66,
+          -8,
+          0.8
+        ],
+        "motion": [
+          512,
+          245,
+          42,
+          10
+        ],
+        "count": 6,
+        "units": 83.7,
+        "life": 0.738,
+        "delay": 0,
+        "flight": false,
+        "loop": false,
+        "world": false
+      }
+    ]
+  },
+  "Signet.DuskStreet": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_DuskStreet",
+    "profile": "Aura",
+    "layers": [
+      {
+        "name": "Amethyst",
+        "material": "Jewel",
+        "ink": [
+          0.163,
+          0.035,
+          0.57,
+          1.11
+        ],
+        "light": [
+          1,
+          0.7,
+          0.205,
+          0.83
+        ],
+        "design": [
+          5,
+          3,
+          0,
+          0.42
+        ],
+        "motion": [
+          0,
+          0,
+          0.2,
+          0.1
+        ],
+        "count": 1,
+        "units": 530,
+        "life": 5,
+        "delay": 0,
+        "flight": false,
+        "loop": true,
+        "world": false
+      },
+      {
+        "name": "Chips",
+        "material": "Inclusion",
+        "ink": [
+          0.163,
+          0.035,
+          0.57,
+          1.39
+        ],
+        "light": [
+          1,
+          0.7,
+          0.205,
+          0.55
+        ],
+        "design": [
+          4,
+          1.329,
+          42,
+          0.77
+        ],
+        "motion": [
+          264,
+          253,
+          20,
+          4
+        ],
+        "count": 4,
+        "units": 55.8,
+        "life": 3.99,
+        "delay": 0,
+        "flight": false,
+        "loop": true,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Engraving.Shell": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Shell",
+    "profile": "Trigger",
+    "layers": [
+      {
+        "name": "Cushion",
+        "material": "Engrave",
+        "ink": [
+          0.605,
+          0.24,
+          0.02,
+          1.14
+        ],
+        "light": [
+          1,
+          0.863,
+          0.348,
+          0.68
+        ],
+        "design": [
+          5,
+          1,
+          0,
+          0.96
+        ],
+        "motion": [
+          -1,
+          0.56,
+          0.41,
+          132
+        ],
+        "count": 1,
+        "units": 438,
+        "life": 0.616,
+        "delay": 0,
+        "flight": false,
+        "loop": false,
+        "world": false
+      },
+      {
+        "name": "Drachma",
+        "material": "Inclusion",
+        "ink": [
+          0.605,
+          0.24,
+          0.02,
+          1.36
+        ],
+        "light": [
+          1,
+          0.863,
+          0.348,
+          0.88
+        ],
+        "design": [
+          6,
+          4.06,
+          0,
+          1
+        ],
+        "motion": [
+          182,
+          456,
+          193,
+          0
+        ],
+        "count": 2,
+        "units": 81.3,
+        "life": 0.628,
+        "delay": 0.021,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Signet.Helix": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Helix",
+    "profile": "Aura",
+    "layers": [
+      {
+        "name": "Cam",
+        "material": "Engrave",
+        "ink": [
+          0.679,
+          0.192,
+          0.007,
+          1.37
+        ],
+        "light": [
+          1,
+          0.793,
+          0.299,
+          0.86
+        ],
+        "design": [
+          8,
+          1,
+          0,
+          1
+        ],
+        "motion": [
+          1,
+          0.56,
+          1,
+          205
+        ],
+        "count": 1,
+        "units": 136,
+        "life": 4,
+        "delay": 0,
+        "flight": false,
+        "loop": true,
+        "world": false
+      },
+      {
+        "name": "Crown",
+        "material": "Engrave",
+        "ink": [
+          0.679,
+          0.192,
+          0.007,
+          1.37
+        ],
+        "light": [
+          1,
+          0.793,
+          0.299,
+          0.86
+        ],
+        "design": [
+          8,
+          1,
+          31,
+          1
+        ],
+        "motion": [
+          2,
+          0.56,
+          1,
+          205
+        ],
+        "count": 1,
+        "units": 136,
+        "life": 4,
+        "delay": 0,
+        "flight": false,
+        "loop": true,
+        "world": false,
+        "emphasis": 0.67
+      },
+      {
+        "name": "Clutch",
+        "material": "Engrave",
+        "ink": [
+          0.679,
+          0.192,
+          0.007,
+          1.37
+        ],
+        "light": [
+          1,
+          0.793,
+          0.299,
+          0.86
+        ],
+        "design": [
+          8,
+          1,
+          62,
+          1
+        ],
+        "motion": [
+          3,
+          0.56,
+          1,
+          205
+        ],
+        "count": 1,
+        "units": 136,
+        "life": 4,
+        "delay": 0,
+        "flight": false,
+        "loop": true,
+        "world": false,
+        "emphasis": 0.45
+      },
+      {
+        "name": "Rail",
+        "material": "Silk",
+        "ink": [
+          0.679,
+          0.192,
+          0.007,
+          1.11
+        ],
+        "light": [
+          1,
+          0.793,
+          0.299,
+          0.38
+        ],
+        "design": [
+          24,
+          1,
+          0,
+          1
+        ],
+        "motion": [
+          0,
+          0.5,
+          -1,
+          2
+        ],
+        "count": 1,
+        "units": 544,
+        "life": 4,
+        "delay": 0,
+        "flight": false,
+        "loop": true,
+        "world": false,
+        "floor": true,
+        "emphasis": 0.45
+      },
+      {
+        "name": "Solder",
+        "material": "Inclusion",
+        "ink": [
+          0.679,
+          0.192,
+          0.007,
+          1.34
+        ],
+        "light": [
+          1,
+          0.793,
+          0.299,
+          0.72
+        ],
+        "design": [
+          2,
+          1.22,
+          -17,
+          1
+        ],
+        "motion": [
+          203,
+          246,
+          50,
+          5
+        ],
+        "count": 2,
+        "units": 45.9,
+        "life": 4,
+        "delay": 0,
+        "flight": false,
+        "loop": true,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Engraving.Salvo": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Salvo",
+    "profile": "Trigger",
+    "layers": [
+      {
+        "name": "Bevel",
+        "material": "Engrave",
+        "ink": [
+          0.881,
+          0.195,
+          0.022,
+          1.21
+        ],
+        "light": [
+          1,
+          0.865,
+          0.465,
+          0.69
+        ],
+        "design": [
+          8,
+          1,
+          6,
+          1
+        ],
+        "motion": [
+          -1,
+          0.56,
+          -1.2,
+          0
+        ],
+        "count": 1,
+        "units": 626,
+        "life": 0.45,
+        "delay": 0.01,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "floor": true
+      },
+      {
+        "name": "Ignition",
+        "material": "Silk",
+        "ink": [
+          0.881,
+          0.195,
+          0.022,
+          1.71
+        ],
+        "light": [
+          1,
+          0.865,
+          0.465,
+          0.82
+        ],
+        "design": [
+          31,
+          1,
+          32,
+          1
+        ],
+        "motion": [
+          0,
+          0.5,
+          1.26,
+          153
+        ],
+        "count": 1,
+        "units": 523,
+        "life": 0.252,
+        "delay": 0.017,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.67
+      },
+      {
+        "name": "Fuses",
+        "material": "Inclusion",
+        "ink": [
+          0.881,
+          0.195,
+          0.022,
+          1.7
+        ],
+        "light": [
+          1,
+          0.865,
+          0.465,
+          0.76
+        ],
+        "design": [
+          2,
+          -2.78,
+          0,
+          0.82
+        ],
+        "motion": [
+          356,
+          475,
+          247,
+          0
+        ],
+        "count": 7,
+        "units": 60.6,
+        "life": 0.416,
+        "delay": 0.032,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Signet.Infinity": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Infinity",
+    "profile": "Aura",
+    "layers": [
+      {
+        "name": "Ouroboros",
+        "material": "Engrave",
+        "ink": [
+          0.003,
+          0.327,
+          0.183,
+          1.24
+        ],
+        "light": [
+          0.476,
+          1,
+          0.714,
+          0.58
+        ],
+        "design": [
+          9,
+          1,
+          25,
+          1
+        ],
+        "motion": [
+          0,
+          0.56,
+          -1,
+          0
+        ],
+        "count": 1,
+        "units": 481,
+        "life": 4,
+        "delay": 0,
+        "flight": false,
+        "loop": true,
+        "world": false,
+        "floor": true
+      },
+      {
+        "name": "Coil",
+        "material": "Silk",
+        "ink": [
+          0.003,
+          0.327,
+          0.183,
+          1.13
+        ],
+        "light": [
+          0.476,
+          1,
+          0.714,
+          0.48
+        ],
+        "design": [
+          23,
+          1,
+          -5,
+          1
+        ],
+        "motion": [
+          0,
+          0.5,
+          1,
+          4
+        ],
+        "count": 1,
+        "units": 501,
+        "life": 4,
+        "delay": 0,
+        "flight": false,
+        "loop": true,
+        "world": false,
+        "floor": true,
+        "emphasis": 0.67
+      },
+      {
+        "name": "Verdigris",
+        "material": "Inclusion",
+        "ink": [
+          0.003,
+          0.327,
+          0.183,
+          1.3
+        ],
+        "light": [
+          0.476,
+          1,
+          0.714,
+          0.78
+        ],
+        "design": [
+          7,
+          2.7,
+          -18,
+          1
+        ],
+        "motion": [
+          153,
+          318,
+          14,
+          3
+        ],
+        "count": 6,
+        "units": 36.0,
+        "life": 4,
+        "delay": 0,
+        "flight": false,
+        "loop": true,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Signet.Decimation": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Decimation",
+    "profile": "Aura",
+    "layers": [
+      {
+        "name": "Kiln",
+        "material": "Engrave",
+        "ink": [
+          0.65,
+          0.018,
+          0.005,
+          1.24
+        ],
+        "light": [
+          1,
+          0.571,
+          0.115,
+          0.61
+        ],
+        "design": [
+          2,
+          1,
+          0,
+          1
+        ],
+        "motion": [
+          0,
+          0.56,
+          -1,
+          0
+        ],
+        "count": 1,
+        "units": 438,
+        "life": 4,
+        "delay": 0,
+        "flight": false,
+        "loop": true,
+        "world": false,
+        "floor": true
+      },
+      {
+        "name": "Cinder",
+        "material": "Inclusion",
+        "ink": [
+          0.65,
+          0.018,
+          0.005,
+          1.46
+        ],
+        "light": [
+          1,
+          0.571,
+          0.115,
+          0.67
+        ],
+        "design": [
+          2,
+          -0.27,
+          0,
+          0.87
+        ],
+        "motion": [
+          177,
+          265,
+          113,
+          5
+        ],
+        "count": 3,
+        "units": 38.7,
+        "life": 4,
+        "delay": 0,
+        "flight": false,
+        "loop": true,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Engraving.Siphon": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Siphon",
+    "profile": "Trigger",
+    "layers": [
+      {
+        "name": "Heat",
+        "material": "Silk",
+        "ink": [
+          0.842,
+          0.013,
+          0.066,
+          1.31
+        ],
+        "light": [
+          1,
+          0.455,
+          0.084,
+          0.58
+        ],
+        "design": [
+          1,
+          1,
+          -41,
+          0.83
+        ],
+        "motion": [
+          0,
+          0.5,
+          0.32,
+          118
+        ],
+        "count": 1,
+        "units": 432,
+        "life": 0.34,
+        "delay": 0,
+        "flight": false,
+        "loop": false,
+        "world": false
+      },
+      {
+        "name": "Blood",
+        "material": "Inclusion",
+        "ink": [
+          0.842,
+          0.013,
+          0.066,
+          1.43
+        ],
+        "light": [
+          1,
+          0.455,
+          0.084,
+          0.76
+        ],
+        "design": [
+          7,
+          1.8,
+          0,
+          1
+        ],
+        "motion": [
+          198,
+          263,
+          73,
+          9
+        ],
+        "count": 3,
+        "units": 46.5,
+        "life": 0.505,
+        "delay": 0.014,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Signet.Discipline": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Discipline",
+    "profile": "Aura",
+    "layers": [
+      {
+        "name": "Ringlet",
+        "material": "Engrave",
+        "ink": [
+          0.4,
+          0.164,
+          0.818,
+          1.55
+        ],
+        "light": [
+          1,
+          0.808,
+          0.311,
+          0.78
+        ],
+        "design": [
+          4,
+          1,
+          0,
+          1
+        ],
+        "motion": [
+          1,
+          0.56,
+          0,
+          164
+        ],
+        "count": 1,
+        "units": 96,
+        "life": 4,
+        "delay": 0,
+        "flight": false,
+        "loop": true,
+        "world": false
+      },
+      {
+        "name": "Votive",
+        "material": "Engrave",
+        "ink": [
+          0.4,
+          0.164,
+          0.818,
+          1.55
+        ],
+        "light": [
+          1,
+          0.808,
+          0.311,
+          0.78
+        ],
+        "design": [
+          4,
+          1,
+          0,
+          1
+        ],
+        "motion": [
+          2,
+          0.56,
+          0,
+          164
+        ],
+        "count": 1,
+        "units": 96,
+        "life": 4,
+        "delay": 0,
+        "flight": false,
+        "loop": true,
+        "world": false,
+        "emphasis": 0.67
+      },
+      {
+        "name": "Vow",
+        "material": "Engrave",
+        "ink": [
+          0.4,
+          0.164,
+          0.818,
+          1.55
+        ],
+        "light": [
+          1,
+          0.808,
+          0.311,
+          0.78
+        ],
+        "design": [
+          4,
+          1,
+          0,
+          1
+        ],
+        "motion": [
+          3,
+          0.56,
+          0,
+          164
+        ],
+        "count": 1,
+        "units": 96,
+        "life": 4,
+        "delay": 0,
+        "flight": false,
+        "loop": true,
+        "world": false,
+        "emphasis": 0.45
+      },
+      {
+        "name": "Violet",
+        "material": "Silk",
+        "ink": [
+          0.4,
+          0.164,
+          0.818,
+          1.41
+        ],
+        "light": [
+          1,
+          0.808,
+          0.311,
+          0.4
+        ],
+        "design": [
+          25,
+          1,
+          -8,
+          0.98
+        ],
+        "motion": [
+          0,
+          0.5,
+          1,
+          2
+        ],
+        "count": 1,
+        "units": 426,
+        "life": 4,
+        "delay": 0,
+        "flight": false,
+        "loop": true,
+        "world": false,
+        "floor": true,
+        "emphasis": 0.45
+      }
+    ]
+  },
+  "Signet.Setsuna": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Setsuna",
+    "profile": "Aura",
+    "layers": [
+      {
+        "name": "Iai",
+        "material": "Silk",
+        "ink": [
+          0.858,
+          0.065,
+          0.273,
+          1.6
+        ],
+        "light": [
+          1,
+          0.7,
+          0.845,
+          0.89
+        ],
+        "design": [
+          15,
+          1,
+          14,
+          0.47
+        ],
+        "motion": [
+          0,
+          0.5,
+          0.4,
+          145
+        ],
+        "count": 1,
+        "units": 941,
+        "life": 0.362,
+        "delay": 0,
+        "flight": false,
+        "loop": false,
+        "world": false
+      },
+      {
+        "name": "Lacing",
+        "material": "Silk",
+        "ink": [
+          0.858,
+          0.065,
+          0.273,
+          1.19
+        ],
+        "light": [
+          1,
+          0.7,
+          0.845,
+          0.71
+        ],
+        "design": [
+          22,
+          1,
+          8,
+          1
+        ],
+        "motion": [
+          0,
+          0.5,
+          -1,
+          5
+        ],
+        "count": 1,
+        "units": 444,
+        "life": 4,
+        "delay": 0,
+        "flight": false,
+        "loop": true,
+        "world": false,
+        "floor": true,
+        "emphasis": 0.67
+      },
+      {
+        "name": "Yoshino",
+        "material": "Inclusion",
+        "ink": [
+          0.858,
+          0.065,
+          0.273,
+          1.25
+        ],
+        "light": [
+          1,
+          0.7,
+          0.845,
+          0.81
+        ],
+        "design": [
+          1,
+          3.4,
+          39,
+          0.91
+        ],
+        "motion": [
+          565,
+          365,
+          148,
+          7
+        ],
+        "count": 6,
+        "units": 69.3,
+        "life": 0.697,
+        "delay": 0.008,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.78
+      },
+      {
+        "name": "Breeze",
+        "material": "Inclusion",
+        "ink": [
+          0.858,
+          0.065,
+          0.273,
+          1.16
+        ],
+        "light": [
+          1,
+          0.7,
+          0.845,
+          0.49
+        ],
+        "design": [
+          1,
+          4.2,
+          65,
+          0.92
+        ],
+        "motion": [
+          202,
+          99,
+          36,
+          6
+        ],
+        "count": 2,
+        "units": 41.4,
+        "life": 4,
+        "delay": 0,
+        "flight": false,
+        "loop": true,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Signet.Wisdom": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Wisdom",
+    "profile": "Trigger",
+    "layers": [
+      {
+        "name": "Canopy",
+        "material": "Engrave",
+        "ink": [
+          0.011,
+          0.593,
+          0.243,
+          1.2
+        ],
+        "light": [
+          1,
+          0.882,
+          0.408,
+          0.72
+        ],
+        "design": [
+          20,
+          1,
+          5,
+          1
+        ],
+        "motion": [
+          -1,
+          0.56,
+          -0.43,
+          0
+        ],
+        "count": 1,
+        "units": 1192,
+        "life": 0.91,
+        "delay": 0,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "floor": true
+      },
+      {
+        "name": "Stamen",
+        "material": "Silk",
+        "ink": [
+          0.025,
+          0.55,
+          0.298,
+          1.18
+        ],
+        "light": [
+          1,
+          0.882,
+          0.408,
+          0.46
+        ],
+        "design": [
+          20,
+          1,
+          0,
+          0.91
+        ],
+        "motion": [
+          0,
+          0.5,
+          0,
+          187
+        ],
+        "count": 1,
+        "units": 546,
+        "life": 0.56,
+        "delay": 0.048,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.67
+      },
+      {
+        "name": "Leaves",
+        "material": "Inclusion",
+        "ink": [
+          0.025,
+          0.55,
+          0.298,
+          1.33
+        ],
+        "light": [
+          1,
+          0.882,
+          0.408,
+          0.79
+        ],
+        "design": [
+          3,
+          2.1,
+          21,
+          0.87
+        ],
+        "motion": [
+          501,
+          281,
+          29,
+          8
+        ],
+        "count": 6,
+        "units": 93.8,
+        "life": 0.82,
+        "delay": 0.043,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Signet.Daybreak": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Daybreak",
+    "profile": "Trigger",
+    "layers": [
+      {
+        "name": "Bloodletter",
+        "material": "Engrave",
+        "ink": [
+          0.367,
+          0.005,
+          0.084,
+          1.65
+        ],
+        "light": [
+          1,
+          0.413,
+          0.074,
+          0.84
+        ],
+        "design": [
+          1,
+          1,
+          -48,
+          0.942
+        ],
+        "motion": [
+          -1,
+          0.56,
+          0.087,
+          0
+        ],
+        "count": 1,
+        "units": 540,
+        "life": 0.307,
+        "delay": 0,
+        "flight": false,
+        "loop": false,
+        "world": false
+      },
+      {
+        "name": "Spall",
+        "material": "Inclusion",
+        "ink": [
+          0.367,
+          0.005,
+          0.084,
+          1.08
+        ],
+        "light": [
+          1,
+          0.413,
+          0.074,
+          0.74
+        ],
+        "design": [
+          4,
+          1.61,
+          57,
+          0.84
+        ],
+        "motion": [
+          241,
+          322,
+          131,
+          0
+        ],
+        "count": 3,
+        "units": 57.3,
+        "life": 0.328,
+        "delay": 0.016,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Signet.Deliverance": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Deliverance",
+    "profile": "Trigger",
+    "layers": [
+      {
+        "name": "WinterSword",
+        "material": "Engrave",
+        "ink": [
+          0.077,
+          0.258,
+          0.816,
+          1.57
+        ],
+        "light": [
+          0.79,
+          0.958,
+          1,
+          0.82
+        ],
+        "design": [
+          3,
+          1,
+          0,
+          1
+        ],
+        "motion": [
+          -1,
+          0.56,
+          -0.217,
+          3
+        ],
+        "count": 1,
+        "units": 721,
+        "life": 0.756,
+        "delay": 0,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "floor": true
+      },
+      {
+        "name": "Permafrost",
+        "material": "Silk",
+        "ink": [
+          0.077,
+          0.258,
+          0.816,
+          1.68
+        ],
+        "light": [
+          0.79,
+          0.958,
+          1,
+          0.67
+        ],
+        "design": [
+          6,
+          1,
+          0,
+          1.02
+        ],
+        "motion": [
+          0,
+          0.5,
+          0.04,
+          173
+        ],
+        "count": 1,
+        "units": 512,
+        "life": 0.51,
+        "delay": 0.03,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.67
+      },
+      {
+        "name": "Frost",
+        "material": "Inclusion",
+        "ink": [
+          0.077,
+          0.258,
+          0.816,
+          1.32
+        ],
+        "light": [
+          0.79,
+          0.958,
+          1,
+          0.83
+        ],
+        "design": [
+          3,
+          -0.81,
+          31,
+          0.89
+        ],
+        "motion": [
+          266,
+          356,
+          111,
+          8
+        ],
+        "count": 4,
+        "units": 91.3,
+        "life": 0.691,
+        "delay": 0.036,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Signet.Flawless": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Flawless",
+    "profile": "Trigger",
+    "layers": [
+      {
+        "name": "BrightCut",
+        "material": "Engrave",
+        "ink": [
+          0.842,
+          0.141,
+          0.438,
+          1.26
+        ],
+        "light": [
+          1,
+          0.76,
+          0.946,
+          0.82
+        ],
+        "design": [
+          6,
+          1,
+          0,
+          1
+        ],
+        "motion": [
+          -1,
+          0.56,
+          0.325,
+          3
+        ],
+        "count": 1,
+        "units": 574,
+        "life": 0.702,
+        "delay": 0.02,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "floor": true
+      },
+      {
+        "name": "Rays",
+        "material": "Silk",
+        "ink": [
+          0.842,
+          0.141,
+          0.438,
+          1.14
+        ],
+        "light": [
+          1,
+          0.76,
+          0.946,
+          0.58
+        ],
+        "design": [
+          12,
+          1,
+          -5,
+          0.73
+        ],
+        "motion": [
+          0,
+          0.5,
+          0.323,
+          104
+        ],
+        "count": 1,
+        "units": 427,
+        "life": 0.534,
+        "delay": 0,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.67
+      },
+      {
+        "name": "Pearl",
+        "material": "Inclusion",
+        "ink": [
+          0.842,
+          0.141,
+          0.438,
+          1.32
+        ],
+        "light": [
+          1,
+          0.76,
+          0.946,
+          0.78
+        ],
+        "design": [
+          0,
+          1.62,
+          -28,
+          0.83
+        ],
+        "motion": [
+          308,
+          268,
+          41,
+          1
+        ],
+        "count": 4,
+        "units": 49.0,
+        "life": 0.668,
+        "delay": 0.056,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Signet.Gold": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Gold",
+    "profile": "Trigger",
+    "layers": [
+      {
+        "name": "Stave",
+        "material": "Silk",
+        "ink": [
+          0.906,
+          0.477,
+          0.069,
+          1.63
+        ],
+        "light": [
+          1,
+          0.873,
+          0.502,
+          0.78
+        ],
+        "design": [
+          7,
+          1,
+          14,
+          0.703
+        ],
+        "motion": [
+          0,
+          0.5,
+          0.142,
+          135
+        ],
+        "count": 1,
+        "units": 685,
+        "life": 0.674,
+        "delay": 0,
+        "flight": false,
+        "loop": false,
+        "world": false
+      },
+      {
+        "name": "Apollo",
+        "material": "Engrave",
+        "ink": [
+          0.906,
+          0.477,
+          0.069,
+          1.21
+        ],
+        "light": [
+          1,
+          0.873,
+          0.502,
+          0.72
+        ],
+        "design": [
+          7,
+          1,
+          0,
+          0.983
+        ],
+        "motion": [
+          -1,
+          0.56,
+          0.043,
+          189
+        ],
+        "count": 1,
+        "units": 305,
+        "life": 0.656,
+        "delay": 0.074,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.67
+      },
+      {
+        "name": "Crochet",
+        "material": "Inclusion",
+        "ink": [
+          0.906,
+          0.477,
+          0.069,
+          1.77
+        ],
+        "light": [
+          1,
+          0.873,
+          0.502,
+          0.9
+        ],
+        "design": [
+          10,
+          0.72,
+          -13,
+          1
+        ],
+        "motion": [
+          275,
+          237,
+          14,
+          8
+        ],
+        "count": 2,
+        "units": 71.4,
+        "life": 0.767,
+        "delay": 0.003,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Signet.Kindred": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Kindred",
+    "profile": "Trigger",
+    "layers": [
+      {
+        "name": "TwinFang",
+        "material": "Engrave",
+        "ink": [
+          0.028,
+          0.279,
+          0.203,
+          1.26
+        ],
+        "light": [
+          1,
+          0.789,
+          0.254,
+          0.84
+        ],
+        "design": [
+          10,
+          1,
+          0,
+          1
+        ],
+        "motion": [
+          -1,
+          0.56,
+          0.683,
+          0
+        ],
+        "count": 1,
+        "units": 673,
+        "life": 0.627,
+        "delay": 0.007,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "floor": true
+      },
+      {
+        "name": "Flash",
+        "material": "Silk",
+        "ink": [
+          0.028,
+          0.279,
+          0.203,
+          2.01
+        ],
+        "light": [
+          1,
+          0.789,
+          0.254,
+          0.87
+        ],
+        "design": [
+          32,
+          1,
+          -14,
+          1
+        ],
+        "motion": [
+          0,
+          0.5,
+          0.459,
+          165
+        ],
+        "count": 1,
+        "units": 618,
+        "life": 0.309,
+        "delay": 0.024,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.67
+      },
+      {
+        "name": "Sabot",
+        "material": "Inclusion",
+        "ink": [
+          0.028,
+          0.279,
+          0.203,
+          1.46
+        ],
+        "light": [
+          1,
+          0.789,
+          0.254,
+          0.83
+        ],
+        "design": [
+          4,
+          3.57,
+          24,
+          0.87
+        ],
+        "motion": [
+          291,
+          522,
+          246,
+          0
+        ],
+        "count": 4,
+        "units": 72.2,
+        "life": 0.569,
+        "delay": 0.045,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Signet.LastBanquet": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_LastBanquet",
+    "profile": "Trigger",
+    "layers": [
+      {
+        "name": "Cup",
+        "material": "Engrave",
+        "ink": [
+          0.682,
+          0.075,
+          0.246,
+          1.46
+        ],
+        "light": [
+          1,
+          0.773,
+          0.4,
+          0.89
+        ],
+        "design": [
+          11,
+          1,
+          -7,
+          1
+        ],
+        "motion": [
+          -1,
+          0.56,
+          0.425,
+          8
+        ],
+        "count": 1,
+        "units": 619,
+        "life": 0.835,
+        "delay": 0.015,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "floor": true
+      },
+      {
+        "name": "Toast",
+        "material": "Silk",
+        "ink": [
+          0.682,
+          0.075,
+          0.246,
+          1.69
+        ],
+        "light": [
+          1,
+          0.773,
+          0.4,
+          0.68
+        ],
+        "design": [
+          11,
+          1,
+          0,
+          0.662
+        ],
+        "motion": [
+          0,
+          0.5,
+          -0.12,
+          135
+        ],
+        "count": 1,
+        "units": 616,
+        "life": 0.621,
+        "delay": 0.04,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.67
+      },
+      {
+        "name": "Champagne",
+        "material": "Inclusion",
+        "ink": [
+          0.682,
+          0.075,
+          0.246,
+          1.46
+        ],
+        "light": [
+          1,
+          0.773,
+          0.4,
+          0.85
+        ],
+        "design": [
+          7,
+          0.35,
+          0,
+          0.88
+        ],
+        "motion": [
+          304,
+          343,
+          100,
+          2
+        ],
+        "count": 5,
+        "units": 64.7,
+        "life": 0.805,
+        "delay": 0.037,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Signet.LoveBeginning": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_LoveBeginning",
+    "profile": "Trigger",
+    "layers": [
+      {
+        "name": "Rosette",
+        "material": "Engrave",
+        "ink": [
+          0.906,
+          0.039,
+          0.218,
+          1.21
+        ],
+        "light": [
+          1,
+          0.776,
+          0.818,
+          0.68
+        ],
+        "design": [
+          12,
+          1,
+          14,
+          1
+        ],
+        "motion": [
+          -1,
+          0.56,
+          0.684,
+          5
+        ],
+        "count": 1,
+        "units": 813,
+        "life": 0.848,
+        "delay": 0.017,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "floor": true
+      },
+      {
+        "name": "Bow",
+        "material": "Silk",
+        "ink": [
+          0.906,
+          0.039,
+          0.218,
+          1.37
+        ],
+        "light": [
+          1,
+          0.776,
+          0.818,
+          0.67
+        ],
+        "design": [
+          12,
+          1,
+          -9,
+          0.794
+        ],
+        "motion": [
+          0,
+          0.5,
+          0.21,
+          127
+        ],
+        "count": 1,
+        "units": 555,
+        "life": 0.573,
+        "delay": 0,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.67
+      },
+      {
+        "name": "Bloom",
+        "material": "Inclusion",
+        "ink": [
+          0.906,
+          0.039,
+          0.218,
+          1.14
+        ],
+        "light": [
+          1,
+          0.776,
+          0.818,
+          0.79
+        ],
+        "design": [
+          1,
+          3.56,
+          33,
+          0.786
+        ],
+        "motion": [
+          341,
+          259,
+          61,
+          8
+        ],
+        "count": 7,
+        "units": 68.9,
+        "life": 0.79,
+        "delay": 0.024,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Signet.OriginFlower": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_OriginFlower",
+    "profile": "Trigger",
+    "layers": [
+      {
+        "name": "Wish",
+        "material": "Engrave",
+        "ink": [
+          0.928,
+          0.227,
+          0.554,
+          1.28
+        ],
+        "light": [
+          1,
+          0.86,
+          0.7,
+          0.81
+        ],
+        "design": [
+          13,
+          1,
+          0,
+          1
+        ],
+        "motion": [
+          -1,
+          0.56,
+          0.218,
+          3
+        ],
+        "count": 1,
+        "units": 873,
+        "life": 0.882,
+        "delay": 0.016,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "floor": true
+      },
+      {
+        "name": "Primaries",
+        "material": "Silk",
+        "ink": [
+          0.928,
+          0.227,
+          0.554,
+          1.32
+        ],
+        "light": [
+          1,
+          0.86,
+          0.7,
+          0.57
+        ],
+        "design": [
+          13,
+          1,
+          0,
+          0.693
+        ],
+        "motion": [
+          0,
+          0.5,
+          0.04,
+          156
+        ],
+        "count": 1,
+        "units": 708,
+        "life": 0.756,
+        "delay": 0.029,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.67
+      },
+      {
+        "name": "Aster",
+        "material": "Inclusion",
+        "ink": [
+          0.928,
+          0.227,
+          0.554,
+          1.44
+        ],
+        "light": [
+          1,
+          0.86,
+          0.7,
+          0.86
+        ],
+        "design": [
+          5,
+          2.11,
+          24,
+          0.874
+        ],
+        "motion": [
+          397,
+          402,
+          105,
+          1
+        ],
+        "count": 5,
+        "units": 78.0,
+        "life": 0.903,
+        "delay": 0.026,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Signet.Reverie": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Reverie",
+    "profile": "Trigger",
+    "layers": [
+      {
+        "name": "Mint",
+        "material": "Engrave",
+        "ink": [
+          0.919,
+          0.308,
+          0.019,
+          1.51
+        ],
+        "light": [
+          1,
+          0.931,
+          0.489,
+          0.88
+        ],
+        "design": [
+          14,
+          1,
+          -8,
+          0.94
+        ],
+        "motion": [
+          -1,
+          0.56,
+          0.31,
+          157
+        ],
+        "count": 1,
+        "units": 398,
+        "life": 0.582,
+        "delay": 0.01,
+        "flight": false,
+        "loop": false,
+        "world": false
+      },
+      {
+        "name": "Coin",
+        "material": "Inclusion",
+        "ink": [
+          0.919,
+          0.308,
+          0.019,
+          1.33
+        ],
+        "light": [
+          1,
+          0.931,
+          0.489,
+          0.97
+        ],
+        "design": [
+          6,
+          3.87,
+          -22,
+          1
+        ],
+        "motion": [
+          168,
+          534,
+          287,
+          0
+        ],
+        "count": 3,
+        "units": 97.9,
+        "life": 0.546,
+        "delay": 0.032,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Signet.Stars": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Stars",
+    "profile": "Trigger",
+    "layers": [
+      {
+        "name": "Pigment",
+        "material": "Engrave",
+        "ink": [
+          0.137,
+          0.222,
+          0.899,
+          1.27
+        ],
+        "light": [
+          0.746,
+          0.928,
+          1,
+          0.74
+        ],
+        "design": [
+          16,
+          1,
+          -12,
+          1
+        ],
+        "motion": [
+          -1,
+          0.56,
+          0.51,
+          4
+        ],
+        "count": 1,
+        "units": 647,
+        "life": 0.763,
+        "delay": 0,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "floor": true
+      },
+      {
+        "name": "Lapis",
+        "material": "Inclusion",
+        "ink": [
+          0.137,
+          0.222,
+          0.899,
+          1.08
+        ],
+        "light": [
+          0.746,
+          0.928,
+          1,
+          0.79
+        ],
+        "design": [
+          9,
+          3.6,
+          45,
+          1.12
+        ],
+        "motion": [
+          315,
+          252,
+          71,
+          8
+        ],
+        "count": 4,
+        "units": 78.0,
+        "life": 0.772,
+        "delay": 0.021,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.78
+      },
+      {
+        "name": "Rose",
+        "material": "Inclusion",
+        "ink": [
+          0.813,
+          0.04,
+          0.364,
+          1.49
+        ],
+        "light": [
+          1,
+          0.809,
+          0.61,
+          0.87
+        ],
+        "design": [
+          5,
+          -1.83,
+          0,
+          0.835
+        ],
+        "motion": [
+          250,
+          403,
+          208,
+          0
+        ],
+        "count": 2,
+        "units": 65.6,
+        "life": 0.657,
+        "delay": 0.061,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Signet.Story": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Story",
+    "profile": "Trigger",
+    "layers": [
+      {
+        "name": "Pages",
+        "material": "Engrave",
+        "ink": [
+          0.443,
+          0.174,
+          0.814,
+          1.26
+        ],
+        "light": [
+          1,
+          0.857,
+          0.635,
+          0.73
+        ],
+        "design": [
+          17,
+          1,
+          2,
+          1
+        ],
+        "motion": [
+          -1,
+          0.56,
+          -0.263,
+          0
+        ],
+        "count": 1,
+        "units": 562,
+        "life": 0.838,
+        "delay": 0.028,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "floor": true
+      },
+      {
+        "name": "Leaflet",
+        "material": "Inclusion",
+        "ink": [
+          0.443,
+          0.174,
+          0.814,
+          1.42
+        ],
+        "light": [
+          1,
+          0.857,
+          0.635,
+          0.83
+        ],
+        "design": [
+          3,
+          2.7,
+          -29,
+          0.69
+        ],
+        "motion": [
+          257,
+          266,
+          102,
+          8
+        ],
+        "count": 3,
+        "units": 64.7,
+        "life": 0.906,
+        "delay": 0,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Signet.Unity": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Unity",
+    "profile": "Trigger",
+    "layers": [
+      {
+        "name": "Trefoil",
+        "material": "Engrave",
+        "ink": [
+          0.181,
+          0.346,
+          0.694,
+          1.26
+        ],
+        "light": [
+          1,
+          0.804,
+          0.341,
+          0.74
+        ],
+        "design": [
+          18,
+          1,
+          5,
+          1
+        ],
+        "motion": [
+          -1,
+          0.56,
+          -0.492,
+          0
+        ],
+        "count": 1,
+        "units": 597,
+        "life": 0.803,
+        "delay": 0,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "floor": true
+      },
+      {
+        "name": "Hope",
+        "material": "Inclusion",
+        "ink": [
+          0.181,
+          0.346,
+          0.694,
+          1.37
+        ],
+        "light": [
+          1,
+          0.804,
+          0.341,
+          0.81
+        ],
+        "design": [
+          5,
+          2.32,
+          39,
+          0.939
+        ],
+        "motion": [
+          254,
+          292,
+          -80,
+          1
+        ],
+        "count": 3,
+        "units": 53.9,
+        "life": 0.745,
+        "delay": 0.044,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  },
+  "Signet.Vicissitude": {
+    "package": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Vicissitude",
+    "profile": "Trigger",
+    "layers": [
+      {
+        "name": "Taiji",
+        "material": "Engrave",
+        "ink": [
+          0.913,
+          0.072,
+          0.023,
+          1.34
+        ],
+        "light": [
+          1,
+          0.671,
+          0.268,
+          0.71
+        ],
+        "design": [
+          19,
+          1,
+          0,
+          1
+        ],
+        "motion": [
+          -1,
+          0.56,
+          0.795,
+          6
+        ],
+        "count": 1,
+        "units": 613,
+        "life": 0.702,
+        "delay": 0.02,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "floor": true
+      },
+      {
+        "name": "Primaries",
+        "material": "Silk",
+        "ink": [
+          0.913,
+          0.072,
+          0.023,
+          1.57
+        ],
+        "light": [
+          1,
+          0.671,
+          0.268,
+          0.78
+        ],
+        "design": [
+          19,
+          1,
+          0,
+          0.767
+        ],
+        "motion": [
+          0,
+          0.5,
+          0.219,
+          159
+        ],
+        "count": 1,
+        "units": 621,
+        "life": 0.562,
+        "delay": 0.073,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.67
+      },
+      {
+        "name": "Plumage",
+        "material": "Inclusion",
+        "ink": [
+          0.913,
+          0.072,
+          0.023,
+          1.28
+        ],
+        "light": [
+          1,
+          0.671,
+          0.268,
+          0.8
+        ],
+        "design": [
+          3,
+          3.17,
+          25,
+          0.8
+        ],
+        "motion": [
+          273,
+          329,
+          39,
+          8
+        ],
+        "count": 4,
+        "units": 97.1,
+        "life": 0.721,
+        "delay": 0.017,
+        "flight": false,
+        "loop": false,
+        "world": false,
+        "emphasis": 0.78
+      }
+    ]
+  }
+}

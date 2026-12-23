@@ -45,6 +45,7 @@ public:
 	bool Queue(TEGWriteKey<UEGRunDirectorSubsystem>, const TArray<FEGUnitSpec>& Enemies);
 	bool Start(TEGWriteKey<UEGRunDirectorSubsystem>, int32 Stage);
 	void Clear(TEGWriteKey<UEGRunDirectorSubsystem>);
+	FEGRoundReceipt EmptyDefeat(TEGWriteKey<UEGRunDirectorSubsystem>, int32 Stage);
 	void Forfeit(TEGWriteKey<UEGRunDirectorSubsystem>);
 	FGuid RoundId() const { return CurrentRound; }
 	bool Running() const { return CurrentRound.IsValid() && !bResolving; }
@@ -72,6 +73,7 @@ public:
 	FEGSharedProc& Shared(TEGWriteKey<UEGRewardPassive>, FName Id) { return SharedProcs.FindOrAdd(Id); }
 	FEGRewardTotals& Track(TEGWriteKey<UEGRewardPassive>, FName Id) { return RewardStats.FindOrAdd(Id); }
 	const TMap<FName, FEGRewardTotals>& RewardResults() const { return RewardStats; }
+	bool CollectFirstKill(TEGWriteKey<class UGA_Reward_DuskStreet>, FName Origin, int32 Amount);
 	bool Earn(TEGWriteKey<UEGPassiveAbility>, const AEGChessUnit& Source, FName Origin, int32 Amount);
 	const TMap<FName, int32>& PendingGold() const { return RoundGold; }
 	int32& DamageDepth(TEGWriteKey<FEGCombatEffects>) { return ChainDepth; }
@@ -114,7 +116,7 @@ private:
 	void ClearObjects();
 	void SetSuspended(bool bSuspended);
 	FGuid Interlude;
-	void Resolve(bool bWon);
+	void Resolve(bool bWon, TOptional<FVector> LastDefeat = {});
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<AEGCombatObject>> RoundObjects;
 	void Cleanup();
@@ -131,6 +133,7 @@ private:
 	TMap<FName, float> RewardContributions;
 	UPROPERTY(Transient)
 	TMap<FName, int32> RoundGold;
+	int32 PaidGold = 0;
 	FRandomStream CombatRandom;
 	FEGDamagePipeline Pipeline;
 	int32 ChainDepth = 0;
@@ -140,5 +143,8 @@ private:
 	bool bResolving = false;
 	bool bPaused = false;
 	bool bCheckVictory = false;
+	// Captured within one victory-check batch. Summons and manual forfeits never set a final blow.
+	TOptional<FVector> LastFallenAlly;
+	TOptional<FVector> LastFallenEnemy;
 	bool bOpening = false;
 };

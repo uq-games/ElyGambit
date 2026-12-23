@@ -90,7 +90,8 @@ bool FEGRebirthContract::RunTest(const FString&)
 	const auto Before = Hero->GroundPosition();
 	const float HP = F.Enemy->Attributes().GetHealth();
 	auto* Leap = F.Start(*Hero);
-	if (!TestTrue(TEXT("Reserved landing"), Leap && F.Nav->Reservations() == 1 && !Hero->CanBeTargeted()))
+	if (!TestTrue(TEXT("Reserved landing without dropping aggro"), Leap && F.Nav->Reservations() == 1 &&
+																	 Hero->CanBeTargeted()))
 	{
 		return false;
 	}
@@ -106,7 +107,7 @@ bool FEGRebirthContract::RunTest(const FString&)
 	{
 		return false;
 	}
-	TestEqual(TEXT("Sacrifice ignores invulnerability"), Ascended->Attributes().GetHealth(), Max * .7f, .01f);
+	TestEqual(TEXT("Sacrifice pays current health"), Ascended->Attributes().GetHealth(), Max * .7f, .01f);
 	Burn->K2_CancelAbility();
 	TestEqual(TEXT("Pre-release cancellation restores health"), Ascended->Attributes().GetHealth(), Max, .01f);
 	TestTrue(TEXT("Completed burn"), F.Commit(F.Start(*Ascended)));
@@ -169,8 +170,23 @@ bool FEGCompanionContract::RunTest(const FString&)
 	TestTrue(TEXT("Can gets its own basic and a reversible aura"),
 			 Pet->GetAbilitySystemComponent()->HasMatchingGameplayTag(EGTags::StateCanHaste) &&
 				 Pet->Attributes().GetAttackSpeed() > Pet->Spec().Stats.AttackSpeed);
-	F.Near(*Pet, *F.Enemy, 155.f);
-	TestTrue(TEXT("Pet basic activated"), F.Commit(F.Start(*Pet, false)));
+	// Its landing is already a legal melee cell. The arrival tick can start the attack.
+	UEGGameplayAbility* Bite = nullptr;
+	for (const auto& Spec : Pet->GetAbilitySystemComponent()->GetActivatableAbilities())
+	{
+		auto* Active = Cast<UEGGameplayAbility>(Spec.GetPrimaryInstance());
+		if (Active && Active->IsActive() && Active->Action() == EGTags::BasicAttack)
+		{
+			Bite = Active;
+			break;
+		}
+	}
+	if (!Bite)
+	{
+		Bite = F.Start(*Pet, false);
+	}
+	TestTrue(TEXT("Pet basic activated from a legal landing"),
+			 Bite && Bite->Target() && F.Nav->InAttackRange(*Pet, *Bite->Target()) && F.Commit(Bite));
 	if (!TestTrue(TEXT("Relay"), F.Commit(F.Start(*Owner))))
 	{
 		return false;

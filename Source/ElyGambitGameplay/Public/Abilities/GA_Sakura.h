@@ -42,7 +42,7 @@ protected:
 };
 
 UCLASS()
-class ELYGAMBITGAMEPLAY_API UGA_Sakura_Sheath final : public UGA_ProtectedUltimate
+class ELYGAMBITGAMEPLAY_API UGA_Sakura_Sheath final : public UGA_Ultimate
 {
 	GENERATED_BODY()
 protected:

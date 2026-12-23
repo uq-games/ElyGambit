@@ -71,6 +71,8 @@ struct ELYGAMBITCORE_API FEGCampaignStageRow : public FTableRowBase
 	int32 Population = 3;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	int32 Seconds = 25;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (ClampMin = "0"))
+	int32 PreparationSeconds = 0;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	int32 Income = 0;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)

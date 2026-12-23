@@ -2,13 +2,13 @@
   "GameplayCue.Board.Deploy": {
     "appearance": {
       "bFollow": false,
-      "height": 4,
-      "lifetime": 2,
+      "height": 31,
+      "lifetime": 0.717,
       "origin": "Contact",
       "referenceRadius": 0,
-      "scale": 0.92,
+      "scale": 1.023,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_PiecePlacement.NS_PiecePlacement"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Board_RoseLanding.NS_Board_RoseLanding"
       }
     },
     "asset": "GCN_Board_Deploy",
@@ -17,13 +17,13 @@
   "GameplayCue.Board.Merge": {
     "appearance": {
       "bFollow": false,
-      "height": 4,
-      "lifetime": 2,
+      "height": 35,
+      "lifetime": 1.094,
       "origin": "Contact",
       "referenceRadius": 0,
-      "scale": 0.92,
+      "scale": 1.056,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_PieceMerge.NS_PieceMerge"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Board_StellarPromotion.NS_Board_StellarPromotion"
       }
     },
     "asset": "GCN_Board_Merge",
@@ -32,13 +32,13 @@
   "GameplayCue.Board.Spawn": {
     "appearance": {
       "bFollow": false,
-      "height": 4,
-      "lifetime": 2,
+      "height": 26,
+      "lifetime": 0.784,
       "origin": "Contact",
       "referenceRadius": 0,
-      "scale": 0.92,
+      "scale": 0.957,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_StageArrivalV3.NS_StageArrivalV3"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Board_WindRose.NS_Board_WindRose"
       }
     },
     "asset": "GCN_Board_Spawn",
@@ -47,13 +47,13 @@
   "GameplayCue.Board.Teleport": {
     "appearance": {
       "bFollow": false,
-      "height": 4,
-      "lifetime": 2,
+      "height": 37,
+      "lifetime": 0.653,
       "origin": "Contact",
       "referenceRadius": 0,
-      "scale": 0.92,
+      "scale": 1.012,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_ArrivalFloorV3.NS_ArrivalFloorV3"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Board_AstralStep.NS_Board_AstralStep"
       }
     },
     "asset": "GCN_Board_Teleport",
@@ -62,13 +62,16 @@
   "GameplayCue.Boss.Corruption.Barrier": {
     "appearance": {
       "bFollow": false,
-      "height": 0,
-      "lifetime": 2.5,
-      "origin": "Contact",
-      "referenceRadius": 0,
-      "scale": 0.85,
+      "height": 204,
+      "lifetime": 8.22,
+      "origin": "Board",
+      "referenceRadius": 1750,
+      "scale": 1.0,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/BarrierFeedback20261210/NS_CorruptionWallReveal.NS_CorruptionWallReveal"
+        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/Combat20261219/NS_Corruption_SevenSeals.NS_Corruption_SevenSeals"
+      },
+      "whileActive": {
+        "tagName": "State.Boss.Barrier"
       }
     },
     "asset": "GCN_Boss_Corruption_Barrier",
@@ -77,13 +80,27 @@
   "GameplayCue.Boss.Corruption.Basic": {
     "appearance": {
       "bFollow": true,
+      "bSpinInPlane": false,
+      "flightMesh": {
+        "refPath": "/Game/Assets/FXs/Shared/Flight/SM_Flight_Briar.SM_Flight_Briar"
+      },
       "height": 0,
-      "lifetime": 2.5,
-      "origin": "Attachment",
+      "inlay": {
+        "a": 7.7,
+        "b": 0.517,
+        "g": 0.0291,
+        "r": 2.5568
+      },
+      "lifetime": 0.51,
+      "origin": "Flight",
       "referenceRadius": 0,
-      "scale": 0.85,
+      "scale": 1.03,
+      "sockets": [
+        "Bip001-L-Hand"
+      ],
+      "spinDegreesPerSecond": -69,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CorruptionProjectile_R2.NS_CorruptionProjectile_R2"
+        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/Combat20261219/NS_Corruption_Blackthorn.NS_Corruption_Blackthorn"
       }
     },
     "asset": "GCN_Boss_Corruption_Basic",
@@ -92,13 +109,13 @@
   "GameplayCue.Boss.Corruption.Break": {
     "appearance": {
       "bFollow": false,
-      "height": 0,
-      "lifetime": 2.5,
-      "origin": "Contact",
-      "referenceRadius": 0,
-      "scale": 0.85,
+      "height": 203,
+      "lifetime": 1.274,
+      "origin": "Board",
+      "referenceRadius": 1750,
+      "scale": 1.0,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/BarrierFeedback20261210/NS_CorruptionWallBreak.NS_CorruptionWallBreak"
+        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/Combat20261219/NS_Corruption_ShatteredWall.NS_Corruption_ShatteredWall"
       }
     },
     "asset": "GCN_Boss_Corruption_Break",
@@ -107,13 +124,13 @@
   "GameplayCue.Boss.Corruption.Impact": {
     "appearance": {
       "bFollow": false,
-      "height": 8,
-      "lifetime": 2.5,
+      "height": 44,
+      "lifetime": 0.864,
       "origin": "Floor",
       "referenceRadius": 500,
-      "scale": 0.85,
+      "scale": 1.047,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Niagara/NS_CorruptionAreaBurst.NS_CorruptionAreaBurst"
+        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/Combat20261219/NS_Corruption_Collapse.NS_Corruption_Collapse"
       }
     },
     "asset": "GCN_Boss_Corruption_Impact",
@@ -121,14 +138,14 @@
   },
   "GameplayCue.Boss.Corruption.Mimic": {
     "appearance": {
-      "bFollow": false,
-      "height": 8,
-      "lifetime": 2.5,
+      "bFollow": true,
+      "height": 35,
+      "lifetime": 1.175,
       "origin": "Floor",
       "referenceRadius": 500,
-      "scale": 0.85,
+      "scale": 1.0,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/MimicImpact20261210/NS_CorruptionMimicArea.NS_CorruptionMimicArea"
+        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/Combat20261219/NS_Corruption_ReversedSigil.NS_Corruption_ReversedSigil"
       }
     },
     "asset": "GCN_Boss_Corruption_Mimic",
@@ -136,14 +153,14 @@
   },
   "GameplayCue.Boss.Corruption.Phase2": {
     "appearance": {
-      "bFollow": false,
-      "height": 128,
-      "lifetime": 2.5,
-      "origin": "Contact",
+      "bFollow": true,
+      "height": 26,
+      "lifetime": 1.863,
+      "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.85,
+      "scale": 1.115,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/CorruptionManifestation20261210/NS_CorruptionManifest.NS_CorruptionManifest"
+        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/Combat20261219/NS_Corruption_RavenQueen.NS_Corruption_RavenQueen"
       }
     },
     "asset": "GCN_Boss_Corruption_Phase2",
@@ -152,13 +169,13 @@
   "GameplayCue.Boss.Corruption.Pulse": {
     "appearance": {
       "bFollow": false,
-      "height": 8,
-      "lifetime": 2.5,
+      "height": 29,
+      "lifetime": 1.125,
       "origin": "Floor",
       "referenceRadius": 500,
-      "scale": 0.85,
+      "scale": 1.0,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Telegraphs20261210/NS_CorruptionPulseImpact.NS_CorruptionPulseImpact"
+        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/Combat20261219/NS_Corruption_CrimsonDeadline.NS_Corruption_CrimsonDeadline"
       }
     },
     "asset": "GCN_Boss_Corruption_Pulse",
@@ -167,13 +184,13 @@
   "GameplayCue.Boss.Corruption.Rage": {
     "appearance": {
       "bFollow": false,
-      "height": 0,
-      "lifetime": 2.5,
-      "origin": "Contact",
+      "height": 46,
+      "lifetime": 1.268,
+      "origin": "Floor",
       "referenceRadius": 0,
-      "scale": 0.85,
+      "scale": 1.086,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/BarrierFeedback20261210/NS_CorruptionWallTimeout.NS_CorruptionWallTimeout"
+        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/Combat20261219/NS_Corruption_BloodMoon.NS_Corruption_BloodMoon"
       }
     },
     "asset": "GCN_Boss_Corruption_Rage",
@@ -182,13 +199,13 @@
   "GameplayCue.Boss.Corruption.Seed": {
     "appearance": {
       "bFollow": false,
-      "height": 8,
-      "lifetime": 2.5,
+      "height": 49,
+      "lifetime": 0.717,
       "origin": "Floor",
-      "referenceRadius": 500,
-      "scale": 0.85,
+      "referenceRadius": 350,
+      "scale": 0.96,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/MarkFeedback20261210/NS_CorruptionMarkDetonation.NS_CorruptionMarkDetonation"
+        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/Combat20261219/NS_Corruption_RedIris.NS_Corruption_RedIris"
       }
     },
     "asset": "GCN_Boss_Corruption_Seed",
@@ -197,13 +214,13 @@
   "GameplayCue.Boss.Corruption.Spread": {
     "appearance": {
       "bFollow": false,
-      "height": 8,
-      "lifetime": 2.5,
+      "height": 32,
+      "lifetime": 2.126,
       "origin": "Floor",
-      "referenceRadius": 500,
-      "scale": 0.85,
+      "referenceRadius": 400,
+      "scale": 1.0,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/NS_CorruptionSpreadImpact.NS_CorruptionSpreadImpact"
+        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/Combat20261219/NS_Corruption_FlowerOfThorns.NS_Corruption_FlowerOfThorns"
       }
     },
     "asset": "GCN_Boss_Corruption_Spread",
@@ -212,13 +229,13 @@
   "GameplayCue.Boss.Corruption.Ultimate": {
     "appearance": {
       "bFollow": false,
-      "height": 128,
-      "lifetime": 2.5,
+      "height": 37,
+      "lifetime": 1.749,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 0.85,
+      "scale": 1.045,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CorruptionFlash_R2.NS_CorruptionFlash_R2"
+        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/Combat20261219/NS_Corruption_Witness.NS_Corruption_Witness"
       }
     },
     "asset": "GCN_Boss_Corruption_Ultimate",
@@ -226,14 +243,17 @@
   },
   "GameplayCue.Boss.Corruption.Weakness": {
     "appearance": {
-      "bFollow": false,
-      "height": 0,
-      "lifetime": 2.5,
-      "origin": "Contact",
+      "bFollow": true,
+      "height": 67,
+      "lifetime": 4.08,
+      "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.85,
+      "scale": 0.972,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/EliteBoss20261107/Niagara/NS_CorruptionBrokenWavefront.NS_CorruptionBrokenWavefront"
+        "refPath": "/Game/Assets/FXs/Characters/ElysiaCorruption/Combat20261219/NS_Corruption_BrokenCrown.NS_Corruption_BrokenCrown"
+      },
+      "whileActive": {
+        "tagName": "State.Boss.Weakness"
       }
     },
     "asset": "GCN_Boss_Corruption_Weakness",
@@ -242,13 +262,13 @@
   "GameplayCue.Combat.Attack": {
     "appearance": {
       "bFollow": false,
-      "height": 148,
-      "lifetime": 1.8,
+      "height": 214,
+      "lifetime": 0.367,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 0.6,
+      "scale": 0.968,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_ContactFlash.NS_ContactFlash"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Attack_Crescent.NS_Attack_Crescent"
       }
     },
     "asset": "GCN_Combat_Attack",
@@ -256,12 +276,15 @@
   },
   "GameplayCue.Combat.Death": {
     "appearance": {
+      "alliedSystem": {
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Allies_StellarFarewell.NS_Allies_StellarFarewell"
+      },
       "bFollow": false,
-      "height": 6,
-      "lifetime": 1.8,
+      "height": 41,
+      "lifetime": 2.36,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.6,
+      "scale": 0.98,
       "system": {
         "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/CorruptionManifestation20261210/NS_CorruptionDissolve.NS_CorruptionDissolve"
       }
@@ -271,14 +294,14 @@
   },
   "GameplayCue.Combat.Evade": {
     "appearance": {
-      "bFollow": false,
-      "height": 148,
-      "lifetime": 1.8,
+      "bFollow": true,
+      "height": 181,
+      "lifetime": 0.519,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.6,
+      "scale": 0.903,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Sakura/NS_Sakura_Evade.NS_Sakura_Evade"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Evade_RecedingFeathers.NS_Evade_RecedingFeathers"
       }
     },
     "asset": "GCN_Combat_Evade",
@@ -286,14 +309,14 @@
   },
   "GameplayCue.Combat.Heal": {
     "appearance": {
-      "bFollow": false,
-      "height": 6,
-      "lifetime": 1.8,
+      "bFollow": true,
+      "height": 38,
+      "lifetime": 1.016,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.6,
+      "scale": 1.053,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/MonsterSupport20261210/NS_MonsterHeal.NS_MonsterHeal"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Renewal_Meadow.NS_Renewal_Meadow"
       }
     },
     "asset": "GCN_Combat_Heal",
@@ -302,13 +325,13 @@
   "GameplayCue.Combat.Hit.Crit": {
     "appearance": {
       "bFollow": false,
-      "height": 148,
-      "lifetime": 1.8,
+      "height": 221,
+      "lifetime": 0.386,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.6,
+      "scale": 1.006,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalHit_R2.NS_CrystalHit_R2"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Contact_SplitGold.NS_Contact_SplitGold"
       }
     },
     "asset": "GCN_Combat_Hit_Crit",
@@ -317,13 +340,13 @@
   "GameplayCue.Combat.Hit.Generic": {
     "appearance": {
       "bFollow": false,
-      "height": 148,
-      "lifetime": 1.8,
+      "height": 205,
+      "lifetime": 0.302,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.6,
+      "scale": 0.936,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_CombatImpact.NS_CombatImpact"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Contact_BrassChips.NS_Contact_BrassChips"
       }
     },
     "asset": "GCN_Combat_Hit_Generic",
@@ -332,13 +355,13 @@
   "GameplayCue.Combat.Hit.Kill": {
     "appearance": {
       "bFollow": false,
-      "height": 6,
-      "lifetime": 1.8,
+      "height": 143,
+      "lifetime": 0.716,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 1,
+      "scale": 0.954,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_KillSkywardV3.NS_KillSkywardV3"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Contact_Afterglow.NS_Contact_Afterglow"
       }
     },
     "asset": "GCN_Combat_Hit_Kill",
@@ -347,13 +370,13 @@
   "GameplayCue.Combat.Hit.Shield": {
     "appearance": {
       "bFollow": false,
-      "height": 148,
-      "lifetime": 1.8,
+      "height": 197,
+      "lifetime": 0.398,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.6,
+      "scale": 0.978,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/ShieldImpact20261210/NS_PersonalShieldImpact.NS_PersonalShieldImpact"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Contact_AzureRipple.NS_Contact_AzureRipple"
       }
     },
     "asset": "GCN_Combat_Hit_Shield",
@@ -362,13 +385,13 @@
   "GameplayCue.Combat.Hit.ShieldBreak": {
     "appearance": {
       "bFollow": false,
-      "height": 148,
-      "lifetime": 1.8,
+      "height": 207,
+      "lifetime": 0.596,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 1,
+      "scale": 1.035,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/ShieldImpact20261210/NS_PersonalShieldBreak.NS_PersonalShieldBreak"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Contact_GlassFracture.NS_Contact_GlassFracture"
       }
     },
     "asset": "GCN_Combat_Hit_ShieldBreak",
@@ -377,13 +400,24 @@
   "GameplayCue.Combat.Projectile": {
     "appearance": {
       "bFollow": true,
+      "bSpinInPlane": false,
+      "flightMesh": {
+        "refPath": "/Game/Assets/FXs/Shared/Flight/SM_Flight_Rime.SM_Flight_Rime"
+      },
       "height": 0,
-      "lifetime": 3,
-      "origin": "Attachment",
+      "inlay": {
+        "a": 6.7,
+        "b": 2.58,
+        "g": 1.31,
+        "r": 0.37
+      },
+      "lifetime": 3.55,
+      "origin": "Flight",
       "referenceRadius": 0,
-      "scale": 0.8,
+      "scale": 0.946,
+      "spinDegreesPerSecond": 302,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalProjectile_R2.NS_CrystalProjectile_R2"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Shot_SilverShard.NS_Shot_SilverShard"
       }
     },
     "asset": "GCN_Combat_Projectile",
@@ -391,14 +425,14 @@
   },
   "GameplayCue.Combat.Shield": {
     "appearance": {
-      "bFollow": false,
-      "height": 148,
-      "lifetime": 1.8,
+      "bFollow": true,
+      "height": 232,
+      "lifetime": 0.983,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.6,
+      "scale": 0.989,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/MonsterSupport20261210/NS_MonsterShield.NS_MonsterShield"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Guard_CrystalShell.NS_Guard_CrystalShell"
       }
     },
     "asset": "GCN_Combat_Shield",
@@ -407,13 +441,13 @@
   "GameplayCue.Combat.Ultimate": {
     "appearance": {
       "bFollow": false,
-      "height": 6,
-      "lifetime": 1.8,
+      "height": 43,
+      "lifetime": 1.135,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 1,
+      "scale": 1.041,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_CombatArea.NS_CombatArea"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Attack_CrownArray.NS_Attack_CrownArray"
       }
     },
     "asset": "GCN_Combat_Ultimate",
@@ -422,13 +456,16 @@
   "GameplayCue.Hero.Aponia.Basic": {
     "appearance": {
       "bFollow": true,
-      "height": 130,
-      "lifetime": 1.7,
-      "origin": "Caster",
+      "height": 0,
+      "lifetime": 0.57,
+      "origin": "Weapon",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 0.96,
+      "sockets": [
+        "Bip001-L-Hand"
+      ],
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Aponia/Enhancement20261108/NS_Aponia_prayerWingsFull.NS_Aponia_prayerWingsFull"
+        "refPath": "/Game/Assets/FXs/Characters/Aponia/Combat20261219/NS_Aponia_GuidingWing.NS_Aponia_GuidingWing"
       }
     },
     "asset": "GCN_Hero_Aponia_Basic",
@@ -437,13 +474,13 @@
   "GameplayCue.Hero.Aponia.Discipline": {
     "appearance": {
       "bFollow": true,
-      "height": 8,
-      "lifetime": 1.7,
+      "height": 38,
+      "lifetime": 1.11,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 0.91,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Aponia/Enhancement20261108/NS_Aponia_DisciplineWings.NS_Aponia_DisciplineWings"
+        "refPath": "/Game/Assets/FXs/Characters/Aponia/Combat20261219/NS_Aponia_SilentPledge.NS_Aponia_SilentPledge"
       }
     },
     "asset": "GCN_Hero_Aponia_Discipline",
@@ -452,13 +489,13 @@
   "GameplayCue.Hero.Aponia.Lightning": {
     "appearance": {
       "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "height": 243,
+      "lifetime": 0.38,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 1.03,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Aponia/Enhancement20261108/NS_Aponia_VerdictLightning.NS_Aponia_VerdictLightning"
+        "refPath": "/Game/Assets/FXs/Characters/Aponia/Combat20261219/NS_Aponia_ElectrostaticArc.NS_Aponia_ElectrostaticArc"
       }
     },
     "asset": "GCN_Hero_Aponia_Lightning",
@@ -467,13 +504,13 @@
   "GameplayCue.Hero.Aponia.Penalty": {
     "appearance": {
       "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "height": 29,
+      "lifetime": 0.71,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 0.98,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Aponia/Enhancement20261108/NS_Aponia_VerdictLightning.NS_Aponia_VerdictLightning"
+        "refPath": "/Game/Assets/FXs/Characters/Aponia/Combat20261219/NS_Aponia_DescendingEdict.NS_Aponia_DescendingEdict"
       }
     },
     "asset": "GCN_Hero_Aponia_Penalty",
@@ -482,13 +519,31 @@
   "GameplayCue.Hero.Aponia.Projectile": {
     "appearance": {
       "bFollow": true,
+      "bSpinInPlane": false,
+      "bankLimitDegrees": 11,
+      "contactHold": 0.172,
+      "contactSystem": {
+        "refPath": "/Game/Assets/FXs/Characters/Aponia/Combat20261219/NS_Aponia_GroundFault.NS_Aponia_GroundFault"
+      },
+      "flightMesh": {
+        "refPath": "/Game/Assets/FXs/Shared/Flight/SM_Flight_Vesper.SM_Flight_Vesper"
+      },
       "height": 0,
-      "lifetime": 2.8,
-      "origin": "Attachment",
+      "inlay": {
+        "a": 8.1,
+        "b": 0.4024,
+        "g": 1.2296,
+        "r": 2.0568
+      },
+      "lifetime": 0.521,
+      "origin": "Flight",
       "referenceRadius": 0,
-      "scale": 0.9,
+      "scale": 1.16,
+      "shotPath": "Skyfall",
+      "spanLimit": 972,
+      "spinDegreesPerSecond": 64,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Aponia/FiveHeroRework20261108/NS_Aponia_Bolt_Pack.NS_Aponia_Bolt_Pack"
+        "refPath": "/Game/Assets/FXs/Characters/Aponia/Combat20261219/NS_Aponia_GildedBolt.NS_Aponia_GildedBolt"
       }
     },
     "asset": "GCN_Hero_Aponia_Projectile",
@@ -497,13 +552,16 @@
   "GameplayCue.Hero.Aponia.Ultimate": {
     "appearance": {
       "bFollow": true,
-      "height": 8,
-      "lifetime": 1.7,
-      "origin": "Caster",
+      "height": 0,
+      "lifetime": 2.03,
+      "origin": "Weapon",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 1.04,
+      "sockets": [
+        "Bip001-Spine2"
+      ],
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Aponia/Enhancement20261108/NS_Aponia_verdictWingsFull.NS_Aponia_verdictWingsFull"
+        "refPath": "/Game/Assets/FXs/Characters/Aponia/Combat20261219/NS_Aponia_Chrysalis.NS_Aponia_Chrysalis"
       }
     },
     "asset": "GCN_Hero_Aponia_Ultimate",
@@ -512,13 +570,13 @@
   "GameplayCue.Hero.Aponia.Verdict": {
     "appearance": {
       "bFollow": false,
-      "height": 0,
-      "lifetime": 1.4,
-      "origin": "Contact",
-      "referenceRadius": 720,
-      "scale": 1,
+      "height": 51,
+      "lifetime": 1.82,
+      "origin": "Floor",
+      "referenceRadius": 1000,
+      "scale": 1.01,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Aponia/Enhancement20261108/NS_Aponia_UltimateBloom.NS_Aponia_UltimateBloom"
+        "refPath": "/Game/Assets/FXs/Characters/Aponia/Combat20261219/NS_Aponia_LastCommandment.NS_Aponia_LastCommandment"
       }
     },
     "asset": "GCN_Hero_Aponia_Verdict",
@@ -527,13 +585,16 @@
   "GameplayCue.Hero.Can.Basic": {
     "appearance": {
       "bFollow": true,
-      "height": 130,
-      "lifetime": 1.7,
-      "origin": "Caster",
+      "height": 0,
+      "lifetime": 0.394,
+      "origin": "Weapon",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 0.93,
+      "sockets": [
+        "Cat_Point_01"
+      ],
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Pardofelis/Visibility20261108/NS_Pardo_BasicStroke.NS_Pardo_BasicStroke"
+        "refPath": "/Game/Assets/FXs/Characters/Pardofelis/Combat20261219/NS_Can_TwinClaws.NS_Can_TwinClaws"
       }
     },
     "asset": "GCN_Hero_Can_Basic",
@@ -542,13 +603,16 @@
   "GameplayCue.Hero.CollapsedHua.Basic": {
     "appearance": {
       "bFollow": true,
-      "height": 130,
-      "lifetime": 1.7,
-      "origin": "Caster",
+      "height": 0,
+      "lifetime": 0.61,
+      "origin": "Weapon",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 0.99,
+      "sockets": [
+        "Bip001-R-Hand"
+      ],
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/HuaEnhanced/NS_HuaEnhanced_BasicSwing.NS_HuaEnhanced_BasicSwing"
+        "refPath": "/Game/Assets/FXs/Characters/HuaEnhanced/Combat20261219/NS_Garuda_ObsidianStrike.NS_Garuda_ObsidianStrike"
       }
     },
     "asset": "GCN_Hero_CollapsedHua_Basic",
@@ -557,13 +621,13 @@
   "GameplayCue.Hero.CollapsedHua.Burn": {
     "appearance": {
       "bFollow": true,
-      "height": 8,
-      "lifetime": 1.7,
+      "height": 91,
+      "lifetime": 1.11,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 0.95,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Hua/Enhancement20261108/NS_Hua_burnRich.NS_Hua_burnRich"
+        "refPath": "/Game/Assets/FXs/Characters/HuaEnhanced/Combat20261219/NS_Garuda_Heartfire.NS_Garuda_Heartfire"
       }
     },
     "asset": "GCN_Hero_CollapsedHua_Burn",
@@ -572,13 +636,13 @@
   "GameplayCue.Hero.CollapsedHua.Impact": {
     "appearance": {
       "bFollow": false,
-      "height": 0,
-      "lifetime": 1.4,
-      "origin": "Contact",
-      "referenceRadius": 800,
-      "scale": 1,
+      "height": 48,
+      "lifetime": 1.41,
+      "origin": "Floor",
+      "referenceRadius": 1000,
+      "scale": 0.98,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Hua/Enhancement20261108/NS_Hua_landingRich.NS_Hua_landingRich"
+        "refPath": "/Game/Assets/FXs/Characters/HuaEnhanced/Combat20261219/NS_Garuda_TwinQuake.NS_Garuda_TwinQuake"
       }
     },
     "asset": "GCN_Hero_CollapsedHua_Impact",
@@ -587,13 +651,13 @@
   "GameplayCue.Hero.CollapsedHua.Revive": {
     "appearance": {
       "bFollow": true,
-      "height": 8,
-      "lifetime": 1.7,
+      "height": 224,
+      "lifetime": 1.55,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 1.01,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Hua/Enhancement20261108/NS_Hua_reviveRich.NS_Hua_reviveRich"
+        "refPath": "/Game/Assets/FXs/Characters/HuaEnhanced/Combat20261219/NS_Garuda_MoltenRebirth.NS_Garuda_MoltenRebirth"
       }
     },
     "asset": "GCN_Hero_CollapsedHua_Revive",
@@ -601,14 +665,17 @@
   },
   "GameplayCue.Hero.CollapsedHua.Shield": {
     "appearance": {
-      "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "bFollow": true,
+      "height": 37,
+      "lifetime": 6.1,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 0.88,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/HuaEnhanced/FiveHeroFXAudio20261109/NS_CollapsedHua_burnShield.NS_CollapsedHua_burnShield"
+        "refPath": "/Game/Assets/FXs/Characters/HuaEnhanced/Combat20261219/NS_Garuda_Mantle.NS_Garuda_Mantle"
+      },
+      "whileActive": {
+        "tagName": "State.Shield.Phoenix"
       }
     },
     "asset": "GCN_Hero_CollapsedHua_Shield",
@@ -616,14 +683,14 @@
   },
   "GameplayCue.Hero.CollapsedHua.Ultimate": {
     "appearance": {
-      "bFollow": true,
-      "height": 8,
-      "lifetime": 1.7,
+      "bFollow": false,
+      "height": 226,
+      "lifetime": 1.46,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 1.03,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/HuaEnhanced/FiveHeroRework20261108/NS_CollapsedHua_charge.NS_CollapsedHua_charge"
+        "refPath": "/Game/Assets/FXs/Characters/HuaEnhanced/Combat20261219/NS_Garuda_BlackSun.NS_Garuda_BlackSun"
       }
     },
     "asset": "GCN_Hero_CollapsedHua_Ultimate",
@@ -632,13 +699,18 @@
   "GameplayCue.Hero.Eden.Basic": {
     "appearance": {
       "bFollow": true,
-      "height": 130,
-      "lifetime": 1.7,
-      "origin": "Caster",
+      "height": 0,
+      "lifetime": 0.638,
+      "origin": "Weapon",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 0.942,
+      "sockets": [
+        "RightGunPoint",
+        "LeftGunPoint",
+        "RightGunPoint"
+      ],
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Eden/Enhancement20261108/NS_Eden_GoldenChord.NS_Eden_GoldenChord"
+        "refPath": "/Game/Assets/FXs/Characters/Eden/Combat20261219/NS_Eden_GoldenStaccato.NS_Eden_GoldenStaccato"
       }
     },
     "asset": "GCN_Hero_Eden_Basic",
@@ -646,14 +718,14 @@
   },
   "GameplayCue.Hero.Eden.Note": {
     "appearance": {
-      "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "bFollow": true,
+      "height": 291,
+      "lifetime": 1.02,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 0.98,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Eden/FiveHeroRework20261108/NS_Eden_NoteReceive.NS_Eden_NoteReceive"
+        "refPath": "/Game/Assets/FXs/Characters/Eden/Combat20261219/NS_Eden_GiftOfSong.NS_Eden_GiftOfSong"
       }
     },
     "asset": "GCN_Hero_Eden_Note",
@@ -662,13 +734,36 @@
   "GameplayCue.Hero.Eden.Projectile": {
     "appearance": {
       "bFollow": true,
+      "bSpinInPlane": false,
+      "bankLimitDegrees": 15,
+      "contactHold": 0.141,
+      "contactSystem": {
+        "refPath": "/Game/Assets/FXs/Characters/Eden/Combat20261219/NS_Eden_Allegro.NS_Eden_Allegro"
+      },
+      "flightMesh": {
+        "refPath": "/Game/Assets/FXs/Shared/Flight/SM_Flight_Cadence.SM_Flight_Cadence"
+      },
       "height": 0,
-      "lifetime": 2.8,
-      "origin": "Attachment",
+      "inlay": {
+        "a": 4.8,
+        "b": 0.1793,
+        "g": 0.7771,
+        "r": 2.1188
+      },
+      "lifetime": 0.492,
+      "origin": "Flight",
       "referenceRadius": 0,
-      "scale": 0.9,
+      "scale": 1.14,
+      "shotPath": "Chord",
+      "sockets": [
+        "RightGunPoint",
+        "LeftGunPoint",
+        "RightGunPoint"
+      ],
+      "spanLimit": 1180,
+      "spinDegreesPerSecond": 58,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Eden/FiveHeroRework20261108/NS_Eden_GoldenShot.NS_Eden_GoldenShot"
+        "refPath": "/Game/Assets/FXs/Characters/Eden/Combat20261219/NS_Eden_Pizzicato.NS_Eden_Pizzicato"
       }
     },
     "asset": "GCN_Hero_Eden_Projectile",
@@ -677,13 +772,13 @@
   "GameplayCue.Hero.Eden.Pulse": {
     "appearance": {
       "bFollow": false,
-      "height": 4,
-      "lifetime": 1.4,
+      "height": 34,
+      "lifetime": 1.54,
       "origin": "Floor",
-      "referenceRadius": 630,
-      "scale": 1,
+      "referenceRadius": 1000,
+      "scale": 1.007,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Eden/Enhancement20261108/NS_Eden_GoldenChord.NS_Eden_GoldenChord"
+        "refPath": "/Game/Assets/FXs/Characters/Eden/Combat20261219/NS_Eden_Amphitheatre.NS_Eden_Amphitheatre"
       }
     },
     "asset": "GCN_Hero_Eden_Pulse",
@@ -691,14 +786,14 @@
   },
   "GameplayCue.Hero.Eden.Song": {
     "appearance": {
-      "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "bFollow": true,
+      "height": 47,
+      "lifetime": 1.372,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 0.912,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Eden/Enhancement20261108/NS_Eden_EnhancedHit.NS_Eden_EnhancedHit"
+        "refPath": "/Game/Assets/FXs/Characters/Eden/Combat20261219/NS_Eden_ChoralResonance.NS_Eden_ChoralResonance"
       }
     },
     "asset": "GCN_Hero_Eden_Song",
@@ -706,14 +801,14 @@
   },
   "GameplayCue.Hero.Eden.Ultimate": {
     "appearance": {
-      "bFollow": true,
-      "height": 8,
-      "lifetime": 1.7,
+      "bFollow": false,
+      "height": 238,
+      "lifetime": 1.722,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 1.068,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Eden/Enhancement20261108/NS_Eden_UltimateBloom.NS_Eden_UltimateBloom"
+        "refPath": "/Game/Assets/FXs/Characters/Eden/Combat20261219/NS_Eden_GobletOfDawn.NS_Eden_GobletOfDawn"
       }
     },
     "asset": "GCN_Hero_Eden_Ultimate",
@@ -722,13 +817,16 @@
   "GameplayCue.Hero.Elysia.Basic": {
     "appearance": {
       "bFollow": true,
-      "height": 130,
-      "lifetime": 1.7,
-      "origin": "Caster",
+      "height": 0,
+      "lifetime": 0.72,
+      "origin": "Weapon",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 0.94,
+      "sockets": [
+        "Bip001-L-Hand"
+      ],
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Elysia/NiagaraRevision20261107/NS_C1_Charge.NS_C1_Charge"
+        "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/NS_Elysia_PetalCharge.NS_Elysia_PetalCharge"
       }
     },
     "asset": "GCN_Hero_Elysia_Basic",
@@ -736,14 +834,26 @@
   },
   "GameplayCue.Hero.Elysia.Bounce": {
     "appearance": {
+      "arcLift": 226,
       "bFollow": true,
+      "bSpinInPlane": false,
+      "flightMesh": {
+        "refPath": "/Game/Assets/FXs/Shared/Flight/SM_Flight_Refraction.SM_Flight_Refraction"
+      },
       "height": 0,
-      "lifetime": 2.8,
-      "origin": "Attachment",
+      "inlay": {
+        "a": 5.7,
+        "b": 4.3043,
+        "g": 0.3922,
+        "r": 1.6471
+      },
+      "lifetime": 0.48,
+      "origin": "Flight",
       "referenceRadius": 0,
-      "scale": 0.9,
+      "scale": 1.135,
+      "spinDegreesPerSecond": 386,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Elysia/NiagaraRevision20261107/NS_C1_Ricochet.NS_C1_Ricochet"
+        "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/NS_Elysia_Refraction.NS_Elysia_Refraction"
       }
     },
     "asset": "GCN_Hero_Elysia_Bounce",
@@ -752,13 +862,28 @@
   "GameplayCue.Hero.Elysia.Charged": {
     "appearance": {
       "bFollow": true,
+      "bSpinInPlane": false,
+      "bankLimitDegrees": 16,
+      "flightMesh": {
+        "refPath": "/Game/Assets/FXs/Shared/Flight/SM_Flight_HeartLance.SM_Flight_HeartLance"
+      },
       "height": 0,
-      "lifetime": 2.8,
-      "origin": "Attachment",
+      "inlay": {
+        "a": 7.3,
+        "b": 1.3248,
+        "g": 0.6768,
+        "r": 3.0024
+      },
+      "lifetime": 0.59,
+      "origin": "Flight",
       "referenceRadius": 0,
-      "scale": 0.9,
+      "scale": 1.04,
+      "sockets": [
+        "Bip001-L-Hand"
+      ],
+      "spinDegreesPerSecond": -84,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Elysia/NiagaraRevision20261107/NS_C1_ChargedArrow.NS_C1_ChargedArrow"
+        "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/NS_Elysia_RoseLance.NS_Elysia_RoseLance"
       }
     },
     "asset": "GCN_Hero_Elysia_Charged",
@@ -767,13 +892,28 @@
   "GameplayCue.Hero.Elysia.Projectile": {
     "appearance": {
       "bFollow": true,
+      "bSpinInPlane": false,
+      "bankLimitDegrees": 22,
+      "flightMesh": {
+        "refPath": "/Game/Assets/FXs/Shared/Flight/SM_Flight_Petal.SM_Flight_Petal"
+      },
       "height": 0,
-      "lifetime": 2.8,
-      "origin": "Attachment",
+      "inlay": {
+        "a": 4.8,
+        "b": 0.658,
+        "g": 0.236,
+        "r": 1.67
+      },
+      "lifetime": 0.79,
+      "origin": "Flight",
       "referenceRadius": 0,
-      "scale": 0.9,
+      "scale": 0.98,
+      "sockets": [
+        "Bip001-L-Hand"
+      ],
+      "spinDegreesPerSecond": 75,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Elysia/NiagaraRevision20261107/NS_C1_Arrow.NS_C1_Arrow"
+        "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/NS_Elysia_RoseArrow.NS_Elysia_RoseArrow"
       }
     },
     "asset": "GCN_Hero_Elysia_Projectile",
@@ -782,13 +922,13 @@
   "GameplayCue.Hero.Elysia.Pulse": {
     "appearance": {
       "bFollow": false,
-      "height": 4,
-      "lifetime": 1.4,
-      "origin": "Contact",
-      "referenceRadius": 450,
-      "scale": 0.8,
+      "height": 40,
+      "lifetime": 0.65,
+      "origin": "Floor",
+      "referenceRadius": 750,
+      "scale": 0.96,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Elysia/ArrowRain20261107/NS_C1_ArrowRainImpact.NS_C1_ArrowRainImpact"
+        "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/NS_Elysia_RainSplash.NS_Elysia_RainSplash"
       }
     },
     "asset": "GCN_Hero_Elysia_Pulse",
@@ -797,13 +937,13 @@
   "GameplayCue.Hero.Elysia.Rain": {
     "appearance": {
       "bFollow": false,
-      "height": 8,
-      "lifetime": 8,
+      "height": 12,
+      "lifetime": 4.2,
       "origin": "Floor",
-      "referenceRadius": 560,
-      "scale": 1,
+      "referenceRadius": 750,
+      "scale": 1.01,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Elysia/ArrowRain20261107/NS_C1_ArrowRainArea.NS_C1_ArrowRainArea"
+        "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/NS_Elysia_CrystalDownpour.NS_Elysia_CrystalDownpour"
       }
     },
     "asset": "GCN_Hero_Elysia_Rain",
@@ -812,13 +952,13 @@
   "GameplayCue.Hero.Elysia.Seed": {
     "appearance": {
       "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "height": 184,
+      "lifetime": 0.69,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 1.02,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Elysia/NiagaraRevision20261107/NS_C1_CrystalImpact.NS_C1_CrystalImpact"
+        "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/NS_Elysia_RoseShatter.NS_Elysia_RoseShatter"
       }
     },
     "asset": "GCN_Hero_Elysia_Seed",
@@ -826,14 +966,14 @@
   },
   "GameplayCue.Hero.Elysia.Ultimate": {
     "appearance": {
-      "bFollow": true,
-      "height": 8,
-      "lifetime": 1.7,
+      "bFollow": false,
+      "height": 36,
+      "lifetime": 2.619,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 1.09,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Elysia/NiagaraRevision20261107/NS_C1_DomeEntry.NS_C1_DomeEntry"
+        "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/NS_Elysia_DawnCanopy.NS_Elysia_DawnCanopy"
       }
     },
     "asset": "GCN_Hero_Elysia_Ultimate",
@@ -842,13 +982,16 @@
   "GameplayCue.Hero.Griseo.Basic": {
     "appearance": {
       "bFollow": true,
-      "height": 130,
-      "lifetime": 1.7,
-      "origin": "Caster",
+      "height": 0,
+      "lifetime": 0.571,
+      "origin": "Weapon",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 0.95,
+      "sockets": [
+        "Bip001-R-Hand"
+      ],
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Griseo/Visibility20261108/NS_Griseo_BasicStroke.NS_Griseo_BasicStroke"
+        "refPath": "/Game/Assets/FXs/Characters/Griseo/Combat20261219/NS_Griseo_WetBrush.NS_Griseo_WetBrush"
       }
     },
     "asset": "GCN_Hero_Griseo_Basic",
@@ -856,14 +999,17 @@
   },
   "GameplayCue.Hero.Griseo.Bubble": {
     "appearance": {
-      "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "bFollow": true,
+      "height": 256,
+      "lifetime": 10.1,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 0.991,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/MonsterSupport20261210/NS_MonsterShield.NS_MonsterShield"
+        "refPath": "/Game/Assets/FXs/Characters/Griseo/Combat20261219/NS_Griseo_GlassWatercolour.NS_Griseo_GlassWatercolour"
+      },
+      "whileActive": {
+        "tagName": "State.Hero.Bubble"
       }
     },
     "asset": "GCN_Hero_Griseo_Bubble",
@@ -872,13 +1018,13 @@
   "GameplayCue.Hero.Griseo.Field": {
     "appearance": {
       "bFollow": false,
-      "height": 12,
-      "lifetime": 1.4,
+      "height": 24,
+      "lifetime": 6.011,
       "origin": "Floor",
-      "referenceRadius": 530,
-      "scale": 1,
+      "referenceRadius": 750,
+      "scale": 0.992,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Griseo/Visibility20261108/NS_Griseo_PaintBloom.NS_Griseo_PaintBloom"
+        "refPath": "/Game/Assets/FXs/Characters/Griseo/Combat20261219/NS_Griseo_WaterLilyPond.NS_Griseo_WaterLilyPond"
       }
     },
     "asset": "GCN_Hero_Griseo_Field",
@@ -887,13 +1033,13 @@
   "GameplayCue.Hero.Griseo.Guard": {
     "appearance": {
       "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "height": 213,
+      "lifetime": 0.68,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 0.972,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Griseo/Visibility20261108/NS_Griseo_PaintBloom.NS_Griseo_PaintBloom"
+        "refPath": "/Game/Assets/FXs/Characters/Griseo/Combat20261219/NS_Griseo_PearlFracture.NS_Griseo_PearlFracture"
       }
     },
     "asset": "GCN_Hero_Griseo_Guard",
@@ -902,13 +1048,13 @@
   "GameplayCue.Hero.Griseo.Knight": {
     "appearance": {
       "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "height": 45,
+      "lifetime": 1.11,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 1.036,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Griseo/Enhancement20261108/NS_Griseo_StarSword.NS_Griseo_StarSword"
+        "refPath": "/Game/Assets/FXs/Characters/Griseo/Combat20261219/NS_Griseo_CobaltFamiliar.NS_Griseo_CobaltFamiliar"
       }
     },
     "asset": "GCN_Hero_Griseo_Knight",
@@ -917,13 +1063,30 @@
   "GameplayCue.Hero.Griseo.Projectile": {
     "appearance": {
       "bFollow": true,
+      "bSpinInPlane": false,
+      "contactHold": 0.215,
+      "contactSystem": {
+        "refPath": "/Game/Assets/FXs/Characters/Griseo/Combat20261219/NS_Griseo_WetBloom.NS_Griseo_WetBloom"
+      },
+      "flightMesh": {
+        "refPath": "/Game/Assets/FXs/Shared/Flight/SM_Flight_Polaris.SM_Flight_Polaris"
+      },
       "height": 0,
-      "lifetime": 2.8,
-      "origin": "Attachment",
+      "inlay": {
+        "a": 7.9,
+        "b": 2.0477,
+        "g": 1.0822,
+        "r": 0.2916
+      },
+      "lifetime": 0.573,
+      "origin": "Flight",
       "referenceRadius": 0,
-      "scale": 0.9,
+      "scale": 1.25,
+      "shotPath": "Paint",
+      "spanLimit": 1150,
+      "spinDegreesPerSecond": -74,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Griseo/Enhancement20261108/NS_Griseo_MeteorTrail.NS_Griseo_MeteorTrail"
+        "refPath": "/Game/Assets/FXs/Characters/Griseo/Combat20261219/NS_Griseo_PrismComet.NS_Griseo_PrismComet"
       }
     },
     "asset": "GCN_Hero_Griseo_Projectile",
@@ -931,14 +1094,14 @@
   },
   "GameplayCue.Hero.Griseo.Ultimate": {
     "appearance": {
-      "bFollow": true,
-      "height": 8,
-      "lifetime": 1.7,
+      "bFollow": false,
+      "height": 216,
+      "lifetime": 1.703,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 1.094,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Griseo/Visibility20261108/NS_Griseo_UltimateBloom.NS_Griseo_UltimateBloom"
+        "refPath": "/Game/Assets/FXs/Characters/Griseo/Combat20261219/NS_Griseo_DreamPalette.NS_Griseo_DreamPalette"
       }
     },
     "asset": "GCN_Hero_Griseo_Ultimate",
@@ -946,14 +1109,17 @@
   },
   "GameplayCue.Hero.GriseoAdult.Aura": {
     "appearance": {
-      "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "bFollow": true,
+      "height": 35,
+      "lifetime": 245.0,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 0.923,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/GriseoAdult/FiveHeroRework20261108/NS_GriseoAdult_StarBlessing.NS_GriseoAdult_StarBlessing"
+        "refPath": "/Game/Assets/FXs/Characters/GriseoAdult/Combat20261219/NS_GriseoAdult_NorthStar.NS_GriseoAdult_NorthStar"
+      },
+      "whileActive": {
+        "tagName": "State.Summon.Upgraded"
       }
     },
     "asset": "GCN_Hero_GriseoAdult_Aura",
@@ -962,28 +1128,49 @@
   "GameplayCue.Hero.GriseoAdult.Basic": {
     "appearance": {
       "bFollow": true,
-      "height": 130,
-      "lifetime": 1.7,
-      "origin": "Caster",
+      "height": 0,
+      "lifetime": 0.591,
+      "origin": "Weapon",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 1.025,
+      "sockets": [
+        "Weapon_SFX_Bone_01"
+      ],
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Griseo/Enhancement20261108/NS_Griseo_StarSword.NS_Griseo_StarSword"
+        "refPath": "/Game/Assets/FXs/Characters/GriseoAdult/Combat20261219/NS_GriseoAdult_SiderealBlade.NS_GriseoAdult_SiderealBlade"
       }
     },
     "asset": "GCN_Hero_GriseoAdult_Basic",
     "loop": false
   },
+  "GameplayCue.Hero.GriseoAdult.Comet": {
+    "appearance": {
+      "bFollow": true,
+      "height": 0,
+      "lifetime": 0.439,
+      "origin": "Weapon",
+      "referenceRadius": 0,
+      "scale": 0.961,
+      "sockets": [
+        "Weapon_SFX_Bone_01"
+      ],
+      "system": {
+        "refPath": "/Game/Assets/FXs/Characters/GriseoAdult/Combat20261219/NS_GriseoAdult_Stargazer.NS_GriseoAdult_Stargazer"
+      }
+    },
+    "asset": "GCN_Hero_GriseoAdult_Comet",
+    "loop": false
+  },
   "GameplayCue.Hero.GriseoAdult.Impact": {
     "appearance": {
       "bFollow": false,
-      "height": 6,
-      "lifetime": 1.4,
-      "origin": "Contact",
-      "referenceRadius": 600,
-      "scale": 1,
+      "height": 49,
+      "lifetime": 1.472,
+      "origin": "Floor",
+      "referenceRadius": 1000,
+      "scale": 1.034,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Griseo/Enhancement20261108/NS_Griseo_MeteorImpact.NS_Griseo_MeteorImpact"
+        "refPath": "/Game/Assets/FXs/Characters/GriseoAdult/Combat20261219/NS_GriseoAdult_CometStrike.NS_GriseoAdult_CometStrike"
       }
     },
     "asset": "GCN_Hero_GriseoAdult_Impact",
@@ -992,13 +1179,13 @@
   "GameplayCue.Hero.GriseoAdult.Knight": {
     "appearance": {
       "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "height": 28,
+      "lifetime": 1.029,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 1.056,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Griseo/Enhancement20261108/NS_Griseo_StarBladeHit.NS_Griseo_StarBladeHit"
+        "refPath": "/Game/Assets/FXs/Characters/GriseoAdult/Combat20261219/NS_GriseoAdult_PolarisSentinel.NS_GriseoAdult_PolarisSentinel"
       }
     },
     "asset": "GCN_Hero_GriseoAdult_Knight",
@@ -1006,14 +1193,14 @@
   },
   "GameplayCue.Hero.GriseoAdult.Ultimate": {
     "appearance": {
-      "bFollow": true,
-      "height": 8,
-      "lifetime": 1.7,
+      "bFollow": false,
+      "height": 269,
+      "lifetime": 1.498,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 1.048,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/GriseoAdult/FiveHeroRework20261108/NS_GriseoAdult_StarGather.NS_GriseoAdult_StarGather"
+        "refPath": "/Game/Assets/FXs/Characters/GriseoAdult/Combat20261219/NS_GriseoAdult_StellarForge.NS_GriseoAdult_StellarForge"
       }
     },
     "asset": "GCN_Hero_GriseoAdult_Ultimate",
@@ -1022,13 +1209,13 @@
   "GameplayCue.Hero.Hua.ArmorBreak": {
     "appearance": {
       "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "height": 201,
+      "lifetime": 0.49,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 1.07,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Hua/FiveHeroFXAudio20261109/NS_Hua_armorBreak.NS_Hua_armorBreak"
+        "refPath": "/Game/Assets/FXs/Characters/Hua/Combat20261219/NS_Hua_ShatteredArmour.NS_Hua_ShatteredArmour"
       }
     },
     "asset": "GCN_Hero_Hua_ArmorBreak",
@@ -1037,13 +1224,16 @@
   "GameplayCue.Hero.Hua.Basic": {
     "appearance": {
       "bFollow": true,
-      "height": 130,
-      "lifetime": 1.7,
-      "origin": "Caster",
+      "height": 0,
+      "lifetime": 0.44,
+      "origin": "Weapon",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 0.92,
+      "sockets": [
+        "Bip001-R-Hand"
+      ],
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Hua/Visibility20261108/NS_Hua_Swing0.NS_Hua_Swing0"
+        "refPath": "/Game/Assets/FXs/Characters/Hua/Combat20261219/NS_Hua_InchPunch.NS_Hua_InchPunch"
       }
     },
     "asset": "GCN_Hero_Hua_Basic",
@@ -1052,13 +1242,13 @@
   "GameplayCue.Hero.Hua.Impact": {
     "appearance": {
       "bFollow": false,
-      "height": 5,
-      "lifetime": 1.4,
-      "origin": "Contact",
-      "referenceRadius": 650,
-      "scale": 1,
+      "height": 51,
+      "lifetime": 1.33,
+      "origin": "Floor",
+      "referenceRadius": 500,
+      "scale": 0.95,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Hua/Visibility20261108/NS_Hua_Landing.NS_Hua_Landing"
+        "refPath": "/Game/Assets/FXs/Characters/Hua/Combat20261219/NS_Hua_PhoenixLanding.NS_Hua_PhoenixLanding"
       }
     },
     "asset": "GCN_Hero_Hua_Impact",
@@ -1067,13 +1257,13 @@
   "GameplayCue.Hero.Hua.Revive": {
     "appearance": {
       "bFollow": true,
-      "height": 8,
-      "lifetime": 1.7,
+      "height": 236,
+      "lifetime": 1.56,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 1.09,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Hua/Visibility20261108/NS_Hua_Revive.NS_Hua_Revive"
+        "refPath": "/Game/Assets/FXs/Characters/Hua/Combat20261219/NS_Hua_PhoenixRebirth.NS_Hua_PhoenixRebirth"
       }
     },
     "asset": "GCN_Hero_Hua_Revive",
@@ -1081,14 +1271,14 @@
   },
   "GameplayCue.Hero.Hua.Ultimate": {
     "appearance": {
-      "bFollow": true,
-      "height": 8,
-      "lifetime": 1.7,
+      "bFollow": false,
+      "height": 201,
+      "lifetime": 1.42,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 1.06,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Hua/Visibility20261108/NS_Hua_Takeoff.NS_Hua_Takeoff"
+        "refPath": "/Game/Assets/FXs/Characters/Hua/Combat20261219/NS_Hua_FeatherAscent.NS_Hua_FeatherAscent"
       }
     },
     "asset": "GCN_Hero_Hua_Ultimate",
@@ -1097,13 +1287,28 @@
   "GameplayCue.Hero.Human.Arrow": {
     "appearance": {
       "bFollow": true,
+      "bSpinInPlane": false,
+      "bankLimitDegrees": 14,
+      "flightMesh": {
+        "refPath": "/Game/Assets/FXs/Shared/Flight/SM_Flight_Aster.SM_Flight_Aster"
+      },
       "height": 0,
-      "lifetime": 2.8,
-      "origin": "Attachment",
+      "inlay": {
+        "a": 9.3,
+        "b": 3.411,
+        "g": 1.692,
+        "r": 0.792
+      },
+      "lifetime": 3.23,
+      "origin": "Flight",
       "referenceRadius": 0,
-      "scale": 0.9,
+      "scale": 1.11,
+      "sockets": [
+        "Bip001-L-Hand"
+      ],
+      "spinDegreesPerSecond": 52,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Elysia/NiagaraRevision20261107/NS_C2_Launch.NS_C2_Launch"
+        "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/NS_Human_AstralShaft.NS_Human_AstralShaft"
       }
     },
     "asset": "GCN_Hero_Human_Arrow",
@@ -1112,13 +1317,16 @@
   "GameplayCue.Hero.Human.Basic": {
     "appearance": {
       "bFollow": true,
-      "height": 130,
-      "lifetime": 1.7,
-      "origin": "Caster",
+      "height": 0,
+      "lifetime": 0.61,
+      "origin": "Weapon",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 0.97,
+      "sockets": [
+        "Bip001-L-Hand"
+      ],
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Elysia/NiagaraRevision20261107/NS_C2_BowCharge.NS_C2_BowCharge"
+        "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/NS_Human_StarTension.NS_Human_StarTension"
       }
     },
     "asset": "GCN_Hero_Human_Basic",
@@ -1127,13 +1335,28 @@
   "GameplayCue.Hero.Human.Bow": {
     "appearance": {
       "bFollow": true,
+      "bSpinInPlane": false,
+      "bankLimitDegrees": 19,
+      "flightMesh": {
+        "refPath": "/Game/Assets/FXs/Shared/Flight/SM_Flight_Frostpin.SM_Flight_Frostpin"
+      },
       "height": 0,
-      "lifetime": 2.8,
-      "origin": "Attachment",
+      "inlay": {
+        "a": 8.3,
+        "b": 3.08,
+        "g": 1.57,
+        "r": 0.67
+      },
+      "lifetime": 3.4,
+      "origin": "Flight",
       "referenceRadius": 0,
-      "scale": 0.9,
+      "scale": 1.02,
+      "sockets": [
+        "Bip001-L-Hand"
+      ],
+      "spinDegreesPerSecond": -118,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Elysia/NiagaraRevision20261107/NS_C2_Flight.NS_C2_Flight"
+        "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/NS_Human_CrystalFletching.NS_Human_CrystalFletching"
       }
     },
     "asset": "GCN_Hero_Human_Bow",
@@ -1142,13 +1365,13 @@
   "GameplayCue.Hero.Human.Finisher": {
     "appearance": {
       "bFollow": true,
-      "height": 8,
-      "lifetime": 1.7,
+      "height": 210,
+      "lifetime": 1.31,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 1.07,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Elysia/NiagaraRevision20261107/NS_C2_FinisherStart.NS_C2_FinisherStart"
+        "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/NS_Human_StellarTide.NS_Human_StellarTide"
       }
     },
     "asset": "GCN_Hero_Human_Finisher",
@@ -1157,13 +1380,13 @@
   "GameplayCue.Hero.Human.Manta": {
     "appearance": {
       "bFollow": false,
-      "height": 110,
-      "lifetime": 1.4,
+      "height": 331,
+      "lifetime": 1.52,
       "origin": "Contact",
       "referenceRadius": 0,
-      "scale": 1,
+      "scale": 1.03,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Elysia/NiagaraRevision20261107/NS_C2_FinisherBurst.NS_C2_FinisherBurst"
+        "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/NS_Human_AuroraRay.NS_Human_AuroraRay"
       }
     },
     "asset": "GCN_Hero_Human_Manta",
@@ -1172,13 +1395,13 @@
   "GameplayCue.Hero.Human.Origin": {
     "appearance": {
       "bFollow": true,
-      "height": 8,
-      "lifetime": 1.7,
+      "height": 178,
+      "lifetime": 1.34,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 1.06,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Elysia/NiagaraRevision20261107/NS_C2_EntryBurst.NS_C2_EntryBurst"
+        "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/NS_Human_FirstLight.NS_Human_FirstLight"
       }
     },
     "asset": "GCN_Hero_Human_Origin",
@@ -1187,13 +1410,13 @@
   "GameplayCue.Hero.Human.Scepter": {
     "appearance": {
       "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "height": 159,
+      "lifetime": 0.84,
       "origin": "Body",
-      "referenceRadius": 0,
-      "scale": 0.76,
+      "referenceRadius": 500,
+      "scale": 0.97,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Elysia/Visibility20261108/NS_Human_scepterImpactSystem0.NS_Human_scepterImpactSystem0"
+        "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/NS_Human_ScepterCrown.NS_Human_ScepterCrown"
       }
     },
     "asset": "GCN_Hero_Human_Scepter",
@@ -1202,13 +1425,13 @@
   "GameplayCue.Hero.Human.StarSea": {
     "appearance": {
       "bFollow": false,
-      "height": 5,
-      "lifetime": 12,
-      "origin": "Contact",
-      "referenceRadius": 0,
-      "scale": 1,
+      "height": 13,
+      "lifetime": 12.1,
+      "origin": "Board",
+      "referenceRadius": 1750,
+      "scale": 1.09,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Elysia/NiagaraRevision20261107/NS_C2_StarSea_StarTrack.NS_C2_StarSea_StarTrack"
+        "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/NS_Human_SeaOfStars.NS_Human_SeaOfStars"
       }
     },
     "asset": "GCN_Hero_Human_StarSea",
@@ -1216,14 +1439,14 @@
   },
   "GameplayCue.Hero.Human.Ultimate": {
     "appearance": {
-      "bFollow": true,
-      "height": 8,
-      "lifetime": 1.7,
+      "bFollow": false,
+      "height": 257,
+      "lifetime": 1.62,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 1.04,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Elysia/NiagaraRevision20261107/NS_C2_EntryStart.NS_C2_EntryStart"
+        "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/NS_Human_AstralGate.NS_Human_AstralGate"
       }
     },
     "asset": "GCN_Hero_Human_Ultimate",
@@ -1232,13 +1455,13 @@
   "GameplayCue.Hero.Human.Wave": {
     "appearance": {
       "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "height": 197,
+      "lifetime": 0.67,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 1.03,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Elysia/NiagaraRevision20261107/NS_C2_OriginWave.NS_C2_OriginWave"
+        "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/NS_Human_CelestialRings.NS_Human_CelestialRings"
       }
     },
     "asset": "GCN_Hero_Human_Wave",
@@ -1247,13 +1470,16 @@
   "GameplayCue.Hero.Knight.Basic": {
     "appearance": {
       "bFollow": true,
-      "height": 130,
-      "lifetime": 1.7,
-      "origin": "Caster",
+      "height": 0,
+      "lifetime": 0.468,
+      "origin": "Weapon",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 0.974,
+      "sockets": [
+        "Bip002-R-Hand"
+      ],
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Griseo/Enhancement20261108/NS_Griseo_StarSword.NS_Griseo_StarSword"
+        "refPath": "/Game/Assets/FXs/Characters/Griseo/Combat20261219/NS_Knight_CobaltEdge.NS_Knight_CobaltEdge"
       }
     },
     "asset": "GCN_Hero_Knight_Basic",
@@ -1262,13 +1488,13 @@
   "GameplayCue.Hero.Knight.Taunt": {
     "appearance": {
       "bFollow": false,
-      "height": 8,
-      "lifetime": 1.4,
+      "height": 43,
+      "lifetime": 1.127,
       "origin": "Floor",
-      "referenceRadius": 520,
-      "scale": 1,
+      "referenceRadius": 650,
+      "scale": 1.029,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Griseo/Enhancement20261108/NS_Griseo_StarBladeHit.NS_Griseo_StarBladeHit"
+        "refPath": "/Game/Assets/FXs/Characters/Griseo/Combat20261219/NS_Knight_PledgeOfGuardianship.NS_Knight_PledgeOfGuardianship"
       }
     },
     "asset": "GCN_Hero_Knight_Taunt",
@@ -1277,13 +1503,16 @@
   "GameplayCue.Hero.Mobius.Basic": {
     "appearance": {
       "bFollow": true,
-      "height": 130,
-      "lifetime": 1.7,
-      "origin": "Caster",
+      "height": 0,
+      "lifetime": 0.62,
+      "origin": "Weapon",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 0.93,
+      "sockets": [
+        "Bip001-R-Hand"
+      ],
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Mobius/NS_Slash.NS_Slash"
+        "refPath": "/Game/Assets/FXs/Characters/Mobius/Combat20261219/NS_Mobius_SerpentFang.NS_Mobius_SerpentFang"
       }
     },
     "asset": "GCN_Hero_Mobius_Basic",
@@ -1291,14 +1520,14 @@
   },
   "GameplayCue.Hero.Mobius.Discharge": {
     "appearance": {
-      "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
-      "origin": "Body",
+      "bFollow": true,
+      "height": 169,
+      "lifetime": 0.41,
+      "origin": "Beam",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 1.0,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Mobius/NS_Electric.NS_Electric"
+        "refPath": "/Game/Assets/FXs/Characters/Mobius/Combat20261219/NS_Mobius_ChainCurrent.NS_Mobius_ChainCurrent"
       }
     },
     "asset": "GCN_Hero_Mobius_Discharge",
@@ -1306,14 +1535,14 @@
   },
   "GameplayCue.Hero.Mobius.Link": {
     "appearance": {
-      "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
-      "origin": "Body",
+      "bFollow": true,
+      "height": 157,
+      "lifetime": 0.87,
+      "origin": "Beam",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 1.0,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Mobius/NS_Link.NS_Link"
+        "refPath": "/Game/Assets/FXs/Characters/Mobius/Combat20261219/NS_Mobius_BioArc.NS_Mobius_BioArc"
       }
     },
     "asset": "GCN_Hero_Mobius_Link",
@@ -1322,13 +1551,28 @@
   "GameplayCue.Hero.Mobius.Projectile": {
     "appearance": {
       "bFollow": true,
+      "bSpinInPlane": false,
+      "bankLimitDegrees": 22,
+      "flightMesh": {
+        "refPath": "/Game/Assets/FXs/Shared/Flight/SM_Flight_Adder.SM_Flight_Adder"
+      },
       "height": 0,
-      "lifetime": 2.8,
-      "origin": "Attachment",
+      "inlay": {
+        "a": 5.1,
+        "b": 0.1584,
+        "g": 0.5709,
+        "r": 0.0627
+      },
+      "lifetime": 0.62,
+      "origin": "Flight",
       "referenceRadius": 0,
-      "scale": 0.9,
+      "scale": 1.15,
+      "sockets": [
+        "Bip001-R-Hand"
+      ],
+      "spinDegreesPerSecond": -85,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Mobius/NS_Impact.NS_Impact"
+        "refPath": "/Game/Assets/FXs/Characters/Mobius/Combat20261219/NS_Mobius_VenomBolt.NS_Mobius_VenomBolt"
       }
     },
     "asset": "GCN_Hero_Mobius_Projectile",
@@ -1337,13 +1581,13 @@
   "GameplayCue.Hero.Mobius.Storm": {
     "appearance": {
       "bFollow": false,
-      "height": 6,
-      "lifetime": 1.4,
-      "origin": "Contact",
-      "referenceRadius": 720,
-      "scale": 0.8,
+      "height": 333,
+      "lifetime": 1.18,
+      "origin": "Floor",
+      "referenceRadius": 1000,
+      "scale": 0.97,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Mobius/Polish20261030/NS_RandomThunderstorm.NS_RandomThunderstorm"
+        "refPath": "/Game/Assets/FXs/Characters/Mobius/Combat20261219/NS_Mobius_ThunderGarden.NS_Mobius_ThunderGarden"
       }
     },
     "asset": "GCN_Hero_Mobius_Storm",
@@ -1351,14 +1595,14 @@
   },
   "GameplayCue.Hero.Mobius.Ultimate": {
     "appearance": {
-      "bFollow": true,
-      "height": 8,
-      "lifetime": 1.7,
+      "bFollow": false,
+      "height": 190,
+      "lifetime": 3.124,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 1.06,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Mobius/FiveHeroRework20261108/NS_Mobius_Gather_Pack.NS_Mobius_Gather_Pack"
+        "refPath": "/Game/Assets/FXs/Characters/Mobius/Combat20261219/NS_Mobius_Genesis.NS_Mobius_Genesis"
       }
     },
     "asset": "GCN_Hero_Mobius_Ultimate",
@@ -1367,58 +1611,127 @@
   "GameplayCue.Hero.Pardo.Basic": {
     "appearance": {
       "bFollow": true,
-      "height": 130,
-      "lifetime": 1.7,
-      "origin": "Caster",
+      "height": 0,
+      "lifetime": 0.431,
+      "origin": "Weapon",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 0.99,
+      "sockets": [
+        "Bip001-R-Hand"
+      ],
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Pardofelis/Visibility20261108/NS_Pardo_BasicStroke.NS_Pardo_BasicStroke"
+        "refPath": "/Game/Assets/FXs/Characters/Pardofelis/Combat20261219/NS_Pardo_RevolvingBlade.NS_Pardo_RevolvingBlade"
       }
     },
     "asset": "GCN_Hero_Pardo_Basic",
     "loop": false
   },
+  "GameplayCue.Hero.Pardo.Blade": {
+    "appearance": {
+      "bFollow": true,
+      "height": 0,
+      "lifetime": 0.356,
+      "origin": "Weapon",
+      "referenceRadius": 0,
+      "scale": 0.89,
+      "sockets": [
+        "Bone_P1_S_01",
+        "Bone_P1_S_02"
+      ],
+      "system": {
+        "refPath": "/Game/Assets/FXs/Characters/Pardofelis/Combat20261219/NS_Pardo_TwinGleam.NS_Pardo_TwinGleam"
+      }
+    },
+    "asset": "GCN_Hero_Pardo_Blade",
+    "loop": false
+  },
   "GameplayCue.Hero.Pardo.Coin": {
     "appearance": {
       "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "height": 391,
+      "lifetime": 0.99,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 1.06,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Pardofelis/Visibility20261108/NS_Pardo_VisibleHit.NS_Pardo_VisibleHit"
+        "refPath": "/Game/Assets/FXs/Characters/Pardofelis/Combat20261219/NS_Pardo_LuckyPayday.NS_Pardo_LuckyPayday"
       }
     },
     "asset": "GCN_Hero_Pardo_Coin",
     "loop": false
   },
+  "GameplayCue.Hero.Pardo.Glint": {
+    "appearance": {
+      "bFollow": true,
+      "height": 0,
+      "lifetime": 0.279,
+      "origin": "Weapon",
+      "referenceRadius": 0,
+      "scale": 0.916,
+      "sockets": [
+        "Bip001-R-Hand"
+      ],
+      "system": {
+        "refPath": "/Game/Assets/FXs/Characters/Pardofelis/Combat20261219/NS_Pardo_Clasp.NS_Pardo_Clasp"
+      }
+    },
+    "asset": "GCN_Hero_Pardo_Glint",
+    "loop": false
+  },
   "GameplayCue.Hero.Pardo.Impact": {
     "appearance": {
       "bFollow": false,
-      "height": 10,
-      "lifetime": 2,
+      "height": 29,
+      "lifetime": 0.56,
       "origin": "Floor",
-      "referenceRadius": 310,
-      "scale": 1,
+      "referenceRadius": 300,
+      "scale": 0.96,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_CombatArea.NS_CombatArea"
+        "refPath": "/Game/Assets/FXs/Characters/Pardofelis/Combat20261219/NS_Pardo_PawMarker.NS_Pardo_PawMarker"
       }
     },
     "asset": "GCN_Hero_Pardo_Impact",
     "loop": true
   },
+  "GameplayCue.Hero.Pardo.Landing": {
+    "appearance": {
+      "bFollow": false,
+      "height": 42,
+      "lifetime": 0.92,
+      "origin": "Floor",
+      "referenceRadius": 300,
+      "scale": 1.04,
+      "system": {
+        "refPath": "/Game/Assets/FXs/Characters/Pardofelis/Combat20261219/NS_Pardo_StarCoinJackpot.NS_Pardo_StarCoinJackpot"
+      }
+    },
+    "asset": "GCN_Hero_Pardo_Landing",
+    "loop": false
+  },
   "GameplayCue.Hero.Pardo.Leap": {
     "appearance": {
       "bFollow": true,
+      "bSpinInPlane": true,
+      "flightMesh": {
+        "refPath": "/Game/Assets/FXs/Shared/Flight/SM_Flight_LuckyPaw.SM_Flight_LuckyPaw"
+      },
       "height": 0,
-      "lifetime": 2.8,
-      "origin": "Attachment",
+      "inlay": {
+        "a": 0,
+        "b": 1.2,
+        "g": 1.16,
+        "r": 0.15
+      },
+      "lifetime": 0.611,
+      "origin": "Flight",
       "referenceRadius": 0,
-      "scale": 0.9,
+      "scale": 1.04,
+      "sockets": [
+        "Cat_Point_01"
+      ],
+      "spinDegreesPerSecond": -132,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Pardofelis/Visibility20261108/NS_Pardo_SummonImpact.NS_Pardo_SummonImpact"
+        "refPath": "/Game/Assets/FXs/Characters/Pardofelis/Combat20261219/NS_Pardo_PouncingCan.NS_Pardo_PouncingCan"
       }
     },
     "asset": "GCN_Hero_Pardo_Leap",
@@ -1427,13 +1740,27 @@
   "GameplayCue.Hero.Pardo.Throw": {
     "appearance": {
       "bFollow": true,
+      "bSpinInPlane": true,
+      "flightMesh": {
+        "refPath": "/Game/Assets/FXs/Shared/Flight/SM_Flight_Sunwheel.SM_Flight_Sunwheel"
+      },
       "height": 0,
-      "lifetime": 2.8,
-      "origin": "Attachment",
+      "inlay": {
+        "a": 0,
+        "b": 0.031,
+        "g": 0.36,
+        "r": 1.71
+      },
+      "lifetime": 0.56,
+      "origin": "Flight",
       "referenceRadius": 0,
-      "scale": 0.9,
+      "scale": 0.97,
+      "sockets": [
+        "Bone_P1_S_01"
+      ],
+      "spinDegreesPerSecond": 805,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Pardofelis/Landing20261210/NS_PardoLandingImpact.NS_PardoLandingImpact"
+        "refPath": "/Game/Assets/FXs/Characters/Pardofelis/Combat20261219/NS_Pardo_GoldChakram.NS_Pardo_GoldChakram"
       }
     },
     "asset": "GCN_Hero_Pardo_Throw",
@@ -1441,14 +1768,14 @@
   },
   "GameplayCue.Hero.Pardo.Ultimate": {
     "appearance": {
-      "bFollow": true,
-      "height": 8,
-      "lifetime": 1.7,
+      "bFollow": false,
+      "height": 17,
+      "lifetime": 1.406,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 1.02,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Pardofelis/Visibility20261108/NS_Pardo_UltimateBloom.NS_Pardo_UltimateBloom"
+        "refPath": "/Game/Assets/FXs/Characters/Pardofelis/Combat20261219/NS_Pardo_NineLives.NS_Pardo_NineLives"
       }
     },
     "asset": "GCN_Hero_Pardo_Ultimate",
@@ -1457,13 +1784,16 @@
   "GameplayCue.Hero.Sakura.Basic": {
     "appearance": {
       "bFollow": true,
-      "height": 130,
-      "lifetime": 1.7,
-      "origin": "Caster",
+      "height": 0,
+      "lifetime": 0.55,
+      "origin": "Weapon",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 0.927,
+      "sockets": [
+        "Weapon01"
+      ],
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Sakura/Enhancement20261108/NS_Sakura_BladeParticles.NS_Sakura_BladeParticles"
+        "refPath": "/Game/Assets/FXs/Characters/Sakura/Combat20261219/NS_Sakura_InlaidEdge.NS_Sakura_InlaidEdge"
       }
     },
     "asset": "GCN_Hero_Sakura_Basic",
@@ -1472,13 +1802,13 @@
   "GameplayCue.Hero.Sakura.Evade": {
     "appearance": {
       "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "height": 181,
+      "lifetime": 0.663,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 1.03,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Sakura/NS_Sakura_Evade.NS_Sakura_Evade"
+        "refPath": "/Game/Assets/FXs/Characters/Sakura/Combat20261219/NS_Sakura_PhantomStep.NS_Sakura_PhantomStep"
       }
     },
     "asset": "GCN_Hero_Sakura_Evade",
@@ -1487,13 +1817,13 @@
   "GameplayCue.Hero.Sakura.Execution": {
     "appearance": {
       "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "height": 234,
+      "lifetime": 0.968,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 1.078,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Sakura/CombatPresentation20261030/NS_Sakura_Execute_Jade.NS_Sakura_Execute_Jade"
+        "refPath": "/Game/Assets/FXs/Characters/Sakura/Combat20261219/NS_Sakura_BlossomFinale.NS_Sakura_BlossomFinale"
       }
     },
     "asset": "GCN_Hero_Sakura_Execution",
@@ -1501,14 +1831,14 @@
   },
   "GameplayCue.Hero.Sakura.Mark": {
     "appearance": {
-      "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "bFollow": true,
+      "height": 277,
+      "lifetime": 0.406,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 0.941,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Sakura/NS_Sakura_Freeze.NS_Sakura_Freeze"
+        "refPath": "/Game/Assets/FXs/Characters/Sakura/Combat20261219/NS_Sakura_Frostbrand.NS_Sakura_Frostbrand"
       }
     },
     "asset": "GCN_Hero_Sakura_Mark",
@@ -1517,13 +1847,13 @@
   "GameplayCue.Hero.Sakura.Slash": {
     "appearance": {
       "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "height": 202,
+      "lifetime": 0.607,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 0.983,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Sakura/NS_Sakura_Slash.NS_Sakura_Slash"
+        "refPath": "/Game/Assets/FXs/Characters/Sakura/Combat20261219/NS_Sakura_Iai.NS_Sakura_Iai"
       }
     },
     "asset": "GCN_Hero_Sakura_Slash",
@@ -1531,14 +1861,14 @@
   },
   "GameplayCue.Hero.Sakura.Ultimate": {
     "appearance": {
-      "bFollow": true,
-      "height": 8,
-      "lifetime": 1.7,
+      "bFollow": false,
+      "height": 49,
+      "lifetime": 1.247,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 1.062,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Sakura/Enhancement20261108/NS_Sakura_UltimateBloom.NS_Sakura_UltimateBloom"
+        "refPath": "/Game/Assets/FXs/Characters/Sakura/Combat20261219/NS_Sakura_SnowInSpring.NS_Sakura_SnowInSpring"
       }
     },
     "asset": "GCN_Hero_Sakura_Ultimate",
@@ -1547,13 +1877,18 @@
   "GameplayCue.Hero.VillV.Basic": {
     "appearance": {
       "bFollow": true,
-      "height": 130,
-      "lifetime": 1.7,
-      "origin": "Caster",
+      "height": 0,
+      "lifetime": 0.389,
+      "origin": "Weapon",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 0.93,
+      "sockets": [
+        "FirePoint1",
+        "FirePoint2",
+        "FirePoint3"
+      ],
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/VillV/Artillery20261118/NS_VillV_Gatling_Muzzle.NS_VillV_Gatling_Muzzle"
+        "refPath": "/Game/Assets/FXs/Characters/VillV/Combat20261219/NS_VillV_Gatling_Muzzle.NS_VillV_Gatling_Muzzle"
       }
     },
     "asset": "GCN_Hero_VillV_Basic",
@@ -1562,13 +1897,13 @@
   "GameplayCue.Hero.VillV.Board": {
     "appearance": {
       "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "height": 68,
+      "lifetime": 0.76,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 0.99,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/VillV/Artillery20261118/NS_VillV_DeviceDeploy.NS_VillV_DeviceDeploy"
+        "refPath": "/Game/Assets/FXs/Characters/VillV/Combat20261219/NS_VillV_LockingRing.NS_VillV_LockingRing"
       }
     },
     "asset": "GCN_Hero_VillV_Board",
@@ -1577,13 +1912,29 @@
   "GameplayCue.Hero.VillV.Burst": {
     "appearance": {
       "bFollow": true,
+      "bSpinInPlane": false,
+      "flightMesh": {
+        "refPath": "/Game/Assets/FXs/Shared/Flight/SM_Flight_Ratchet.SM_Flight_Ratchet"
+      },
       "height": 0,
-      "lifetime": 2.8,
-      "origin": "Attachment",
+      "inlay": {
+        "a": 8.95,
+        "b": 0.31,
+        "g": 1.45,
+        "r": 3.59
+      },
+      "lifetime": 0.28,
+      "origin": "Flight",
       "referenceRadius": 0,
-      "scale": 0.9,
+      "scale": 0.91,
+      "sockets": [
+        "FirePoint1",
+        "FirePoint2",
+        "FirePoint3"
+      ],
+      "spinDegreesPerSecond": 884,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/VillV/Artillery20261118/NS_VillV_Gatling_Tracer.NS_VillV_Gatling_Tracer"
+        "refPath": "/Game/Assets/FXs/Characters/VillV/Combat20261219/NS_VillV_Gatling_Shell.NS_VillV_Gatling_Shell"
       }
     },
     "asset": "GCN_Hero_VillV_Burst",
@@ -1592,43 +1943,93 @@
   "GameplayCue.Hero.VillV.Cannon": {
     "appearance": {
       "bFollow": true,
+      "bSpinInPlane": false,
+      "flightMesh": {
+        "refPath": "/Game/Assets/FXs/Shared/Flight/SM_Flight_Foundry.SM_Flight_Foundry"
+      },
       "height": 0,
-      "lifetime": 2.8,
-      "origin": "Attachment",
+      "inlay": {
+        "a": 5.4,
+        "b": 0.0588,
+        "g": 0.5439,
+        "r": 1.7885
+      },
+      "lifetime": 0.42,
+      "origin": "Flight",
       "referenceRadius": 0,
-      "scale": 0.9,
+      "scale": 1.07,
+      "sockets": [
+        "CannonFire"
+      ],
+      "spinDegreesPerSecond": -296,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/VillV/Artillery20261118/NS_VillV_Cannon_Tracer.NS_VillV_Cannon_Tracer"
+        "refPath": "/Game/Assets/FXs/Characters/VillV/Combat20261219/NS_VillV_Cannon_Shell.NS_VillV_Cannon_Shell"
       }
     },
     "asset": "GCN_Hero_VillV_Cannon",
     "loop": false
   },
-  "GameplayCue.Hero.VillV.Leap": {
+  "GameplayCue.Hero.VillV.Detonation": {
     "appearance": {
       "bFollow": false,
-      "height": 90,
-      "lifetime": 1.4,
-      "origin": "Body",
-      "referenceRadius": 0,
-      "scale": 1,
+      "height": 144,
+      "lifetime": 0.81,
+      "origin": "Floor",
+      "referenceRadius": 500,
+      "scale": 1.02,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/VillV/Artillery20261118/NS_VillV_Transfer.NS_VillV_Transfer"
+        "refPath": "/Game/Assets/FXs/Characters/VillV/Combat20261219/NS_VillV_Cannon_Detonation.NS_VillV_Cannon_Detonation"
+      }
+    },
+    "asset": "GCN_Hero_VillV_Detonation",
+    "loop": false
+  },
+  "GameplayCue.Hero.VillV.Leap": {
+    "appearance": {
+      "bFollow": true,
+      "height": 0,
+      "lifetime": 0.71,
+      "origin": "Weapon",
+      "referenceRadius": 0,
+      "scale": 0.97,
+      "sockets": [
+        "Bip001-Pelvis"
+      ],
+      "system": {
+        "refPath": "/Game/Assets/FXs/Characters/VillV/Combat20261219/NS_VillV_Boost.NS_VillV_Boost"
       }
     },
     "asset": "GCN_Hero_VillV_Leap",
     "loop": false
   },
+  "GameplayCue.Hero.VillV.MainMuzzle": {
+    "appearance": {
+      "bFollow": true,
+      "height": 0,
+      "lifetime": 0.57,
+      "origin": "Weapon",
+      "referenceRadius": 0,
+      "scale": 1.11,
+      "sockets": [
+        "CannonFire"
+      ],
+      "system": {
+        "refPath": "/Game/Assets/FXs/Characters/VillV/Combat20261219/NS_VillV_Cannon_Muzzle.NS_VillV_Cannon_Muzzle"
+      }
+    },
+    "asset": "GCN_Hero_VillV_MainMuzzle",
+    "loop": false
+  },
   "GameplayCue.Hero.VillV.Mounted": {
     "appearance": {
-      "bFollow": false,
-      "height": 125,
-      "lifetime": 1.4,
+      "bFollow": true,
+      "height": 103,
+      "lifetime": 0.57,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.76,
+      "scale": 0.94,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/VillV/Artillery20261118/NS_VillV_Dock.NS_VillV_Dock"
+        "refPath": "/Game/Assets/FXs/Characters/VillV/Combat20261219/NS_VillV_WheelLock.NS_VillV_WheelLock"
       }
     },
     "asset": "GCN_Hero_VillV_Mounted",
@@ -1636,14 +2037,14 @@
   },
   "GameplayCue.Hero.VillV.Ultimate": {
     "appearance": {
-      "bFollow": true,
-      "height": 8,
-      "lifetime": 1.7,
+      "bFollow": false,
+      "height": 187,
+      "lifetime": 1.29,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 0.82,
+      "scale": 1.08,
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/VillV/Artillery20261118/NS_VillV_UltimateIgnition.NS_VillV_UltimateIgnition"
+        "refPath": "/Game/Assets/FXs/Characters/VillV/Combat20261219/NS_VillV_Overdrive.NS_VillV_Overdrive"
       }
     },
     "asset": "GCN_Hero_VillV_Ultimate",
@@ -1652,13 +2053,13 @@
   "GameplayCue.Monster.Chest.Shield": {
     "appearance": {
       "bFollow": true,
-      "height": 100,
-      "lifetime": 3,
+      "height": 183,
+      "lifetime": 1.303,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 1,
+      "scale": 1.042,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/MonsterSupport20261210/NS_MonsterShield.NS_MonsterShield"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Monster_VaultLock.NS_Monster_VaultLock"
       }
     },
     "asset": "GCN_Monster_Chest_Shield",
@@ -1667,13 +2068,24 @@
   "GameplayCue.Monster.Eye.Blast": {
     "appearance": {
       "bFollow": true,
+      "bSpinInPlane": false,
+      "flightMesh": {
+        "refPath": "/Game/Assets/FXs/Shared/Flight/SM_Flight_CinderEye.SM_Flight_CinderEye"
+      },
       "height": 0,
-      "lifetime": 1.4,
-      "origin": "Attachment",
+      "inlay": {
+        "a": 9.7,
+        "b": 0.234,
+        "g": 1.1778,
+        "r": 2.769
+      },
+      "lifetime": 2.684,
+      "origin": "Flight",
       "referenceRadius": 0,
-      "scale": 0.85,
+      "scale": 1.073,
+      "spinDegreesPerSecond": 125,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/MonsterProjectiles20261210/NS_EyeChargedBolt.NS_EyeChargedBolt"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Monster_FieryGaze.NS_Monster_FieryGaze"
       }
     },
     "asset": "GCN_Monster_Eye_Blast",
@@ -1682,13 +2094,13 @@
   "GameplayCue.Monster.Flower.Bloom": {
     "appearance": {
       "bFollow": false,
-      "height": 14,
-      "lifetime": 1.4,
+      "height": 49,
+      "lifetime": 0.751,
       "origin": "Contact",
-      "referenceRadius": 340,
-      "scale": 1,
+      "referenceRadius": 500,
+      "scale": 1.019,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/MonsterProjectiles20261210/NS_FlowerSeedImpact.NS_FlowerSeedImpact"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Monster_Oleander.NS_Monster_Oleander"
       }
     },
     "asset": "GCN_Monster_Flower_Bloom",
@@ -1697,13 +2109,13 @@
   "GameplayCue.Monster.Flower.Seed": {
     "appearance": {
       "bFollow": false,
-      "height": 8,
-      "lifetime": 1.4,
+      "height": 34,
+      "lifetime": 2.133,
       "origin": "Floor",
-      "referenceRadius": 340,
-      "scale": 1,
+      "referenceRadius": 500,
+      "scale": 1.0,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/NS_CombatArea.NS_CombatArea"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Monster_FlowerDeadline.NS_Monster_FlowerDeadline"
       }
     },
     "asset": "GCN_Monster_Flower_Seed",
@@ -1711,14 +2123,14 @@
   },
   "GameplayCue.Monster.Spore.Haste": {
     "appearance": {
-      "bFollow": false,
-      "height": 0,
-      "lifetime": 2,
+      "bFollow": true,
+      "height": 35,
+      "lifetime": 0.986,
       "origin": "Caster",
       "referenceRadius": 0,
-      "scale": 1,
+      "scale": 0.986,
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/MonsterSupport20261210/NS_MonsterTeamSpeed.NS_MonsterTeamSpeed"
+        "refPath": "/Game/Assets/FXs/Shared/Combat20261219/NS_Monster_PollenLift.NS_Monster_PollenLift"
       }
     },
     "asset": "GCN_Monster_Spore_Haste",
@@ -1726,14 +2138,24 @@
   },
   "GameplayCue.Reward.Signet.Daybreak": {
     "appearance": {
-      "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
+      "bFollow": true,
+      "enamel": {
+        "r": 0.367,
+        "g": 0.005,
+        "b": 0.084,
+        "a": 0.05
+      },
+      "height": 155,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 0.367,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 0.853,
+      "signetMotion": "Spark",
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalFlash_R2.NS_CrystalFlash_R2"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Daybreak.NS_Signet_Daybreak"
       }
     },
     "asset": "GCN_Reward_Signet_Daybreak",
@@ -1741,14 +2163,27 @@
   },
   "GameplayCue.Reward.Signet.Decimation": {
     "appearance": {
-      "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
+      "bFollow": true,
+      "discharge": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Siphon.NS_Engraving_Siphon"
+      },
+      "enamel": {
+        "r": 0.65,
+        "g": 0.018,
+        "b": 0.005,
+        "a": 0.1
+      },
+      "height": 10,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 0.54,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 0.923,
+      "signetMotion": "Frenzy",
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/MonsterSupport20261210/NS_MonsterHeal.NS_MonsterHeal"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Decimation.NS_Signet_Decimation"
       }
     },
     "asset": "GCN_Reward_Signet_Decimation",
@@ -1756,14 +2191,24 @@
   },
   "GameplayCue.Reward.Signet.Deliverance": {
     "appearance": {
-      "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
+      "bFollow": true,
+      "enamel": {
+        "r": 0.077,
+        "g": 0.258,
+        "b": 0.816,
+        "a": 0.15
+      },
+      "height": 12,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 0.79,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 0.958,
+      "signetMotion": "Spark",
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalFlash_R2.NS_CrystalFlash_R2"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Deliverance.NS_Signet_Deliverance"
       }
     },
     "asset": "GCN_Reward_Signet_Deliverance",
@@ -1771,14 +2216,24 @@
   },
   "GameplayCue.Reward.Signet.Discipline": {
     "appearance": {
-      "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
+      "bFollow": true,
+      "enamel": {
+        "r": 0.4,
+        "g": 0.164,
+        "b": 0.818,
+        "a": 0.2
+      },
+      "height": 19,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 0.67,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 0.9,
+      "signetMotion": "Brand",
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalFlash_R2.NS_CrystalFlash_R2"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Discipline.NS_Signet_Discipline"
       }
     },
     "asset": "GCN_Reward_Signet_Discipline",
@@ -1786,14 +2241,30 @@
   },
   "GameplayCue.Reward.Signet.DuskStreet": {
     "appearance": {
-      "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
+      "bFollow": true,
+      "discharge": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Shell.NS_Engraving_Shell"
+      },
+      "enamel": {
+        "r": 0.163,
+        "g": 0.035,
+        "b": 0.57,
+        "a": 0.25
+      },
+      "height": 199,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 0.663,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 0.973,
+      "signetMotion": "Shield",
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Eden/FiveHeroRework20261108/NS_Eden_NoteReceive.NS_Eden_NoteReceive"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_DuskStreet.NS_Signet_DuskStreet"
+      },
+      "whileActive": {
+        "tagName": "State.Shield.Reward"
       }
     },
     "asset": "GCN_Reward_Signet_DuskStreet",
@@ -1801,14 +2272,24 @@
   },
   "GameplayCue.Reward.Signet.Flawless": {
     "appearance": {
-      "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
+      "bFollow": true,
+      "enamel": {
+        "r": 0.842,
+        "g": 0.141,
+        "b": 0.438,
+        "a": 0.3
+      },
+      "height": 8,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 0.747,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 0.973,
+      "signetMotion": "Spark",
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalFlash_R2.NS_CrystalFlash_R2"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Flawless.NS_Signet_Flawless"
       }
     },
     "asset": "GCN_Reward_Signet_Flawless",
@@ -1816,14 +2297,24 @@
   },
   "GameplayCue.Reward.Signet.Gold": {
     "appearance": {
-      "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
+      "bFollow": true,
+      "enamel": {
+        "r": 0.906,
+        "g": 0.477,
+        "b": 0.069,
+        "a": 0.35
+      },
+      "height": 68,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 0.809,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 0.901,
+      "signetMotion": "Spark",
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/MonsterSupport20261210/NS_MonsterHeal.NS_MonsterHeal"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Gold.NS_Signet_Gold"
       }
     },
     "asset": "GCN_Reward_Signet_Gold",
@@ -1831,14 +2322,30 @@
   },
   "GameplayCue.Reward.Signet.Helix": {
     "appearance": {
-      "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
+      "bFollow": true,
+      "discharge": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Salvo.NS_Engraving_Salvo"
+      },
+      "enamel": {
+        "r": 0.679,
+        "g": 0.192,
+        "b": 0.007,
+        "a": 0.4
+      },
+      "height": 16,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 0.486,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 1.046,
+      "signetMotion": "Cartridge",
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalFlash_R2.NS_CrystalFlash_R2"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Helix.NS_Signet_Helix"
+      },
+      "whileActive": {
+        "tagName": "State.Reward.Charge"
       }
     },
     "asset": "GCN_Reward_Signet_Helix",
@@ -1846,14 +2353,27 @@
   },
   "GameplayCue.Reward.Signet.Infinity": {
     "appearance": {
-      "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
+      "bFollow": true,
+      "enamel": {
+        "r": 0.003,
+        "g": 0.327,
+        "b": 0.183,
+        "a": 0.45
+      },
+      "height": 14,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 1.06,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 0.914,
+      "signetMotion": "Growth",
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/ShieldImpact20261210/NS_PersonalShieldImpact.NS_PersonalShieldImpact"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Infinity.NS_Signet_Infinity"
+      },
+      "whileActive": {
+        "tagName": "State.Reward.InfinityStack"
       }
     },
     "asset": "GCN_Reward_Signet_Infinity",
@@ -1862,13 +2382,23 @@
   "GameplayCue.Reward.Signet.Kindred": {
     "appearance": {
       "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
-      "origin": "Body",
+      "enamel": {
+        "r": 0.028,
+        "g": 0.279,
+        "b": 0.203,
+        "a": 0.5
+      },
+      "height": 15,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 0.671,
+      "origin": "Floor",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 1.09,
+      "signetMotion": "Spark",
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/ShieldImpact20261210/NS_PersonalShieldImpact.NS_PersonalShieldImpact"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Kindred.NS_Signet_Kindred"
       }
     },
     "asset": "GCN_Reward_Signet_Kindred",
@@ -1876,14 +2406,24 @@
   },
   "GameplayCue.Reward.Signet.LastBanquet": {
     "appearance": {
-      "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
+      "bFollow": true,
+      "enamel": {
+        "r": 0.682,
+        "g": 0.075,
+        "b": 0.246,
+        "a": 0.55
+      },
+      "height": 17,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 0.87,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 0.927,
+      "signetMotion": "Spark",
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/MonsterSupport20261210/NS_MonsterHeal.NS_MonsterHeal"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_LastBanquet.NS_Signet_LastBanquet"
       }
     },
     "asset": "GCN_Reward_Signet_LastBanquet",
@@ -1892,13 +2432,23 @@
   "GameplayCue.Reward.Signet.LoveBeginning": {
     "appearance": {
       "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
-      "origin": "Body",
+      "enamel": {
+        "r": 0.906,
+        "g": 0.039,
+        "b": 0.218,
+        "a": 0.6
+      },
+      "height": 12,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 0.888,
+      "origin": "Floor",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 1.061,
+      "signetMotion": "Spark",
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalFlash_R2.NS_CrystalFlash_R2"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_LoveBeginning.NS_Signet_LoveBeginning"
       }
     },
     "asset": "GCN_Reward_Signet_LoveBeginning",
@@ -1906,14 +2456,24 @@
   },
   "GameplayCue.Reward.Signet.OriginFlower": {
     "appearance": {
-      "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
+      "bFollow": true,
+      "enamel": {
+        "r": 0.928,
+        "g": 0.227,
+        "b": 0.554,
+        "a": 0.65
+      },
+      "height": 13,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 0.966,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 1.047,
+      "signetMotion": "Spark",
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalFlash_R2.NS_CrystalFlash_R2"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_OriginFlower.NS_Signet_OriginFlower"
       }
     },
     "asset": "GCN_Reward_Signet_OriginFlower",
@@ -1922,13 +2482,23 @@
   "GameplayCue.Reward.Signet.Reverie": {
     "appearance": {
       "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
-      "origin": "Body",
+      "enamel": {
+        "r": 0.919,
+        "g": 0.308,
+        "b": 0.019,
+        "a": 0.7
+      },
+      "height": 23,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 0.621,
+      "origin": "Floor",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 0.983,
+      "signetMotion": "Spark",
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Eden/FiveHeroRework20261108/NS_Eden_NoteReceive.NS_Eden_NoteReceive"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Reverie.NS_Signet_Reverie"
       }
     },
     "asset": "GCN_Reward_Signet_Reverie",
@@ -1936,14 +2506,27 @@
   },
   "GameplayCue.Reward.Signet.Setsuna": {
     "appearance": {
-      "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
+      "bFollow": true,
+      "enamel": {
+        "r": 0.858,
+        "g": 0.065,
+        "b": 0.273,
+        "a": 0.75
+      },
+      "height": 13,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 0.725,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 1.018,
+      "signetMotion": "Haste",
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalFlash_R2.NS_CrystalFlash_R2"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Setsuna.NS_Signet_Setsuna"
+      },
+      "whileActive": {
+        "tagName": "State.Reward.Evasion"
       }
     },
     "asset": "GCN_Reward_Signet_Setsuna",
@@ -1951,14 +2534,24 @@
   },
   "GameplayCue.Reward.Signet.Stars": {
     "appearance": {
-      "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
+      "bFollow": true,
+      "enamel": {
+        "r": 0.137,
+        "g": 0.222,
+        "b": 0.899,
+        "a": 0.8
+      },
+      "height": 9,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 0.847,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 0.968,
+      "signetMotion": "Spark",
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalFlash_R2.NS_CrystalFlash_R2"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Stars.NS_Signet_Stars"
       }
     },
     "asset": "GCN_Reward_Signet_Stars",
@@ -1966,14 +2559,24 @@
   },
   "GameplayCue.Reward.Signet.Story": {
     "appearance": {
-      "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
+      "bFollow": true,
+      "enamel": {
+        "r": 0.443,
+        "g": 0.174,
+        "b": 0.814,
+        "a": 0.85
+      },
+      "height": 18,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 0.943,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 0.952,
+      "signetMotion": "Spark",
       "system": {
-        "refPath": "/Game/Assets/FXs/Characters/Eden/FiveHeroRework20261108/NS_Eden_NoteReceive.NS_Eden_NoteReceive"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Story.NS_Signet_Story"
       }
     },
     "asset": "GCN_Reward_Signet_Story",
@@ -1981,14 +2584,24 @@
   },
   "GameplayCue.Reward.Signet.Unity": {
     "appearance": {
-      "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
+      "bFollow": true,
+      "enamel": {
+        "r": 0.181,
+        "g": 0.346,
+        "b": 0.694,
+        "a": 0.9
+      },
+      "height": 13,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 0.835,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 0.978,
+      "signetMotion": "Spark",
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/ShieldImpact20261210/NS_PersonalShieldImpact.NS_PersonalShieldImpact"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Unity.NS_Signet_Unity"
       }
     },
     "asset": "GCN_Reward_Signet_Unity",
@@ -1996,14 +2609,24 @@
   },
   "GameplayCue.Reward.Signet.Vicissitude": {
     "appearance": {
-      "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
+      "bFollow": true,
+      "enamel": {
+        "r": 0.913,
+        "g": 0.072,
+        "b": 0.023,
+        "a": 0.95
+      },
+      "height": 16,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 0.781,
       "origin": "Body",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 1.023,
+      "signetMotion": "Spark",
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalFlash_R2.NS_CrystalFlash_R2"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Vicissitude.NS_Signet_Vicissitude"
       }
     },
     "asset": "GCN_Reward_Signet_Vicissitude",
@@ -2012,13 +2635,23 @@
   "GameplayCue.Reward.Signet.Wisdom": {
     "appearance": {
       "bFollow": false,
-      "height": 175,
-      "lifetime": 0.8,
-      "origin": "Body",
+      "enamel": {
+        "r": 0.025,
+        "g": 0.55,
+        "b": 0.298,
+        "a": 1
+      },
+      "height": 14,
+      "impression": {
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Engraving_Gild.NS_Engraving_Gild"
+      },
+      "lifetime": 0.939,
+      "origin": "Floor",
       "referenceRadius": 0,
-      "scale": 0.38,
+      "scale": 1.034,
+      "signetMotion": "Spark",
       "system": {
-        "refPath": "/Game/Assets/FXs/Shared/BoardPolish20261109/NS_CrystalFlash_R2.NS_CrystalFlash_R2"
+        "refPath": "/Game/Assets/FXs/Shared/Signets/NS_Signet_Wisdom.NS_Signet_Wisdom"
       }
     },
     "asset": "GCN_Reward_Signet_Wisdom",

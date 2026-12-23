@@ -168,8 +168,7 @@ void AEGAponiaVerdict::Open(int32 Count, float Seconds, float PenaltyScale, floa
 	Verdict = FinalCue;
 	if (auto* Actor = Source())
 	{
-		for (const FGameplayTag Tag : TArray<FGameplayTag>{EGTags::StateJudgment, EGTags::StateInvulnerable,
-														   EGTags::StateUntargetable, EGTags::Acting})
+		for (const FGameplayTag Tag : TArray<FGameplayTag>{EGTags::StateJudgment, EGTags::Acting})
 		{
 			Locks.Add(FEGCombatEffects::State(*Actor, *Actor, Tag, UGameplayEffect::INFINITE_DURATION));
 		}

@@ -21,9 +21,13 @@ public:
 	const FEGEconomySnapshot& Wallet() const { return State; }
 	const FEGPartySnapshot& Party() const;
 	FEGInventory Snapshot() const;
+	const FEGUnitRecord* MergeTarget(const FEGOrder& Order, int32* Gain = nullptr) const;
+	bool Collect(TEGWriteKey<class UEGBattleSubsystem>, int32 Amount);
 	int32 RefreshCost() const;
 	int32 SaleValue(FGuid Id) const;
 	bool Protected(FGuid Id) const;
+	/** Frozen result for the current stock. A lock preserves the original offers and both streams. */
+	int32 PollutedSlot() const;
 	UEGCardDataAsset* ShopCard(int32 Index) const;
 	AEGChessUnit* Unit(FGuid Id) const;
 	TArray<AEGChessUnit*> BoardUnits() const;
@@ -35,18 +39,21 @@ public:
 
 	// Pure planning functions do not touch the live roster, actors or RNG.
 	static bool PlanOpening(const UEGRunDataAsset& Campaign, int32 Seed, int32 Gold, FEGInventory& Out);
-	static bool PlanStage(const UEGRunDataAsset& Campaign, int32 Number, FEGInventory& Candidate);
+	static bool PlanStage(const UEGRunDataAsset& Campaign, int32 Number, int32 Corruption, FEGInventory& Candidate);
 	static FEGUnitRecord& AddCard(FEGInventory& Inventory, UEGCardDataAsset* Base, int32 Paid);
 	static bool PlanOverflow(const UEGRunDataAsset& Campaign, FEGInventory& Candidate);
 	static bool Credit(FEGInventory& Candidate, int32 Amount);
 	bool Validate(const UEGRunDataAsset& Campaign, const FEGInventory& Candidate) const;
+#if WITH_DEV_AUTOMATION_TESTS
+	bool PlanReviewPIE(FEGInventory& Stock) const;
+#endif
 	bool Install(TEGWriteKey<UEGRunDirectorSubsystem>, const UEGRunDataAsset& Campaign, FGuid RunId,
 				 const FEGInventory& Next);
 	void ReleaseBoard(TEGWriteKey<UEGRunDirectorSubsystem>);
 	virtual void Deinitialize() override;
 
 private:
-	static void Roll(const UEGRunDataAsset& Campaign, FEGInventory& Candidate, bool bFirst);
+	static void Roll(const UEGRunDataAsset& Campaign, FEGInventory& Candidate, int32 Corruption, bool bFirst);
 	static bool CanSell(const UEGRunDataAsset& Campaign, const FEGUnitRecord& Record);
 	EEGOrderResult Plan(const FEGOrder& Order, FEGInventory& Next) const;
 	EEGOrderResult Deploy(FEGInventory& Next, FEGUnitRecord& Record, const FEGOrder& Order) const;

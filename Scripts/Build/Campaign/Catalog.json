@@ -379,7 +379,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Aponia/Animations/Combat/AM_Aponia_Attack1.AM_Aponia_Attack1"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -387,7 +391,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Aponia/Animations/Combat/AM_Aponia_Attack2.AM_Aponia_Attack2"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -395,7 +403,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Aponia/Animations/Combat/AM_Aponia_Attack3.AM_Aponia_Attack3"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -403,7 +415,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Aponia/Animations/Combat/AM_Aponia_Attack4.AM_Aponia_Attack4"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           }
         ],
         "skillMontage": {
@@ -414,7 +430,7 @@
           "refPath": "/Game/Assets/Characters/Aponia/Audio/Entrance20261103/VO_Aponia_SwitchIn_1.VO_Aponia_SwitchIn_1"
         },
         "deathVisualHideDelay": -1,
-        "ultimatePlaybackRate": 1.07,
+        "ultimatePlaybackRate": 1.04,
         "hitMontage": {
           "refPath": "/Game/Blueprints/Characters/AnimationMigration20261025/Montages/AM_Aponia_hit.AM_Aponia_hit"
         },
@@ -449,7 +465,7 @@
         },
         "signetSize": 170,
         "portrait": {
-          "refPath": "/Game/Assets/Cards/Aponia/T_Card_Aponia.T_Card_Aponia"
+          "refPath": "/Game/Assets/Cards/Aponia/T_Portrait_Clean_Aponia.T_Portrait_Clean_Aponia"
         },
         "effects": {
           "PrayerWings": {
@@ -825,6 +841,43 @@
           {
             "pose": "Settlement",
             "tracks": [
+              {
+                "part": "Body",
+                "driver": "Main",
+                "duration": 4.333333492279053,
+                "materials": [
+                  {
+                    "slot": 7,
+                    "visibility": {
+                      "refPath": "/Game/Assets/Characters/Aponia/Animations/Curves/C_Hand1_Default_1.C_Hand1_Default_1"
+                    }
+                  },
+                  {
+                    "slot": 8,
+                    "visibility": {
+                      "refPath": "/Game/Assets/Characters/Aponia/Animations/Curves/C_Hand2_Default_1.C_Hand2_Default_1"
+                    }
+                  },
+                  {
+                    "slot": 9,
+                    "visibility": {
+                      "refPath": "/Game/Blueprints/Characters/AnimationMigration20261025/Adjustments/Aponia/C_HideButterflyWings.C_HideButterflyWings"
+                    }
+                  },
+                  {
+                    "slot": 10,
+                    "visibility": {
+                      "refPath": "/Game/Blueprints/Characters/AnimationMigration20261025/Adjustments/Aponia/C_HideButterflyWings.C_HideButterflyWings"
+                    }
+                  },
+                  {
+                    "slot": 11,
+                    "visibility": {
+                      "refPath": "/Game/Assets/Characters/Aponia/Animations/Curves/C_UserHiddenAttachment.C_UserHiddenAttachment"
+                    }
+                  }
+                ]
+              },
               {
                 "part": "Signature_BladeRing_L",
                 "driver": "Graph",
@@ -1268,7 +1321,7 @@
               {
                 "part": "Body",
                 "driver": "Main",
-                "duration": 5,
+                "duration": 1.8,
                 "materials": [
                   {
                     "slot": 7,
@@ -1300,7 +1353,8 @@
                       "refPath": "/Game/Assets/Characters/Aponia/Animations/Curves/C_UserHiddenAttachment.C_UserHiddenAttachment"
                     }
                   }
-                ]
+                ],
+                "sourceOffset": 3.2
               },
               {
                 "part": "Signature_BladeRing_L",
@@ -1314,10 +1368,11 @@
                 "animClass": {
                   "refPath": "/Game/Blueprints/Characters/AnimationMigration20261025/Parts/ABP_Part_3cd3e84f9d6d.ABP_Part_3cd3e84f9d6d_C"
                 },
-                "duration": 5,
+                "duration": 1.8,
                 "visibility": {
                   "refPath": "/Game/Assets/Characters/Aponia/Weapons/Signature/Curves/C_HideDefaultWeapon.C_HideDefaultWeapon"
-                }
+                },
+                "sourceOffset": 3.2
               },
               {
                 "part": "Signature_BladeRing_S",
@@ -1331,15 +1386,16 @@
                 "animClass": {
                   "refPath": "/Game/Blueprints/Characters/AnimationMigration20261025/Parts/ABP_Part_3cd3e84f9d6d.ABP_Part_3cd3e84f9d6d_C"
                 },
-                "duration": 5,
+                "duration": 1.8,
                 "visibility": {
                   "refPath": "/Game/Assets/Characters/Aponia/Weapons/Signature/Curves/C_HideDefaultWeapon.C_HideDefaultWeapon"
-                }
+                },
+                "sourceOffset": 3.2
               },
               {
                 "part": "Body",
                 "driver": "Main",
-                "start": 5,
+                "start": 1.8,
                 "duration": 2.1666667461395264,
                 "materials": [
                   {
@@ -1386,7 +1442,7 @@
                 "animClass": {
                   "refPath": "/Game/Blueprints/Characters/AnimationMigration20261025/Parts/ABP_Part_3cd3e84f9d6d.ABP_Part_3cd3e84f9d6d_C"
                 },
-                "start": 5,
+                "start": 1.8,
                 "duration": 2.1666667461395264,
                 "visibility": {
                   "refPath": "/Game/Assets/Characters/Aponia/Weapons/Signature/Curves/C_HideDefaultWeapon.C_HideDefaultWeapon"
@@ -1404,7 +1460,7 @@
                 "animClass": {
                   "refPath": "/Game/Blueprints/Characters/AnimationMigration20261025/Parts/ABP_Part_3cd3e84f9d6d.ABP_Part_3cd3e84f9d6d_C"
                 },
-                "start": 5,
+                "start": 1.8,
                 "duration": 2.1666667461395264,
                 "visibility": {
                   "refPath": "/Game/Assets/Characters/Aponia/Weapons/Signature/Curves/C_HideDefaultWeapon.C_HideDefaultWeapon"
@@ -1415,32 +1471,40 @@
               "refPath": "/Game/Assets/Characters/Aponia/Animations/Combat/AM_Aponia_Ultimate.AM_Aponia_Ultimate"
             }
           }
-        ]
+        ],
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
+        },
+        "vitalsBone": "Bip001-Head"
       },
       "Info": {
-        "Roles": "远程 · 协同雷击",
-        "Summary": "队友的普攻积蓄戒律，施放审判时逐层降下雷罚。",
+        "Roles": "",
+        "Summary": "借队友攻势积蓄戒律，升空降下逐层裁决雷罚。",
         "Attack": {
           "Title": "电光",
-          "Description": "雷光击中敌方单体。",
+          "Description": "释放圣洁雷光打击敌方单体。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Aponia_C1_TT_001.T_Skill_Aponia_C1_TT_001"
           }
         },
         "Passive": {
           "Title": "戒律",
-          "Description": "其他友方英桀有效普攻为自身恢复 2 法力，并且积蓄一层戒律，最多 6 层。",
+          "Description": "队友每次普攻为自身恢复 2 法力并积蓄 1 层戒律（最多 6 层）。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Aponia_C1_TT_006.T_Skill_Aponia_C1_TT_006"
           }
         },
         "Ultimate": {
           "Title": "终局宣判",
-          "Description": "消耗戒律，在 4 秒内逐层降下雷罚，最后裁决锁定区域。审判期间不可选中，11 级起友方英桀的普攻还会引发协同雷击。",
+          "Description": "升空后仍会受到攻击，4 秒内消耗全部戒律逐层降下雷罚，最终裁决敌阵；11 级起队友普攻将触发协同雷击。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/T_Skill_Aponia_C1_TT_004.T_Skill_Aponia_C1_TT_004"
           }
-        }
+        },
+        "RoleLabels": [
+          "远程",
+          "协同雷罚"
+        ]
       },
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_Aponia.DA_Set_Aponia"
@@ -1750,7 +1814,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/FuHua/FuSheng/Animations/Combat/AM_CollapsedHua_Attack1.AM_CollapsedHua_Attack1"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -1758,7 +1826,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/FuHua/FuSheng/Animations/Combat/AM_CollapsedHua_Attack2.AM_CollapsedHua_Attack2"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -1766,7 +1838,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/FuHua/FuSheng/Animations/Combat/AM_CollapsedHua_Attack3.AM_CollapsedHua_Attack3"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -1774,7 +1850,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/FuHua/FuSheng/Animations/Combat/AM_CollapsedHua_Attack4.AM_CollapsedHua_Attack4"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -1782,7 +1862,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/FuHua/FuSheng/Animations/Combat/AM_CollapsedHua_Attack5.AM_CollapsedHua_Attack5"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           }
         ],
         "skillMontage": {
@@ -1790,7 +1874,7 @@
         },
         "ultimateSequence": [],
         "deathVisualHideDelay": -1,
-        "ultimatePlaybackRate": 2.5,
+        "ultimatePlaybackRate": 1.45,
         "deathMontage": {
           "refPath": "/Game/Blueprints/Characters/AnimationMigration20261025/Montages/AM_CollapsedHua_death.AM_CollapsedHua_death"
         },
@@ -1825,7 +1909,7 @@
         },
         "signetSize": 170,
         "portrait": {
-          "refPath": "/Game/Assets/Cards/FuHuaEnhanced/T_Card_HuaEnhanced.T_Card_HuaEnhanced"
+          "refPath": "/Game/Assets/Cards/FuHuaEnhanced/T_Portrait_Clean_CollapsedHua.T_Portrait_Clean_CollapsedHua"
         },
         "effects": {
           "Strike": {
@@ -2785,32 +2869,39 @@
               "refPath": "/Game/Assets/Characters/FuHua/FuSheng/Animations/Combat/AM_CollapsedHua_Ultimate.AM_CollapsedHua_Ultimate"
             }
           }
-        ]
+        ],
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
+        }
       },
       "Info": {
-        "Roles": "输出 · 承伤",
-        "Summary": "燃烧生命强化范围伤害，同时保护其他英桀。",
+        "Roles": "",
+        "Summary": "燃烧生命打出毁灭震击，同时为全体英桀铸起护盾。",
         "Attack": {
           "Title": "寸劲",
-          "Description": "以拳脚连续攻击敌方单体。",
+          "Description": "以刚猛拳脚连击敌方单体。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Fuka_C7_GM_931.T_Skill_Fuka_C7_GM_931"
           }
         },
         "Passive": {
           "Title": "重明",
-          "Description": "每场首次致命伤害后复生，恢复至 50% 最大生命，攻击力提高 25% 直至战斗结束。",
+          "Description": "每场首次受致命伤害时浴火重生，恢复 50% 最大生命，并在本场战斗永久提升 25% 攻击力。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Fuka_C7_GM_936.T_Skill_Fuka_C7_GM_936"
           }
         },
         "Ultimate": {
           "Title": "踏碎山河",
-          "Description": "消耗当前生命的 30%，最低保留 1 点。对周围敌人造成附加消耗值的伤害，其他英桀获得消耗值 50% 的护盾，持续 6 秒。结束时生命至少恢复到 30%。",
+          "Description": "消耗 30% 当前生命猛击周围敌人，附加等额爆发伤害，并为其他英桀提供消耗值 50% 的护盾（持续 6 秒）。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/T_Skill_Fuka_C7_GM_934.T_Skill_Fuka_C7_GM_934"
           }
-        }
+        },
+        "RoleLabels": [
+          "近战",
+          "狂战护盾"
+        ]
       },
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_CollapsedHua.DA_Set_CollapsedHua"
@@ -3131,7 +3222,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Eden/Animations/Combat/AM_Eden_Attack1.AM_Eden_Attack1"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -3139,7 +3234,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Eden/Animations/Combat/AM_Eden_Attack2.AM_Eden_Attack2"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -3147,7 +3246,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Eden/Animations/Combat/AM_Eden_Attack3.AM_Eden_Attack3"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           }
         ],
         "skillMontage": {
@@ -3193,7 +3296,7 @@
         },
         "signetSize": 170,
         "portrait": {
-          "refPath": "/Game/Assets/Cards/Eden/T_Card_Eden.T_Card_Eden"
+          "refPath": "/Game/Assets/Cards/Eden/T_Portrait_Clean_Eden.T_Portrait_Clean_Eden"
         },
         "effects": {
           "GoldenShot": {
@@ -3667,6 +3770,37 @@
             "pose": "Settlement",
             "tracks": [
               {
+                "part": "Body",
+                "driver": "Main",
+                "duration": 9.933333396911621,
+                "materials": [
+                  {
+                    "slot": 3,
+                    "visibility": {
+                      "refPath": "/Game/Assets/Characters/Eden/Animations/Curves/C_Item01_Default_0.C_Item01_Default_0"
+                    }
+                  },
+                  {
+                    "slot": 4,
+                    "visibility": {
+                      "refPath": "/Game/Assets/Characters/Eden/Animations/Curves/C_Harp_Default_0.C_Harp_Default_0"
+                    }
+                  },
+                  {
+                    "slot": 7,
+                    "visibility": {
+                      "refPath": "/Game/Assets/Characters/Eden/Weapons/Signature/Curves/C_HideDefaultWeapon.C_HideDefaultWeapon"
+                    }
+                  },
+                  {
+                    "slot": 8,
+                    "visibility": {
+                      "refPath": "/Game/Assets/Characters/Eden/Weapons/Signature/Curves/C_HideDefaultWeapon.C_HideDefaultWeapon"
+                    }
+                  }
+                ]
+              },
+              {
                 "part": "Signature_LeftPistol",
                 "driver": "Graph",
                 "mesh": {
@@ -4073,32 +4207,39 @@
               "refPath": "/Game/Assets/Characters/Eden/Animations/Combat/AM_Eden_Ultimate.AM_Eden_Ultimate"
             }
           }
-        ]
+        ],
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
+        }
       },
       "Info": {
-        "Roles": "远程 · 回蓝辅助",
-        "Summary": "演奏协奏曲，治疗附近友军并为其他英桀恢复法力。",
+        "Roles": "",
+        "Summary": "奏响黄金协奏，持续为队友回复生命与法力。",
         "Attack": {
           "Title": "双枪齐奏",
-          "Description": "向单一目标射击，每轮计一次普攻。",
+          "Description": "挥舞双枪齐射敌方单体。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Eden_C1_EL_001.T_Skill_Eden_C1_EL_001"
           }
         },
         "Passive": {
           "Title": "乐章",
-          "Description": "每 3 次有效普攻，为法力比例最低的其他英桀恢复 10 法力，无人需要时保留音符。",
+          "Description": "每 3 次普攻，为法力最少的友方英桀恢复 10 法力。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Eden_C1_EL_006.T_Skill_Eden_C1_EL_006"
           }
         },
         "Ultimate": {
           "Title": "金色终曲",
-          "Description": "治疗自身周围 2 格内的友军，其他英桀 6 秒内每秒恢复 3 法力，6 级起每秒恢复 5 法力，11 级起期间音符同时作用于 2 人。",
+          "Description": "治疗自身周围 2 格内全部友军，并使其他英桀在 6 秒内持续恢复法力（6 级起回复量提升，11 级起乐章同时惠及 2 人）。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/T_Skill_Eden_C1_EL_004.T_Skill_Eden_C1_EL_004"
           }
-        }
+        },
+        "RoleLabels": [
+          "远程",
+          "治疗回蓝"
+        ]
       },
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_Eden.DA_Set_Eden"
@@ -4873,7 +5014,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Montages/AM_C1_Atk_01.AM_C1_Atk_01"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -4881,7 +5026,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Montages/AM_C1_Atk_02.AM_C1_Atk_02"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -4889,7 +5038,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Montages/AM_C1_Atk_03.AM_C1_Atk_03"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -4897,7 +5050,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Montages/AM_C1_Atk_04.AM_C1_Atk_04"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -4905,7 +5062,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Montages/AM_C1_BranchLV3.AM_C1_BranchLV3"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           }
         ],
         "skillMontage": {
@@ -4916,7 +5077,7 @@
           "refPath": "/Game/Assets/Characters/Elysia/AssetPreparation20261101/C1/Audio/Voice/zhCN/VO_L_ELY_SWITCHIN_1_3ba934f439bc.VO_L_ELY_SWITCHIN_1_3ba934f439bc"
         },
         "deathVisualHideDelay": -1,
-        "ultimatePlaybackRate": 1,
+        "ultimatePlaybackRate": 1.3,
         "meshScale": {
           "x": 2.8,
           "y": 2.8,
@@ -4945,7 +5106,7 @@
         },
         "signetSize": 170,
         "portrait": {
-          "refPath": "/Game/Assets/Cards/Elysia/T_Card_Elysia.T_Card_Elysia"
+          "refPath": "/Game/Assets/Cards/Elysia/T_Portrait_Clean_Elysia.T_Portrait_Clean_Elysia"
         },
         "effects": {
           "DomeBoundaryMaterial": {
@@ -4976,7 +5137,15 @@
                   "refPath": "/Game/Blueprints/Characters/Elysia/Data/Reimport20261101/Animation/ABP_C1_Bow.ABP_C1_Bow_C"
                 },
                 "duration": 2,
-                "bLoop": true
+                "bLoop": true,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/Elysia/Reimport20261101/Render/M_EG_BowCrystal.M_EG_BowCrystal"
+                    }
+                  }
+                ]
               }
             ],
             "passive": {
@@ -4998,7 +5167,15 @@
                 "animClass": {
                   "refPath": "/Game/Blueprints/Characters/Elysia/Data/Reimport20261101/Animation/ABP_C1_Bow.ABP_C1_Bow_C"
                 },
-                "duration": 1.4166666269302368
+                "duration": 1.4166666269302368,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/Elysia/Reimport20261101/Render/M_EG_BowCrystal.M_EG_BowCrystal"
+                    }
+                  }
+                ]
               }
             ],
             "passive": {
@@ -5027,17 +5204,25 @@
                     "roll": 0.5469883683369984
                   },
                   "scale3D": {
-                    "x": 1,
-                    "y": 1,
-                    "z": 1
+                    "x": 1.33,
+                    "y": 1.33,
+                    "z": 1.33
                   }
                 },
                 "duration": 5.6666669845581055,
-                "bLoop": true
+                "bLoop": true,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/Elysia/Reimport20261101/Render/M_EG_BowCrystal.M_EG_BowCrystal"
+                    }
+                  }
+                ]
               }
             ],
             "passive": {
-              "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Animations/A_C1_Idle_BoardInPlace.A_C1_Idle_BoardInPlace"
+              "refPath": "/Game/Assets/Characters/Elysia/Opening20261108/Animations/A_C1_Walk_InPlace.A_C1_Walk_InPlace"
             }
           },
           {
@@ -5062,17 +5247,25 @@
                     "roll": 0.5469883683369984
                   },
                   "scale3D": {
-                    "x": 1,
-                    "y": 1,
-                    "z": 1
+                    "x": 1.33,
+                    "y": 1.33,
+                    "z": 1.33
                   }
                 },
                 "duration": 5.6666669845581055,
-                "bLoop": true
+                "bLoop": true,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/Elysia/Reimport20261101/Render/M_EG_BowCrystal.M_EG_BowCrystal"
+                    }
+                  }
+                ]
               }
             ],
             "passive": {
-              "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Animations/A_C1_Idle_BoardInPlace.A_C1_Idle_BoardInPlace"
+              "refPath": "/Game/Assets/Characters/Elysia/Opening20261108/Animations/A_C1_Walk_InPlace.A_C1_Walk_InPlace"
             }
           },
           {
@@ -5097,12 +5290,20 @@
                     "roll": 0.5469883683369984
                   },
                   "scale3D": {
-                    "x": 1,
-                    "y": 1,
-                    "z": 1
+                    "x": 1.33,
+                    "y": 1.33,
+                    "z": 1.33
                   }
                 },
-                "duration": 2.116666793823242
+                "duration": 2.116666793823242,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/Elysia/Reimport20261101/Render/M_EG_BowCrystal.M_EG_BowCrystal"
+                    }
+                  }
+                ]
               }
             ],
             "passive": {
@@ -5114,18 +5315,38 @@
             "tracks": [
               {
                 "part": "Bow",
-                "driver": "Graph",
+                "driver": "Socket",
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/Elysia/Reimport20261101/Meshes/SK_C1_Bow.SK_C1_Bow"
                 },
-                "sequence": {
-                  "refPath": "/Game/Assets/Characters/Elysia/AssetPreparation20261101/C1/Animations/A_C1_Bow_Standby_FullRoot.A_C1_Bow_Standby_FullRoot"
+                "socket": "Bip001-L-Hand",
+                "offset": {
+                  "translation": {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0
+                  },
+                  "rotation": {
+                    "pitch": -8.610894310305197,
+                    "yaw": 47.84123617596325,
+                    "roll": 0.5469883683369984
+                  },
+                  "scale3D": {
+                    "x": 1.33,
+                    "y": 1.33,
+                    "z": 1.33
+                  }
                 },
-                "animClass": {
-                  "refPath": "/Game/Blueprints/Characters/Elysia/Data/Reimport20261101/Animation/ABP_C1_Bow.ABP_C1_Bow_C"
-                },
-                "duration": 2,
-                "bLoop": true
+                "duration": 5.6666669845581055,
+                "bLoop": true,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/Elysia/Reimport20261101/Render/M_EG_BowCrystal.M_EG_BowCrystal"
+                    }
+                  }
+                ]
               }
             ],
             "passive": {
@@ -5154,12 +5375,20 @@
                     "roll": 0.5469883683369984
                   },
                   "scale3D": {
-                    "x": 1,
-                    "y": 1,
-                    "z": 1
+                    "x": 1.33,
+                    "y": 1.33,
+                    "z": 1.33
                   }
                 },
-                "duration": 2.133333444595337
+                "duration": 2.133333444595337,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/Elysia/Reimport20261101/Render/M_EG_BowCrystal.M_EG_BowCrystal"
+                    }
+                  }
+                ]
               }
             ],
             "action": {
@@ -5188,12 +5417,20 @@
                     "roll": 0.5469883683369984
                   },
                   "scale3D": {
-                    "x": 1,
-                    "y": 1,
-                    "z": 1
+                    "x": 1.33,
+                    "y": 1.33,
+                    "z": 1.33
                   }
                 },
-                "duration": 2.3333334922790527
+                "duration": 2.3333334922790527,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/Elysia/Reimport20261101/Render/M_EG_BowCrystal.M_EG_BowCrystal"
+                    }
+                  }
+                ]
               }
             ],
             "action": {
@@ -5222,12 +5459,20 @@
                     "roll": 0.5469883683369984
                   },
                   "scale3D": {
-                    "x": 1,
-                    "y": 1,
-                    "z": 1
+                    "x": 1.33,
+                    "y": 1.33,
+                    "z": 1.33
                   }
                 },
-                "duration": 2.433333396911621
+                "duration": 2.433333396911621,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/Elysia/Reimport20261101/Render/M_EG_BowCrystal.M_EG_BowCrystal"
+                    }
+                  }
+                ]
               }
             ],
             "action": {
@@ -5256,12 +5501,20 @@
                     "roll": 0.5469883683369984
                   },
                   "scale3D": {
-                    "x": 1,
-                    "y": 1,
-                    "z": 1
+                    "x": 1.33,
+                    "y": 1.33,
+                    "z": 1.33
                   }
                 },
-                "duration": 2.616666793823242
+                "duration": 2.616666793823242,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/Elysia/Reimport20261101/Render/M_EG_BowCrystal.M_EG_BowCrystal"
+                    }
+                  }
+                ]
               }
             ],
             "action": {
@@ -5290,12 +5543,20 @@
                     "roll": 0.5469883683369984
                   },
                   "scale3D": {
-                    "x": 1,
-                    "y": 1,
-                    "z": 1
+                    "x": 1.33,
+                    "y": 1.33,
+                    "z": 1.33
                   }
                 },
-                "duration": 3.250000238418579
+                "duration": 3.250000238418579,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/Elysia/Reimport20261101/Render/M_EG_BowCrystal.M_EG_BowCrystal"
+                    }
+                  }
+                ]
               }
             ],
             "action": {
@@ -5324,44 +5585,112 @@
                     "roll": 0.5469883683369984
                   },
                   "scale3D": {
-                    "x": 1,
-                    "y": 1,
-                    "z": 1
+                    "x": 1.33,
+                    "y": 1.33,
+                    "z": 1.33
                   }
                 },
-                "duration": 4.1666669845581055
+                "duration": 4.1666669845581055,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/Elysia/Reimport20261101/Render/M_EG_BowCrystal.M_EG_BowCrystal"
+                    }
+                  }
+                ]
               }
             ],
             "action": {
               "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Montages/AM_C1_SKL02.AM_C1_SKL02"
             }
+          },
+          {
+            "pose": "Hit",
+            "tracks": [
+              {
+                "part": "Bow",
+                "driver": "Socket",
+                "mesh": {
+                  "refPath": "/Game/Assets/Characters/Elysia/Reimport20261101/Meshes/SK_C1_Bow.SK_C1_Bow"
+                },
+                "socket": "Bip001-L-Hand",
+                "offset": {
+                  "translation": {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0
+                  },
+                  "rotation": {
+                    "pitch": -8.610894310305197,
+                    "yaw": 47.84123617596325,
+                    "roll": 0.5469883683369984
+                  },
+                  "scale3D": {
+                    "x": 1.33,
+                    "y": 1.33,
+                    "z": 1.33
+                  }
+                },
+                "duration": 5.6666669845581055,
+                "bLoop": true,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/Elysia/Reimport20261101/Render/M_EG_BowCrystal.M_EG_BowCrystal"
+                    }
+                  }
+                ]
+              }
+            ],
+            "passive": {
+              "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Animations/Settlement20261109/A_Elysia_Hit.A_Elysia_Hit"
+            }
           }
-        ]
+        ],
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
+        },
+        "walkAnimation": {
+          "refPath": "/Game/Assets/Characters/Elysia/Opening20261108/Animations/A_C1_Walk_InPlace.A_C1_Walk_InPlace"
+        },
+        "runAnimation": {
+          "refPath": "/Game/Assets/Characters/Elysia/Opening20261108/Animations/A_C1_Walk_InPlace.A_C1_Walk_InPlace"
+        },
+        "hitAnimation": {
+          "refPath": "/Game/Assets/Characters/Elysia/Combat20261101/Animations/Settlement20261109/A_Elysia_Hit.A_Elysia_Hit"
+        },
+        "vitalsBone": "Bip001-Head"
       },
       "Info": {
-        "Roles": "远程 · 持续输出",
-        "Summary": "连续射击叠加花种，向锁定区域降下箭雨。",
+        "Roles": "",
+        "Summary": "普攻叠加花种，降下密集粉晶箭雨覆盖敌阵。",
         "Attack": {
           "Title": "花与鸟之矢",
-          "Description": "向目标射出箭矢，每第 5 支箭造成 180% 攻击力伤害。",
+          "Description": "向目标射出水晶箭，每第 5 箭造成 180% 攻击力伤害。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Elysia_GS_001.T_Skill_Elysia_GS_001"
           }
         },
         "Passive": {
           "Title": "风与月之誓",
-          "Description": "普攻命中附加花种，最多 4 层。箭雨消耗花种，每层使该次伤害提高 20%。",
+          "Description": "普攻为目标叠加花种（最多 4 层）；箭雨引爆花种，每层提升 20% 伤害。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Elysia_GS_006.T_Skill_Elysia_GS_006"
           }
         },
         "Ultimate": {
           "Title": "你与我之始",
-          "Description": "锁定目标所在位置，4 秒内对半径 1.5 格的区域降下 8 波箭雨。6 级起，区域内的普攻可弹射至另一名敌人。",
+          "Description": "锁定敌阵降下持续 4 秒的 8 波箭雨。6 级起，箭雨期间普攻可弹射至另一名敌人。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Elysia_GS_004.T_Skill_Elysia_GS_004"
           }
-        }
+        },
+        "RoleLabels": [
+          "远程",
+          "持续输出"
+        ]
       },
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_Elysia.DA_Set_Elysia"
@@ -5782,7 +6111,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Griseo/Frontline20261025/AnimationsV2/AM_Attack1.AM_Attack1"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -5790,7 +6123,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Griseo/Frontline20261025/AnimationsV2/AM_Attack2.AM_Attack2"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -5798,7 +6135,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Griseo/Frontline20261025/AnimationsV2/AM_Attack3.AM_Attack3"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           }
         ],
         "skillMontage": {
@@ -5809,7 +6150,7 @@
           "refPath": "/Game/Assets/Characters/Griseo/Audio/Entrance20261103/VO_Griseo_SwitchIn.VO_Griseo_SwitchIn"
         },
         "deathVisualHideDelay": -1,
-        "ultimatePlaybackRate": 1,
+        "ultimatePlaybackRate": 1.08,
         "hitMontage": {
           "refPath": "/Game/Assets/Characters/Griseo/Frontline20261025/AnimationsV2/AM_Hit.AM_Hit"
         },
@@ -5824,7 +6165,7 @@
         "boardModelScale": 1,
         "presentationGroundOffset": 0,
         "presentationHeight": 330,
-        "vitalsAnchorHeight": 370,
+        "vitalsAnchorHeight": 457,
         "presentationPickRadius": 80,
         "presentationRotation": {
           "pitch": 0,
@@ -5844,7 +6185,7 @@
         },
         "signetSize": 170,
         "portrait": {
-          "refPath": "/Game/Assets/Cards/Griseo/T_Card_Griseo.T_Card_Griseo"
+          "refPath": "/Game/Assets/Cards/Griseo/T_Portrait_Clean_Griseo.T_Portrait_Clean_Griseo"
         },
         "effects": {
           "VisibleHit": {
@@ -6331,7 +6672,45 @@
                   "inkAlpha": {
                     "refPath": "/Game/Blueprints/Characters/Griseo/Data/Frontline20261025/Curves/C_Hidden.C_Hidden"
                   }
-                }
+                },
+                "materials": [
+                  {
+                    "slot": 2,
+                    "visibility": {
+                      "refPath": "/Game/Blueprints/Characters/Griseo/Data/Combat/Curves/C_Hidden.C_Hidden"
+                    }
+                  },
+                  {
+                    "slot": 3,
+                    "visibility": {
+                      "refPath": "/Game/Blueprints/Characters/Griseo/Data/Combat/Curves/C_Hidden.C_Hidden"
+                    }
+                  },
+                  {
+                    "slot": 4,
+                    "visibility": {
+                      "refPath": "/Game/Blueprints/Characters/Griseo/Data/Combat/Curves/C_Hidden.C_Hidden"
+                    }
+                  },
+                  {
+                    "slot": 5,
+                    "visibility": {
+                      "refPath": "/Game/Blueprints/Characters/Griseo/Data/Combat/Curves/C_Hidden.C_Hidden"
+                    }
+                  },
+                  {
+                    "slot": 11,
+                    "visibility": {
+                      "refPath": "/Game/Blueprints/Characters/Griseo/Data/Combat/Curves/C_Hidden.C_Hidden"
+                    }
+                  },
+                  {
+                    "slot": 12,
+                    "visibility": {
+                      "refPath": "/Game/Blueprints/Characters/Griseo/Data/Combat/Curves/C_Hidden.C_Hidden"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Signature_Cross",
@@ -6739,32 +7118,40 @@
               "refPath": "/Game/Assets/Characters/Griseo/Frontline20261025/AnimationsV2/AM_Ultimate.AM_Ultimate"
             }
           }
-        ]
+        ],
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
+        },
+        "vitalsBone": "Bip001-Head"
       },
       "Info": {
-        "Roles": "防御辅助",
-        "Summary": "骑士吸引火力，画境保护附近队友。",
+        "Roles": "",
+        "Summary": "召唤骑士屹立前排，展开画境守护队友。",
         "Attack": {
           "Title": "绘色",
-          "Description": "挥动画笔攻击敌方单体。",
+          "Description": "挥动画笔挥洒颜料攻击单体。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Griseo_C1_HJ_001.T_Skill_Griseo_C1_HJ_001"
           }
         },
         "Passive": {
           "Title": "画中守护",
-          "Description": "开战召唤骑士并获得彩泡。彩泡抵挡一次伤害，破裂后减伤 30%，持续 3 秒。每 5 次有效普攻刷新彩泡。",
+          "Description": "开战召唤骑士参战，并获得可抵挡一次伤害的彩泡（破裂后减伤 30%，持续 3 秒；每 5 次普攻刷新）。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Griseo_C1_HJ_006.T_Skill_Griseo_C1_HJ_006"
           }
         },
         "Ultimate": {
           "Title": "创世绘梦",
-          "Description": "展开 6 秒画境并刷新彩泡。画境内友军受到的伤害降低 25%。骑士附近的友军获得护盾，11 级起画师附近的友军同时提高攻击力。",
+          "Description": "展开持续 6 秒的画境并刷新彩泡，画境内友军减伤 25%、骑士附近友军获得护盾（11 级起同时提升友军攻击力）。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/T_Skill_Griseo_C1_HJ_004.T_Skill_Griseo_C1_HJ_004"
           }
-        }
+        },
+        "RoleLabels": [
+          "辅助",
+          "召唤守护"
+        ]
       },
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_Griseo.DA_Set_Griseo"
@@ -7121,7 +7508,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Griseo/Adult/Completion20261028/Montages/AM_GriseoAdult_Atk_01.AM_GriseoAdult_Atk_01"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -7129,7 +7520,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Griseo/Adult/Completion20261028/Montages/AM_GriseoAdult_Atk_02.AM_GriseoAdult_Atk_02"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -7137,7 +7532,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Griseo/Adult/Completion20261028/Montages/AM_GriseoAdult_Atk_03.AM_GriseoAdult_Atk_03"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -7145,7 +7544,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Griseo/Adult/Completion20261028/Montages/AM_GriseoAdult_Atk_04.AM_GriseoAdult_Atk_04"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           }
         ],
         "skillMontage": {
@@ -7182,7 +7585,7 @@
         },
         "signetSize": 170,
         "portrait": {
-          "refPath": "/Game/Assets/Cards/GriseoAdult/T_Card_GriseoAdult.T_Card_GriseoAdult"
+          "refPath": "/Game/Assets/Cards/GriseoAdult/T_Portrait_Clean_GriseoAdult.T_Portrait_Clean_GriseoAdult"
         },
         "effects": {
           "StarGather": {
@@ -7220,7 +7623,7 @@
           }
         },
         "accentCue": {
-          "tagName": "GameplayCue.Hero.GriseoAdult.Impact"
+          "tagName": "GameplayCue.Hero.GriseoAdult.Comet"
         },
         "impactCue": {
           "tagName": "GameplayCue.Hero.GriseoAdult.Impact"
@@ -7453,6 +7856,19 @@
           {
             "pose": "Settlement",
             "tracks": [
+              {
+                "part": "Body",
+                "driver": "Main",
+                "duration": 10.100000381469727,
+                "materials": [
+                  {
+                    "slot": 8,
+                    "visibility": {
+                      "refPath": "/Game/Assets/Characters/Griseo/Adult/Weapons/Signature/Curves/C_HideDefaultWeapon.C_HideDefaultWeapon"
+                    }
+                  }
+                ]
+              },
               {
                 "part": "Signature_Cross",
                 "driver": "Graph",
@@ -7871,32 +8287,40 @@
               "refPath": "/Game/Assets/Characters/Griseo/Adult/Completion20261028/Montages/AM_GriseoAdult_Ultimate.AM_GriseoAdult_Ultimate"
             }
           }
-        ]
+        ],
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
+        },
+        "vitalsBone": "Bip001-Head"
       },
       "Info": {
-        "Roles": "进攻辅助",
-        "Summary": "召唤强化骑士，用流星支援前线。",
+        "Roles": "",
+        "Summary": "挥动星海光剑与强化骑士并肩作战，降下流星振奋全队。",
         "Attack": {
           "Title": "星海之剑",
-          "Description": "挥动光剑攻击敌方单体。",
+          "Description": "挥动星海光剑斩击敌方单体。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Griseo_C2_ST_941.T_Skill_Griseo_C2_ST_941"
           }
         },
         "Passive": {
           "Title": "星海守护",
-          "Description": "开战召唤强化骑士。骑士存活期间全体英桀攻速提高 10%。",
+          "Description": "开战召唤强化骑士，骑士存活期间全体英桀攻速提高 10%。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Griseo_C2_ST_946.T_Skill_Griseo_C2_ST_946"
           }
         },
         "Ultimate": {
-          "Title": "澄澈的决意",
-          "Description": "向锁定区域降下流星，全体友方攻速提高 20%，持续 6 秒。6 级起提高 30%，11 级起流星附加 1.5 秒眩晕。",
+          "Title": "澄澈决意",
+          "Description": "锁定敌阵降下璀璨流星，使全队攻速提高 20% 持续 6 秒（6 级起提高至 30%，11 级起附带 1.5 秒眩晕）。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Griseo_C2_ST_944.T_Skill_Griseo_C2_ST_944"
           }
-        }
+        },
+        "RoleLabels": [
+          "近战",
+          "召唤团辅"
+        ]
       },
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_GriseoAdult.DA_Set_GriseoAdult"
@@ -8311,7 +8735,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/FuHua/Completion20261028/CombatPresentation20261030/Montages/AM_Hua_Attack1_Smooth.AM_Hua_Attack1_Smooth"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -8319,7 +8747,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/FuHua/Completion20261028/CombatPresentation20261030/Montages/AM_Hua_Attack2_Smooth.AM_Hua_Attack2_Smooth"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -8327,7 +8759,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/FuHua/Completion20261028/CombatPresentation20261030/Montages/AM_Hua_Attack3_Smooth.AM_Hua_Attack3_Smooth"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -8335,7 +8771,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/FuHua/Completion20261028/CombatPresentation20261030/Montages/AM_Hua_Attack4_Smooth.AM_Hua_Attack4_Smooth"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -8343,7 +8783,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/FuHua/Completion20261028/CombatPresentation20261030/Montages/AM_Hua_Attack5_Smooth.AM_Hua_Attack5_Smooth"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -8351,7 +8795,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/FuHua/Completion20261028/CombatPresentation20261030/Montages/AM_Hua_Attack6_Smooth.AM_Hua_Attack6_Smooth"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           }
         ],
         "skillMontage": {
@@ -8394,7 +8842,7 @@
         },
         "signetSize": 170,
         "portrait": {
-          "refPath": "/Game/Assets/Cards/FuHua/T_Card_Hua.T_Card_Hua"
+          "refPath": "/Game/Assets/Cards/FuHua/T_Portrait_Clean_Hua.T_Portrait_Clean_Hua"
         },
         "effects": {
           "Strike": {
@@ -8813,32 +9261,39 @@
               "refPath": "/Game/Assets/Characters/FuHua/Completion20261028/CombatPresentation20261030/Montages/AM_Hua_Ultimate_Higher.AM_Hua_Ultimate_Higher"
             }
           }
-        ]
+        ],
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
+        }
       },
       "Info": {
-        "Roles": "输出 · 承伤",
-        "Summary": "飞身突入敌阵，压制落点附近的敌人。",
+        "Roles": "",
+        "Summary": "纵身突入敌阵破甲压制，受致命伤后浴火重生。",
         "Attack": {
           "Title": "寸劲",
-          "Description": "以拳脚连续攻击敌方单体。",
+          "Description": "以刚猛拳脚连击敌方单体。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Fuka_NL_001.T_Skill_Fuka_NL_001"
           }
         },
         "Passive": {
           "Title": "重明",
-          "Description": "每场战斗首次受到致命伤害时进入复生，2 秒后恢复至 50% 最大生命。",
+          "Description": "每场战斗首次受到致命伤害时浴火重生，2 秒后恢复 50% 最大生命再战。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Fuka_FK_006.T_Skill_Fuka_FK_006"
           }
         },
         "Ultimate": {
           "Title": "天穹破",
-          "Description": "跃向目标附近并造成范围伤害，6 级起命中使防御降低 30%，持续 6 秒。",
+          "Description": "跃向敌群猛击地面造成范围伤害；6 级起击碎命中目标 30% 防御，持续 6 秒。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/T_Skill_Fuka_NL_004.T_Skill_Fuka_NL_004"
           }
-        }
+        },
+        "RoleLabels": [
+          "近战",
+          "突进破甲"
+        ]
       },
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_Hua.DA_Set_Hua"
@@ -9372,10 +9827,10 @@
           "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/Animations/A_C2_Idle_BoardInPlace.A_C2_Idle_BoardInPlace"
         },
         "walkAnimation": {
-          "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/Animations/A_C2_Idle_BoardInPlace.A_C2_Idle_BoardInPlace"
+          "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/Animations/A_C2_Standby_BoardInPlace.A_C2_Standby_BoardInPlace"
         },
         "runAnimation": {
-          "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/Animations/A_C2_Idle_BoardInPlace.A_C2_Idle_BoardInPlace"
+          "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/Animations/A_C2_Standby_BoardInPlace.A_C2_Standby_BoardInPlace"
         },
         "runAnimationMinSpeed": 250,
         "walkReferenceSpeed": 0,
@@ -9390,7 +9845,7 @@
           "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/Animations/A_C2_SKL02_BoardInPlace.A_C2_SKL02_BoardInPlace"
         },
         "hitAnimation": {
-          "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/Animations/A_C2_Idle_BoardInPlace.A_C2_Idle_BoardInPlace"
+          "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/Animations/A_C2_Standby_BoardInPlace.A_C2_Standby_BoardInPlace"
         },
         "attackMontage": {
           "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/Montages/AM_C2_Atk_01.AM_C2_Atk_01"
@@ -9402,7 +9857,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanCharge20261107/Montages/AM_C2_Charge_First.AM_C2_Charge_First"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -9410,7 +9869,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanCharge20261107/Montages/AM_C2_Charge_Repeat.AM_C2_Charge_Repeat"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -9418,7 +9881,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanCharge20261107/Montages/AM_C2_Charge_Repeat.AM_C2_Charge_Repeat"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -9426,7 +9893,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanCombatRevision20261107/Montages/AM_C2_OriginAttack01_Bounded.AM_C2_OriginAttack01_Bounded"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -9434,7 +9905,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanCombatRevision20261107/Montages/AM_C2_OriginAttack02_Bounded.AM_C2_OriginAttack02_Bounded"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -9442,7 +9917,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanCombatRevision20261107/Montages/AM_C2_OriginAttack03_Bounded.AM_C2_OriginAttack03_Bounded"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           }
         ],
         "skillMontage": {
@@ -9455,7 +9934,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Montages/AM_C2_Entry_OriginalSpeed20261107.AM_C2_Entry_OriginalSpeed20261107"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 1.45,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -9463,7 +9946,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/Montages/AM_C2_Manta_Finisher.AM_C2_Manta_Finisher"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 1.45,
+            "blendOutOnFinish": 0.14
           }
         ],
         "preparationEntranceVoice": {
@@ -9479,7 +9966,7 @@
         "boardModelScale": 1,
         "presentationGroundOffset": 30,
         "presentationHeight": 300,
-        "vitalsAnchorHeight": 300,
+        "vitalsAnchorHeight": 570,
         "presentationPickRadius": 80,
         "presentationRotation": {
           "pitch": 0,
@@ -9513,11 +10000,14 @@
         },
         "signetSize": 170,
         "portrait": {
-          "refPath": "/Game/Assets/Cards/ElysiaHerrscherOfHuman/T_Card_ElysiaHerrscherOfHuman.T_Card_ElysiaHerrscherOfHuman"
+          "refPath": "/Game/Assets/Cards/ElysiaHerrscherOfHuman/T_Portrait_Clean_Human.T_Portrait_Clean_Human"
         },
         "effects": {
           "UltimateBloom": {
             "refPath": "/Game/Assets/FXs/Characters/Elysia/Visibility20261108/NS_Human_UltimateBloom.NS_Human_UltimateBloom"
+          },
+          "Glide": {
+            "refPath": "/Game/Assets/FXs/Characters/Elysia/NiagaraRevision20261107/NS_C2_StarSea_StarTrack.NS_C2_StarSea_StarTrack"
           }
         },
         "entrance": {
@@ -9534,7 +10024,21 @@
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Body_LV1_TwoUV.SK_C2_Body_LV1_TwoUV"
                 },
                 "duration": 2,
-                "bLoop": true
+                "bLoop": true,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body.MI_EG_Prism_Body"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_01",
@@ -9543,7 +10047,33 @@
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV1_01_TwoUV.SK_C2_Hair_LV1_01_TwoUV"
                 },
                 "duration": 2,
-                "bLoop": true
+                "bLoop": true,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair.MI_EG_Prism_Hair"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 3,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_02",
@@ -9552,7 +10082,27 @@
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV1_02_TwoUV.SK_C2_Hair_LV1_02_TwoUV"
                 },
                 "duration": 2,
-                "bLoop": true
+                "bLoop": true,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Bow",
@@ -9595,7 +10145,21 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Body_LV1_TwoUV.SK_C2_Body_LV1_TwoUV"
                 },
-                "duration": 2.1666667461395264
+                "duration": 2.1666667461395264,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body.MI_EG_Prism_Body"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_01",
@@ -9603,7 +10167,33 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV1_01_TwoUV.SK_C2_Hair_LV1_01_TwoUV"
                 },
-                "duration": 2.1666667461395264
+                "duration": 2.1666667461395264,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair.MI_EG_Prism_Hair"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 3,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_02",
@@ -9611,7 +10201,27 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV1_02_TwoUV.SK_C2_Hair_LV1_02_TwoUV"
                 },
-                "duration": 2.1666667461395264
+                "duration": 2.1666667461395264,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Bow",
@@ -9655,7 +10265,21 @@
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Body_LV1_TwoUV.SK_C2_Body_LV1_TwoUV"
                 },
                 "duration": 2,
-                "bLoop": true
+                "bLoop": true,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body.MI_EG_Prism_Body"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_01",
@@ -9664,7 +10288,33 @@
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV1_01_TwoUV.SK_C2_Hair_LV1_01_TwoUV"
                 },
                 "duration": 2,
-                "bLoop": true
+                "bLoop": true,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair.MI_EG_Prism_Hair"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 3,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_02",
@@ -9673,7 +10323,27 @@
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV1_02_TwoUV.SK_C2_Hair_LV1_02_TwoUV"
                 },
                 "duration": 2,
-                "bLoop": true
+                "bLoop": true,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Bow",
@@ -9717,7 +10387,21 @@
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Body_LV1_TwoUV.SK_C2_Body_LV1_TwoUV"
                 },
                 "duration": 2,
-                "bLoop": true
+                "bLoop": true,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body.MI_EG_Prism_Body"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_01",
@@ -9726,7 +10410,33 @@
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV1_01_TwoUV.SK_C2_Hair_LV1_01_TwoUV"
                 },
                 "duration": 2,
-                "bLoop": true
+                "bLoop": true,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair.MI_EG_Prism_Hair"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 3,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_02",
@@ -9735,7 +10445,27 @@
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV1_02_TwoUV.SK_C2_Hair_LV1_02_TwoUV"
                 },
                 "duration": 2,
-                "bLoop": true
+                "bLoop": true,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Bow",
@@ -9778,7 +10508,21 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Body_LV1_TwoUV.SK_C2_Body_LV1_TwoUV"
                 },
-                "duration": 3.3333334922790527
+                "duration": 3.3333334922790527,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body.MI_EG_Prism_Body"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_01",
@@ -9786,7 +10530,33 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV1_01_TwoUV.SK_C2_Hair_LV1_01_TwoUV"
                 },
-                "duration": 3.3333334922790527
+                "duration": 3.3333334922790527,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair.MI_EG_Prism_Hair"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 3,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_02",
@@ -9794,7 +10564,27 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV1_02_TwoUV.SK_C2_Hair_LV1_02_TwoUV"
                 },
-                "duration": 3.3333334922790527
+                "duration": 3.3333334922790527,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Bow",
@@ -9837,7 +10627,21 @@
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Body_LV1_TwoUV.SK_C2_Body_LV1_TwoUV"
                 },
                 "duration": 2,
-                "bLoop": true
+                "bLoop": true,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body.MI_EG_Prism_Body"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_01",
@@ -9846,7 +10650,33 @@
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV1_01_TwoUV.SK_C2_Hair_LV1_01_TwoUV"
                 },
                 "duration": 2,
-                "bLoop": true
+                "bLoop": true,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair.MI_EG_Prism_Hair"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 3,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_02",
@@ -9855,7 +10685,27 @@
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV1_02_TwoUV.SK_C2_Hair_LV1_02_TwoUV"
                 },
                 "duration": 2,
-                "bLoop": true
+                "bLoop": true,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Bow",
@@ -9899,7 +10749,21 @@
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Body_LV2_TwoUV.SK_C2_Body_LV2_TwoUV"
                 },
                 "duration": 2,
-                "bLoop": true
+                "bLoop": true,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_LV2.MI_EG_Prism_Body_LV2"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_LV2_Alpha.MI_EG_Prism_Body_LV2_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV2",
@@ -9908,7 +10772,21 @@
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV2_TwoUV.SK_C2_Hair_LV2_TwoUV"
                 },
                 "duration": 2,
-                "bLoop": true
+                "bLoop": true,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_LV2.MI_EG_Prism_Hair_LV2"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Mace",
@@ -9968,7 +10846,21 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Body_LV1_TwoUV.SK_C2_Body_LV1_TwoUV"
                 },
-                "duration": 1.9500000476837158
+                "duration": 1.9500000476837158,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body.MI_EG_Prism_Body"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_01",
@@ -9976,7 +10868,33 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV1_01_TwoUV.SK_C2_Hair_LV1_01_TwoUV"
                 },
-                "duration": 1.9500000476837158
+                "duration": 1.9500000476837158,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair.MI_EG_Prism_Hair"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 3,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_02",
@@ -9984,7 +10902,27 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV1_02_TwoUV.SK_C2_Hair_LV1_02_TwoUV"
                 },
-                "duration": 1.9500000476837158
+                "duration": 1.9500000476837158,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "IceBow",
@@ -10003,7 +10941,7 @@
                   {
                     "slot": 0,
                     "material": {
-                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanCharge20261107/Materials/M_C2_IceBow_OpaqueRevision20261107.M_C2_IceBow_OpaqueRevision20261107"
+                      "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/M_EG_TidalBow.M_EG_TidalBow"
                     }
                   }
                 ]
@@ -10022,7 +10960,21 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Body_LV1_TwoUV.SK_C2_Body_LV1_TwoUV"
                 },
-                "duration": 1.5833333730697632
+                "duration": 1.5833333730697632,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body.MI_EG_Prism_Body"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_01",
@@ -10030,7 +10982,33 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV1_01_TwoUV.SK_C2_Hair_LV1_01_TwoUV"
                 },
-                "duration": 1.5833333730697632
+                "duration": 1.5833333730697632,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair.MI_EG_Prism_Hair"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 3,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_02",
@@ -10038,7 +11016,27 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV1_02_TwoUV.SK_C2_Hair_LV1_02_TwoUV"
                 },
-                "duration": 1.5833333730697632
+                "duration": 1.5833333730697632,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "IceBow",
@@ -10057,7 +11055,7 @@
                   {
                     "slot": 0,
                     "material": {
-                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanCharge20261107/Materials/M_C2_IceBow_OpaqueRevision20261107.M_C2_IceBow_OpaqueRevision20261107"
+                      "refPath": "/Game/Assets/FXs/Characters/Elysia/Combat20261219/M_EG_TidalBow.M_EG_TidalBow"
                     }
                   }
                 ]
@@ -10076,7 +11074,21 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Body_LV2_TwoUV.SK_C2_Body_LV2_TwoUV"
                 },
-                "duration": 3.200000286102295
+                "duration": 3.200000286102295,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_LV2.MI_EG_Prism_Body_LV2"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_LV2_Alpha.MI_EG_Prism_Body_LV2_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV2",
@@ -10084,7 +11096,21 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV2_TwoUV.SK_C2_Hair_LV2_TwoUV"
                 },
-                "duration": 3.200000286102295
+                "duration": 3.200000286102295,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_LV2.MI_EG_Prism_Hair_LV2"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Mace",
@@ -10140,7 +11166,21 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Body_LV2_TwoUV.SK_C2_Body_LV2_TwoUV"
                 },
-                "duration": 5.033333778381348
+                "duration": 5.033333778381348,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_LV2.MI_EG_Prism_Body_LV2"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_LV2_Alpha.MI_EG_Prism_Body_LV2_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV2",
@@ -10148,7 +11188,21 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV2_TwoUV.SK_C2_Hair_LV2_TwoUV"
                 },
-                "duration": 5.033333778381348
+                "duration": 5.033333778381348,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_LV2.MI_EG_Prism_Hair_LV2"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Mace",
@@ -10204,7 +11258,21 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Body_LV2_TwoUV.SK_C2_Body_LV2_TwoUV"
                 },
-                "duration": 4.4166669845581055
+                "duration": 4.4166669845581055,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_LV2.MI_EG_Prism_Body_LV2"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_LV2_Alpha.MI_EG_Prism_Body_LV2_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV2",
@@ -10212,7 +11280,21 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV2_TwoUV.SK_C2_Hair_LV2_TwoUV"
                 },
-                "duration": 4.4166669845581055
+                "duration": 4.4166669845581055,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_LV2.MI_EG_Prism_Hair_LV2"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Mace",
@@ -10271,7 +11353,21 @@
                 "duration": 2.9833333492279053,
                 "visibility": {
                   "refPath": "/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Data/ThreeUnits20261101/Curves/C_EntryBowVisible_Trimmed.C_EntryBowVisible_Trimmed"
-                }
+                },
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body.MI_EG_Prism_Body"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_01",
@@ -10282,7 +11378,33 @@
                 "duration": 2.9833333492279053,
                 "visibility": {
                   "refPath": "/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Data/ThreeUnits20261101/Curves/C_EntryBowVisible_Trimmed.C_EntryBowVisible_Trimmed"
-                }
+                },
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair.MI_EG_Prism_Hair"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 3,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_02",
@@ -10293,7 +11415,27 @@
                 "duration": 2.9833333492279053,
                 "visibility": {
                   "refPath": "/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Data/ThreeUnits20261101/Curves/C_EntryBowVisible_Trimmed.C_EntryBowVisible_Trimmed"
-                }
+                },
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Bow",
@@ -10333,7 +11475,21 @@
                 "duration": 2.9833333492279053,
                 "visibility": {
                   "refPath": "/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Data/ThreeUnits20261101/Curves/C_EntryOriginVisible_Trimmed.C_EntryOriginVisible_Trimmed"
-                }
+                },
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_LV2.MI_EG_Prism_Body_LV2"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_LV2_Alpha.MI_EG_Prism_Body_LV2_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV2",
@@ -10344,7 +11500,21 @@
                 "duration": 2.9833333492279053,
                 "visibility": {
                   "refPath": "/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Data/ThreeUnits20261101/Curves/C_EntryOriginVisible_Trimmed.C_EntryOriginVisible_Trimmed"
-                }
+                },
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_LV2.MI_EG_Prism_Hair_LV2"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Mace",
@@ -10403,7 +11573,21 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Body_LV2_TwoUV.SK_C2_Body_LV2_TwoUV"
                 },
-                "duration": 3.1666667461395264
+                "duration": 3.1666667461395264,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_LV2.MI_EG_Prism_Body_LV2"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_LV2_Alpha.MI_EG_Prism_Body_LV2_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV2",
@@ -10411,7 +11595,21 @@
                 "mesh": {
                   "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Meshes/SK_C2_Hair_LV2_TwoUV.SK_C2_Hair_LV2_TwoUV"
                 },
-                "duration": 3.1666667461395264
+                "duration": 3.1666667461395264,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_LV2.MI_EG_Prism_Hair_LV2"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Mace",
@@ -10470,7 +11668,21 @@
                 "duration": 2.9833333492279053,
                 "visibility": {
                   "refPath": "/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Data/ThreeUnits20261101/Curves/C_EntryBowVisible_Trimmed.C_EntryBowVisible_Trimmed"
-                }
+                },
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body.MI_EG_Prism_Body"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_01",
@@ -10481,7 +11693,33 @@
                 "duration": 2.9833333492279053,
                 "visibility": {
                   "refPath": "/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Data/ThreeUnits20261101/Curves/C_EntryBowVisible_Trimmed.C_EntryBowVisible_Trimmed"
-                }
+                },
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair.MI_EG_Prism_Hair"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 3,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_02",
@@ -10492,7 +11730,27 @@
                 "duration": 2.9833333492279053,
                 "visibility": {
                   "refPath": "/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Data/ThreeUnits20261101/Curves/C_EntryBowVisible_Trimmed.C_EntryBowVisible_Trimmed"
-                }
+                },
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Bow",
@@ -10532,7 +11790,21 @@
                 "duration": 2.9833333492279053,
                 "visibility": {
                   "refPath": "/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Data/ThreeUnits20261101/Curves/C_EntryOriginVisible_Trimmed.C_EntryOriginVisible_Trimmed"
-                }
+                },
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_LV2.MI_EG_Prism_Body_LV2"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_LV2_Alpha.MI_EG_Prism_Body_LV2_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV2",
@@ -10543,7 +11815,21 @@
                 "duration": 2.9833333492279053,
                 "visibility": {
                   "refPath": "/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Data/ThreeUnits20261101/Curves/C_EntryOriginVisible_Trimmed.C_EntryOriginVisible_Trimmed"
-                }
+                },
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_LV2.MI_EG_Prism_Hair_LV2"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Mace",
@@ -10608,7 +11894,21 @@
                 "animClass": {
                   "refPath": "/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanCombatRevision20261107/ABP_C2_SettlementIdle_Parts.ABP_C2_SettlementIdle_Parts_C"
                 },
-                "duration": 2
+                "duration": 2,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body.MI_EG_Prism_Body"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_01",
@@ -10622,7 +11922,33 @@
                 "animClass": {
                   "refPath": "/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanCombatRevision20261107/ABP_C2_SettlementIdle_Parts.ABP_C2_SettlementIdle_Parts_C"
                 },
-                "duration": 2
+                "duration": 2,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair.MI_EG_Prism_Hair"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 3,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Hair_LV1_02",
@@ -10636,7 +11962,27 @@
                 "animClass": {
                   "refPath": "/Game/Blueprints/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanCombatRevision20261107/ABP_C2_SettlementIdle_Parts.ABP_C2_SettlementIdle_Parts_C"
                 },
-                "duration": 2
+                "duration": 2,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Body_Alpha.MI_EG_Prism_Body_Alpha"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_GS.MI_EG_Prism_Hair_GS"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/HumanOriginRebuild20261107/Materials/MI_EG_Prism_Hair_Alpha.MI_EG_Prism_Hair_Alpha"
+                    }
+                  }
+                ]
               },
               {
                 "part": "Bow",
@@ -10670,32 +12016,42 @@
               "refPath": "/Game/Assets/Characters/ElysiaHerrscherOfHuman/Combat20261101/Animations/A_C2_Standby_BoardInPlace.A_C2_Standby_BoardInPlace"
             }
           }
-        ]
+        ],
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
+        },
+        "glidePitch": 11.0,
+        "glideLift": 23.0,
+        "vitalsBone": "Bip001-Head"
       },
       "Info": {
-        "Roles": "远程 · 持续输出",
-        "Summary": "每五次拉弓射出贯穿箭。满能量后进入始源，刷新水晶护盾，并以权杖连续攻击，星海结束时释放全场终结技。",
+        "Roles": "",
+        "Summary": "拉弓射出贯穿结晶箭，满能展开星海以权杖主宰全场。",
         "Attack": {
-          "Title": "落花刹那，光翳明灭",
-          "Description": "弓形态造成160%攻击力伤害，每次蓄力完成回复10能量。每第5箭贯穿一列敌人，造成300%攻击力伤害。",
+          "Title": "落花刹那",
+          "Description": "射出水晶矢造成 160% 攻击力伤害；每第 5 箭化为贯穿光矢，对一条直线敌人造成 300% 伤害。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Elysia_MC_001.T_Skill_Elysia_MC_001"
           }
         },
         "Passive": {
-          "Title": "天眷始终，爱佑世人",
-          "Description": "开战时获得20能量和最大生命值20%的护盾。始源期间免疫控制并停止回复能量。",
+          "Title": "天眷始终",
+          "Description": "开战自带 20 法力与 20% 最大生命的水晶护盾；始源形态期间免疫控制。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Elysia_MC_006.T_Skill_Elysia_MC_006"
           }
         },
         "Ultimate": {
-          "Title": "命定此身，璀耀永恒",
-          "Description": "刷新水晶护盾，展开持续8秒的星海。权杖分三次打击目标与周围敌人，每第三轮释放一道冲击波。结束时对全场敌人造成700%攻击力的伤害。",
+          "Title": "命定此身",
+          "Description": "刷新水晶护盾并展开持续 8 秒的星海，改以权杖横扫敌阵；星海结束时降下全场终结技，造成 700% 攻击力伤害。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Elysia_MC_004.T_Skill_Elysia_MC_004"
           }
-        }
+        },
+        "RoleLabels": [
+          "核心输出",
+          "形态切换"
+        ]
       },
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_Human.DA_Set_Human"
@@ -10715,7 +12071,7 @@
         "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Human.DA_Hero_Human"
       },
       "CardArtwork": {
-        "refPath": "/Game/Assets/Cards/ElysiaHerrscherOfHuman/T_Card_ElysiaHerrscherOfHuman.T_Card_ElysiaHerrscherOfHuman"
+        "refPath": "/Game/Assets/Cards/ElysiaHerrscherOfHuman/T_Portrait_Clean_Human.T_Portrait_Clean_Human"
       },
       "FrameStyleTag": {
         "tagName": "Frame.Mythic"
@@ -11094,7 +12450,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Mobius/Animations/Combat/AM_Mobius_Attack1.AM_Mobius_Attack1"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -11102,7 +12462,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Mobius/Animations/Combat/AM_Mobius_Attack2.AM_Mobius_Attack2"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -11110,7 +12474,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Mobius/Animations/Combat/AM_Mobius_Attack3.AM_Mobius_Attack3"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -11118,7 +12486,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Mobius/Animations/Combat/AM_Mobius_Attack4.AM_Mobius_Attack4"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           }
         ],
         "skillMontage": {
@@ -11129,7 +12501,7 @@
           "refPath": "/Game/Assets/Characters/Mobius/Audio/Entrance20261103/VO_Mobius_SwitchIn_1.VO_Mobius_SwitchIn_1"
         },
         "deathVisualHideDelay": -1,
-        "ultimatePlaybackRate": 2.5,
+        "ultimatePlaybackRate": 1.41,
         "hitMontage": {
           "refPath": "/Game/Blueprints/Characters/AnimationMigration20261025/Montages/AM_Mobius_hit.AM_Mobius_hit"
         },
@@ -11167,7 +12539,7 @@
         },
         "signetSize": 170,
         "portrait": {
-          "refPath": "/Game/Assets/Cards/Mobius/T_Card_Mobius.T_Card_Mobius"
+          "refPath": "/Game/Assets/Cards/Mobius/T_Portrait_Clean_Mobius.T_Portrait_Clean_Mobius"
         },
         "effects": {
           "Telegraph": {
@@ -11505,6 +12877,19 @@
             "pose": "Settlement",
             "tracks": [
               {
+                "part": "Body",
+                "driver": "Main",
+                "duration": 4.916666507720947,
+                "materials": [
+                  {
+                    "slot": 2,
+                    "visibility": {
+                      "refPath": "/Game/Assets/Characters/Mobius/Animations/Curves/C_Box_Default_1.C_Box_Default_1"
+                    }
+                  }
+                ]
+              },
+              {
                 "part": "Signature_Cross",
                 "driver": "Graph",
                 "mesh": {
@@ -11792,7 +13177,7 @@
               {
                 "part": "Body",
                 "driver": "Main",
-                "duration": 5.333333492279053,
+                "duration": 3.6666667461395264,
                 "materials": [
                   {
                     "slot": 2,
@@ -11805,7 +13190,7 @@
               {
                 "part": "Body",
                 "driver": "Main",
-                "start": 5.333333492279053,
+                "start": 3.6666667461395264,
                 "duration": 0.7166666388511658,
                 "materials": [
                   {
@@ -11815,38 +13200,100 @@
                     }
                   }
                 ]
+              },
+              {
+                "part": "Mobius_SKL02_Snake",
+                "driver": "Graph",
+                "mesh": {
+                  "refPath": "/Game/Assets/Characters/Mobius/Effects/Devices/Mobius_SKL02_Snake/Meshes/SK_Mobius_SKL02_Snake.SK_Mobius_SKL02_Snake"
+                },
+                "sequence": {
+                  "refPath": "/Game/Assets/Characters/Mobius/Animations/Ultimate/Devices/A_Mobius_SKL02_Snake.A_Mobius_SKL02_Snake"
+                },
+                "animClass": {
+                  "refPath": "/Game/Blueprints/Characters/AnimationMigration20261025/Parts/ABP_Part_620d92c297d1.ABP_Part_620d92c297d1_C"
+                },
+                "offset": {
+                  "translation": {
+                    "x": 0,
+                    "y": 0,
+                    "z": 0
+                  },
+                  "rotation": {
+                    "pitch": 0,
+                    "yaw": 17.0,
+                    "roll": 0
+                  },
+                  "scale3D": {
+                    "x": 0.843,
+                    "y": 0.843,
+                    "z": 0.843
+                  }
+                },
+                "sourceOffset": 0.192,
+                "duration": 4.183,
+                "retractSeconds": 0.493,
+                "retractDistance": 47.0,
+                "retractParameter": "Retract",
+                "materials": [
+                  {
+                    "slot": 0,
+                    "material": {
+                      "refPath": "/Game/Assets/FXs/Characters/Mobius/Combat20261219/MI_EG_Serpent_1.MI_EG_Serpent_1"
+                    }
+                  },
+                  {
+                    "slot": 1,
+                    "material": {
+                      "refPath": "/Game/Assets/FXs/Characters/Mobius/Combat20261219/MI_EG_Serpent_0.MI_EG_Serpent_0"
+                    }
+                  },
+                  {
+                    "slot": 2,
+                    "material": {
+                      "refPath": "/Game/Assets/FXs/Characters/Mobius/Combat20261219/MI_EG_Serpent_2.MI_EG_Serpent_2"
+                    }
+                  }
+                ]
               }
             ],
             "action": {
               "refPath": "/Game/Assets/Characters/Mobius/Animations/Combat/AM_Mobius_Ultimate.AM_Mobius_Ultimate"
             }
           }
-        ]
+        ],
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
+        }
       },
       "Info": {
-        "Roles": "输出 · 传导",
-        "Summary": "连接敌人，让队友的伤害在目标之间传导。",
+        "Roles": "",
+        "Summary": "以蛇影锁链串联敌人，让全队伤害在敌群间肆意传导。",
         "Attack": {
           "Title": "蛇影尖刺",
-          "Description": "连续出刺，每轮只结算一次普攻回蓝。",
+          "Description": "挥出毒蛇尖刺连击敌方单体。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Mobius_SY_001.T_Skill_Mobius_SY_001"
           }
         },
         "Passive": {
           "Title": "衔尾之蛇",
-          "Description": "普攻连接目标与最近的另一名敌人，持续 6 秒。连接成员损失生命的 20% 会传导给其他成员，传导不再触发传导。",
+          "Description": "普攻将目标与最近敌人连接 6 秒，被连接敌人损失生命的 20% 会同步传导给其余连接目标。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Mobius_SY_006.T_Skill_Mobius_SY_006"
           }
         },
         "Ultimate": {
-          "Title": "崩落无存的人心",
-          "Description": "在锁定区域释放雷暴并连接命中的存活敌人。群体连接不会被普通攻击覆盖。11 级起强化普攻 6 秒，每轮引发一次范围雷暴。",
+          "Title": "崩落人心",
+          "Description": "在锁定区域降下碧绿雷暴并串联命中敌人；11 级起强化普攻 6 秒，每次攻击都引发范围雷暴。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/T_Skill_Mobius_SY_004.T_Skill_Mobius_SY_004"
           }
-        }
+        },
+        "RoleLabels": [
+          "远程",
+          "伤害传导"
+        ]
       },
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_Mobius.DA_Set_Mobius"
@@ -11958,6 +13405,12 @@
         },
         "Impact": {
           "tagName": "GameplayCue.Hero.Pardo.Impact"
+        },
+        "Landing": {
+          "tagName": "GameplayCue.Hero.Pardo.Landing"
+        },
+        "Blade": {
+          "tagName": "GameplayCue.Hero.Pardo.Blade"
         }
       }
     }
@@ -12340,7 +13793,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Pardofelis/Animations/AM_Pardo_Attack1.AM_Pardo_Attack1"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -12348,7 +13805,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Pardofelis/Animations/AM_Pardo_Attack2.AM_Pardo_Attack2"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -12356,7 +13817,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Pardofelis/Animations/AM_Pardo_Attack3.AM_Pardo_Attack3"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           }
         ],
         "skillMontage": {
@@ -12405,7 +13870,7 @@
         },
         "signetSize": 170,
         "portrait": {
-          "refPath": "/Game/Assets/Cards/Pardofelis/T_Card_Pardo.T_Card_Pardo"
+          "refPath": "/Game/Assets/Cards/Pardofelis/T_Portrait_Clean_Pardo.T_Portrait_Clean_Pardo"
         },
         "effects": {
           "VisibleHit": {
@@ -12428,7 +13893,7 @@
           }
         },
         "accentCue": {
-          "tagName": "GameplayCue.Hero.Pardo.Basic"
+          "tagName": "GameplayCue.Hero.Pardo.Glint"
         },
         "hitSoundNode": "Hit",
         "entrance": {
@@ -12442,32 +13907,39 @@
               "refPath": "/Game/Assets/Characters/Pardofelis/Entrance20261103/Animations/A_Pardofelis_Appear_BoardWorld50.A_Pardofelis_Appear_BoardWorld50"
             }
           }
-        ]
+        ],
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
+        }
       },
       "Info": {
-        "Roles": "召唤 · 经济",
-        "Summary": "收集金币，投掷罐头并指挥它继续扑击。",
+        "Roles": "",
+        "Summary": "战斗中额外摸金生财，召唤罐头协同扑击。",
         "Attack": {
           "Title": "双环刃",
-          "Description": "以环刃攻击敌方单体。",
+          "Description": "挥舞双环刃斩击敌方单体。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Pardofelis_C1_CG_741.T_Skill_Pardofelis_C1_CG_741"
           }
         },
         "Passive": {
           "Title": "财运",
-          "Description": "5 次有效普攻获得 1 金币，每场限一次，结算时到账。自身存活时罐头攻速提高 30%，11 级起罐头存活时自身也获得加速。",
+          "Description": "每场战斗累计 5 次普攻额外赚取 1 崩坏能；自身存活时罐头攻速提高 30%（11 级起罐头存活时自身同享加速）。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Pardofelis_C1_CG_746.T_Skill_Pardofelis_C1_CG_746"
           }
         },
         "Ultimate": {
           "Title": "罐头出击",
-          "Description": "首次投掷罐头造成范围伤害并让它独立作战。后续指挥存活的罐头扑向锁定区域。",
+          "Description": "首次施放掷出罐头造成范围冲击并独立参战；后续指挥罐头腾空扑向敌群。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/T_Skill_Pardofelis_C1_CG_744.T_Skill_Pardofelis_C1_CG_744"
           }
-        }
+        },
+        "RoleLabels": [
+          "近战",
+          "经济召唤"
+        ]
       },
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_Pardo.DA_Set_Pardo"
@@ -12869,7 +14341,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Sakura/Animations/Combat/AM_Sakura_Attack1.AM_Sakura_Attack1"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -12877,7 +14353,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Sakura/Animations/Combat/AM_Sakura_Attack2.AM_Sakura_Attack2"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -12885,7 +14365,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Sakura/Animations/Combat/AM_Sakura_Attack3.AM_Sakura_Attack3"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -12893,7 +14377,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Sakura/Animations/Combat/AM_Sakura_Attack4.AM_Sakura_Attack4"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -12901,7 +14389,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Sakura/Animations/Combat/AM_Sakura_Attack5.AM_Sakura_Attack5"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           }
         ],
         "skillMontage": {
@@ -12914,14 +14406,18 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Sakura/Animations/Combat/CombatRework20261030/AM_Sakura_Ultimate_Fan60.AM_Sakura_Ultimate_Fan60"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 1.45,
+            "blendOutOnFinish": 0.14
           }
         ],
         "preparationEntranceVoice": {
           "refPath": "/Game/Assets/Characters/Sakura/Audio/Entrance20261103/VO_Sakura_SwitchIn.VO_Sakura_SwitchIn"
         },
         "deathVisualHideDelay": -1,
-        "ultimatePlaybackRate": 1.3,
+        "ultimatePlaybackRate": 1.37,
         "deathMontage": {
           "refPath": "/Game/Assets/Characters/Sakura/Animations/CombatDual/AM_Sakura_Death.AM_Sakura_Death"
         },
@@ -12956,7 +14452,7 @@
         },
         "signetSize": 170,
         "portrait": {
-          "refPath": "/Game/Assets/Cards/Sakura/T_Card_Sakura.T_Card_Sakura"
+          "refPath": "/Game/Assets/Cards/Sakura/T_Portrait_Clean_Sakura.T_Portrait_Clean_Sakura"
         },
         "effects": {
           "UltimateBloom": {
@@ -13219,6 +14715,25 @@
           {
             "pose": "Settlement",
             "tracks": [
+              {
+                "part": "Body",
+                "driver": "Main",
+                "duration": 6.400000095367432,
+                "materials": [
+                  {
+                    "slot": 0,
+                    "visibility": {
+                      "refPath": "/Game/Assets/Characters/Sakura/Animations/Curves/C_UserHiddenAttachment.C_UserHiddenAttachment"
+                    }
+                  },
+                  {
+                    "slot": 8,
+                    "visibility": {
+                      "refPath": "/Game/Assets/Characters/Sakura/Weapons/Signature/Curves/C_HideDefaultWeapon.C_HideDefaultWeapon"
+                    }
+                  }
+                ]
+              },
               {
                 "part": "Signature_LongSword",
                 "driver": "Graph",
@@ -13559,32 +15074,42 @@
               "refPath": "/Game/Assets/Characters/Sakura/Animations/Combat/CombatRework20261030/AM_Sakura_Ultimate_Fan60.AM_Sakura_Ultimate_Fan60"
             }
           }
-        ]
+        ],
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
+        },
+        "hitAnimation": {
+          "refPath": "/Game/Assets/Characters/Sakura/Animations/CombatDual/A_Sakura_Hit.A_Sakura_Hit"
+        }
       },
       "Info": {
-        "Roles": "近战 · 处决",
-        "Summary": "闪避正面攻击并留下刀痕，收刀处决低生命敌人。",
+        "Roles": "",
+        "Summary": "瞬步闪避敌方攻势，拔刀斩杀残血目标。",
         "Attack": {
           "Title": "散华",
-          "Description": "以太刀斩击敌方单体。",
+          "Description": "以太刀迅捷斩击敌方单体。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Sakura_YS_001.T_Skill_Sakura_YS_001"
           }
         },
         "Passive": {
           "Title": "刹那",
-          "Description": "每 8 秒可闪避一次正面普攻。下一次普攻留下刀痕，0.35 秒后造成 150% 攻击力伤害。",
+          "Description": "每 8 秒自动闪避一次敌方普攻，下一次攻击留下樱色刀痕，短暂延迟后造成 150% 攻击力斩击。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Sakura_YS_006.T_Skill_Sakura_YS_006"
           }
         },
         "Ultimate": {
           "Title": "收刀",
-          "Description": "标记正面 60° 扇区内的敌人，延迟 0.35 秒结算。生命不高于 20% 的目标受到无视防御和护盾的处决伤害，仍可复生。",
+          "Description": "标记前方扇形区域内的敌人并瞬息收刀，直接斩杀生命低于 20% 的目标（无视防御与护盾）。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/T_Skill_Sakura_ZF_004.T_Skill_Sakura_ZF_004"
           }
-        }
+        },
+        "RoleLabels": [
+          "近战",
+          "闪避处决"
+        ]
       },
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_Sakura.DA_Set_Sakura"
@@ -13611,7 +15136,7 @@
         "refPath": "/Game/Blueprints/Data/Heroes/DA_Hero_Sakura.DA_Hero_Sakura"
       },
       "CardArtwork": {
-        "refPath": "/Game/Assets/Cards/Sakura/T_Card_Sakura.T_Card_Sakura"
+        "refPath": "/Game/Assets/Cards/Sakura/T_Portrait_Clean_Sakura.T_Portrait_Clean_Sakura"
       },
       "FrameStyleTag": {
         "tagName": "Frame.Base"
@@ -13740,6 +15265,12 @@
         },
         "Cannon": {
           "tagName": "GameplayCue.Hero.VillV.Cannon"
+        },
+        "MainMuzzle": {
+          "tagName": "GameplayCue.Hero.VillV.MainMuzzle"
+        },
+        "Detonation": {
+          "tagName": "GameplayCue.Hero.VillV.Detonation"
         },
         "Burst": {
           "tagName": "GameplayCue.Hero.VillV.Burst"
@@ -14493,7 +16024,11 @@
             },
             "montage": {
               "refPath": "/Game/Blueprints/Characters/VillV/PoseFix20261025/AM_VillV_GatlingAttackLoop.AM_VillV_GatlingAttackLoop"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -14501,7 +16036,11 @@
             },
             "montage": {
               "refPath": "/Game/Blueprints/Characters/VillV/Data/Continuity20261031/AM_VillV_CannonAttack_Continuous.AM_VillV_CannonAttack_Continuous"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           }
         ],
         "skillMontage": {
@@ -14514,7 +16053,11 @@
             },
             "montage": {
               "refPath": "/Game/Blueprints/Characters/VillV/Smooth20261025/AM_Leave0.AM_Leave0"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 1.45,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -14522,7 +16065,11 @@
             },
             "montage": {
               "refPath": "/Game/Blueprints/Characters/VillV/Smooth20261025/AM_Leave1.AM_Leave1"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 1.45,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -14530,7 +16077,11 @@
             },
             "montage": {
               "refPath": "/Game/Blueprints/Characters/VillV/PoseFix20261025/AM_VillV_GatlingAttackLoop.AM_VillV_GatlingAttackLoop"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 1.45,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -14538,14 +16089,18 @@
             },
             "montage": {
               "refPath": "/Game/Blueprints/Characters/VillV/PoseFix20261025/AM_VillV_CannonAttackLoop.AM_VillV_CannonAttackLoop"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 1.45,
+            "blendOutOnFinish": 0.14
           }
         ],
         "preparationEntranceVoice": {
           "refPath": "/Game/Assets/Characters/VillV/Audio/Entrance20261103/VO_VillV_SwitchIn_1_25149e41c411.VO_VillV_SwitchIn_1_25149e41c411"
         },
         "deathVisualHideDelay": -1,
-        "ultimatePlaybackRate": 1.5,
+        "ultimatePlaybackRate": 0.9,
         "deathMontage": {
           "refPath": "/Game/Assets/Characters/VillV/Animations/CombatDual/AM_VillV_Death.AM_VillV_Death"
         },
@@ -14580,7 +16135,7 @@
         },
         "signetSize": 170,
         "portrait": {
-          "refPath": "/Game/Assets/Cards/VillV/T_Card_VillV.T_Card_VillV"
+          "refPath": "/Game/Assets/Cards/VillV/T_Portrait_Clean_VillV.T_Portrait_Clean_VillV"
         },
         "effects": {
           "Entry": {
@@ -14651,7 +16206,14 @@
             "tracks": [],
             "passive": {
               "refPath": "/Game/Assets/Characters/VillV/Animations/CombatDual/A_VillV_GatlingSeated.A_VillV_GatlingSeated"
-            }
+            },
+            "stanceTranslation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "stanceYaw": 0.0,
+            "stancePivot": "Bip001-Pelvis"
           },
           {
             "pose": "Idle",
@@ -14661,7 +16223,14 @@
             "tracks": [],
             "passive": {
               "refPath": "/Game/Assets/Characters/VillV/Animations/CombatDual/A_VillV_CannonSeated.A_VillV_CannonSeated"
-            }
+            },
+            "stanceTranslation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "stanceYaw": 0.0,
+            "stancePivot": "Bip001-Pelvis"
           },
           {
             "pose": "Idle",
@@ -14673,32 +16242,40 @@
               "refPath": "/Game/Assets/Characters/VillV/Animations/CombatDual/A_VillV_Run.A_VillV_Run"
             }
           }
-        ]
+        ],
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
+        },
+        "vitalsBone": "Bip001-Head"
       },
       "Info": {
-        "Roles": "输出 · 范围",
-        "Summary": "部署机枪与重炮，各拥维尔薇50%最大生命，仅操纵中的机兵攻击。必杀切换机兵并强化下一轮攻击；仅剩一台原地强化，两台均毁后退场。",
+        "Roles": "",
+        "Summary": "同时部署加特林与重炮两台机兵，换乘倾泻毁灭弹幕。",
         "Attack": {
-          "Title": "万敌专对的轮齿",
-          "Description": "机枪全场三段扫射单体，整轮计一次普攻；重炮攻击全场目标并对其周围敌人造成范围伤害。仅操纵中的机兵攻击。",
+          "Title": "专对轮齿",
+          "Description": "操纵加特林连续扫射单体，或操纵重炮轰击大范围敌群。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Vill_V_C1_TK_791.T_Skill_Vill_V_C1_TK_791"
           }
         },
         "Passive": {
-          "Title": "倾覆矩法的群集",
-          "Description": "双重机关：人物与两台机兵分别占格，共占1人口；每台机兵拥有维尔薇50%最大生命，两台均毁后退场。",
+          "Title": "倾覆群集",
+          "Description": "携带两台独立机兵上阵（仅占 1 人口），每台继承 50% 最大生命，两台尽毁时维尔薇退场。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/Inspection20261109/T_Skill_Vill_V_C1_TK_796.T_Skill_Vill_V_C1_TK_796"
           }
         },
         "Ultimate": {
-          "Title": "余众俱寂的终演",
-          "Description": "机关变换：完成当前攻击后跳出机兵，跃入另一台并发动强化攻击；仅开局步行入座，只剩一台时原地强化，当前机兵被毁则自动跳转。",
+          "Title": "终演换乘",
+          "Description": "跃迁至另一台机兵并立刻轰出强化火力；若仅剩一台则原地过载强化。",
           "Icon": {
             "refPath": "/Game/Assets/UI/SkillIcons/T_Skill_Vill_V_C1_TK_794.T_Skill_Vill_V_C1_TK_794"
           }
-        }
+        },
+        "RoleLabels": [
+          "远程",
+          "双机兵火力"
+        ]
       },
       "AbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_VillV.DA_Set_VillV"
@@ -14966,6 +16543,9 @@
         },
         "skillSound": {
           "refPath": "/Game/Assets/FXs/UltraFXWarrior/Demo/Resource/Sounds/SoundCue/SC_Block.SC_Block"
+        },
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
         }
       },
       "Info": {
@@ -15217,6 +16797,9 @@
         },
         "skillSound": {
           "refPath": "/Game/Assets/FXs/UltraFXWarrior/Demo/Resource/Sounds/SoundWave/SW_impact_star.SW_impact_star"
+        },
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
         }
       },
       "Info": {
@@ -15473,6 +17056,9 @@
         },
         "skillSound": {
           "refPath": "/Game/Assets/Characters/Shared/Audio/S_Summon.S_Summon"
+        },
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
         }
       },
       "Info": {
@@ -15730,6 +17316,9 @@
         },
         "skillSound": {
           "refPath": "/Game/Assets/Characters/Shared/Audio/S_Summon.S_Summon"
+        },
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
         }
       },
       "Info": {
@@ -15925,10 +17514,13 @@
         "portrait": {
           "refPath": "/Game/Assets/Cards/Can/T_Card_Can.T_Card_Can"
         },
-        "effects": {}
+        "effects": {},
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
+        }
       },
       "Info": {
-        "Roles": "召唤物 · 输出",
+        "Roles": "召唤物 输出",
         "Summary": "帕朵召唤物：独立作战，并响应帕朵的必杀指令。",
         "Attack": {
           "Title": "普攻",
@@ -16142,11 +17734,15 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/Griseo/Animations/Combat/KnightComplete/AM_Knight_Attack1.AM_Knight_Attack1"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           }
         ],
         "ultimateSequence": [],
-        "deathVisualHideDelay": 0.166667,
+        "deathVisualHideDelay": 0.82,
         "ultimatePlaybackRate": 1,
         "hitMontage": {
           "refPath": "/Game/Blueprints/Characters/AnimationMigration20261025/Montages/AM_Knight_hit.AM_Knight_hit"
@@ -16162,7 +17758,7 @@
         "boardModelScale": 1,
         "presentationGroundOffset": 0,
         "presentationHeight": 660,
-        "vitalsAnchorHeight": 700,
+        "vitalsAnchorHeight": 611,
         "presentationPickRadius": 135,
         "presentationRotation": {
           "pitch": 0,
@@ -16488,25 +18084,25 @@
                   {
                     "slot": 2,
                     "visibility": {
-                      "refPath": "/Game/Blueprints/Characters/Griseo/Data/Combat/Curves/C_NativeStuntManHide.C_NativeStuntManHide"
+                      "refPath": "/Game/Blueprints/Characters/Griseo/Data/Combat/Curves/C_Visible.C_Visible"
                     }
                   },
                   {
                     "slot": 3,
                     "visibility": {
-                      "refPath": "/Game/Blueprints/Characters/Griseo/Data/Combat/Curves/C_NativeStuntManHide.C_NativeStuntManHide"
+                      "refPath": "/Game/Blueprints/Characters/Griseo/Data/Combat/Curves/C_Visible.C_Visible"
                     }
                   },
                   {
                     "slot": 4,
                     "visibility": {
-                      "refPath": "/Game/Blueprints/Characters/Griseo/Data/Combat/Curves/C_NativeStuntManHide.C_NativeStuntManHide"
+                      "refPath": "/Game/Blueprints/Characters/Griseo/Data/Combat/Curves/C_Visible.C_Visible"
                     }
                   },
                   {
                     "slot": 5,
                     "visibility": {
-                      "refPath": "/Game/Blueprints/Characters/Griseo/Data/Combat/Curves/C_NativeStuntManHide.C_NativeStuntManHide"
+                      "refPath": "/Game/Blueprints/Characters/Griseo/Data/Combat/Curves/C_Visible.C_Visible"
                     }
                   },
                   {
@@ -16542,7 +18138,10 @@
                   {
                     "slot": 11,
                     "visibility": {
-                      "refPath": "/Game/Blueprints/Characters/Griseo/Data/Combat/Curves/C_NativeStuntManHide.C_NativeStuntManHide"
+                      "refPath": "/Game/Blueprints/Characters/Griseo/Data/Combat/Curves/C_Visible.C_Visible"
+                    },
+                    "material": {
+                      "refPath": "/Game/Assets/Characters/Griseo/Summons/Knight/Materials/M_EG_KnightDissolve.M_EG_KnightDissolve"
                     }
                   },
                   {
@@ -16839,10 +18438,16 @@
               "refPath": "/Game/Assets/Characters/Griseo/Animations/Combat/KnightComplete/AM_Knight_Attack1.AM_Knight_Attack1"
             }
           }
-        ]
+        ],
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
+        },
+        "glidePitch": 6.0,
+        "glideLift": 2.0,
+        "bFadeOnDeath": true
       },
       "Info": {
-        "Roles": "近战坦克 · 召唤物",
+        "Roles": "近战坦克 召唤物",
         "Summary": "格蕾修召唤的守护骑士，自主移动、追击并攻击敌人，在前排承担伤害；不占英桀人口，无独立必杀技，阵亡后本场不再召唤。",
         "Attack": {
           "Title": "普攻",
@@ -17008,6 +18613,9 @@
         },
         "entrance": {
           "refPath": "/Game/Assets/Characters/VillV/Animations/CombatDual/A_VillV_GatlingGenerate.A_VillV_GatlingGenerate"
+        },
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
         }
       },
       "Info": {
@@ -17180,6 +18788,9 @@
         },
         "entrance": {
           "refPath": "/Game/Assets/Characters/VillV/Animations/CombatDual/A_VillV_CannonGenerate.A_VillV_CannonGenerate"
+        },
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
         }
       },
       "Info": {
@@ -17627,7 +19238,7 @@
           "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/A_Corruption_SKL02_BoardInPlace.A_Corruption_SKL02_BoardInPlace"
         },
         "hitAnimation": {
-          "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/A_Corruption_Idle_BoardInPlace.A_Corruption_Idle_BoardInPlace"
+          "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Animations/Settlement20261109/A_Corruption_Hit.A_Corruption_Hit"
         },
         "attackMontage": {
           "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Montages/AM_Corruption_Atk_01.AM_Corruption_Atk_01"
@@ -17639,7 +19250,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Montages/AM_Corruption_Atk_01.AM_Corruption_Atk_01"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -17647,7 +19262,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Montages/AM_Corruption_Atk_02.AM_Corruption_Atk_02"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -17655,7 +19274,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Montages/AM_Corruption_Atk_03.AM_Corruption_Atk_03"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           },
           {
             "animation": {
@@ -17663,7 +19286,11 @@
             },
             "montage": {
               "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Montages/AM_Corruption_Atk_04.AM_Corruption_Atk_04"
-            }
+            },
+            "activeWindowSeconds": 0.0,
+            "minPlayRate": 0.9,
+            "maxPlayRate": 2.05,
+            "blendOutOnFinish": 0.14
           }
         ],
         "skillMontage": {
@@ -17681,6 +19308,7 @@
         "presentationGroundOffset": 0,
         "presentationHeight": 470,
         "vitalsAnchorHeight": 485,
+        "vitalsBone": "Bip001-Head",
         "presentationPickRadius": 80,
         "presentationRotation": {
           "pitch": 0,
@@ -18055,10 +19683,13 @@
               "refPath": "/Game/Assets/Characters/ElysiaCorruption/Combat20261101/Montages/AM_Corruption_SKL02.AM_Corruption_SKL02"
             }
           }
-        ]
+        ],
+        "hitVeil": {
+          "refPath": "/Game/Assets/FXs/Shared/CoreBoardFeedback20261210/M_EG_HitVeil.M_EG_HitVeil"
+        }
       },
       "Info": {
-        "Roles": "侵蚀 · 双阶段首领",
+        "Roles": "侵蚀 双阶段首领",
         "Summary": "第一条生命耗尽时展开障壁。击破后进入短暂易伤，超时则对全队造成伤害。第二条生命期间会扩散侵蚀并模仿英桀。",
         "Attack": {
           "Title": "侵蚀之矢",
@@ -18087,7 +19718,12 @@
       },
       "Parameters": {
         "LoveSpeed": 0.2,
-        "LoveTeamSpeed": 0.15
+        "LoveTeamSpeed": 0.15,
+        "LoveInterval": 5,
+        "LoveRadius": 1.5,
+        "LoveDuration": 2.5,
+        "LoveHaste": 0.15,
+        "LoveArrow": 0.8
       },
       "Tiers": {},
       "Abilities": [
@@ -18117,8 +19753,8 @@
       },
       "RouteType": "Signet",
       "DisplayName": "爱之伊始",
-      "Category": "刻印  爱莉",
-      "RichDescription": "英桀攻速提高15%；普通爱莉希雅与人之律者额外提高20%。",
+      "Category": "爱莉希雅之铭",
+      "RichDescription": "全体英桀攻速提高 15%（爱莉希雅与人之律者额外提高 20%）。每 5 秒在己方阵地绽放粉晶花环，为周围友军提速并射出一支协同水晶矢。",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Elysia.T_UI_Signet_Elysia"
       },
@@ -18184,8 +19820,8 @@
       },
       "RouteType": "Signet",
       "DisplayName": "无瑕之人",
-      "Category": "刻印  爱莉",
-      "RichDescription": "英桀技能效果提高25%；普通爱莉强化射击延长3秒，人律终结伤害额外提高50%。",
+      "Category": "爱莉希雅之铭",
+      "RichDescription": "全体英桀技能伤害提高 25%；爱莉希雅箭雨持续延长 3 秒，人之律者终结技伤害额外提高 50%。",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Elysia.T_UI_Signet_Elysia"
       },
@@ -18244,8 +19880,8 @@
       },
       "RouteType": "Route",
       "DisplayName": "光辉矢愿",
-      "Category": "终局刻印",
-      "RichDescription": "所有上阵英桀离场，获得一张人之律者，其等级为离场英桀等级总和的2倍。",
+      "Category": "终局抉择 · 真我",
+      "RichDescription": "场上全部英桀汇聚化光离场，唤来一张真我·人之律者——她的初始等级等于离场英桀等级总和的 2 倍！",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Elysia.T_UI_Signet_Elysia"
       },
@@ -18302,8 +19938,8 @@
       },
       "RouteType": "Route",
       "DisplayName": "因你而在的故事",
-      "Category": "终局刻印",
-      "RichDescription": "上阵上限提高至9，获得九名英桀各一张赠卡；持有英桀与手牌等级最低提升至6级，升变权限保留。赠卡成本为零。",
+      "Category": "终局抉择 · 群星",
+      "RichDescription": "上阵人口上限提升至 9，获赠全部九位英桀各一张；你持有的所有英桀与手牌立刻升至至少 6 级。",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Elysia.T_UI_Signet_Elysia"
       },
@@ -18358,8 +19994,8 @@
       },
       "RouteType": "Route",
       "DisplayName": "英桀同心",
-      "Category": "终局刻印",
-      "RichDescription": "保留阵容与人口；我方英桀、召唤物及机兵伤害提高35%，最大生命提高25%。派生属性不重复加成。",
+      "Category": "终局抉择 · 羁绊",
+      "RichDescription": "坚守当前阵容迎战终局：全体英桀、召唤物与机兵伤害提高 35%，最大生命提高 25%。",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Elysia.T_UI_Signet_Elysia"
       },
@@ -18414,8 +20050,8 @@
       },
       "RouteType": "Signet",
       "DisplayName": "救世",
-      "Category": "刻印  凯文",
-      "RichDescription": "英桀必杀后自身伤害提高50%（8秒，含本次必杀与刻印追加）；重复触发刷新，不叠层。",
+      "Category": "凯文之铭",
+      "RichDescription": "英桀施放必杀后进入 8 秒爆发状态，自身所有伤害提高 50%（重复施放刷新时长）。",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Kevin.T_UI_Signet_Kevin"
       },
@@ -18470,8 +20106,8 @@
       },
       "RouteType": "Signet",
       "DisplayName": "戒律",
-      "Category": "刻印  阿波尼亚",
-      "RichDescription": "英桀连续普攻同一主目标：第二次起普攻伤害提高20%、40%、60%，此后保持最高值；更换主目标重计。",
+      "Category": "阿波尼亚之铭",
+      "RichDescription": "英桀连续普攻同一目标时伤害层层递增，依次提高 20% / 40% / 60%，切换目标后重新计算。",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Aponia.T_UI_Signet_Aponia"
       },
@@ -18526,8 +20162,8 @@
       },
       "RouteType": "Signet",
       "DisplayName": "黄金",
-      "Category": "刻印  伊甸",
-      "RichDescription": "英桀开战额外获得20%最大法力；必杀后返还消耗法力的35%。人律返蓝于回弓后兑现，不因转形清零。",
+      "Category": "伊甸之铭",
+      "RichDescription": "英桀开战额外获得 20% 最大法力；施放必杀后返还消耗法力的 35%。",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Eden.T_UI_Signet_Eden"
       },
@@ -18583,8 +20219,8 @@
       },
       "RouteType": "Signet",
       "DisplayName": "螺旋",
-      "Category": "刻印  维尔薇",
-      "RichDescription": "必杀后储存3次炮击；后续有效普攻各在主目标造成120%攻击力、1格半径范围伤害，再次必杀刷新次数。炮击不算普攻、不回蓝、不递归。",
+      "Category": "维尔薇之铭",
+      "RichDescription": "英桀施放必杀后，周身浮现 3 枚齿轮浮游炮；后续 3 次普攻各引爆一次 120% 攻击力的范围炮击。",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_VillV.T_UI_Signet_VillV"
       },
@@ -18640,8 +20276,8 @@
       },
       "RouteType": "Signet",
       "DisplayName": "鏖灭",
-      "Category": "刻印  千劫",
-      "RichDescription": "英桀每损失1%生命提高1.2%伤害，最高60%。直接伤害获得10%吸血；追加伤害与持续伤害不触发吸血。",
+      "Category": "千劫之铭",
+      "RichDescription": "英桀每损失 1% 生命提高 1.2% 伤害（最高 60%），且直接攻击附带 10% 生命汲取。",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Kalpas.T_UI_Signet_Kalpas"
       },
@@ -18697,8 +20333,8 @@
       },
       "RouteType": "Signet",
       "DisplayName": "天慧",
-      "Category": "刻印  苏",
-      "RichDescription": "全队每6次有效普攻，在命中处触发240%存活上阵英桀平均攻击力、1格半径冲击；一次普攻行为最多计一次，召唤物与追加伤害不计数。",
+      "Category": "苏之铭",
+      "RichDescription": "全队每累计 6 次普攻，在命中处降下菩提法阵，对周围敌人造成 240% 全队平均攻击力的范围冲击。",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Su.T_UI_Signet_Su"
       },
@@ -18754,13 +20390,13 @@
       },
       "RouteType": "Signet",
       "DisplayName": "刹那",
-      "Category": "刻印  樱",
-      "RichDescription": "英桀自动闪避下一次敌方直接攻击，随后攻速提高40%（4秒）；每人冷却6秒。持续伤害与自身扣血不触发。",
+      "Category": "樱之铭",
+      "RichDescription": "每 6 秒自动闪避一次敌方直接攻击，瞬步后攻速提高 40%，持续 4 秒。",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Sakura.T_UI_Signet_Sakura"
       },
       "Artwork": {
-        "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Sakura.T_UI_Portrait_Sakura"
+        "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Portrait_Sakura.T_UI_Portrait_Sakura"
       },
       "GrantedAbilitySet": {
         "refPath": "/Game/Blueprints/Data/AbilitySets/DA_Set_Setsuna.DA_Set_Setsuna"
@@ -18811,8 +20447,8 @@
       },
       "RouteType": "Signet",
       "DisplayName": "旭光",
-      "Category": "刻印  科斯魔",
-      "RichDescription": "英桀普攻主目标施加3秒撕裂，每秒造成50%攻击力伤害；同一施加者刷新，不同施加者独立计算；对护盾伤害提高50%。",
+      "Category": "科斯魔之铭",
+      "RichDescription": "英桀普攻撕裂目标 3 秒（每秒造成 50% 攻击力流血伤害），且对护盾伤害提高 50%。",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Kosma.T_UI_Signet_Kosma"
       },
@@ -18836,7 +20472,11 @@
         "tagName": "Stigmata.Infinity"
       },
       "Parameters": {
-        "InfinityBonus": 0.2
+        "InfinityHealth": 0.25,
+        "InfinityInterval": 4,
+        "InfinityPower": 0.06,
+        "InfinitySpeed": 0.05,
+        "InfinityLimit": 8
       },
       "Tiers": {},
       "Abilities": [
@@ -18866,8 +20506,8 @@
       },
       "RouteType": "Signet",
       "DisplayName": "无限",
-      "Category": "刻印  梅比乌斯",
-      "RichDescription": "我方英桀、召唤物及机兵最大生命与攻击力提高20%；每项属性只加成一次，派生属性不再次放大。",
+      "Category": "梅比乌斯之铭",
+      "RichDescription": "每隔 4 秒或每有友军/召唤物阵亡时，碧绿蛇影汲取能量为全体友方永久叠加 6% 攻击与 5% 攻速（最多 8 层）；召唤物与机兵额外获得 25% 最大生命。",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Mobius.T_UI_Signet_Mobius"
       },
@@ -18931,8 +20571,8 @@
       },
       "RouteType": "Signet",
       "DisplayName": "繁星",
-      "Category": "刻印  格蕾修",
-      "RichDescription": "本局持有与之后获得的格蕾修升变为天行格蕾修，技能效果额外提高25%。保留等级、合成进度、觉醒、永久成长与身份。",
+      "Category": "格蕾修升变",
+      "RichDescription": "本局已有及后续获得的格蕾修全部蜕变为天行格蕾修，完整继承等级与成长，且技能效果提高 25%。",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Griseo.T_UI_Signet_Griseo"
       },
@@ -19006,8 +20646,8 @@
       },
       "RouteType": "Signet",
       "DisplayName": "浮生",
-      "Category": "刻印  华",
-      "RichDescription": "本局持有与之后获得的华升变为崩落华，技能效果额外提高25%。保留等级、合成进度、觉醒、永久成长与身份。",
+      "Category": "华升变",
+      "RichDescription": "本局已有及后续获得的华全部蜕变为崩落华，完整继承等级与成长，且技能效果提高 25%。",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Hua.T_UI_Signet_Hua"
       },
@@ -19069,8 +20709,8 @@
       },
       "RouteType": "Signet",
       "DisplayName": "空梦",
-      "Category": "刻印  帕朵菲莉丝",
-      "RichDescription": "立即获得3崩坏能；后续每个准备阶段额外获得1次免费刷新，未用次数不累积，重试不重置。",
+      "Category": "帕朵菲莉丝之铭",
+      "RichDescription": "立即获得 3 崩坏能；此后每个准备阶段额外赠送 1 次免费商店刷新。",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Pardo.T_UI_Signet_Pardo"
       },
@@ -19096,7 +20736,8 @@
       },
       "Parameters": {
         "DuskGold": 1,
-        "DuskShield": 0.35
+        "DuskShield": 0.4,
+        "DuskSpeed": 0.25
       },
       "Tiers": {},
       "Abilities": [
@@ -19126,8 +20767,8 @@
       },
       "RouteType": "Bond",
       "DisplayName": "黄昏街",
-      "Category": "羁绊",
-      "RichDescription": "帕朵菲莉丝、樱、阿波尼亚同时上阵：开战时我方单位获得35%最大生命护盾，本关首次有效结算额外获得1崩坏能。",
+      "Category": "帕朵 + 樱 + 阿波尼亚",
+      "RichDescription": "开战展开霓虹庇护结界，全队获得 40% 最大生命护盾且护盾期间攻速提高 25%；每场战斗首杀与结算共额外掉落 2 崩坏能。",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Pardo.T_UI_Signet_Pardo"
       },
@@ -19195,8 +20836,8 @@
       },
       "RouteType": "Bond",
       "DisplayName": "同类",
-      "Category": "羁绊",
-      "RichDescription": "维尔薇、梅比乌斯同时上阵：维尔薇必杀首次直接命中后追加480%攻击力炮击，优先最低生命比例连接目标，无连接时攻击主目标；不算普攻、不递归、不触发传导。",
+      "Category": "维尔薇 + 梅比乌斯",
+      "RichDescription": "维尔薇必杀首次命中后，召唤墨绿鎏金毒蛇重炮追加 480% 攻击力轰击（优先锁定血量最低的被连接目标）。",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_VillV.T_UI_Signet_VillV"
       },
@@ -19269,8 +20910,8 @@
       },
       "RouteType": "Bond",
       "DisplayName": "最后的宴会",
-      "Category": "羁绊",
-      "RichDescription": "阿波尼亚、伊甸、爱莉同时上阵：任一成员必杀后为另两名存活成员恢复30%最大法力，全组冷却8秒。",
+      "Category": "阿波尼亚 + 伊甸 + 爱莉希雅",
+      "RichDescription": "羁绊中任意英桀施放必杀时，立刻为另外两名存活成员回复 30% 最大法力（每 8 秒可触发一次）。",
       "Icon": {
         "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Aponia.T_UI_Signet_Aponia"
       },

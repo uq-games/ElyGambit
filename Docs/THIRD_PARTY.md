@@ -23,17 +23,9 @@ ElyGambit 是以《崩坏3》为题材的非官方同人项目，不代表原作
 
 ### 字体
 
-游戏使用 Noto Sans SC、Noto Serif CJK SC、LXGW WenKai、Cinzel。来源记录与四份 SIL Open Font License 1.1 正文见：
+当前 Win64 包使用 9 个上游字体文件，附有 8 份 SIL Open Font License 1.1。战斗数字使用 Barlow Condensed ExtraBold Italic，中文回退使用Resource Han Rounded Medium。具体来源、上游文件摘要、用途及许可正文见[本版字体清单](ThirdPartyNotices/Fonts/ReleaseFontSources.md)和[战斗数字许可](ThirdPartyNotices/Fonts/OFL-BarlowCondensed.txt)。安装包内随附的清单位于 `ElyGambit/Content/ThirdPartyNotices/Fonts/`。保留[早期 UI 来源记录](ThirdPartyNotices/Fonts/FontSources.md)供追溯。
 
-- [字体来源](<ThirdPartyNotices/Fonts/FontSources.md>)
-- [Noto Sans SC](<ThirdPartyNotices/Fonts/OFL-NotoSansSC.txt>)
-- [Noto Serif CJK](<ThirdPartyNotices/Fonts/OFL-NotoSerifCJK.txt>)
-- [LXGW WenKai](<ThirdPartyNotices/Fonts/OFL-LXGWWenKai.txt>)
-- [Cinzel](<ThirdPartyNotices/Fonts/OFL-Cinzel.txt>)
-
-本源码快照只提供声明，不提供字体二进制。字体各自的版权与保留字体名要求继续适用。
-
-### 屏障扫描线素材
+### 屏障扫描线素材的历史来源
 
 **Hologram & Glitch FX Free** by **heyheythere**，采用 [CC BY 4.0](<https://creativecommons.org/licenses/by/4.0/>)。
 

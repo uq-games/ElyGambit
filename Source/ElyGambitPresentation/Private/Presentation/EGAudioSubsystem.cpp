@@ -157,14 +157,15 @@ void UEGAudioSubsystem::PlayAction(AEGChessUnit& Actor, const FEGActionAudio& Ev
 		 Event.Volume * Rig.CombatAudioVolume, &Actor, Event.bStopOnCancel, Point, Rig.AudioAttenuation.Get(), Limit);
 }
 
-void UEGAudioSubsystem::PlayBank(FName Bank, EEGAudioBus Bus)
+UAudioComponent* UEGAudioSubsystem::PlayBank(FName Bank, EEGAudioBus Bus)
 {
 	const auto* Config = EGGameData::Config();
 	const auto* Set = Config ? Config->Audio.Find(Bank) : nullptr;
 	if (Set)
 	{
-		Play(Bank, Pick(Bank, Set->Variations, true), Bus, Set->Volume);
+		return Play(Bank, Pick(Bank, Set->Variations, true), Bus, Set->Volume);
 	}
+	return nullptr;
 }
 
 void UEGAudioSubsystem::PlayUI(FName Bank)

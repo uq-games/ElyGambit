@@ -53,6 +53,10 @@ struct ELYGAMBITGAMEPLAY_API FEGCombatResolution
 	UPROPERTY(BlueprintReadOnly)
 	bool bSkill = false;
 	UPROPERTY(BlueprintReadOnly)
+	bool bCritical = false;
+	UPROPERTY(BlueprintReadOnly)
+	bool bHeavy = false;
+	UPROPERTY(BlueprintReadOnly)
 	bool bResolved = false;
 	UPROPERTY(BlueprintReadOnly)
 	TMap<FName, float> Contributions;
@@ -84,6 +88,8 @@ struct ELYGAMBITGAMEPLAY_API FEGDamageRequest
 	bool bIgnoreDefense = false;
 	bool bIgnoreBonuses = false;
 	bool bSkill = false;
+	/** A guaranteed critical outcome may be reported by the originating ability. No presentation RNG. */
+	bool bCritical = false;
 	bool bAllowMana = true;
 	bool bCanEvade = true;
 	bool bPrimaryHit = true;

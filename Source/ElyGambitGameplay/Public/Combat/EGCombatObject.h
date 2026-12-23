@@ -29,6 +29,8 @@ protected:
 	virtual void Step(float DeltaTime) {}
 	EEGTeam Opponents() const;
 	bool bPersistAfterDeath = false;
+	// Opt in for objects whose lifetime starts at a release notify within the world tick.
+	void StartAtRelease();
 
 private:
 	UPROPERTY(Transient)
@@ -36,6 +38,7 @@ private:
 	FGameplayTag ActiveZone;
 	FGuid RoundId;
 	float Elapsed = 0.f;
+	double ReleaseWorldTime = -1.;
 };
 
 DECLARE_DELEGATE_ThreeParams(FEGOnArrival, AEGChessUnit&, AEGChessUnit*, FVector);
@@ -50,8 +53,17 @@ public:
 	AEGChessUnit* Target() const { return Tracking.Get(); }
 	float Progress() const;
 	float Duration() const { return Flight; }
+	/** A volley has one arrival deadline per shot. Its muzzle and tracer start at the shot's own offset. */
+	void SetVolley(AEGChessUnit& Device, int32 Index, float Delay, FGameplayTag Flash, FGameplayTag Impact);
+	AEGChessUnit* Launcher() const { return Mount.Get(); }
+	int32 VolleyIndex() const { return Ordinal; }
 	FVector Aim() const { return Destination; }
 	FGameplayTag TrailCue() const { return Trail; }
+
+	/** Read-only notification. Destruction, expiry, splash, evasion and invalid targets do not signal contact. */
+	DECLARE_MULTICAST_DELEGATE_OneParam(FConfirmedContact, const AEGCombatProjectile&);
+	FDelegateHandle ObserveContact(FConfirmedContact::FDelegate Observer) { return Contacts.Add(MoveTemp(Observer)); }
+	void ForgetContact(FDelegateHandle Handle) { Contacts.Remove(Handle); }
 
 protected:
 	virtual void Step(float DeltaTime) override;
@@ -59,7 +71,16 @@ protected:
 private:
 	UPROPERTY(Transient)
 	TWeakObjectPtr<AEGChessUnit> Tracking;
+	UPROPERTY(Transient)
+	TWeakObjectPtr<AEGChessUnit> Mount;
+	void StartTrail();
+	FGameplayTag Muzzle;
+	FGameplayTag Detonation;
+	int32 Ordinal = 0;
+	float LaunchTime = 0.f;
+	bool bTrailStarted = false;
 	FEGDamageRequest Damage;
+	FConfirmedContact Contacts;
 	FEGOnArrival OnArrival;
 	FVector Start = FVector::ZeroVector;
 	FVector Destination = FVector::ZeroVector;

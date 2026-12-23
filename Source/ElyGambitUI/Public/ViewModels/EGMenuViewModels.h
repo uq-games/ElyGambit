@@ -4,6 +4,7 @@
 #include "Components/SlateWrapperTypes.h"
 #include "EGSceneServices.h"
 #include "ViewModels/EGViewModel.h"
+#include "ViewModels/EGDisplayOptions.h"
 #include "EGMenuViewModels.generated.h"
 
 UCLASS()
@@ -13,6 +14,11 @@ class ELYGAMBITUI_API UEGSceneViewModel final : public UEGViewModel
 public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Status;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	float Progress = 0.f;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText ProgressText;
+	void Sample(float Delta);
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText Speaker;
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
@@ -67,7 +73,27 @@ public:
 	void Adjust(EEGAudioBus Bus, float Value);
 	void Save();
 
+	// Trial changes affect only the running viewport until the user confirms.
+	void CycleMode();
+	void CycleSize();
+	void ApplyVideo();
+	void UndoVideo();
+	bool UpdateTrial();
+	bool AllowVideo() const;
+	bool CanConfirmVideo() const;
+	const FEGDisplayOptions& Options() const { return Display; }
+	const FText& VideoMessage() const { return Message; }
+	int32 Countdown() const { return Seconds; }
+	virtual void Disconnect() override;
+
 private:
+	void ReadVideo();
+	FEGDisplayChoice ActualDisplay() const;
+	void RequestVideo(FEGDisplayChoice Choice) const;
+	FEGDisplayOptions Display;
+	FText Message;
+	int32 Seconds = 0;
+	bool bReadyToKeep = false;
 	void Show(EEGAudioBus Bus, float Value);
 };
 

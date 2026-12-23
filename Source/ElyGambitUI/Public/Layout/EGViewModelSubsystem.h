@@ -7,6 +7,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "EGViewModelSubsystem.generated.h"
 
+enum class EEGDropZone : uint8;
 class AEGChessPlayerController;
 class AEGChessUnit;
 class UEGViewModel;
@@ -73,15 +74,17 @@ public:
 private:
 	void ToggleDrawer(FName Name);
 	void RefreshBoard();
+	float BannerAge = 0.f;
 	void BoardTick(float DeltaTime);
 	void InspectUnit(AEGChessUnit* Unit);
 	void RecordTrade(int64 Revision, EEGOrder Order);
-	void TrackDrag(const FEGOrder* Intent, FVector2D Pixel);
-	bool ResolveDrop(FVector2D Pixel, FEGOrder& Order);
+	void TrackDrag(const FEGOrder* Intent, FVector2D Pixel, FVector CursorWorldPoint);
+	EEGDropZone ResolveDrop(FVector2D Pixel, FEGOrder& Order);
 	void Mount(UWorld& World);
 	void InstallModels();
 	void Unmount();
 	void RefreshInput();
+	void RestorePauseView();
 	void ResumeOwnedPause();
 	void Synchronize();
 	void SceneChanged();
@@ -119,6 +122,7 @@ private:
 	bool bChangedInventory = true;
 	bool bRequestSync = false;
 	bool bPauseOwned = false;
+	bool bPreviousPausedCamera = false;
 	bool bHasTitle = false;
 	bool bClosing = false;
 	bool bTravelling = false;

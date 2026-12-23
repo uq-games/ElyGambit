@@ -1,0 +1,233 @@
+[
+  {
+    "choice": "DuskStreet",
+    "members": [
+      {
+        "art": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Pardo.T_UI_Portrait_Pardo"
+        },
+        "crest": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Pardo.T_UI_Signet_Pardo"
+        },
+        "crop": {
+          "r": 0.407,
+          "g": 0.683,
+          "b": 0.056,
+          "a": 0.616
+        }
+      },
+      {
+        "art": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Aponia.T_UI_Portrait_Aponia"
+        },
+        "crest": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Aponia.T_UI_Signet_Aponia"
+        },
+        "crop": {
+          "r": 0.437,
+          "g": 0.713,
+          "b": 0.075,
+          "a": 0.636
+        }
+      },
+      {
+        "art": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Portrait_Sakura.T_UI_Portrait_Sakura"
+        },
+        "crest": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Sakura.T_UI_Signet_Sakura"
+        },
+        "crop": {
+          "r": 0.041,
+          "g": 0.678,
+          "b": 0.123,
+          "a": 0.558
+        }
+      }
+    ]
+  },
+  {
+    "choice": "Kindred",
+    "members": [
+      {
+        "art": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Portrait_VillVCompleteHat.T_StigmaC_Portrait_VillVCompleteHat"
+        },
+        "crest": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_VillV.T_UI_Signet_VillV"
+        },
+        "crop": {
+          "r": 0.367,
+          "g": 0.713,
+          "b": 0.036,
+          "a": 0.706
+        }
+      },
+      {
+        "art": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Mobius.T_UI_Portrait_Mobius"
+        },
+        "crest": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Mobius.T_UI_Signet_Mobius"
+        },
+        "crop": {
+          "r": 0.497,
+          "g": 0.773,
+          "b": 0.012,
+          "a": 0.573
+        }
+      }
+    ]
+  },
+  {
+    "choice": "LastBanquet",
+    "members": [
+      {
+        "art": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Aponia.T_UI_Portrait_Aponia"
+        },
+        "crest": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Aponia.T_UI_Signet_Aponia"
+        },
+        "crop": {
+          "r": 0.437,
+          "g": 0.713,
+          "b": 0.075,
+          "a": 0.636
+        }
+      },
+      {
+        "art": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Elysia.T_UI_Portrait_Elysia"
+        },
+        "crest": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Elysia.T_UI_Signet_Elysia"
+        },
+        "crop": {
+          "r": 0.421,
+          "g": 0.697,
+          "b": 0.022,
+          "a": 0.583
+        }
+      },
+      {
+        "art": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Eden.T_UI_Portrait_Eden"
+        },
+        "crest": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Eden.T_UI_Signet_Eden"
+        },
+        "crop": {
+          "r": 0.422,
+          "g": 0.698,
+          "b": 0.075,
+          "a": 0.636
+        }
+      }
+    ]
+  },
+  {
+    "choice": "Unity",
+    "members": [
+      {
+        "art": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Elysia.T_UI_Portrait_Elysia"
+        },
+        "crest": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Elysia.T_UI_Signet_Elysia"
+        },
+        "crop": {
+          "r": 0.447,
+          "g": 0.723,
+          "b": 0.022,
+          "a": 0.583
+        }
+      },
+      {
+        "art": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Griseo.T_UI_Portrait_Griseo"
+        },
+        "crest": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Griseo.T_UI_Signet_Griseo"
+        },
+        "crop": {
+          "r": 0.477,
+          "g": 0.753,
+          "b": 0.076,
+          "a": 0.637
+        }
+      },
+      {
+        "art": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_UI_Portrait_Hua.T_UI_Portrait_Hua"
+        },
+        "crest": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Hua.T_UI_Signet_Hua"
+        },
+        "crop": {
+          "r": 0.417,
+          "g": 0.693,
+          "b": 0.053,
+          "a": 0.614
+        }
+      }
+    ]
+  },
+  {
+    "choice": "OriginFlower",
+    "members": [
+      {
+        "art": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Portrait_HumanOfficial.T_StigmaC_Portrait_HumanOfficial"
+        },
+        "crest": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Elysia.T_UI_Signet_Elysia"
+        },
+        "crop": {
+          "r": 0.224,
+          "g": 0.737,
+          "b": 0.044,
+          "a": 0.775
+        }
+      }
+    ]
+  },
+  {
+    "choice": "Helix",
+    "members": [
+      {
+        "art": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelectionC20261105/T_StigmaC_Portrait_VillVCompleteHat.T_StigmaC_Portrait_VillVCompleteHat"
+        },
+        "crest": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_VillV.T_UI_Signet_VillV"
+        },
+        "crop": {
+          "r": 0.072,
+          "g": 0.916,
+          "b": 0,
+          "a": 0.935
+        }
+      }
+    ]
+  },
+  {
+    "choice": "Setsuna",
+    "members": [
+      {
+        "art": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Portrait_Sakura.T_UI_Portrait_Sakura"
+        },
+        "crest": {
+          "refPath": "/Game/Assets/UI/Textures/StigmataSelection20261105/T_UI_Signet_Sakura.T_UI_Signet_Sakura"
+        },
+        "crop": {
+          "r": 0.0,
+          "g": 0.813,
+          "b": 0.111,
+          "a": 0.589
+        }
+      }
+    ]
+  }
+]

@@ -130,15 +130,16 @@ void AEGOriginStrike::Step(float DeltaTime)
 	}
 }
 
-void AEGStarSeaField::Begin(float Seconds, FGameplayTag FieldCue)
+void AEGStarSeaField::Arm(float Seconds)
 {
-	Duration = FMath::Max(.01f, Seconds);
-	ShowZone(FieldCue, Duration, GetActorLocation());
+	// The visible intro is not playable Origin time. Keep the same cue and
+	// anchor, but start its combat deadline only after a committed transform.
+	Duration = Age() + FMath::Max(.01f, Seconds);
 }
 
 void AEGStarSeaField::Step(float DeltaTime)
 {
-	if (Remaining() > 0.f)
+	if (Duration <= 0.f || Remaining() > 0.f)
 	{
 		return;
 	}
@@ -201,24 +202,39 @@ void UGA_Human_CrystalMirror::Advance()
 	Counter = (Counter + 1) % Interval();
 }
 
+void UGA_Human_CrystalMirror::RevealStarSea()
+{
+	if (!InRound() || StarSea.IsValid())
+	{
+		return;
+	}
+	auto& Actor = *Unit();
+	const auto* Board = GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>()->Board();
+	const FVector Center = Board ? Board->GetActorLocation() : Actor.GroundPosition();
+	StarSea = Battle()->SpawnObject<AEGStarSeaField>(Actor, Center);
+	if (StarSea.IsValid())
+	{
+		StarSea->ShowZone(CueFor(TEXT("StarSea")), Param(TEXT("OriginSeconds")), Center);
+	}
+}
+
 void UGA_Human_CrystalMirror::BeginOrigin()
 {
 	if (!InRound())
 	{
 		return;
 	}
-	auto& Actor = *Unit();
-	Counter = 0;
-	const auto* Board = GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>()->Board();
-	StarSea = Battle()->SpawnObject<AEGStarSeaField>(Actor, Board ? Board->GetActorLocation() : Actor.GroundPosition());
+	RevealStarSea();
 	if (!StarSea.IsValid())
 	{
 		ReturnToBow();
 		return;
 	}
+	Counter = 0;
+	auto& Actor = *Unit();
 	Track(Actor,
 		  FEGCombatEffects::State(Actor, Actor, EGTags::StateFormHerrscherOrigin, UGameplayEffect::INFINITE_DURATION));
-	StarSea->Begin(Param(TEXT("OriginSeconds")), CueFor(TEXT("StarSea")));
+	StarSea->Arm(Param(TEXT("OriginSeconds")));
 	FEGCombatEffects::Cue(Actor, Actor, CueFor(TEXT("Origin")), Param(TEXT("OriginSeconds")));
 }
 
@@ -273,10 +289,10 @@ float UGA_Human_BowCharge::RateFor(const UAnimMontage* Montage) const
 	const auto* Phase = UGA_Human_CrystalMirror::Get(*Unit());
 	if (Phase->InOrigin())
 	{
-		return Param(TEXT("OriginActionPlaybackRate"), 1.f) * Unit()->Attributes().GetAttackSpeed();
+		return AdjustRate(Montage, Param(TEXT("OriginActionPlaybackRate"), 1.f));
 	}
 	const bool bHasDraw = Montage->GetSectionIndex(TEXT("Draw")) != INDEX_NONE;
-	return Super::RateFor(Montage) * (bHasDraw ? Param(TEXT("DrawRate"), 1.f) : 1.f);
+	return AdjustRate(Montage, bHasDraw ? Param(TEXT("DrawRate"), 1.f) : 1.f);
 }
 
 FName UGA_Human_BowCharge::StartSection() const
@@ -288,8 +304,7 @@ void UGA_Human_BowCharge::OnAdditionalEvent(const FGameplayEventData& Event)
 {
 	if (Event.EventTag == EGTags::EventCharge && Slot < 3 && Clip)
 	{
-		Unit()->GetAbilitySystemComponent()->CurrentMontageSetPlayRate(Super::RateFor(Clip) *
-																	   Param(TEXT("AimRate"), 1.f));
+		RetuneActiveClip(AdjustRate(Clip, Param(TEXT("AimRate"), 1.f)));
 	}
 }
 
@@ -314,7 +329,7 @@ void UGA_Human_BowCharge::Release(AEGChessUnit& Actor, AEGChessUnit* Victim)
 	{
 		if (Clip)
 		{
-			Actor.GetAbilitySystemComponent()->CurrentMontageSetPlayRate(Super::RateFor(Clip));
+			RetuneActiveClip(Super::RateFor(Clip));
 		}
 		const FVector Origin = Actor.GroundPosition() + FVector(0, 0, 165);
 		if (Slot == 2)
@@ -381,6 +396,12 @@ UAnimMontage* UGA_Human_OriginTransform::SelectClip(const FEGUnitPresentationPro
 void UGA_Human_OriginTransform::BeginCast()
 {
 	FEGCombatEffects::State(*Unit(), *Unit(), EGTags::StateBlockManaGain, UGameplayEffect::INFINITE_DURATION);
+	// While the interlude owns the pause, world time and the surface both
+	// stand still. Skipping or missing the movie takes the same reveal path.
+	if (auto* Phase = UGA_Human_CrystalMirror::Get(*Unit()))
+	{
+		Phase->RevealStarSea();
+	}
 	PresentationToken = Battle()->RequestInterlude(*Unit(), CueFor(TEXT("Ultimate")));
 }
 
@@ -424,8 +445,6 @@ UGA_Human_Finisher::UGA_Human_Finisher()
 	SetAssetTags(FGameplayTagContainer(EGTags::AbilityFinisher));
 	ActivationRequiredTags.AddTag(EGTags::StateFinisherReady);
 	ActivationOwnedTags.AddTag(EGTags::Casting);
-	ActivationOwnedTags.AddTag(EGTags::StateProtectedCast);
-	ActivationOwnedTags.AddTag(EGTags::StateHiddenCast);
 }
 
 FGameplayTag UGA_Human_Finisher::Action() const
@@ -439,7 +458,7 @@ FGameplayTag UGA_Human_Finisher::ActionCue() const
 
 float UGA_Human_Finisher::RateFor(const UAnimMontage* Montage) const
 {
-	return Param(TEXT("OriginActionPlaybackRate"), 1.f);
+	return AdjustRate(Montage, Param(TEXT("OriginActionPlaybackRate"), 1.f));
 }
 
 UAnimMontage* UGA_Human_Finisher::SelectClip(const FEGUnitPresentationProfile& Profile) const

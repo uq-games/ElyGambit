@@ -2,6 +2,13 @@
 #include "EGUIPlay.h"
 
 #include "Combat/EGBattleSubsystem.h"
+#include "Board/EGChessBoard.h"
+#include "Board/EGBoardNavigationSubsystem.h"
+#include "Engine/AssetManager.h"
+#include "Engine/Texture2D.h"
+#include "EGCardDataAsset.h"
+#include "Presentation/EGPresentationWorldSubsystem.h"
+#include "ViewModels/EGMenuViewModels.h"
 #include "Components/TextBlock.h"
 #include "EGGameConfigDataAsset.h"
 #include "EGGameplayTags.h"
@@ -12,6 +19,7 @@
 #include "Misc/App.h"
 #include "Run/EGEconomySubsystem.h"
 #include "Run/EGRunDirectorSubsystem.h"
+#include "Misc/CommandLine.h"
 #include "Screens/EGBoardScreens.h"
 #include "Screens/EGInfoScreens.h"
 #include "Screens/EGMenuScreens.h"
@@ -25,7 +33,7 @@ namespace
 		virtual bool Update() override
 		{
 			const auto Now = FPlatformTime::Seconds();
-			if (Now - Start > 240.)
+			if (Now - Start > 480.)
 			{
 				return Fail(TEXT("Scenario timed out"));
 			}
@@ -52,10 +60,41 @@ namespace
 			auto* Shop = UI->Model<UEGEconomyViewModel>();
 			auto* Stats = UI->Model<UEGBattleStatsViewModel>();
 			FString Why;
-			if (Now < Ready || FScreenshotRequest::IsScreenshotRequested())
+			const auto* View = World->GetSubsystem<UEGPresentationWorldSubsystem>();
+			const auto* Grid = World->GetSubsystem<UEGBoardNavigationSubsystem>()->Board();
+			const auto* Match = UI->Model<UEGMatchViewModel>();
+			if (Step == 1 || Step == 2)
+			{
+				const float Loaded = UI->Model<UEGSceneViewModel>()->Progress;
+				if (Loaded < LastProgress || Loaded > 1.f ||
+					(PC->BoardInputEnabled() && (!View->Streamed() || !View->OrbitArrived())))
+				{
+					return Fail(TEXT("Progress regressed or preparation escaped its gate"));
+				}
+				LastProgress = Loaded;
+				if (View->OrbitArrived() && !View->Streamed() && Loaded > .40f && !bCapturedWait)
+				{
+					bCapturedWait = true;
+					EGPlay::Picture(TEXT("Waiting"));
+				}
+				bWaitObserved |= View->OrbitArrived() && !View->Streamed() && !Flow.CanEditBoard();
+			}
+			if (Game && Step >= 3 && Step < 6 && !World->IsPaused())
+			{
+				if (Match->Time.EqualTo(LastTime) && Match->TimeRatio < LastRatio)
+				{
+					++ContinuousSamples;
+				}
+				LastTime = Match->Time;
+				LastRatio = Match->TimeRatio;
+			}
+			if (Now < Ready || GFrameCounter < NextInputFrame || FScreenshotRequest::IsScreenshotRequested())
 			{
 				return false;
 			}
+			// Match the campaign test. One long frame can consume the entire wall-clock
+			// delay without processing a drop, refreshing the model and laying out Slate.
+			NextInputFrame = GFrameCounter + 3;
 			if (UI->Scene()->State() == EEGSceneState::Failed)
 			{
 				return Fail(TEXT("Scene failed"));
@@ -91,9 +130,14 @@ namespace
 					{
 						return false;
 					}
+					if (TextureSeries(TEXT("Menu"))) return false;
 					if (!Click(Drawer, TEXT("OpeningStart")))
 					{
 						return Fail(Why);
+					}
+					if (UI->Scene()->State() != EEGSceneState::Opening || View->Streamed() || Flow.CanEditBoard())
+					{
+						return Fail(TEXT("Orbit was serialized behind streaming"));
 					}
 					break;
 				case 1:
@@ -101,10 +145,12 @@ namespace
 					{
 						return false;
 					}
-					if (!Cast<UEGCinematicOverlay>(Overlay) || Overlay->GetCachedGeometry().GetLocalSize().X <= 0.f)
+					if (!Cast<UEGOpeningLoadingOverlay>(Overlay) ||
+						Overlay->GetCachedGeometry().GetLocalSize().X <= 0.f)
 					{
 						return false;
 					}
+					EGPlay::Picture(TEXT("OpeningLoad"));
 					if (!Click(Overlay, TEXT("SkipScene")))
 					{
 						return Fail(Why);
@@ -112,10 +158,16 @@ namespace
 					Interval = .75;
 					break;
 				case 2:
-					if (!Game || Flow.Phase() != EEGRunPhase::Preparation)
+					if (!Game || Flow.Phase() != EEGRunPhase::Preparation || Cast<UEGOpeningLoadingOverlay>(Overlay))
 					{
 						return false;
 					}
+					if (!View->WarmSystemCount() || LastProgress != 1.f || !View->Streamed() ||
+						!View->OrbitArrived() || Grid->PlanningVisible())
+					{
+						return Fail(TEXT("Invalid preparation gate or persistent deployment tint"));
+					}
+					Test->AddInfo(FString::Printf(TEXT("ORBIT=parallel waited=%d progress=100"), bWaitObserved));
 					if (Hand->Cards.Num() < 2 || UI->Battle().PreviewUnits().IsEmpty() || !Matches())
 					{
 						return Fail(TEXT("HUD inventory, balance or formation missing"));
@@ -126,10 +178,31 @@ namespace
 					{
 						return Fail(TEXT("Starting hand entry missing"));
 					}
+					if (TextureSeries(TEXT("HUD"))) return false;
 					EGPlay::Picture(TEXT("Preparation"));
 					break;
 				case 3:
-					if (!Click(Game, TEXT("StageMap")))
+					if (Probe == 0)
+					{
+						if (!Click(Game, TEXT("QuickVolume")))
+						{
+							return Fail(Why);
+						}
+						++Probe;
+						Ready = Now + .25;
+						return false;
+					}
+					if (Probe == 1)
+					{
+						if (!Game->GetWidgetFromName(TEXT("VolumePanel"))->IsVisible())
+						{
+							return Fail(TEXT("Volume control failed to open"));
+						}
+						EGPlay::Picture(TEXT("Volume"));
+						++Probe;
+						return false;
+					}
+					if (!Click(Game, TEXT("StageMap")) || Game->GetWidgetFromName(TEXT("VolumePanel"))->IsVisible())
 					{
 						return Fail(Why);
 					}
@@ -140,9 +213,9 @@ namespace
 						return Fail(TEXT("Missing stage preview"));
 					}
 					EGPlay::Picture(TEXT("Stages"));
-					if (!EGPlay::Key(EKeys::Escape))
+					if (!Gesture.Press(Target(Side), Why) || !Drop())
 					{
-						return Fail(TEXT("No board Back action"));
+						return Fail(TEXT("Outside stage click: ") + Why);
 					}
 					break;
 				case 5:
@@ -150,13 +223,17 @@ namespace
 					{
 						return Fail(TEXT("Back did not exclusively dismiss preview"));
 					}
+					if (ContinuousSamples < 2)
+					{
+						return Fail(TEXT("No sub-second MVVM clock samples"));
+					}
 					if (!Click(Game, TEXT("PauseGame")))
 					{
 						return Fail(Why);
 					}
 					break;
 				case 6:
-					if (!World->IsPaused() || !Cast<UEGPauseMenu>(Window) || Flow.CanTrade())
+					if (!World->IsPaused() || !Cast<UEGPauseMenu>(Window) || Flow.CanEditBoard())
 					{
 						return Fail(TEXT("Pause did not own both UI and simulation"));
 					}
@@ -175,9 +252,9 @@ namespace
 					{
 						return Fail(TEXT("Clock moved behind settings"));
 					}
-					if (!EGPlay::Key(EKeys::Escape))
+					if (!Gesture.Press(EGViewportProjection::WidgetScreenPosition(Window, {.1, .53}), Why) || !Drop())
 					{
-						return Fail(TEXT("Cannot dismiss settings"));
+						return Fail(TEXT("Cannot dismiss settings via shade: ") + Why);
 					}
 					break;
 				case 9:
@@ -187,7 +264,7 @@ namespace
 					}
 					break;
 				case 10:
-					if (Window || World->IsPaused() || !Flow.CanTrade())
+					if (Window || World->IsPaused() || !Flow.CanEditBoard())
 					{
 						return Fail(TEXT("Preparation not resumed"));
 					}
@@ -198,22 +275,67 @@ namespace
 					}
 					break;
 				case 11:
+					if (Probe == 2)
+					{
+						if (!Game->GetWidgetFromName(TEXT("CardPreview"))->IsVisible())
+						{
+							return Fail(TEXT("Missing full hand preview"));
+						}
+						if (TextureSeries(TEXT("HandHover"))) return false;
+						EGPlay::Picture(TEXT("HandHover"));
+						++Probe;
+						return false;
+					}
 					if (!Move(Target(Home)))
 					{
 						return Fail(Why);
 					}
 					break;
 				case 12:
+				{
 					if (!PC->IsDragging() || !Hand->bDragging || !Cast<UEGDragFeedback>(Overlay))
 					{
 						return Fail(TEXT("No live card drag"));
 					}
-					if (!Move(Target(NewCell)))
+					if (!Grid->PlanningVisible() || !View->ActivePreview() ||
+						Overlay->GetWidgetFromName(TEXT("DragToken"))->IsVisible())
 					{
-						return Fail(Why);
+						return Fail(TEXT("Missing field or model, or 2D token overlaps 3D"));
 					}
+					if (!bSampledPointer)
+					{
+						if (!Move(Target(NewCell)))
+						{
+							return Fail(Why);
+						}
+						bSampledPointer = true;
+						Ready = Now + .2;
+						return false;
+					}
+					if (!bShift)
+					{
+						bShift = true;
+						BeforeShift = View->ActivePreview()->GetActorLocation();
+						if (!Move(FMath::Lerp(Target(NewCell), Target({2, 1}), .3)))
+						{
+							return Fail(Why);
+						}
+						Ready = Now + .2;
+						return false;
+					}
+					const FVector Preview = View->ActivePreview()->GetActorLocation();
+					FIntPoint Landing;
+					if (!Grid->WorldToCell(Preview, Landing) || Landing != NewCell ||
+						FVector::Dist2D(Preview, BeforeShift) < Grid->CellWidth * .15 ||
+						FVector::Dist2D(Preview, Grid->CellToWorld(NewCell)) < Grid->CellWidth * .15)
+					{
+						return Fail(TEXT("Preview snapped to cell center"));
+					}
+					if (TextureSeries(TEXT("Drag"))) return false;
+					bSampledPointer = false;
 					EGPlay::Picture(TEXT("Drag"));
 					break;
+				}
 				case 13:
 					if (!EGPlay::Key(EKeys::Escape))
 					{
@@ -221,7 +343,8 @@ namespace
 					}
 					break;
 				case 14:
-					if (PC->IsDragging() || Hand->bDragging || Trade.Revision() != Revision || Window)
+					if (Grid->PlanningVisible() || View->ActivePreview() || PC->IsDragging() || Hand->bDragging ||
+						Trade.Revision() != Revision || Window)
 					{
 						return Fail(TEXT("Cancel mutated board or paused"));
 					}
@@ -279,6 +402,13 @@ namespace
 					}
 					break;
 				case 22:
+					if (!bSampledPointer)
+					{
+						EGPlay::Picture(TEXT("UnitHover"));
+						bSampledPointer = true;
+						return false;
+					}
+					bSampledPointer = false;
 					if (!Drop())
 					{
 						return Fail(Why);
@@ -294,16 +424,45 @@ namespace
 							UI->Model<UEGUnitInspectionViewModel>()->bCanRecall,
 							UI->Model<UEGUnitInspectionViewModel>()->bCanSell));
 					}
+					if (TextureSeries(TEXT("Inspect"))) return false;
 					EGPlay::Picture(TEXT("Inspect"));
 					break;
 				case 24:
-					if (!Click(Drawer, TEXT("CloseInfo")))
+					if (!PC->BoardInputEnabled() || !Cast<UEGUnitInspector>(Drawer))
+					{
+						return Fail(TEXT("Inspector blocked board input"));
+					}
+					if (SwitchStep == 0)
+					{
+						if (!EGPlay::Click(EGPlay::HandCard(Game, Extra), Why))
+						{
+							return Fail(Why);
+						}
+						++SwitchStep;
+						Ready = Now + .2;
+						return false;
+					}
+					if (UI->Model<UEGUnitInspectionViewModel>()->InspectedId() != Extra)
+					{
+						return Fail(TEXT("Did not switch directly to second card"));
+					}
+					if (SwitchStep == 1)
+					{
+						if (!Gesture.Press(Target(Side), Why))
+						{
+							return Fail(Why);
+						}
+						++SwitchStep;
+						Ready = Now + .1;
+						return false;
+					}
+					if (!Drop())
 					{
 						return Fail(Why);
 					}
 					break;
 				case 25:
-					if (!Gesture.Press(Target(Home), Why))
+					if (Drawer || !Gesture.Press(Target(Home), Why))
 					{
 						return Fail(Why);
 					}
@@ -315,6 +474,13 @@ namespace
 					}
 					break;
 				case 27:
+					if (!bSampledPointer)
+					{
+						EGPlay::Picture(TEXT("MovePreview"));
+						bSampledPointer = true;
+						return false;
+					}
+					bSampledPointer = false;
 					if (!PC->IsDragging() || !Drop())
 					{
 						return Fail(TEXT("Move drag: ") + Why);
@@ -358,6 +524,7 @@ namespace
 					{
 						return Fail(TEXT("Wrong shop inventory"));
 					}
+					if (TextureSeries(TEXT("Shop"))) return false;
 					EGPlay::Picture(TEXT("Shop"));
 					break;
 				case 33:
@@ -443,12 +610,71 @@ namespace
 					}
 					break;
 				case 42:
+					if (!bSampledPointer)
+					{
+						auto* Offer = EGPlay::Offer(Drawer, Slot);
+						auto* Tip = Offer ? Offer->GetWidgetFromName(TEXT("OfferTip")) : nullptr;
+						if (!Tip || !Tip->IsVisible())
+						{
+							return Fail(TEXT("No shop card hover information"));
+						}
+						EGPlay::Picture(TEXT("ShopHover"));
+						bSampledPointer = true;
+						return false;
+					}
+					bSampledPointer = false;
 					if (!Move(Target(Side)))
 					{
 						return Fail(Why);
 					}
 					break;
 				case 43:
+					if (Probe == 3)
+					{
+						EGPlay::Picture(TEXT("ShopDrag"));
+						Gold = Trade.Wallet().Gold;
+						Revision = Trade.Revision();
+						++Probe;
+						return false;
+					}
+					if (Probe == 4)
+					{
+						if (!Move(Center(EGPlay::Offer(Drawer, Slot))))
+						{
+							return Fail(Why);
+						}
+						++Probe;
+						Ready = Now + .2;
+						return false;
+					}
+					if (Probe == 5)
+					{
+						EGPlay::Picture(TEXT("ShopReturn"));
+						++Probe;
+						return false;
+					}
+					if (Probe == 6)
+					{
+						if (!Drop() || PC->IsDragging() || Trade.Revision() != Revision || !Trade.ShopCard(Slot) ||
+							Trade.Wallet().Gold != Gold)
+						{
+							return Fail(TEXT("Returning stock mutated the order: ") + Why);
+						}
+						++Probe;
+						Ready = Now + .25;
+						return false;
+					}
+					if (Probe == 7)
+					{
+						if (!Gesture.Begin(EGPlay::Offer(Drawer, Slot), Why))
+						{
+							return Fail(Why);
+						}
+						++Probe;
+						Step = 42;
+						Ready = Now + .2;
+						return false;
+					}
 					if (!Drop())
 					{
 						return Fail(Why);
@@ -460,12 +686,25 @@ namespace
 						return Fail(TEXT("Drag purchase failed"));
 					}
 					Bought = Party.Records.Last().Id;
-					if (!Reach(Bought, Side) || !Click(Drawer, TEXT("CloseShop")))
+					if (!Reach(Bought, Side) || !Gesture.Press(Target(NewCell), Why))
 					{
 						return Fail(TEXT("Close shop: ") + Why);
 					}
 					break;
 				case 45:
+					if (Gesture.Active())
+					{
+						if (!Drop())
+						{
+							return Fail(Why);
+						}
+						Ready = Now + .25;
+						return false;
+					}
+					if (Drawer)
+					{
+						return Fail(TEXT("Shop ignored outside click"));
+					}
 					Gold = Trade.Wallet().Gold;
 					Refund = Trade.SaleValue(Bought);
 					if (!Gesture.Press(Target(Side), Why))
@@ -486,6 +725,13 @@ namespace
 					}
 					break;
 				case 48:
+					if (!bSampledPointer)
+					{
+						EGPlay::Picture(TEXT("SellRight"));
+						bSampledPointer = true;
+						return false;
+					}
+					bSampledPointer = false;
 					if (!Drop())
 					{
 						return Fail(Why);
@@ -520,7 +766,11 @@ namespace
 					}
 					break;
 				case 53:
-					if (Flow.Phase() != EEGRunPhase::Combat || !Game || !Click(Game, TEXT("OpenStats")))
+					if (Flow.IsCombatQueued())
+					{
+						return false;
+					}
+					if (Flow.Phase() != EEGRunPhase::Combat || View->HasPendingEffects() || !Game || !Click(Game, TEXT("OpenStats")))
 					{
 						return Fail(TEXT("Open statistics: ") + Why);
 					}
@@ -565,12 +815,25 @@ namespace
 					EGPlay::Picture(TEXT("Scoreboard"));
 					break;
 				case 60:
-					if (!Click(Drawer, TEXT("CloseStats")))
+					if (!Gesture.Press(Target(Side), Why))
 					{
 						return Fail(Why);
 					}
 					break;
 				case 61:
+					if (Gesture.Active())
+					{
+						if (!Drop())
+						{
+							return Fail(Why);
+						}
+						Ready = Now + .25;
+						return false;
+					}
+					if (Drawer)
+					{
+						return Fail(TEXT("Statistics ignored outside click"));
+					}
 					if (!EGPlay::Key(EKeys::Escape))
 					{
 						return Fail(TEXT("Cannot pause combat"));
@@ -582,7 +845,7 @@ namespace
 						return Fail(TEXT("Return to title: ") + Why);
 					}
 					break;
-				default:
+				case 63:
 					if (!UI->IsAtTitle() || !Cast<UEGMainMenu>(Drawer))
 					{
 						return false;
@@ -591,7 +854,171 @@ namespace
 					{
 						return Fail(TEXT("Previous game continued behind the title"));
 					}
-					Test->AddInfo(TEXT("BOARD=checked hand, reorder, cancel, deploy, move, inspect, withdraw, pause, "
+					if (TextureSeries(TEXT("Menu"))) return false;
+					if (!Click(Drawer, TEXT("OpeningStart")))
+					{
+						return Fail(Why);
+					}
+					Interval = 1.6;
+					break;
+				case 64:
+					if (!Cast<UEGOpeningLoadingOverlay>(Overlay) || View->OrbitArrived())
+					{
+						return Fail(TEXT("Second orbit not visible"));
+					}
+					EGPlay::Picture(TEXT("Orbit"));
+					break;
+				case 65:
+					if (!Game || !Flow.CanEditBoard())
+					{
+						return false;
+					}
+					if (!Click(Game, TEXT("OpenShop")))
+					{
+						return Fail(Why);
+					}
+					Interval = .4;
+					break;
+				case 66:
+				{
+					auto* Page = Cast<UEGShopDrawer>(Drawer);
+					if (!Page)
+					{
+						return Fail(TEXT("No shop for comparison"));
+					}
+					// Render unmodified DA art beside the production card. Only the test widget is populated.
+					auto& Manager = UAssetManager::Get();
+					TArray<FPrimaryAssetId> Ids;
+					Manager.GetPrimaryAssetIdList(TEXT("Card"), Ids);
+					Ids.Sort([](const auto& A, const auto& B) { return A.ToString() < B.ToString(); });
+					if (Ids.Num() != 12)
+					{
+						return Fail(TEXT("Expected twelve card assets"));
+					}
+					if (Pair > 0)
+					{
+						EGPlay::Picture(FString::Printf(TEXT("Cards_%02d"), Pair));
+					}
+					if (Pair == 6)
+					{
+						Page->SetOffers(Shop->Shop);
+						if (!Click(Drawer, TEXT("CloseShop")))
+						{
+							return Fail(Why);
+						}
+						break;
+					}
+					TArray<FEGCardSlot> Items;
+					for (int32 I = 0; I < 2; ++I)
+					{
+						const auto* Card =
+							Cast<UEGCardDataAsset>(Manager.GetPrimaryAssetPath(Ids[2 * Pair + I]).ResolveObject());
+						if (!Card || !Card->CardArtwork.IsValid())
+						{
+							return Fail(TEXT("Unloaded comparison art"));
+						}
+						FEGCardSlot Sample;
+						Sample.Name = Card->DisplayName;
+						Sample.Level = FText::FromString(TEXT("Lv.1"));
+						Sample.Price = FText::AsNumber(Card->Cost);
+						Sample.Artwork = Card->CardArtwork.Get();
+						Items.Add(Sample);
+						Items.Add(Sample);
+						Test->AddInfo(FString::Printf(TEXT("PAIR=%d %s"), Pair + 1, *Card->GetName()));
+					}
+					Page->SetOffers(Items);
+					for (int32 I : {0, 2})
+					{
+						auto* Entry = EGPlay::Offer(Page, I);
+						if (!Entry)
+						{
+							return Fail(TEXT("Missing comparison slot"));
+						}
+						for (const TCHAR* Layer : {TEXT("InscriptionShade"), TEXT("CrystalVeil"), TEXT("LevelSetting"),
+												   TEXT("CardNameFit"), TEXT("CardLevel"), TEXT("Cost")})
+						{
+							auto* Control = Entry->GetWidgetFromName(Layer);
+							if (!Control)
+							{
+								return Fail(Layer);
+							}
+							Control->SetVisibility(ESlateVisibility::Collapsed);
+						}
+					}
+					++Pair;
+					Ready = Now + .45;
+					return false;
+				}
+				case 67:
+					if (Drawer || !Game || !Match->bCanFight || !Click(Game, TEXT("BeginCombat")))
+					{
+						return Fail(TEXT("Empty manual start: ") + Why);
+					}
+					Interval = .75;
+					break;
+				case 68:
+				case 71:
+					if (Flow.Phase() != EEGRunPhase::Settlement || !Flow.Settlement().bEmptyBoard ||
+						Flow.Settlement().bWon || !Flow.Settlement().RoundId.IsValid() ||
+						UI->Scene()->State() != EEGSceneState::Showdown || !Overlay ||
+						Overlay->Id() != TEXT("EncounterNotice") || Overlay->GetRenderOpacity() < .5f)
+					{
+						return Fail(TEXT("Expected empty loss with visible notice and master sequence"));
+					}
+					EGPlay::Picture(Step == 68 ? TEXT("Forfeit") : TEXT("TimeoutForfeit"));
+					Interval = .5;
+					break;
+				case 69:
+					if (View->ImpactCount() < 1)
+					{
+						if (Flow.Phase() != EEGRunPhase::Settlement)
+						{
+							return Fail(TEXT("Master sequence completed without impact"));
+						}
+						return false;
+					}
+					if (!bCapturedImpact)
+					{
+						bCapturedImpact = true;
+						Ready = Now + .1;
+						return false;
+					}
+					EGPlay::Picture(TEXT("ForfeitStrike"));
+					break;
+				case 70:
+					if (Flow.Stage() == 1)
+					{
+						return false;
+					}
+					if (Flow.CanEditBoard())
+					{
+						if (Flow.Stage() != 2 || !Flow.Results()[0].bEmptyBoard)
+						{
+							return Fail(TEXT("Incorrect empty loss advancement"));
+						}
+						bWaitedTimeout = true;
+						return false;
+					}
+					if (!bWaitedTimeout || Flow.Phase() != EEGRunPhase::Settlement)
+					{
+						return Fail(TEXT("Preparation did not expire into settlement"));
+					}
+					Interval = .75;
+					break;
+				default:
+					if (Flow.Phase() == EEGRunPhase::Settlement)
+					{
+						return false;
+					}
+					if (View->ImpactCount() != 2 || Flow.Results().Num() != 2 || !Flow.Results()[1].bEmptyBoard ||
+						Flow.Phase() != EEGRunPhase::Reward)
+					{
+						return Fail(TEXT("Timeout did not advance to signet choice"));
+					}
+					Test->AddInfo(FString::Printf(TEXT("POLISH=checked subsecond=%d cards=12 empty=manual,timeout"),
+												  ContinuousSamples));
+					Test->AddInfo(TEXT("BOARD=checked volume, hand preview, shop return, hand, reorder, cancel, "
+									   "deploy, move, inspect, withdraw, pause, "
 									   "settings, shop, refresh, lock, sale, statistics and return"));
 					return true;
 			}
@@ -601,6 +1028,24 @@ namespace
 		}
 
 	private:
+		bool TextureSeries(const FString& Id)
+		{
+			if (!bTextureReview || Step == CapturedStep) return false;
+			if (GFrameCounter <= NextSample) return true;
+			EGPlay::Picture(FString::Printf(TEXT("Textures_%s_%02d"), *Id, ++TextureSampleIndex));
+			NextSample = GFrameCounter + 2;
+			if (TextureSampleIndex == 6)
+			{
+				CapturedStep = Step;
+				TextureSampleIndex = 0;
+			}
+			return true;
+		}
+
+		const bool bTextureReview = FParse::Param(FCommandLine::Get(), TEXT("EGTextureReview"));
+		int32 CapturedStep = INDEX_NONE, TextureSampleIndex = 0;
+		uint64 NextSample = 0;
+
 		bool Fail(const FString& Why)
 		{
 			Gesture.Cancel();
@@ -610,6 +1055,16 @@ namespace
 		}
 		FAutomationTestBase* Test;
 		double Start = 0., Ready = 0.;
+		uint64 NextInputFrame = 0;
+		bool bSampledPointer = false;
+		bool bShift = false, bWaitObserved = false, bCapturedWait = false;
+		float LastProgress = 0.f, LastRatio = 0.f;
+		FText LastTime;
+		FVector BeforeShift = FVector::ZeroVector;
+		int32 SwitchStep = 0, ContinuousSamples = 0;
+		int32 Pair = 0;
+		bool bWaitedTimeout = false, bCapturedImpact = false;
+		int32 Probe = 0;
 		int32 Step = 0, Gold = 0, Cost = 0, Refund = 0, Slot = 0;
 		int64 Revision = 0;
 		float Frozen = 0.f;

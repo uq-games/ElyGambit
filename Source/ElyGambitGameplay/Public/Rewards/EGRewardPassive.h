@@ -15,7 +15,7 @@ class ELYGAMBITGAMEPLAY_API UEGRewardPassive : public UEGPassiveAbility
 protected:
 	virtual void BeginPassive() final override;
 	virtual void Open() {}
-	void Signal(float Magnitude = 1.f, AEGChessUnit* At = nullptr);
+	void Signal(float Magnitude = 1.f, AEGChessUnit* At = nullptr, bool bShieldContact = false);
 	void Bonus(TSubclassOf<UGE_EGTimed> Effect, FGameplayTag Tag, float Value,
 			   float Seconds = UGameplayEffect::INFINITE_DURATION);
 	void Health(float Amount);
@@ -48,6 +48,7 @@ class ELYGAMBITGAMEPLAY_API UGA_Reward_LoveBeginning final : public UEGRewardPas
 {
 	GENERATED_BODY()
 	virtual void Open() override;
+	void Step(float Delta);
 };
 
 UCLASS()
@@ -71,6 +72,11 @@ class ELYGAMBITGAMEPLAY_API UGA_Reward_Infinity final : public UEGRewardPassive
 {
 	GENERATED_BODY()
 	virtual void Open() override;
+	void Step(float Delta);
+	void Lost(AEGChessUnit& Ally);
+	void Absorb();
+	int32 Stacks = 0;
+	int32 IntervalIndex = 0;
 	virtual void ModifyDamage(AEGChessUnit& From, AEGChessUnit& To, FEGDamageEvaluation& Hit) override;
 };
 

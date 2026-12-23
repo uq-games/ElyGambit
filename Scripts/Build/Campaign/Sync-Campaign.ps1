@@ -153,6 +153,26 @@ function Sync-EGPrimary([string]$Name,[string]$Type,$Fields) {
                     $clear[$field]=@()
                 }
             }
+            # A settlement can acquire its first main-body track without changing
+            # the motion count. Apply the same two-step rule to nested arrays.
+            $motions=$Fields.PresentationProfile.motions
+            if ($motions -and $prior.PresentationProfile.motions.Count -gt 0 -and !$clear.ContainsKey('motions')) {
+                for ($m=0; $m -lt $motions.Count; $m++) {
+                    $old=$prior.PresentationProfile.motions[$m].tracks
+                    $updated=$motions[$m].tracks
+                    if ($old.Count -ne $updated.Count) {
+                        $clear.motions=@()
+                        break
+                    }
+                    for ($t=0; $t -lt $updated.Count; $t++) {
+                        if ($old[$t].materials.Count -ne $updated[$t].materials.Count) {
+                            $clear.motions=@()
+                            break
+                        }
+                    }
+                    if ($clear.ContainsKey('motions')) {break}
+                }
+            }
             if ($clear.Count) {
                 $values=@{PresentationProfile=$clear} | ConvertTo-Json -Depth 5 -Compress
                 Invoke-EGAssetTool Object SetProperties @{instance=$item;values=$values} | Out-Null

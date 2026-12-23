@@ -21,6 +21,8 @@ public:
 	void ResetLayout();
 
 protected:
+	virtual FReply NativeOnPreviewMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
+	virtual FReply NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
 	UPROPERTY(BlueprintReadOnly, Category = "Controls", meta = (BindWidget))
 	TObjectPtr<UCommonActivatableWidgetStack> Game;
 	UPROPERTY(BlueprintReadOnly, Category = "Controls", meta = (BindWidget))

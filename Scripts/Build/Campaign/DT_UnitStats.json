@@ -199,7 +199,7 @@
     },
     "AttackRange": 2500,
     "MoveSpeed": 350,
-    "bBoardMovement": false,
+    "bBoardMovement": true,
     "AwakenedUltimateBonus": 1.25,
     "SameNameLevelGain": 5,
     "AwakeningCardCount": 3,

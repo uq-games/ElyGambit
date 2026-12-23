@@ -337,9 +337,10 @@ void FEGCombatEffects::Cue(AEGChessUnit& Source, AEGChessUnit& Target, FGameplay
 }
 
 bool FEGCombatEffects::StartCue(AEGChessUnit& Source, FGameplayTag Tag, const UObject& Owner, FVector Location,
-								float Magnitude, USceneComponent* Anchor)
+								float Magnitude, USceneComponent* Anchor, AEGChessUnit* Recipient)
 {
-	if (!Tag.IsValid() || !Source.IsFighting() || !Source.Round().IsValid())
+	if (!Tag.IsValid() || !Source.IsFighting() || !Source.Round().IsValid() ||
+		(Recipient && !SharesRound(Source, *Recipient)))
 	{
 		return false;
 	}
@@ -351,7 +352,8 @@ bool FEGCombatEffects::StartCue(AEGChessUnit& Source, FGameplayTag Tag, const UO
 	Params.TargetAttachComponent = Anchor;
 	Params.RawMagnitude = Magnitude;
 	Params.GameplayEffectLevel = Source.Spec().Level;
-	Source.GetAbilitySystemComponent()->AddGameplayCue(Tag, Params);
+	auto& OwnerUnit = Recipient ? *Recipient : Source;
+	OwnerUnit.GetAbilitySystemComponent()->AddGameplayCue(Tag, Params);
 	return true;
 }
 

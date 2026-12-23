@@ -47,7 +47,7 @@ class ELYGAMBITGAMEPLAY_API AEGStarSeaField final : public AEGCombatObject
 {
 	GENERATED_BODY()
 public:
-	void Begin(float Seconds, FGameplayTag FieldCue);
+	void Arm(float Seconds);
 	float Remaining() const { return FMath::Max(0.f, Duration - Age()); }
 
 private:
@@ -64,6 +64,7 @@ public:
 	static UGA_Human_CrystalMirror* Get(const AEGChessUnit& Actor);
 	void Refill();
 	void ReturnToBow();
+	void RevealStarSea();
 	void BeginOrigin();
 	bool InOrigin() const;
 	int32 Index() const;
@@ -93,7 +94,7 @@ class ELYGAMBITGAMEPLAY_API UGA_Human_BowCharge final : public UGA_BasicAttack
 };
 
 UCLASS()
-class ELYGAMBITGAMEPLAY_API UGA_Human_OriginTransform final : public UGA_ProtectedUltimate
+class ELYGAMBITGAMEPLAY_API UGA_Human_OriginTransform final : public UGA_Ultimate
 {
 	GENERATED_BODY()
 	virtual bool CanStart(const AEGChessUnit& Actor) const override;

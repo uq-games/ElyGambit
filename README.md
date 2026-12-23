@@ -1,33 +1,49 @@
 # 往世之弈 · ElyGambit
 
-一款以《崩坏3》往世乐土为背景的非官方单机自走棋。在 7×7 棋盘上招募和部署英桀，调整站位、合成升星、选择刻印与终局路线，挑战七关和侵蚀之律者。
+基于 Unreal Engine 5.9 的单机自走棋，《崩坏3》往世乐土非官方同人作品。
 
-## 版本与资源
+**[下载 Windows 试玩版 · 711.52 MiB](https://github.com/uq-games/ElyGambit/releases/download/v1.0.0-ue59-final/ElyGambit-1.0.0-ue59-final-Win64.zip)**　·　[版本说明与校验](https://github.com/uq-games/ElyGambit/releases/tag/v1.0.0-ue59-final)　·　[实机图集](Docs/Showcase/README.md)
 
-| 入口 | 包含内容 |
+完整解压 ZIP，双击最外层的 `ElyGambit.exe` 即可离线游玩，无需安装虚幻引擎。
+
+| 商店招募 | 人之律者 · 星海棋盘 |
+| :---: | :---: |
+| ![备战时在商店挑选英桀](Docs/Showcase/02-draft.png) | ![变身后星海铺满 7×7 棋盘](Docs/Showcase/03-starsea.png) |
+
+在 7×7 棋盘上部署英桀，合成同名棋子，开战后由队伍自动战斗。第二、四关后选择刻印，第六关后从三条路线中选一条挑战侵蚀之律者。终局失利可以回到选路前，换一套打法再战。
+
+想体验星海棋盘，选「光辉矢愿」，再把人之律者从手牌拖上棋盘。
+
+## 工程一览
+
+C++ 将战役、战斗表现和界面分开。GAS 负责技能与伤害结算，GameplayCue 驱动动作和 Niagara 特效，CommonUI 与 MVVM 显示商店、棋盘和战报。
+
+<details>
+<summary>五个模块的依赖与本机实测</summary>
+
+```mermaid
+flowchart LR
+    Editor --> UI
+    Editor --> Presentation
+    Editor --> Gameplay
+    Editor --> Core
+    UI --> Gameplay
+    Presentation --> Gameplay
+    UI --> Core
+    Presentation --> Core
+    Gameplay --> Core
+```
+
+| 检查项 | 结果 |
 | --- | --- |
-| 当前分支 · UE 5.9 | C++ 模块、棋盘地图、战役数据、控件和动画蓝图、蒙太奇、自动化测试 |
-| [重构前的界面源码](https://github.com/uq-games/ElyGambit/tree/03784a5007c499464c62fd76679d1c32deafbc04/Source/ElyGambit/Private/UI/Widget) | UE 5.8 刻印长按、手牌悬浮和商店交互的 C++ 实现 |
-| [历史 Windows 发行版](https://github.com/uq-games/ElyGambit/releases/tag/v1.0.0-rc2) | UE 5.8 玩家包和热更新演示，与本分支的界面及操作有差异 |
+| UE 自动化 | 153 / 153 通过 |
+| Win64 Shipping | Cook 零错误，2,086 个必需包全部通过校验 |
+| 七场战斗 | 平均 59.99 FPS，P99 帧间隔 18.043 ms |
 
-本分支未附角色原画、模型、原始动画、配音、音乐及影片库。蓝图和地图中保留了这些资源的引用。仅下载本仓库可以阅读实现，运行完整战役还需配套资源。
+战斗数据来自 RTX 4050 Laptop、D3D12、1080p 窗口下的一次独立版通关，按游戏线程帧间隔统计。
 
-## 从庭院到终局
+</details>
 
-主菜单和战役共用一张庭院地图。开始游戏后，镜头从两位棋手身旁转向棋盘。在商店购买角色，拖到己方格子，布阵后开战。棋子会自行寻敌、移动、普攻和施法。每场战斗只结算一次。第二、第四关后选择刻印，第六关后选择终局路线。终局失利时可回到第六关结算后的阵容，重新选路挑战。
+[源码与构建](Docs/DEVELOPMENT.md)　·　[战役数据](Scripts/Build/Campaign/)　·　[签名配置更新](Scripts/LivePatch/)　·　[测试与打包](Scripts/Release/)
 
-## 从源码看一局游戏
-
-| 想了解什么 | 阅读入口 |
-| --- | --- |
-| 一张卡如何定义角色、技能与成长 | [Core 数据类型](Source/ElyGambitCore/Public/) · [战役配置与表格](Scripts/Build/Campaign/) |
-| 谁持有手牌、金币、刻印和关卡进度 | [局内子系统](Source/ElyGambitGameplay/Private/Run/) · [棋盘与寻路](Source/ElyGambitGameplay/Private/Board/) |
-| 一次施法如何产生伤害、护盾和状态 | [Gameplay Ability](Source/ElyGambitGameplay/Private/Abilities/) · [属性与结算](Source/ElyGambitGameplay/Private/GAS/) |
-| 战斗事件如何驱动动作、特效、音频与演出 | [表现层](Source/ElyGambitPresentation/Private/Presentation/) · [GameplayCue 资产](Content/Blueprints/FX/GameplayCues/) |
-| 点击和拖牌如何交给玩法，结果如何回到界面 | [CommonUI 页面栈](Source/ElyGambitUI/Private/Layout/) · [视图模型](Source/ElyGambitUI/Private/ViewModels/) · [控件蓝图](Content/Blueprints/UI/) |
-| 如何在两局之间确认并应用签名配置 | [EGLivePatch](Plugins/EGLivePatch/) · [基础版 1.0 契约和校验](Scripts/LivePatch/README.md) |
-| 如何复现一局并验证重试与清理 | [玩法契约](Source/ElyGambitGameplay/Private/Tests/) · [七关 PIE](Source/ElyGambitEditor/Private/Tests/EGFullCampaignPIE.cpp) |
-
-构建与测试步骤见[开发说明](Docs/DEVELOPMENT.md)。原作角色、音乐和其他第三方内容归各自权利人所有，详见[来源与许可](Docs/THIRD_PARTY.md)。
-
-作者 [往世的涟漪 / uq-games](https://github.com/uq-games)　·　[问题反馈](https://github.com/uq-games/ElyGambit/issues)
+仓库包含项目源码、蓝图和部分资源。完整运行还需配套模型、动画、音频及影片，试玩请下载上方 ZIP。原作及第三方素材归各自权利人所有，详见[来源与许可](Docs/THIRD_PARTY.md)。

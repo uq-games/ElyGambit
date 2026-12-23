@@ -1,0 +1,10 @@
+// Angle increases clockwise from the top. Clamp both ends before crossing the seam.
+float2 dir = float2(UV.x - .496, .491 - UV.y);
+float angle = frac(atan2(dir.x, dir.y) * .1591549431 + 1.);
+float t = saturate(Progress);
+float edge = max(.002, min(.009, .64*fwidth(angle)));
+float distanceToHead = t - angle;
+float coverage = t >= 1. ? 1. : smoothstep(-edge,edge,distanceToHead);
+float flare = exp2(-abs(distanceToHead)*14.);
+float wave = saturate(.6 + .4*cos(17.*distanceToHead));
+return (t > 0. ? A : 0.) * coverage * min(1., .78 + .14*wave + .48*flare);

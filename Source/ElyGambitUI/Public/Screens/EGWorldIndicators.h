@@ -41,6 +41,22 @@ class ELYGAMBITUI_API UEGDamageNumber : public UUserWidget
 	GENERATED_BODY()
 public:
 	void SetValue(const FEGFloatingValue& Data);
+#if WITH_DEV_AUTOMATION_TESTS
+	FVector2D LaunchPoint = FVector2D::ZeroVector;
+#endif
+	FVector2D HalfInk() const { return Ink; }
+	// Allow a wider total during the attack. The slot can narrow again after the overshoot.
+	FVector2D FlightInk(float Progress) const
+	{
+		return FVector2D(Progress < PeakTime ? BatchHalfWidth : Ink.X, Ink.Y);
+	}
+	// Reserve the four-digit sum during focus fire, even after the initial pop.
+	FVector2D PlanningInk(const FEGFloatingValue& Data) const
+	{
+		return Data.bConcentrated ? FVector2D(BatchHalfWidth, Ink.Y) : FlightInk(Data.Progress);
+	}
+	static float PopScale(const FEGFloatingValue& Data);
+	static FVector2D Travel(const FEGFloatingValue& Data);
 
 protected:
 	UPROPERTY(BlueprintReadOnly, Category = "Controls", meta = (BindWidget))
@@ -57,6 +73,14 @@ protected:
 	TObjectPtr<UCommonTextBlock> Evade;
 
 private:
+	static constexpr float PeakTime = .14f;
+	FVector2D Ink = FVector2D::ZeroVector;
+	double BatchHalfWidth = 0.;
 	TWeakObjectPtr<UCommonTextBlock> Caption;
 	int32 LastNumber = INDEX_NONE;
+	bool bEmphasized = false;
+	bool bStarred = false;
+	bool bLongBatch = false;
+	FSlateFontInfo NormalFont;
+	FSlateColor NormalColor;
 };

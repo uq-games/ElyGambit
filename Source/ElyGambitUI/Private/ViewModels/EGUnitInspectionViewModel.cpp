@@ -10,43 +10,6 @@
 #include "ViewModels/EGBoardViewModels.h"
 #include "ViewModels/EGViewText.h"
 
-namespace
-{
-	FString EscapeMarkup(const FText& Text)
-	{
-		return Text.ToString()
-			.Replace(TEXT("&"), TEXT("&amp;"))
-			.Replace(TEXT("<"), TEXT("&lt;"))
-			.Replace(TEXT(">"), TEXT("&gt;"));
-	}
-
-	FText DescribeSkills(const FEGUnitInfo& Info)
-	{
-		FString Lines;
-		auto Append = [&](const TCHAR* Type, const FEGSkillDescription& Ability)
-		{
-			if (Ability.Title.IsEmpty() && Ability.Description.IsEmpty())
-			{
-				return;
-			}
-			if (!Lines.IsEmpty())
-			{
-				Lines += TEXT("\n\n");
-			}
-			Lines += FString::Printf(TEXT("<Skill>%s   ·   %s</>\n%s"), Type, *EscapeMarkup(Ability.Title),
-									 *EscapeMarkup(Ability.Description));
-		};
-		Append(TEXT("普攻"), Info.Attack);
-		Append(TEXT("被动"), Info.Passive);
-		Append(TEXT("必杀"), Info.Ultimate);
-		if (Lines.IsEmpty())
-		{
-			Lines = EscapeMarkup(Info.Summary);
-		}
-		return FText::FromString(Lines);
-	}
-} // namespace
-
 bool UEGUnitInspectionViewModel::Inspect(AEGChessUnit* Target)
 {
 	if (!IsValid(Target) || Target->IsHidden() || !Target->Spec().Definition)
@@ -99,7 +62,7 @@ bool UEGUnitInspectionViewModel::Inspect(const FEGOrder& Card)
 	{
 		UE_MVVM_SET_PROPERTY_VALUE(BuyLabel, FText::FromString(FString::Printf(TEXT("购买   %d"), DA->Cost)));
 	}
-	return Describe(*DA->HeroAsset, Rank, Record && Record->IsAwakened(), Values, DA->CardArtwork.Get(), false);
+	return Describe(*DA->HeroAsset, Rank, Record && Record->IsAwakened(), Values, DA->HeroAsset->PresentationProfile.Portrait.Get(), false);
 }
 
 void UEGUnitInspectionViewModel::Clear()
@@ -114,10 +77,11 @@ void UEGUnitInspectionViewModel::Clear()
 void UEGUnitInspectionViewModel::Commands(const FEGUnitRecord* Record)
 {
 	auto& Trade = Session().Economy();
-	const bool bPrep = Session().Director().CanTrade();
-	const bool bSelling = bPrep && Record;
+	const bool bPrep = Session().Director().CanEditBoard();
+	const bool bTrade = Session().Director().CanTradeShop();
+	const bool bSelling = Record && (bPrep || (bTrade && !Record->IsDeployed()));
 	const bool bRecall = bSelling && Record->IsDeployed();
-	const bool bShop = bPrep && Selection.Action == EEGOrder::BuyAndDeploy;
+	const bool bShop = bTrade && Selection.Action == EEGOrder::BuyAndDeploy;
 	auto Allowed = [&](EEGOrder Type)
 	{
 		FEGOrder Query = Selection;
@@ -146,14 +110,29 @@ bool UEGUnitInspectionViewModel::Describe(const UEGHeroDataAsset& Hero, int32 Ra
 	}
 	const auto& Info = Hero.Info;
 	UE_MVVM_SET_PROPERTY_VALUE(Name, Hero.DisplayName);
-	UE_MVVM_SET_PROPERTY_VALUE(Role, Info.Roles);
+	FText Primary, Secondary;
+	EGView::Roles(Info.RoleLabels, Info.Roles, Primary, Secondary);
+	UE_MVVM_SET_PROPERTY_VALUE(Role, Primary);
+	UE_MVVM_SET_PROPERTY_VALUE(Specialty, Secondary);
+	UE_MVVM_SET_PROPERTY_VALUE(RoleVisible, EGView::Label(!Primary.IsEmpty()));
+	UE_MVVM_SET_PROPERTY_VALUE(SpecialtyVisible, EGView::Label(!Secondary.IsEmpty()));
+	UE_MVVM_SET_PROPERTY_VALUE(TipSummary, EGView::Highlight(Info.Summary));
 	UE_MVVM_SET_PROPERTY_VALUE(Overview, Info.Summary);
 	UE_MVVM_SET_PROPERTY_VALUE(Portrait, TObjectPtr<UTexture2D>(Artwork));
 	UE_MVVM_SET_PROPERTY_VALUE(PortraitVisible, EGView::Label(Artwork != nullptr));
-	const auto Tier = FText::FromString(FString::Printf(
-		TEXT("Lv.%d%s%s"), Rank, bElite ? TEXT("  ·  侵蚀镜像") : TEXT(""), bAwake ? TEXT("  ·  已觉醒") : TEXT("")));
+	const auto Tier = FText::FromString(FString::Printf(TEXT("Lv.%d%s%s"), Rank, bElite ? TEXT("　侵蚀镜像") : TEXT(""),
+														bAwake ? TEXT("　已觉醒") : TEXT("")));
 	UE_MVVM_SET_PROPERTY_VALUE(Level, Tier);
-	UE_MVVM_SET_PROPERTY_VALUE(AbilityText, DescribeSkills(Info));
+	const bool bSummary = Info.Attack.Description.IsEmpty() && Info.Ultimate.Description.IsEmpty();
+	UE_MVVM_SET_PROPERTY_VALUE(BasicTitle, bSummary ? FText::FromString(TEXT("特性")) : Info.Attack.Title);
+	UE_MVVM_SET_PROPERTY_VALUE(PassiveTitle, Info.Passive.Title);
+	UE_MVVM_SET_PROPERTY_VALUE(UltimateTitle, Info.Ultimate.Title);
+	UE_MVVM_SET_PROPERTY_VALUE(AbilityText, EGView::Highlight(bSummary ? Info.Summary : Info.Attack.Description));
+	UE_MVVM_SET_PROPERTY_VALUE(PassiveText, EGView::Highlight(Info.Passive.Description));
+	UE_MVVM_SET_PROPERTY_VALUE(UltimateText, EGView::Highlight(Info.Ultimate.Description));
+	UE_MVVM_SET_PROPERTY_VALUE(BasicVisible, EGView::Label(!AbilityText.IsEmpty()));
+	UE_MVVM_SET_PROPERTY_VALUE(PassiveVisible, EGView::Label(!PassiveText.IsEmpty()));
+	UE_MVVM_SET_PROPERTY_VALUE(UltimateVisible, EGView::Label(!UltimateText.IsEmpty()));
 	const float Initial = Hero.Role == EEGUnitRole::Hero ? EGGameData::Balance().InitialHeroMana * Values.MaxMana : 0.f;
 	UE_MVVM_SET_PROPERTY_VALUE(
 		Health, EGView::Fraction(FMath::RoundToInt(Values.MaxHealth), FMath::RoundToInt(Values.MaxHealth)));

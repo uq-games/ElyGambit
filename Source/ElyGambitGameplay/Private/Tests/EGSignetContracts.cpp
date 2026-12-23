@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Tests/EGRewardFixture.h"
+#include "AbilitySystemComponent.h"
 #include "Abilities/GA_Human.h"
 #include "Abilities/GA_VillV.h"
 #include "Misc/ScopeExit.h"
@@ -21,6 +22,13 @@ bool FEGLoveBeginningGrantContract::RunTest(const FString&)
 				  F.Ally(I).Spec().Stats.AttackSpeed * (I == 0 ? 1.35f : 1.15f), .001f);
 	}
 	TestEqual(TEXT("Two grant receipts"), F.Record().Triggers, 2);
+	const auto Triggers = F.Record().Triggers;
+	F.Battle->Tick(4.99f);
+	TestEqual(TEXT("Bloom waits for five seconds"), F.Record().Triggers, Triggers);
+	F.Battle->Tick(.02f);
+	TestEqual(TEXT("One team bloom"), F.Record().Triggers, Triggers + 1);
+	TestTrue(TEXT("Origin receives short haste"), F.Ally(0).GetAbilitySystemComponent()->HasMatchingGameplayTag(EGTags::StateRewardBloom));
+	TestTrue(TEXT("Arrow attributed to the reward"), F.Record().BonusDamage > 0.f);
 	TestTrue(TEXT("Settlement revokes passives"), F.Close());
 	return true;
 }
@@ -275,24 +283,34 @@ bool FEGInfinityGrantContract::RunTest(const FString&)
 	}
 	auto& Owner = F.Ally(0);
 	const auto& Profile = *Owner.Spec().Definition->AbilitySet.Get();
-	TestEqual(TEXT("Opening owner gets twenty percent health"), Owner.Attributes().GetMaxHealth(),
-			  Owner.Spec().Stats.MaxHealth * 1.2f, .1f);
-	TestEqual(TEXT("Opening owner gets twenty percent attack"), Owner.Attributes().GetAttackPower(),
-			  Owner.Spec().Stats.AttackPower * 1.2f, .01f);
+	TestEqual(TEXT("No flat hero health"), Owner.Attributes().GetMaxHealth(),
+			  Owner.Spec().Stats.MaxHealth, .1f);
+	TestEqual(TEXT("No flat hero power"), Owner.Attributes().GetAttackPower(),
+			  Owner.Spec().Stats.AttackPower, .01f);
 	const auto Children = F.Battle->FindSummonsByTag(Owner.Id());
 	if (!TestEqual(TEXT("One knight"), Children.Num(), 1))
 	{
 		return false;
 	}
 	TestEqual(TEXT("Inherited health once"), Children[0]->Attributes().GetMaxHealth(),
-			  Owner.Attributes().GetMaxHealth() * Profile.Value(TEXT("KnightHealthRatio")), .1f);
+			  Owner.Attributes().GetMaxHealth() * Profile.Value(TEXT("KnightHealthRatio")) * 1.25f, .1f);
 	TestEqual(TEXT("Inherited attack once"), Children[0]->Attributes().GetAttackPower(),
 			  Owner.Attributes().GetAttackPower() * Profile.Value(TEXT("KnightAttackRatio")), .1f);
 	for (auto* Device : F.Battle->FindSummonsByTag(F.Ally(1).Id()))
 	{
 		TestEqual(TEXT("Device scales from the pilot once"), Device->Attributes().GetMaxHealth(),
-				  F.Ally(1).Attributes().GetMaxHealth() * .5f, .1f);
+				  F.Ally(1).Attributes().GetMaxHealth() * .5f * 1.25f, .1f);
 	}
+	const auto* ASC = Owner.GetAbilitySystemComponent();
+	const float Speed = Owner.Attributes().GetAttackSpeed();
+	F.Battle->Tick(4.f);
+	TestEqual(TEXT("One interval"), ASC->GetTagCount(EGTags::StateRewardInfinityStack), 1);
+	TestTrue(TEXT("Knight falls"), F.ExecuteHit(*Children[0], F.Battle->RoundId()));
+	TestEqual(TEXT("Loss counts immediately"), ASC->GetTagCount(EGTags::StateRewardInfinityStack), 2);
+	F.Battle->Tick(28.f);
+	TestEqual(TEXT("Capped at eight"), ASC->GetTagCount(EGTags::StateRewardInfinityStack), 8);
+	TestEqual(TEXT("Linear attack"), Owner.Attributes().GetAttackPower(), Owner.Spec().Stats.AttackPower * 1.48f, .02f);
+	TestEqual(TEXT("Linear haste"), Owner.Attributes().GetAttackSpeed(), Speed * 1.4f, .002f);
 	TestTrue(TEXT("Cleanup"), F.Close());
 	return true;
 }

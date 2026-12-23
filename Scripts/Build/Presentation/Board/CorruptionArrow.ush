@@ -1,0 +1,5 @@
+float2 p=UV*2.-1.;
+float g=abs(p.y+.57*abs(p.x)-.14-.059*sin(Clock*3.3));
+float mark=(1.-smoothstep(.10,.26,g))*(1.-smoothstep(.58,.83,abs(p.x)));
+float3 ink=lerp(float3(.55,1.,.80),float3(1.,.8,.48),State.x);
+return float4(ink,mark+.19*exp2(-g*6.));

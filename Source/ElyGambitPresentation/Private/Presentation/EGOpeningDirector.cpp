@@ -200,8 +200,7 @@ bool UEGOpeningDirector::ShowTitle(AEGChessBoard& Board)
 	Moving->Tags.Add(TEXT("EG.MenuCamera"));
 	auto* Lens = Moving->GetCameraComponent();
 	Lens->SetFieldOfView(Scene.FieldOfView);
-	Lens->SetConstraintAspectRatio(true);
-	Lens->AspectRatio = 16.f / 9.f;
+	Lens->SetConstraintAspectRatio(false);
 	Lens->PostProcessSettings.bOverride_ColorSaturation = true;
 	Lens->PostProcessSettings.ColorSaturation = FVector4(.90, .90, .94, 1.);
 	Lens->PostProcessSettings.bOverride_VignetteIntensity = true;
@@ -272,7 +271,7 @@ void UEGOpeningDirector::MoveCamera(double Time)
 	Lens->SetFieldOfView(FMath::Lerp(FramingFOV, FMath::Max(FramingFOV, 94.f), UnderCanopy(Alpha)));
 	if (Alpha >= .86f)
 	{
-		Lens->SetConstraintAspectRatio(Target->bConstrainAspectRatio);
+		Lens->SetConstraintAspectRatio(false);
 		Lens->PostProcessSettings = Target->PostProcessSettings;
 		Lens->PostProcessBlendWeight = Target->PostProcessBlendWeight * FMath::SmoothStep(.86f, 1.f, Alpha);
 	}
@@ -433,6 +432,7 @@ void UEGOpeningDirector::Dock()
 		}
 		Body->SetWorldTransform(Station);
 		Masters->Reveal();
+		Masters->EvaluateStandby();
 	}
 	Current = EEGOpeningState::Settling;
 }
@@ -492,18 +492,13 @@ void UEGOpeningDirector::Complete()
 		UE_LOG(LogTemp, Error, TEXT("Opening ended before both masters reached their stations"));
 		Dock();
 	}
-	Current = EEGOpeningState::Complete;
-	const auto Id = Run;
-	Run.Invalidate();
-	auto* World = Destination.IsValid() ? Destination->GetWorld() : nullptr;
-	ResetPlayer();
-	if (World && !World->bIsTearingDown)
+	if (Masters.IsValid())
 	{
-		if (auto* Director = World->GetSubsystem<UEGRunDirectorSubsystem>())
-		{
-			Director->FinishOpening(Id);
-		}
+		Masters->EvaluateStandby();
 	}
+	Current = EEGOpeningState::Complete;
+	Run.Invalidate();
+	ResetPlayer();
 }
 
 bool UEGOpeningDirector::Skip()

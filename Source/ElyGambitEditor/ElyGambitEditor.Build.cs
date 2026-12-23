@@ -8,7 +8,7 @@ public class ElyGambitEditor : ModuleRules
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PrivateDependencyModuleNames.AddRange(new[]
         {
-            "Core", "CoreUObject", "Engine", "UnrealEd", "AssetRegistry", "DataValidation",
+            "Core", "CoreUObject", "Engine", "UnrealEd", "RHI", "RenderCore", "AssetRegistry", "DataValidation", "MeshDescription", "StaticMeshDescription",
             "ElyGambitCore", "ElyGambitGameplay", "ElyGambitPresentation", "ElyGambitUI",
             "GameplayTags", "GameplayAbilities", "GameplayTasks", "EnhancedInput", "InputCore", "Slate", "SlateCore", "Niagara", "UMG", "CommonUI", "CommonInput", "ModelViewViewModel", "FieldNotification", "UMGEditor"
         });

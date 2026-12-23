@@ -1,0 +1,57 @@
+{
+  "Strike": {
+    "saturation": 0.55,
+    "emission": 0.4,
+    "coverage": 0.4
+  },
+  "Skill": {
+    "saturation": 0.55,
+    "emission": 0.4,
+    "coverage": 0.5
+  },
+  "Critical": {
+    "saturation": 0.55,
+    "emission": 0.45,
+    "coverage": 0.55
+  },
+  "Ultimate": {
+    "saturation": 0.55,
+    "emission": 0.4,
+    "coverage": 0.65
+  },
+  "Boss": {
+    "saturation": 0.55,
+    "emission": 0.4,
+    "coverage": 0.7
+  },
+  "Guard": {
+    "saturation": 0.52,
+    "emission": 0.35,
+    "coverage": 0.28
+  },
+  "Aura": {
+    "saturation": 0.52,
+    "emission": 0.35,
+    "coverage": 0.15
+  },
+  "Trigger": {
+    "saturation": 0.55,
+    "emission": 0.4,
+    "coverage": 0.45
+  },
+  "Imprint": {
+    "saturation": 0.55,
+    "emission": 0.48,
+    "coverage": 0.66
+  },
+  "Placement": {
+    "saturation": 0.55,
+    "emission": 0.4,
+    "coverage": 0.48
+  },
+  "Departure": {
+    "saturation": 0.55,
+    "emission": 0.4,
+    "coverage": 0.35
+  }
+}

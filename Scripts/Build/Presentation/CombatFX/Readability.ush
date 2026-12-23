@@ -1,0 +1,12 @@
+// Inputs: signal is an unpremultiplied linear color and alpha, safeEdge selectively retains narrow accents (1 for gameplay borders).
+// Apply chroma in an approximately perceptual space; a linear luma mix would bleach dark blues.
+// Keep authored value separation and reduce the energy of the bright core independently of opacity.
+float3 linearSignal = max(signal.rgb, 0.);
+float3 curve = sqrt(linearSignal);
+float paper = dot(curve, float3(.27,.63,.10));
+float3 printColor = lerp(paper.xxx, curve, Clarity.x);
+float3 reflected = printColor * printColor;
+float3 diffuse = min(reflected, .42);
+float3 shaded = diffuse + (reflected - diffuse) * Clarity.y;
+float shapeAlpha = saturate(signal.a) * Clarity.z * Clarity.w;
+return lerp(float4(shaded,shapeAlpha),signal,safeEdge);

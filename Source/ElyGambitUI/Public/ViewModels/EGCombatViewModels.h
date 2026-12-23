@@ -48,6 +48,30 @@ public:
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText AbilityText;
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText Specialty;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText TipSummary;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText BasicTitle;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText PassiveTitle;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText UltimateTitle;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText PassiveText;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	FText UltimateText;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	ESlateVisibility SpecialtyVisible = ESlateVisibility::Collapsed;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	ESlateVisibility RoleVisible = ESlateVisibility::Collapsed;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	ESlateVisibility BasicVisible = ESlateVisibility::Collapsed;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	ESlateVisibility PassiveVisible = ESlateVisibility::Collapsed;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
+	ESlateVisibility UltimateVisible = ESlateVisibility::Collapsed;
+	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText SellLabel;
 	UPROPERTY(BlueprintReadOnly, FieldNotify)
 	FText BuyLabel;

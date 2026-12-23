@@ -33,7 +33,10 @@ try{
         $requiredFilters=@($requestedFilters | Where-Object { !$_.StartsWith('Group:',[StringComparison]::OrdinalIgnoreCase) })+$ExpectedTestFilters
         $report=Join-Path $OutputDirectory 'Automation'
         $log=Join-Path $OutputDirectory 'automation.log'
-        $testArguments=@($project,'-unattended','-nop4','-culture=en','-nosound','-nosplash','-LogCmds=LogAutomationTest Log',"-ExecCmds=Automation RunTests $Tests",'-TestExit=Automation Test Queue Empty',"-ReportExportPath=$report","-abslog=$log")
+        # A headless contract run has no editor Home panel. Avoid the panel's unrelated
+        # HTTP availability probe inside individual tests. Keep automation warning checks intact.
+        # Single-player automation uses neither EOS nor the editor storefront that requires it.
+        $testArguments=@($project,'-unattended','-NoEOS','-DisablePlugins=Fab','-ini:Engine:[SystemSettings]:HomeScreen.EnableHomeScreen=0','-nop4','-culture=en','-nosound','-nosplash','-LogCmds=LogAutomationTest Log',"-ExecCmds=Automation RunTests $Tests",'-TestExit=Automation Test Queue Empty',"-ReportExportPath=$report","-abslog=$log")
         if($NullRHI){$testArguments+=@('-nullrhi','-Multiprocess')}
         $testStartedUtc=[datetime]::UtcNow
         & "$EngineRoot\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" @testArguments

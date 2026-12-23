@@ -41,16 +41,14 @@ FString UEGLivePatchSubsystem::Location(const TCHAR* Name) const
 void UEGLivePatchSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
-	const auto Directory = FPaths::Combine(FPaths::ProjectPluginsDir(), TEXT("EGLivePatch"), TEXT("Resources"));
-	TArray<uint8> Base, Key, Saved;
+	FString PublicKey;
+	TArray<uint8> Base, Saved;
 	Channel = MakeShared<EGManifest::FChannel>();
-	if (!EGManifest::ReadFile(Directory / TEXT("manifest.pub"), Key) || Key.Num() != 88 ||
-		!EGManifest::ReadFile(Directory / TEXT("base.json"), Base))
+	if (!EGManifest::ReadBaseline(PublicKey, Base))
 	{
-		UE_LOG(LogTemp, Error, TEXT("Missing packaged 1.0 manifest or verification key"));
+		UE_LOG(LogTemp, Error, TEXT("Missing or malformed packaged Ed25519 key or 1.0 manifest"));
 		return;
 	}
-	const FString PublicKey(Key.Num(), reinterpret_cast<const ANSICHAR*>(Key.GetData()));
 	const auto Cached = Location(TEXT("confirmed.json"));
 	const bool bReadable = !IFileManager::Get().FileExists(*Cached) || EGManifest::ReadFile(Cached, Saved);
 	const bool bAccepted =
@@ -61,7 +59,7 @@ void UEGLivePatchSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		return;
 	}
 	State = bReadable && bAccepted ? EEGManifestState::Current : EEGManifestState::Rejected;
-	UE_LOG(LogTemp, Display, TEXT("EGLivePatch 1.0 verified. Active revision=%d"), Channel->Active().Revision);
+	UE_LOG(LogTemp, Display, TEXT("EGLivePatch 1.0 verified. Active revision=%d Ed25519"), Channel->Active().Revision);
 	if (IsRunningCommandlet())
 	{
 		return;
@@ -108,6 +106,7 @@ FEGLivePatchStatus UEGLivePatchSubsystem::ReadPatchStatus() const
 	View.State = State;
 	if (Channel)
 	{
+		View.bBaselineVerified = Channel->Ready();
 		View.Pending = Channel->Candidate();
 	}
 	View.bCanConfirm = View.Pending.IsSet() && AtTitle();

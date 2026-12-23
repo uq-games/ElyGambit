@@ -1,0 +1,28 @@
+// Dark top-anchored lacquer with a cool inner lip and a soft lower edge.
+float2 size=float2(586.,448.);
+float2 p=UV*size;
+float edge=min(p.x,size.x-p.x);
+float depth=smoothstep(0.,25.,edge);
+float taper=1.-smoothstep(369.,446.,p.y);
+float pulse=.5+.5*sin(Clock*1.92);
+float2 t=float2(abs(p.x-293.),p.y);
+float haze=exp2(-t.x*.010-abs(p.y-99.)*.017);
+float3 pitch=float3(.001,.002,.005);
+float3 ink=float3(.005,.013,.018);
+float3 pine=float3(.005,.15,.085);
+float3 color=lerp(ink,pitch,saturate(.2+UV.y*.82));
+color+=pine*(.17+.08*pulse)*haze;
+float topLip=(1.-smoothstep(.2,1.,abs(p.y-1.)))*.65;
+float side=(1.-smoothstep(.3,1.24,abs(edge-9.)))*smoothstep(37.,88.,p.y)*(1.-smoothstep(300.,390.,p.y));
+float2 q=float2(t.x-266.,t.y-108.);
+float corner=1.-smoothstep(.2,1.7,abs(q.y-q.x-31.));
+corner*=smoothstep(252.,258.,t.x)*(1.-smoothstep(273.,282.,t.x));
+float row=1.-smoothstep(.1,1.04,min(abs(p.y-177.),abs(p.y-269.)));
+row*=smoothstep(34.,79.,edge);
+float basis=abs(p.y-378.);
+float jewel=1.-smoothstep(3.,4.,(t.x+basis)*.7);
+float last=(1.-smoothstep(.2,1.1,basis))*smoothstep(100.,270.,edge);
+color+=float3(.39,.69,.53)*(side*.22+corner*.31+topLip+.29*last+.62*jewel);
+color+=float3(.47,.49,.46)*.19*row;
+float opacity=saturate(taper*(.95+.036*depth)*smoothstep(0.,10.,edge)+.44*side+.37*last);
+return float4(color,opacity*State.z);

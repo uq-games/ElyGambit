@@ -108,8 +108,91 @@ namespace
 					{
 						return Fail(TEXT("Failed to bind the game-instance patch model to the settings label"));
 					}
-					EGPlay::Picture(TEXT("Settings"));
-					break;
+					if (!Session->Patch() || !Session->Patch()->ReadPatchStatus().bBaselineVerified)
+					{
+						return Fail(TEXT("Unverified release baseline on the title"));
+					}
+					auto* Options = Session->Model<UEGSettingsViewModel>();
+					auto* Audio = Session->Audio();
+					if (!Options || !Audio || Options->AllowVideo()) return Fail(TEXT("Invalid PIE settings owner"));
+					const auto& State = Options->Options();
+					auto Button = [Modal](FName Name){ return Cast<UEGActionButton>(Modal->GetWidgetFromName(Name)); };
+					auto* Mode = Button(TEXT("WindowChoice"));
+					auto* Size = Button(TEXT("ResolutionChoice"));
+					auto* Apply = Button(TEXT("ApplyDisplay"));
+					auto* Close = Button(TEXT("CloseSettings"));
+					if (!Mode || !Size || !Apply || !Close || Apply->GetIsEnabled() ||
+						Mode->GetCaption().IsEmpty() || Size->GetCaption().IsEmpty())
+					{
+						return Fail(TEXT("Display controls unavailable or unsafe for PIE"));
+					}
+					switch (SettingsStep++)
+					{
+						case 0:
+							EGPlay::Picture(TEXT("Settings"));
+							break;
+						case 1:
+						{
+							struct FVolume { EEGAudioBus Bus; FName Id; float UEGSettingsViewModel::*Field; };
+							const FVolume Sliders[] = {
+								{EEGAudioBus::Master, TEXT("MasterVolume"), &UEGSettingsViewModel::Master},
+								{EEGAudioBus::Music, TEXT("MusicVolume"), &UEGSettingsViewModel::Music},
+								{EEGAudioBus::Effects, TEXT("EffectVolume"), &UEGSettingsViewModel::Effects},
+								{EEGAudioBus::Voice, TEXT("VoiceVolume"), &UEGSettingsViewModel::Voice}};
+							for (const auto& Entry : Sliders)
+							{
+								const float Original = Audio->Level(Entry.Bus);
+								const float Target = Original > .4f ? .2f : .55f;
+								const bool bClick = EGPlay::Click(Modal, Entry.Id, Why, FVector2D(Target,.5));
+								const float Heard = Audio->Level(Entry.Bus);
+								const float Shown = Options->*Entry.Field;
+								Options->Adjust(Entry.Bus, Original);
+								if (!bClick || !FMath::IsNearlyEqual(Heard, Target, .06f) ||
+									!FMath::IsNearlyEqual(Shown, Heard) || !FMath::IsNearlyEqual(Audio->Level(Entry.Bus), Original))
+								{
+									return Fail(FString::Printf(TEXT("Slider %s %.3f/%.3f expected %.3f. %s"),
+										*Entry.Id.ToString(), Shown, Heard, Target, *Why));
+								}
+							}
+							if (!State.CanResize() || !EGPlay::Click(Size, Why)) return Fail(TEXT("Resolution input ") + Why);
+							break;
+						}
+						case 2:
+							if (!State.HasChanges() || State.Selection().Size == State.Original().Size ||
+								!Size->GetCaption().ToString().Contains(FString::FromInt(State.Selection().Size.X)) ||
+								!EGPlay::Click(Mode, Why)) return Fail(TEXT("Resolution did not change ") + Why);
+							break;
+						case 3:
+							if (State.Original().Mode == EWindowMode::Fullscreen && !bWindowChecked)
+							{
+								if (State.Selection().Mode != EWindowMode::Windowed ||
+									!Mode->GetCaption().ToString().Contains(TEXT("窗口化")) ||
+									!EGPlay::Click(Mode, Why)) return Fail(TEXT("Windowed selection ") + Why);
+								bWindowChecked = true;
+								--SettingsStep;
+								break;
+							}
+							if (State.Selection().Mode != EWindowMode::WindowedFullscreen || Size->GetIsEnabled() ||
+								!Mode->GetCaption().ToString().Contains(TEXT("无边框")) ||
+								!Close->GetCaption().ToString().Contains(TEXT("还原"))) return Fail(TEXT("Borderless not locked"));
+							EGPlay::Picture(TEXT("DisplayDraft"));
+							break;
+						case 4:
+							if (!EGPlay::Click(Close, Why)) return Fail(Why);
+							break;
+						default:
+							if (State.HasChanges() || State.IsTesting() || !Size->GetIsEnabled() ||
+								!Button(TEXT("OpenUpdates")) || !Button(TEXT("OpenUpdates"))->GetIsEnabled())
+							{
+								return Fail(TEXT("Cancel did not restore the original display"));
+							}
+							Test->AddInfo(TEXT("SETTINGS=4 sliders restored, size, mode, borderless lock, discard, Ed25519"));
+							++Step;
+							Ready = Now + .3;
+							return false;
+					}
+					Ready = Now + .24;
+					return false;
 				}
 				case 3:
 					if (!EGPlay::Click(Modal, TEXT("OpenUpdates"), Why))
@@ -237,6 +320,10 @@ namespace
 						}
 						return false;
 					}
+					if (Session->Scene()->State() == EEGSceneState::Loading && !Session->Director().CanEditBoard())
+					{
+						return false;
+					}
 					if (Sample != 11 || Session->Scene()->State() != EEGSceneState::Board ||
 						Session->Director().Phase() != EEGRunPhase::Preparation)
 					{
@@ -279,6 +366,8 @@ namespace
 		}
 		FAutomationTestBase* Test;
 		int32 Step = 0;
+		int32 SettingsStep = 0;
+		bool bWindowChecked = false;
 		int32 Sample = 0;
 		double OrbitStart = 0.;
 		double DepartureRadius = 0.;

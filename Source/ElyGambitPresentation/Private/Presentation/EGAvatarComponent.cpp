@@ -18,6 +18,11 @@
 #include "Presentation/EGCombatAnimInstance.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
+#include "NiagaraComponent.h"
+#include "Abilities/GA_VillV.h"
 #include "Sound/SoundConcurrency.h"
 
 namespace
@@ -84,6 +89,7 @@ void UEGAvatarComponent::OnDepart(AEGChessUnit& Owner)
 		Battle->OnAction.RemoveAll(this);
 	}
 	EventHandle.Reset();
+	ClearFeedback(*Owner.GetMesh());
 	Rig->Release();
 	Rig.Reset();
 	Definition = nullptr;
@@ -154,6 +160,7 @@ bool UEGAvatarComponent::Refresh()
 	const bool bEnter = bFormChanged || Level == 0;
 	if (!Ready())
 	{
+		ClearFeedback(*Body);
 		if (!Profile.Mesh.IsValid() || !Profile.AnimationClass.IsValid())
 		{
 			return false;
@@ -183,6 +190,7 @@ bool UEGAvatarComponent::Refresh()
 	auto* Anim = CastChecked<UEGCombatAnimInstance>(Body->GetAnimInstance());
 	if (bTransition || bEnter)
 	{
+		ClearFeedback(*Body);
 		if (Entrance)
 		{
 			Anim->Montage_Stop(.05f, Entrance);
@@ -235,11 +243,142 @@ bool UEGAvatarComponent::Refresh()
 	return true;
 }
 
-void UEGAvatarComponent::React()
+void UEGAvatarComponent::ClearFeedback(USkeletalMeshComponent& Body)
 {
-	if (Ready())
+	if (Veil && Body.GetOverlayMaterial() == Veil)
 	{
-		CastChecked<UEGCombatAnimInstance>(Model->GetMesh()->GetAnimInstance())->React();
+		Body.SetOverlayMaterial(nullptr);
+	}
+	if (bFading)
+	{
+		Body.SetScalarParameterValueOnMaterials(TEXT("Opacity"), 1.f);
+		Body.SetScalarParameterValueOnMaterials(TEXT("InkAlpha"), 1.f);
+	}
+	for (const auto& Trail : Trails)
+	{
+		if (auto* Effect = Trail.Effect.Get()) Effect->DestroyComponent();
+	}
+	Trails.Reset();
+	Veil = nullptr;
+	bFading = bBright = false;
+	Glide = Pulse = TrailDelay = 0.f;
+}
+
+void UEGAvatarComponent::React(bool bHeavy)
+{
+	if (!Ready() || Model->IsEliminated())
+	{
+		return;
+	}
+	auto* Body = Model->GetMesh();
+	CastChecked<UEGCombatAnimInstance>(Body->GetAnimInstance())->React();
+	if (Pulse <= 0.f || (bHeavy && !bBright))
+	{
+		Pulse = .10f;
+		bBright = bHeavy;
+	}
+	if (bHeavy && !Body->GetOverlayMaterial())
+	{
+		if (!Veil && Definition->PresentationProfile.HitVeil.IsValid())
+		{
+			Veil = UMaterialInstanceDynamic::Create(Definition->PresentationProfile.HitVeil.Get(), this);
+		}
+		if (Veil)
+		{
+			Veil->SetScalarParameterValue(TEXT("HitFlash"), .36f);
+			Body->SetOverlayMaterial(Veil);
+		}
+	}
+}
+
+void UEGAvatarComponent::UpdateFeedback(float Seconds, AEGChessUnit& Unit)
+{
+	auto* Body = Unit.GetMesh();
+	const auto& Profile = Definition->PresentationProfile;
+	const bool bAlive = !Unit.IsEliminated();
+	const bool bGliding = bAlive && Unit.IsFighting() && Profile.GlidePitch != 0.f && Unit.Motion().Size2D() > 1.f;
+	Glide = FMath::Lerp(Glide, bGliding ? 1.f : 0.f, 1.f - FMath::Exp(-13.f * Seconds));
+	// The same system can be authored as a persistent field. Bound its detached glints
+	// independently, even if that system never reports OnSystemFinished.
+	for (int32 I = Trails.Num() - 1; I >= 0; --I)
+	{
+		auto* Effect = Trails[I].Effect.Get();
+		if (!Effect || (Trails[I].Age += Seconds) >= .76f || !bAlive)
+		{
+			if (Effect) Effect->DestroyComponent();
+			Trails.RemoveAtSwap(I);
+		}
+	}
+	TrailDelay = FMath::Max(0.f, TrailDelay - Seconds);
+	if (bGliding && TrailDelay <= 0.f && FApp::CanEverRender())
+	{
+		TrailDelay = .20f;
+		if (const auto* Path = Profile.Effects.Find(TEXT("Glide")))
+		{
+			if (auto* Trail = Cast<UNiagaraSystem>(Path->Get()))
+			{
+				if (auto* Star = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), Trail,
+					Unit.GroundPosition() + FVector(0, 0, 24), Unit.GetActorRotation(), FVector(.38), true, true))
+				{
+					Trails.Add(FTrail{Star, 0.f});
+				}
+			}
+		}
+	}
+	Pulse = bAlive ? FMath::Max(0.f, Pulse - Seconds) : 0.f;
+	const float P = Pulse * 10.f;
+	if (Veil && Body->GetOverlayMaterial() == Veil)
+	{
+		Veil->SetScalarParameterValue(TEXT("HitFlash"), .36f * P * P);
+		if (Pulse <= 0.f)
+		{
+			Body->SetOverlayMaterial(nullptr);
+		}
+	}
+	const float Scale = 1.f + (bBright ? .037f : .012f) * P * FMath::Sin(P * 2.f * PI);
+	const float Lift = bAlive ? (Profile.HoverHeight + Profile.HoverAmplitude *
+		FMath::Sin(2.f * PI * Profile.HoverFrequency * MotionTime) + Glide * Profile.GlideLift) : 0.f;
+	FVector Position(0., 0., RestZ + Lift * Profile.BoardModelScale);
+	FRotator Lean(-Glide * Profile.GlidePitch, 0., 0.);
+	const FVector DisplayScale = Profile.MeshScale * Profile.BoardModelScale * Scale;
+	if (bAlive && Unit.IsFighting())
+	{
+		const auto* Motion = FEGAvatarRig::Find(Profile, EEGAvatarPose::Idle, nullptr, Unit.GetAbilitySystemComponent());
+		if (Motion && Motion->RequiredState.IsValid())
+		{
+			// Ride() faces the travel direction, while the emplacement can slew separately.
+			// Resolve the seat in the hull's frame without moving either gameplay actor.
+			FRotator Carrier = FRotator::ZeroRotator;
+			if (Unit.GetAbilitySystemComponent()->HasMatchingGameplayTag(EGTags::StateRider))
+			{
+				const auto* Pilot = UGA_VillV_Pilot::Get(Unit);
+				if (const auto* Device = Pilot ? Pilot->Mount() : nullptr)
+				{
+					Carrier.Yaw = FRotator::NormalizeAxis(Device->GetActorRotation().Yaw - Unit.GetActorRotation().Yaw);
+					// Recoil is baked into the chassis's virtual rider. Sample the previous evaluated
+					// poses and limit correction while a new stance is blending in.
+					const FName Pivot = Motion->StancePivot;
+					if (!Pivot.IsNone() && Device->GetMesh()->DoesSocketExist(Pivot) && Body->DoesSocketExist(Pivot))
+					{
+						const FVector Seat = Unit.GetActorTransform().InverseTransformPosition(
+							Device->GetMesh()->GetSocketLocation(Pivot));
+						const FVector Hip = Body->GetSocketTransform(Pivot, RTS_Component).GetLocation();
+						const FRotator Facing(0., Carrier.Yaw + Motion->StanceYaw, 0.);
+						const auto PivotPose = FTransform(Facing.Quaternion() * Profile.PresentationRotation.Quaternion(),
+														 Position, DisplayScale);
+						Position += (Seat - PivotPose.TransformPosition(Hip)).GetClampedToMaxSize(36.);
+					}
+				}
+			}
+			Position += Carrier.RotateVector(Motion->StanceTranslation);
+			Lean.Yaw = Carrier.Yaw + Motion->StanceYaw;
+		}
+	}
+	const FTransform Desired(Lean.Quaternion() * Profile.PresentationRotation.Quaternion(), Position,
+							 DisplayScale);
+	if (!Body->GetRelativeTransform().Equals(Desired))
+	{
+		Body->SetRelativeTransform(Desired);
 	}
 }
 
@@ -363,15 +502,9 @@ void UEGAvatarComponent::UpdateParts(float Seconds)
 	{
 		DeathElapsed += Seconds;
 	}
-	if (Profile.HoverHeight != 0 || Profile.HoverAmplitude != 0)
-	{
-		const float Lift = Unit->IsEliminated()
-							   ? 0.f
-							   : (Profile.HoverHeight +
-								  Profile.HoverAmplitude * FMath::Sin(2.f * PI * Profile.HoverFrequency * MotionTime));
-		Body->SetRelativeLocation(FVector(0, 0, RestZ + Lift * Profile.BoardModelScale));
-	}
-	auto* Montage = Anim->GetCurrentActiveMontage();
+	UpdateFeedback(Seconds, *Unit);
+	float Position, Weight;
+	auto* Montage = Anim->GetDominantActionMontage(Position, Weight);
 	EEGAvatarPose Pose = EEGAvatarPose::Idle;
 	if (Unit->IsEliminated())
 	{
@@ -408,7 +541,17 @@ void UEGAvatarComponent::UpdateParts(float Seconds)
 	}
 	const bool bVisible =
 		!Unit->IsEliminated() || Profile.DeathVisualHideDelay < 0 || DeathElapsed < Profile.DeathVisualHideDelay;
-	Rig->Evaluate(Motion, Montage ? Anim->Montage_GetPosition(Montage) : Anim->PassiveTime, bVisible);
+	Rig->Evaluate(Motion, Pose == EEGAvatarPose::Action || Pose == EEGAvatarPose::Arrival ? Position : Anim->PassiveTime, bVisible);
+	// Evaluate may replace every slot when switching from movement to the death track.
+	// Apply dissolution to the final material instances, including the first death frame.
+	const bool bAlive = !Unit->IsEliminated();
+	if (Profile.bFadeOnDeath && (!bAlive || bFading))
+	{
+		const float Opacity = bAlive ? 1.f : 1.f - FMath::SmoothStep(.015f, .765f, DeathElapsed);
+		Body->SetScalarParameterValueOnMaterials(TEXT("Opacity"), Opacity);
+		Body->SetScalarParameterValueOnMaterials(TEXT("InkAlpha"), Opacity * Opacity);
+		bFading = !bAlive;
+	}
 }
 
 void UEGAvatarComponent::TickComponent(float Seconds, ELevelTick Type, FActorComponentTickFunction* Tick)

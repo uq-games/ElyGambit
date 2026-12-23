@@ -1,0 +1,10 @@
+// Normalized space keeps the gold cut corners crisp for both lengths.
+float2 d=abs(UV*2.-1.);
+float lip=d.x+d.y*.137;
+float e=max(d.y,lip);
+float trim=1.-smoothstep(.01,.039,abs(e-.936));
+float warm=.46+.18*sin(Clock*2.6+UV.x*4.);
+float3 fill=lerp(float3(.006,.008,.020),float3(.030,.020,.056),UV.y);
+fill+=float3(1.,.84,.50)*trim*warm*smoothstep(.42,.93,d.x);
+float cover=(1.-smoothstep(.955,1.01,e))*.92;
+return float4(fill,cover*State.z);

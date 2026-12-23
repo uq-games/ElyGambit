@@ -76,7 +76,7 @@ struct FEGRewardFixture : FEGAbilityFixture
 		{
 			return false;
 		}
-		return Rewards->Owns(Pick) && Director->CanTrade();
+		return Rewards->Owns(Pick) && Director->CanEditBoard();
 	}
 
 	bool Route(FName Id)

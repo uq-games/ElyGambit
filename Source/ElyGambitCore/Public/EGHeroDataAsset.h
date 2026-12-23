@@ -70,6 +70,8 @@ struct ELYGAMBITCORE_API FEGUnitInfo
 	GENERATED_BODY()
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	FText Roles;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TArray<FText> RoleLabels;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (MultiLine = true))
 	FText Summary;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)

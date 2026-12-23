@@ -11,8 +11,10 @@ class UEGBattleSubsystem;
 class UEGRunResourceSubsystem;
 
 DECLARE_MULTICAST_DELEGATE_TwoParams(FEGPhaseChanged, EEGRunPhase, EEGRunPhase);
+DECLARE_MULTICAST_DELEGATE_OneParam(FEGEmptyBoardForfeit, FGuid);
 DECLARE_MULTICAST_DELEGATE_OneParam(FEGOpeningRequested, FGuid);
 DECLARE_MULTICAST_DELEGATE_OneParam(FEGClockChanged, const FEGPhaseClockView&);
+DECLARE_DELEGATE_RetVal(bool, FEGCombatReadiness);
 
 /** The only writer of the campaign phase and checkpoint. The view only sends revisioned commands. */
 UCLASS()
@@ -25,10 +27,19 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	virtual TStatId GetStatId() const override;
 
+	#if WITH_DEV_AUTOMATION_TESTS
+	bool SeedSignetPIE();
+	bool OfferForReviewPIE(FName Requested);
+	bool ExtendEffectReviewPIE();
+	bool PrepareBossReviewPIE();
+	bool SeedReviewPIE(const TArray<FName>& Forms, const TArray<FName>& Signets = {}, int32 SkillTier = 0);
+#endif
 	bool StartCampaign();
 	bool BeginRun(const UEGRunDataAsset& Campaign, int32 RandomSeed, bool bBlocking = false);
 	bool FinishOpening(FGuid ExpectedRun);
 	bool BeginCombat();
+	bool IsCombatQueued() const { return bCombatQueued; }
+	FEGCombatReadiness CombatReadiness;
 	bool Concede();
 	bool FinishSettlement(FGuid RoundId);
 	bool Choose(FName Id, int64 OfferRevision);
@@ -37,7 +48,8 @@ public:
 	void StopRun();
 
 	EEGRunPhase Phase() const { return CurrentPhase; }
-	bool CanTrade() const;
+	bool CanEditBoard() const;
+	bool CanTradeShop() const;
 	int32 Stage() const { return StageNumber; }
 	FGuid RunId() const { return RunIdentity; }
 	bool Won() const { return CurrentPhase == EEGRunPhase::Finished && bVictory; }
@@ -49,10 +61,14 @@ public:
 	bool CanRetryFinal() const;
 	FEGPhaseClockView Time() const { return Clock.View(); }
 	const TArray<FEGRoundReceipt>& Results() const { return History; }
+	/** Real seconds since the outcome. Includes the death and weapon recovery hold. */
+	float SettlementElapsed() const { return CurrentPhase == EEGRunPhase::Settlement ? Clock.Time() : 0.f; }
+	int32 ProjectedCorruption() const;
 	const FEGRoundReceipt& Settlement() const { return Pending; }
 	FEGPhaseChanged OnPhaseChanged;
 	FEGOpeningRequested OnOpeningRequested;
 	FEGClockChanged OnClockChanged;
+	FEGEmptyBoardForfeit OnEmptyBoardForfeit;
 	FSimpleMulticastDelegate OnFailure;
 
 private:
@@ -62,6 +78,7 @@ private:
 	void InventoryChanged(int64 Revision, EEGOrder Order);
 	void ChangePhase(EEGRunPhase Next);
 	void ReceiveResult(const FEGRoundReceipt& Result);
+	void Settle(const FEGRoundReceipt& Result);
 	void RestoreSpeed();
 	void Fail(const TCHAR* Reason);
 	bool Advance(FEGInventory Next, FEGStigmataSnapshot Rewards);
@@ -92,6 +109,7 @@ private:
 	int32 OpeningGold = 0;
 	int32 DisplayedSecond = INDEX_NONE;
 	bool bChanging = false;
+	bool bCombatQueued = false;
 	bool bVictory = false;
 	TOptional<float> PreviousDilation;
 };

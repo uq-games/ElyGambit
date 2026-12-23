@@ -27,7 +27,7 @@ private:
 };
 
 UCLASS()
-class ELYGAMBITGAMEPLAY_API UGA_Eden_Concerto final : public UGA_ProtectedUltimate
+class ELYGAMBITGAMEPLAY_API UGA_Eden_Concerto final : public UGA_Ultimate
 {
 	GENERATED_BODY()
 protected:
@@ -79,7 +79,7 @@ private:
 };
 
 UCLASS()
-class ELYGAMBITGAMEPLAY_API UGA_Aponia_Verdict final : public UGA_ProtectedUltimate
+class ELYGAMBITGAMEPLAY_API UGA_Aponia_Verdict final : public UGA_Ultimate
 {
 	GENERATED_BODY()
 protected:

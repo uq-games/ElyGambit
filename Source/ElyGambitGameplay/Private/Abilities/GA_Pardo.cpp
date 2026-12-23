@@ -53,6 +53,14 @@ void UGA_Pardo_ThrowCan::Release(AEGChessUnit& Actor, AEGChessUnit* Victim)
 		FEGCombatEffects::State(Actor, *Companion, EGTags::StateCombatLocked, Duration);
 		FEGCombatEffects::State(Actor, *Companion, EGTags::StateUntargetable, Duration);
 	}
+	// The two blades leave opposite hands even on the companion-assisted throw.
+	// The indices select their individual anchors, independent of the flight path.
+	const auto Blades = CueFor(TEXT("Blade"));
+	FEGCombatEffects::Cue(Actor, Actor, Blades, 0.f);
+	FEGCombatEffects::Cue(Actor, Actor, Blades, 1.f);
+	// The paw marker belongs to the flying object. The coin burst starts at its true
+	// arrival event, even if the hero was eliminated in the meantime.
+	Flight->SetVolley(Companion ? *Companion : Actor, 0, 0.f, {}, CueFor(TEXT("Landing")));
 	Flight->ShowZone(CueFor(TEXT("Impact")), Param(TEXT("AreaRadius")), AimPoint());
 	Flight->Launch(*Victim, Duration, FEGDamageRequest(EGTags::DamageTypeUltimate, TierParam(TEXT("SkillMultipliers"))),
 				   Param(TEXT("AreaRadius")), CueFor(Companion ? TEXT("Leap") : TEXT("Throw")),

@@ -6,7 +6,7 @@ void FEGRunPhaseClock::Reset(EEGRunPhase Phase, const FEGCampaignStageRow& Stage
 	*this = FEGRunPhaseClock();
 	if (Phase == EEGRunPhase::Preparation)
 	{
-		Limit = Balance.PreparationRealSeconds;
+		Limit = Stage.PreparationSeconds > 0 ? float(Stage.PreparationSeconds) : Balance.PreparationRealSeconds;
 	}
 	else if (Phase == EEGRunPhase::Combat)
 	{

@@ -1,0 +1,33 @@
+// Translucent amethyst film. A curved gold stratum floats at the rim of the
+// real shell, the painted flecks inside light up when the shield shrinks.
+float3 n = normalize(Normal);
+float3 V = normalize(Eye);
+float face = saturate(dot(n,V));
+float edge = 1. - face;
+float x = atan2(n.x+.0001,n.y);
+float time = 6.283185 * Gauge.z;
+float u = x*3. + time;
+float v = n.z;
+float wrap = saturate(1.-abs(v)*.73);
+float rim = pow(edge,2.15);
+float a = .19*sin(u+1.6*v) - .08*cos(2.*u+3.*v);
+float drift = abs(v-a);
+float gauze = exp2(-drift*9.) * (.35+.65*edge);
+float seam = (1.-smoothstep(.008,.028,drift)) * smoothstep(.46,.95,edge);
+float2 cut = float2((x+3.14159)*2.5465 + v*1.7 + time*.159155, v*4.3);
+float2 cell = floor(cut);
+float2 pt = abs(frac(cut) - .5);
+float flake = 1. - smoothstep(.09,.19,1.4*pt.x+.76*pt.y);
+float glimmer = pow(saturate(cos(dot(cell,float2(24.9,17.)) + time*3.)),3.);
+float sparkle = flake*glimmer*(.15+.84*edge);
+float wave = abs((1.-face) - 1.28*(1.-Gauge.y));
+float hit = (exp2(-wave*28.) + .28*exp2(-wave*6.)) * Gauge.y;
+float skin = (.038 + .064*pow(edge,.85) + rim*.51 + gauze*.071)*(.65+.35*Gauge.x);
+float bloom = smoothstep(.58,1.,edge);
+float gold = saturate(.08 + .68*glimmer*bloom + .37*seam + .58*hit);
+float3 dye = lerp(Ink.rgb,Light.rgb,gold);
+float3 color = dye*(.74+rim*.78)+ Light.rgb*(sparkle+hit*.54) + float3(.15,.08,.42)*bloom;
+float alpha = (skin + hit*.33 + sparkle*.45 + seam*.49) * (.82 + .18*wrap);
+float4 signal = float4(color*Ink.a, saturate(alpha*Light.a)*smoothstep(.03,.88,Gauge.w));
+float safeEdge = 0.;
+#include "Readability.ush"

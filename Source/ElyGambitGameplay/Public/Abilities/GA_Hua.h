@@ -21,7 +21,7 @@ private:
 };
 
 UCLASS()
-class ELYGAMBITGAMEPLAY_API UGA_Hua_Descent final : public UGA_ProtectedUltimate
+class ELYGAMBITGAMEPLAY_API UGA_Hua_Descent final : public UGA_Ultimate
 {
 	GENERATED_BODY()
 protected:
@@ -35,7 +35,7 @@ private:
 };
 
 UCLASS()
-class ELYGAMBITGAMEPLAY_API UGA_CollapsedHua_Burn final : public UGA_ProtectedUltimate
+class ELYGAMBITGAMEPLAY_API UGA_CollapsedHua_Burn final : public UGA_Ultimate
 {
 	GENERATED_BODY()
 protected:

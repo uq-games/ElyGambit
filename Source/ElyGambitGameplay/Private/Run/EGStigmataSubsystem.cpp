@@ -41,6 +41,10 @@ bool UEGStigmataSubsystem::IsEffective(const UEGStigmataDataAsset& Reward, const
 	{
 		return false;
 	}
+	if (Reward.Grant == EEGRunGrant::FuseDeployed)
+	{
+		return Party.Count(EEGLocation::Board) > 0;
+	}
 	if (Reward.Grant != EEGRunGrant::Promote)
 	{
 		return true;

@@ -35,12 +35,15 @@ public:
 	bool IsOpen(FIntPoint Cell, const AEGChessUnit* Ignore = nullptr) const;
 	void RegisterAgent(AEGChessUnit& Unit);
 	void UnregisterAgent(AEGChessUnit& Unit);
-	void Pursue(AEGChessUnit& Unit, AEGChessUnit& Target, float StopDistance);
+	bool InAttackRange(const AEGChessUnit& Unit, const AEGChessUnit& Target) const;
+	bool InTransit(const AEGChessUnit& Unit) const;
+	/** Select a reachable attack cell, or wait outside a full ring. Only the next edge is committed. */
+	AEGChessUnit* Pursue(AEGChessUnit& Unit, AEGChessUnit& Target, bool bFixedTarget);
 	void MoveTo(AEGChessUnit& Unit, FVector Position, float StopDistance = 4.f);
 	void Stop(AEGChessUnit& Unit);
 	void Halt(bool bValue) { bHalted = bValue; }
 	int32 AgentCount() const { return Agents.Num(); }
-	int32 Reservations() const { return Claims.Num(); }
+	int32 Reservations() const;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
 	virtual void Deinitialize() override;
@@ -61,15 +64,21 @@ private:
 		TWeakObjectPtr<AEGChessUnit> Unit;
 		TWeakObjectPtr<AEGChessUnit> Target;
 		FVector Goal = FVector::ZeroVector;
-		FVector LastProgress = FVector::ZeroVector;
-		float Stalled = 0.f;
+		FIntPoint From = FIntPoint::NoneValue;
+		FIntPoint Next = FIntPoint::NoneValue;
+		FIntPoint Destination = FIntPoint::NoneValue;
 		float Range = 0.f;
 		bool bActive = false;
-		bool bTracking = false;
+		void ClearRoute()
+		{
+			Target.Reset();
+			From = Next = Destination = FIntPoint::NoneValue;
+			bActive = false;
+		}
 	};
 	FAgent* Find(AEGChessUnit& Unit);
 	void Step(float DeltaTime);
-	FVector Preferred(FAgent& Agent, AEGChessUnit& Unit, float Dt) const;
+	FVector Preferred(const FAgent& Agent, const AEGChessUnit& Unit, float Dt) const;
 	TWeakObjectPtr<AEGChessBoard> Grid;
 	TMap<FIntPoint, FGuid> Occupied;
 	TMap<FIntPoint, TWeakObjectPtr<AEGChessUnit>> Claims;

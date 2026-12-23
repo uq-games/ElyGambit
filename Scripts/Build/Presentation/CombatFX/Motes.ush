@@ -1,0 +1,123 @@
+// Design = cut, spin, orientation, aspect. Motion.w selects the world-space path.
+float h=frac(Seed*31.17147+.275);
+float j=frac(Seed*117.38+.52);
+float t=saturate((Age-.14*h)/.86);
+float a=(6.283185*Seed+Design.y*t)*(Motion.w==3.?0.:1.)+radians(Design.z);
+if (Design.x==7. || Design.x==8. || Design.x==10. || Design.x==11.)
+    a=radians(Design.z)+(Seed-.5)*.77+Design.y*(t-.5);
+float2 q=(UV-.5)*2;
+float aa=clamp(length(float2(ddx(q.x),ddy(q.y)))*.75,.009,.19);
+float2 p=float2(q.x*cos(a)+q.y*sin(a),q.y*cos(a)-q.x*sin(a));
+p/=max(.25,.48+.52*j);
+p.x/=max(.1,Design.w);
+float r=length(p);
+float d=abs(p.x)*1.78+abs(p.y)-.82;
+float tint=step(0.,p.x)*.42+.15;
+float gleam=exp2(-abs(p.x)*13.)*.55;
+float focus = smoothstep(.0,.09,t)*(1.-smoothstep(.48+.25*j,.98,t));
+int style=(int)round(Design.x);
+[branch] if(style==1)
+{
+    // Folded blossom with a notched upper edge.
+    p.x+=sin(p.y*3.+j)*.12;
+    float notch=.22*exp2(-abs(p.x)*12.);
+    d=length(float2(p.x*1.84,p.y+notch))-.69-.14*p.y;
+    tint=.43+.35*p.y+.16*sign(p.x);
+    gleam=exp2(-abs(d)*12.)*.7;
+}
+else if(style==2)
+{
+    // Fire sparks, bright cut core and longer copper tails.
+    d=max(abs(p.x)-.072*(1.-p.y),abs(p.y)-.86);
+    tint=saturate(.69+.61*p.y);
+    gleam=exp2(-abs(d)*16.);
+}
+else if(style==3)
+{
+    // Falling spear with a narrow split tail.
+    d=min(max(abs(p.x)-.025,abs(p.y)-.81),abs(p.x)*1.9+abs(p.y-.55)-.32);
+    tint=.68+.24*p.y;
+    gleam=exp2(-15.*abs(d));
+    float fall=frac(1.47*Age+j+.29*h);
+    focus=smoothstep(.0,.1,fall)*(1.-smoothstep(.81,1.,fall));
+}
+else if(style==4)
+{
+    d=max(abs(p.x*p.y)*5.-.086,r-.8);
+    tint=.5+.5*j;
+    gleam=exp2(-r*3.);
+}
+else if(style==5)
+{
+    float x=p.x*(1.22+.7*sin(Seed*10.+t*14.));
+    d=length(float2(x,p.y))-.66;
+    tint=.24+.41*step(abs(d),.12)+.35*step(0.,p.y-x);
+    gleam=exp2(-14.*abs(abs(x)+abs(p.y)-.36));
+}
+else if(style==6)
+{
+    d=abs(p.x+p.y*p.y*.20)-.18*(1.-pow(abs(p.y)*1.19,2.));
+    tint=.26+.36*step(p.x,0.)+.30*smoothstep(0.,.05,sin(24.*p.y+11.*p.x));
+    gleam=exp2(-14.*abs(p.x));
+}
+else if(style==7)
+{
+    // A swinging quaver with a broad elliptical bowl and a curved flag.
+    float bowl=length(float2(p.x+.21*p.y+.17,(p.y-.31)*1.4))-.267;
+    float stem=max(abs(p.x-.045)-.049,abs(p.y+.127)-.45);
+    float flag=max(abs(p.y+.61-.64*p.x-.258*sin(5.8*p.x))-.077,abs(p.x-.273)-.233);
+    d=min(bowl,min(stem,flag));
+    tint=.48+.36*step(0.,p.x)+.13*j;
+    gleam=exp2(-abs(d)*8.)*.72;
+}
+else if(style==8)
+{
+    float2 h=float2(abs(p.x),p.y);
+    h.x/=max(.16,.70+.28*sin(Seed*11.+t*13.));
+    float tilt=h.x+.29*h.y;
+    float upper=length(float2((tilt-.312)*1.9,h.y+.31))-.435;
+    float lower=length(float2((h.x-.49*h.y-.14)*1.53,h.y-.25))-.324;
+    d=min(max(min(upper,lower),.041-h.x),max(abs(p.x)-.038,abs(p.y)-.40));
+    tint=.18+.45*step(0.,h.y)+.18*sin(17.*h.x);
+    gleam=exp2(-abs(d)*14.)*.96;
+}
+else if(style==9)
+{
+    float da=atan2(p.x,p.y+.00005);
+    d=r-.52-.08*sin(da*5.+j)-.06*sin(da*7.);
+    tint=.21+.46*step(.17,p.y)+.21*cos(4.*da);
+    gleam=.45*exp2(-abs(d+.085)*12.);
+}
+else if(style==10)
+{
+    // Upright healing mote with bevelled ends and a small centre glint.
+    float2 h=abs(p);
+    d=max(max(min(h.x,h.y)-.191,max(h.x,h.y)-.691),h.x+h.y-.804);
+    tint=.21+.41*step(.0,p.x-p.y);
+    gleam=.89*exp2(-abs(d)*9.)+.37*exp2(-5.*r);
+}
+else if(style==11)
+{
+    // Two open chevrons lead the rising speed trail.
+    float x=abs(p.x);
+    float y=p.y-x*.78;
+    float dart=abs(y+.47)-.145;
+    d=max(min(dart,abs(y-.006)-.089),x-.67);
+    tint=.19+.4*step(.0,p.x)+.21*step(.32,-y);
+    gleam=.85*exp2(-abs(d+.045)*9.);
+}
+else if(style==12)
+{
+    // A plate loses a corner as it leaves the barrier.
+    float2 h=abs(p);
+    float hex=max(.5*h.x+.86603*h.y,h.x)-.60;
+    d=max(hex,dot(p,float2(.76,-.65))-.48+.32*t);
+    tint=.07+.36*step(p.y,p.x)+.36*step(.0,p.y);
+    gleam=.91*exp2(-abs(d)*15.);
+}
+float opacity=(1.-smoothstep(-aa,aa,d))+.17*exp2(-max(.0,d)*9.2);
+float3 glow=lerp(Ink.rgb,Light.rgb,saturate(tint+gleam*.47));
+float4 signal = float4(glow*(1.+Ink.a*(gleam+.38+j*.31)),saturate(opacity)*Light.a*focus*(1.-smoothstep(.89,1.,length(q))));
+// Retain a point highlight on the fleck without recovering its surrounding glow.
+float safeEdge = .15 * saturate(gleam) * smoothstep(.20,.58,Clarity.z);
+#include "Readability.ush"

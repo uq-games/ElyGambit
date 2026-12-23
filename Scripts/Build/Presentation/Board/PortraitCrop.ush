@@ -1,0 +1,11 @@
+// UV represents the subregion sampled by Slate. Fade the painted shoulder into the
+// column rather than applying the same three-percent ramp to different crops.
+float W = max(.001, Crop.b);
+// Broaden the falloff at the elbow, leaving fingers and lashes sharp above.
+float hem = smoothstep(Crop.a - .47, Crop.a - .11, UV.y);
+W += min(.092, (Crop.g - Crop.r)*.138) * hem;
+float across = smoothstep(Crop.r, Crop.r + W, UV.x)
+            * (1. - smoothstep(Crop.g - W, Crop.g, UV.x));
+float softness = clamp((Crop.g - Crop.r)*.48, .122, .203);
+float shoulder = 1. - smoothstep(Crop.a - softness, Crop.a - .006, UV.y);
+return across * shoulder;

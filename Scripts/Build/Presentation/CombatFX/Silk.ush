@@ -1,0 +1,128 @@
+// One soft translucent sweep, independent of the ground engraving.
+// Negative X is a floating muzzle beat. The WPO adds the absolute lift.
+int shape=(int)round(Design.x);
+bool follow=shape==22 || shape==23 || shape==24 || shape==25;
+float t=follow ? Gauge.z : saturate(Age);
+float a=t*6.283185;
+float k=follow ? 1. : smoothstep(.0,.1,t)*(1.-smoothstep(.42,1.,t));
+float u=follow ? 1. : 1.-pow(1.-t,2.);
+float spin=radians(Design.z)+(follow ? a : (u-.5))*Motion.z;
+float2 q=2.*(UV-.5);
+q.y=-q.y;
+float2 p=float2(q.x*cos(spin)+q.y*sin(spin),q.y*cos(spin)-q.x*sin(spin));
+p.y/=max(.12,Design.w);
+float2 c=abs(p);
+float r=length(p);
+float aa=clamp(max(length(ddx(p)),length(ddy(p)))*.67,.008,.089);
+float theta=atan2(p.y,p.x+.00001);
+float wave=0., d=2., spec=0., hot=0., mixTone=.3, width=1.;
+float3 color=Ink.rgb;
+[branch] if (shape==15 || shape==1) // Sharp, directional battojutsu with a taper behind the tip.
+{
+    float slash=shape==1 ? -.61 : .56;
+    float lead=clamp(t*4.,.0,1.)*1.88-.94;
+    float by=p.y+slash*p.x*p.x-.18*slash;
+    float tip=exp2(-14.*length(float2(p.x-lead,by)));
+    float tail=abs(by + .125*(1.-p.x*p.x));
+    float v=saturate(1.-p.x*p.x*1.12);
+    float head=1.-smoothstep(lead-.08,lead+.054,p.x);
+    d=min(abs(by)-.031*v,tail-.012*v);
+    spec=pow(v,1.62)*head;
+    mixTone=.45+.44*step(-.01,by);
+    wave=exp2(-abs(by)*8.)*spec;
+    hot=1.95*tip+.46*exp2(-abs(by)*23.);
+    width=v*head;
+}
+else if (shape==22) // Setsuna's close flank ribbons, leaving the body clear.
+{
+    float lobe=cos(a*2.+theta*2.)*.038+.642;
+    float head=smoothstep(.1,.92,cos(theta*2.-a*2.));
+    d=min(abs(r-lobe)-head*.023,abs(r-lobe-.072)-.012);
+    k=Gauge.w*(.48+.37*Gauge.y);
+    spec=head;
+    width=head;
+    mixTone=.55*head;
+    wave=exp2(-abs(r-lobe)*19.)*.31;
+}
+else if (shape==23 || shape==24 || shape==25) // Closely wound energy orbits at the feet.
+{
+    float nodes=shape==23?2.:shape==24?3.:6.;
+    float u0=nodes*theta-a*2.;
+    float front=.64+.105*sin(2.*theta+a);
+    float cloak=smoothstep(.0,.84,cos(u0));
+    float v=abs(r-front);
+    d=min(v-.026*cloak,abs(v-.072)-.013);
+    wave=.24*exp2(-v*13.);
+    mixTone=.18+.38*cloak;
+    spec=pow(cloak,4.)*.68;
+    hot=.47*spec*exp2(-v*23.);
+    k=Gauge.w*(.52+.31*Gauge.x+.28*Gauge.y);
+    width=cloak*smoothstep(.2,.56,r);
+}
+else if (shape==7 || shape==11) // Three musical staff curves, separated by little golden beads.
+{
+    float s=p.y-.24*sin(4.2*p.x+u*2.72)-.13*p.x;
+    float g=clamp(round(s/.136),-1.,1.);
+    float gap=abs(s-.136*g);
+    float dotX=frac(1.73*p.x+.29*g+u*.74)-.5;
+    float beads=length(float2(.59*dotX,gap));
+    d=min(gap-.0115,beads-.057);
+    hot=.56*exp2(-beads*19.);
+    wave=.24*exp2(-gap*26.);
+    width=1.-smoothstep(.42,.94,c.x);
+    mixTone=.31+.43*(g+.8);
+}
+else if (shape==12 || shape==13) // Split ribbons opening like pink fins, bow at full draw.
+{
+    float strand=.11+.76*pow(c.x,1.45)*(.6+.4*u);
+    float v=abs(p.y-strand+.22);
+    float wing=cos(42.*c.x+.64);
+    float fin=abs(p.y-strand+.51-.12*wing);
+    d=min(v-.022,fin-.031);
+    spec=.47*exp2(-v*12.);
+    wave=exp2(-fin*9.)*.48;
+    width=smoothstep(.015,.24,c.x)*(1.-smoothstep(.64,.96,c.x));
+    mixTone=.33+.42*step(.0,p.y-strand+.22);
+}
+else if (shape==19) // Firebird plume includes offset gold primary feathers.
+{
+    float sweep=clamp(round((p.y+.39-.59*c.x)/.14),0.,3.);
+    float v=p.y+.39-.92*c.x-.14*sweep+.62*c.x*c.x;
+    float blade=abs(v)-.042*(1.-c.x);
+    d=blade;
+    width=smoothstep(.04,.3,c.x)*(1.-smoothstep(.63,.98-.054*sweep,c.x));
+    mixTone=.21+.23*sweep;
+    wave=.24*exp2(-abs(v)*11.);
+    hot=.56*exp2(-abs(v)*24.);
+}
+else if (shape==20 || shape==6) // Rising carved rays, divided into distinct lengths.
+{
+    float beam=round(p.x*4.9);
+    float h=1.-.24*abs(beam);
+    float v=abs(p.x-beam*.20408);
+    d=max(v-.019, abs(p.y+.2)-.62*h);
+    width=1.-smoothstep(.43,.871,c.x);
+    spec=.36*exp2(-v*18.);
+    wave=.41*exp2(-v*13.-abs(p.y+.2)*3.);
+    mixTone=.26+.46*smoothstep(-.63,.42,p.y);
+}
+else // Metallic impact. Diamond apertures and two opposing shock wings.
+{
+    float ridge=abs(.72*r+.32*min(c.x,c.y)-.62*u);
+    d=min(max(c.x-.028,c.y-.752*u),max(c.y-.02,c.x-.88*u));
+    d=min(d,max(ridge-.021,.24-cos(theta*4.+.3)));
+    spec=.83*exp2(-r*3.);
+    wave=.56*exp2(-r*r*12.)+.23*exp2(-ridge*26.);
+    hot=exp2(-r*6.)*.73;
+    mixTone=.14+.74*(1.-smoothstep(.04,.656,r));
+}
+float contour=(1.-smoothstep(-aa,aa,d))*width;
+float3 ink=lerp(color,Light.rgb,saturate(mixTone+spec*.38));
+float fuzz=exp2(-abs(d)*16.)*width;
+float alpha=contour+.23*fuzz+wave*width+hot*.44*width;
+alpha*=k*(1.-smoothstep(.86,.997,length(q)));
+float4 signal = float4((ink+Light.rgb*(hot+.17*spec))*Ink.a, saturate(alpha*Light.a));
+// Only the individual note heads catch the hard light. The three
+// staves and the haze underneath still use the shared trigger profile.
+float safeEdge = (shape==7 || shape==11) ? .52*contour*smoothstep(.10,.32,hot) : 0.;
+#include "Readability.ush"

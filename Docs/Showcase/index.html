@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>往世之弈 · 十帧实机画廊</title>
+<style>
+:root{--bg:#100f1a;--paper:#f9f0eb;--pearl:#c2baca;--rose:#f7bfce;--gold:#d8bea0;--line:#ffffff22;--s:Georgia,'Songti SC','SimSun',serif}
+*{box-sizing:border-box}body{margin:auto;color:var(--paper);font-family:'Microsoft YaHei UI','PingFang SC',system-ui,sans-serif;background:radial-gradient(ellipse at 12% -8%,#3a243d88,transparent 52%),var(--bg);min-height:100vh}
+main{width:min(94vw,1560px);margin:auto;padding:22px 0 14px}button,a{color:inherit;font:inherit}button{cursor:pointer;background:none;border:none;padding:0}a{text-decoration-color:#ffffff50;text-underline-offset:.32em}button:hover,a:hover{color:var(--rose)}:focus-visible{outline:2px solid var(--rose);outline-offset:4px}header,footer,.counter,.tools,.nav{display:flex;align-items:center}header,footer,.tools{justify-content:space-between}header{padding-bottom:18px;border-bottom:1px solid var(--line)}svg{vertical-align:middle}.brand{display:flex;align-items:center;gap:13px}.brand svg{width:33px;color:var(--rose)}h1,h2,p{margin:0}h1{font:600 clamp(22px,2vw,32px) var(--s);letter-spacing:.13em}.en,.format,small,.num,footer{letter-spacing:.15em;font-size:11px;line-height:1.6}.en{color:var(--gold);font:14px Georgia,serif;letter-spacing:.25em}.format{color:var(--pearl);font-weight:500}.en:before{content:' / ';padding-right:12px;opacity:.6}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,21%);gap:clamp(20px,2.6vw,46px);align-items:stretch;margin:24px 0}.photo{display:block;position:relative;background:#171525;width:100%;align-self:center}.photo img{width:100%;aspect-ratio:16/9;object-fit:contain;display:block}.photo:after{position:absolute;inset:0;content:'';border:1px solid #f5c8d336;pointer-events:none}aside{display:flex;flex-direction:column;justify-content:space-between;gap:18px;padding:3px 0}
+.counter{gap:9px;color:var(--pearl);font:italic 19px Georgia}.counter strong{font:italic clamp(42px,5.4vw,94px) Georgia;color:var(--rose);letter-spacing:-.06em;line-height:1}.counter span{align-self:flex-end;padding-bottom:5px}.countline{height:1px;background:var(--line);flex:1;margin:0 8px}.meta{color:var(--gold);letter-spacing:.2em;font-size:13px}.meta:before{content:'✧';margin-right:8px}.copy h2{font:600 clamp(28px,2.3vw,43px) var(--s);letter-spacing:.045em;line-height:1.28;margin:12px 0 16px}.copy p{color:var(--pearl);font-size:clamp(14px,1.02vw,17px);line-height:1.95;max-width:28em}.nav{gap:9px}.arrow{border:1px solid #dfc4cf55;width:46px;height:46px;border-radius:50%;font:24px Georgia}.arrow:hover{background:#ffced812;border-color:var(--rose)}.tools{border-top:1px solid var(--line);padding-top:17px;font-size:13px;gap:10px}.tools a{white-space:nowrap}
+.strip{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(6px,.87vw,15px)}.tile{text-align:left;position:relative}.tile img{width:100%;display:block;aspect-ratio:16/9;opacity:.63}.tile small{display:block;padding-top:8px;color:var(--pearl);font-size:12px;white-space:nowrap;letter-spacing:0}.tile[aria-current=true] img,.tile:hover img{opacity:1}.tile[aria-current=true] img{outline:2px solid var(--rose);outline-offset:2px}.tile[aria-current=true] small{color:var(--rose)}.num{font-family:Georgia;color:var(--gold);margin-right:.5em}
+footer{color:#aba4b7;margin-top:19px;padding-top:14px;border-top:1px solid var(--line);letter-spacing:.035em;gap:8px;flex-wrap:wrap}dialog{margin:auto;background:transparent;border:0;max-width:100vw;max-height:100dvh;padding:0;color:white}dialog::backdrop{background:#080811f7}dialog img{display:block;max-width:98vw;max-height:88dvh}dialog .tools{padding:7px 0;border:0}.close{min-width:44px;min-height:36px}
+@media(min-width:1100px) and (max-aspect-ratio:20/10){main{max-width:min(1560px,calc(221vh - 580px));min-width:1000px}}
+@media(max-width:1080px){.strip{grid-template-columns:repeat(5,1fr);gap:14px 10px}.stage{grid-template-columns:1fr;gap:16px}aside{display:grid;grid-template-columns:78px 1fr auto;align-items:center}.counter{flex-direction:column;gap:3px}.counter span{align-self:center}.countline{display:none}.tools{border:none;padding:0;flex-direction:column}.copy p{max-width:48em}.copy h2{font-size:25px;margin:4px 0}.copy p{line-height:1.7}.num{margin-right:5px}.meta{letter-spacing:.1em}.en{font-size:12px}}
+@media(max-width:650px){main{width:92vw;padding-top:17px}.brand{gap:7px}.brand svg{width:24px}.en{display:none}.format{font-size:10px;letter-spacing:.06em}header{padding-bottom:14px}.stage{margin:16px 0;gap:10px}aside{grid-template-columns:1fr auto;gap:12px}.counter{display:none}.tools{gap:13px}.arrow{width:37px;height:37px}.nav{gap:6px}.copy h2{font-size:24px;margin:5px 0 8px}.copy p{font-size:13px}.strip{gap:13px 7px}.tile small{font-size:10px;text-align:center}.num{display:none}footer{font-size:10px}.meta{font-size:11px}dialog .tools{flex-direction:row}}
+@media(prefers-reduced-motion:no-preference){button,img{transition:opacity .18s,color .18s,background .18s}}
+</style>
+</head>
+<body><main>
+<header><div class="brand"><svg viewBox="0 0 42 48" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M21 2 31 23 21 46 11 23Z M3 11 21 21 39 11 32 29 21 35 10 29Z"/><path fill="currentColor" d="M21 14 24 24 21 31 18 24Z"/></svg><h1>往世之弈</h1><span class="en">ELYGAMBIT</span></div><div class="format">实机画廊　·　UE 5.9</div></header>
+<section class="stage" aria-label="游戏画面"><button class="photo" aria-label="放大本张原图" id="open"><img id="mainpic" width="1920" style="height:auto" alt=""></button>
+<aside><div class="counter"><strong id="number">01</strong><i class="countline"></i><span>/ 10</span></div>
+<div class="copy" aria-live="polite"><div class="meta" id="label"></div><h2 id="heading"></h2><p id="caption"></p></div>
+<div class="tools"><div class="nav"><button class="arrow" id="prev" aria-label="上一张">←</button><button class="arrow" id="next" aria-label="下一张">→</button></div><a id="original" target="_blank" rel="noopener">查看原图 ↗</a></div></aside></section>
+<nav class="strip" id="strip" aria-label="全部十张实机截图"></nav>
+<footer><span>1920 × 1080　·　D3D12　·　编辑器内实机采集</span><span>方向键切换　/　点击画面放大　/　<a href="frames.json">截图来源</a></span></footer>
+<dialog id="zoom" aria-label="原图浏览"><img id="full" alt=""><div class="tools"><span id="fulltitle"></span><button class="close" id="close">关闭　×</button></div></dialog>
+<noscript>请启用 JavaScript 浏览画廊。原始 PNG 与本页存放在同一目录。</noscript>
+</main>
+<script>
+const frames=[
+  {
+    "file": "01-courtyard.png",
+    "section": "庭院开局",
+    "title": "两位棋手",
+    "detail": "从庭院开始一局。镜头跟随两位棋手入场，再落到同一张地图里的7×7 棋盘。",
+    "mode": "路线实战"
+  },
+  {
+    "file": "02-draft.png",
+    "section": "备战",
+    "title": "选择下一张牌",
+    "detail": "查看技能和费用，把牌拖到己方格子。下方保留手牌，已买走的位置翻到逐火之蛾卡背。",
+    "mode": "交互实拍"
+  },
+  {
+    "file": "03-starsea.png",
+    "section": "人之律者",
+    "title": "星海铺开",
+    "detail": "变身镜头切回，星海从中心铺满圆盘。脚下七行七列保持原位，星点贴着地面发亮。",
+    "mode": "技能实拍"
+  },
+  {
+    "file": "04-garuda.png",
+    "section": "崩落华",
+    "title": "火羽开翼",
+    "detail": "火羽向外张开，把身体与落点之间的空间留给拳锋。受击者上方的数字短暂停留。",
+    "mode": "技能实拍"
+  },
+  {
+    "file": "05-helix.png",
+    "section": "维尔薇",
+    "title": "螺旋炮台",
+    "detail": "炮台在后排展开。驾驶位跟随炮架骨骼，金色轮廓标出炮台位置，前排继续集火。",
+    "mode": "路线实战"
+  },
+  {
+    "file": "06-mobius.png",
+    "section": "梅比乌斯",
+    "title": "雷暴与蛇影",
+    "detail": "青绿电弧圈定波及范围。三个金色伤害值各自停在受击单位上方。",
+    "mode": "技能实拍"
+  },
+  {
+    "file": "07-barrier.png",
+    "section": "第七关",
+    "title": "侵蚀屏障",
+    "detail": "眼纹从中央张开，透明屏障沿分界线向两侧升起。左侧显示剩余时间和耐久。",
+    "mode": "首领实拍"
+  },
+  {
+    "file": "08-impact.png",
+    "section": "回合结算",
+    "title": "水晶命中",
+    "detail": "战斗结束后，棋手向对方发出水晶。命中时结算侵蚀变化，接下来的余韵可以跳过。",
+    "mode": "结算实拍"
+  },
+  {
+    "file": "09-choice.png",
+    "section": "终局抉择",
+    "title": "三条岔路",
+    "detail": "第六关结算后选择光辉矢愿、因你而在的故事或英桀同心。长按卡面，光流沿选框合拢。",
+    "mode": "路线实战"
+  },
+  {
+    "file": "10-victory.png",
+    "section": "通关",
+    "title": "这一局的答案",
+    "detail": "人之律者成为主力。七关胜负、战斗时长、侵蚀值与路线保留在战报里。",
+    "mode": "路线实战"
+  }
+];
+const el=id=>document.getElementById(id), n=i=>String(i+1).padStart(2,'0');
+let current=0;
+const menu=frames.map((f,i)=>{
+ const b=document.createElement('button'), im=document.createElement('img'), label=document.createElement('small');
+ b.type='button';b.className='tile';b.setAttribute('aria-label',n(i)+' '+f.section+' '+f.title);
+ im.src=f.file;im.alt='';label.innerHTML='<span class="num">'+n(i)+'</span>'+f.section;
+ b.append(im,label);el('strip').append(b);b.addEventListener('click',()=>show(i));return b;
+});
+function show(i){
+ current=(i+frames.length)%frames.length; const f=frames[current];
+ el('mainpic').src=f.file;el('mainpic').alt=f.title;el('label').textContent=f.section+'  /  '+f.mode;
+ el('heading').textContent=f.title;el('caption').textContent=f.detail;el('number').textContent=n(current);
+ el('original').href=f.file;menu.forEach((b,j)=>b.setAttribute('aria-current',String(j===current)));
+ el('full').src=f.file;el('full').alt=f.title;el('fulltitle').textContent=n(current)+'　'+f.title;
+}
+el('prev').onclick=()=>show(current-1);el('next').onclick=()=>show(current+1);
+el('open').onclick=()=>el('zoom').showModal();el('close').onclick=()=>el('zoom').close();
+el('zoom').onclick=e=>{if(e.target===el('zoom'))el('zoom').close()};
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+ if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;
+ e.preventDefault(); show(e.key==='Home'?0:e.key==='End'?9:current+(e.key==='ArrowRight'?1:-1));
+ if(document.activeElement.classList.contains('tile'))menu[current].focus();
+});
+show(/^(0[1-9]|10)$/.test(location.hash.slice(1))?Number(location.hash.slice(1))-1:0);
+</script></body></html>

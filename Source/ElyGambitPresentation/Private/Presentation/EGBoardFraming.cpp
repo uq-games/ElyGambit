@@ -90,8 +90,15 @@ bool FEGBoardFraming::SolveReference(TConstArrayView<FVector> Ground, TConstArra
 }
 bool FEGBoardFraming::SolvePlayableGrid(TConstArrayView<FVector> Ground, TConstArrayView<FVector> Units, FVector Focus,
 										FRotator Rotation, float HorizontalFOV, FVector2D Viewport,
-										FVector& CameraLocation)
+										FVector& CameraLocation, bool bFinalBattle)
 {
+	// During the last battle the deployment hand is clear. Reuse this space
+	// for the near edge so several combat totals fit above the farthest row.
+	if (bFinalBattle)
+	{
+		return SolveFraming(Ground, Units, Focus, Rotation, HorizontalFOV, Viewport, CameraLocation,
+							.285, .957, .235, .943, .15);
+	}
 	// Bring the playable grid closer while keeping its near edge above the full
 	// hand and leaving the outer-row heads below the top HUD.
 	return SolveFraming(Ground, Units, Focus, Rotation, HorizontalFOV, Viewport, CameraLocation, .14, .80, .09, .79,
@@ -163,4 +170,24 @@ bool FEGBoardFraming::Solve(TConstArrayView<FVector> Points, FVector Focus, FRot
 	Fits(High + 1., Offset);
 	CameraLocation = Focus - Forward * (High + 1.) + Up * Offset;
 	return !CameraLocation.ContainsNaN();
+}
+
+FIntPoint FEGBoardFraming::ImprintCell(int32 Columns, int32 Rows, int32 PlayerRows,
+									 TFunctionRef<bool(FIntPoint)> Occupied)
+{
+	const FIntPoint Middle(Columns / 2, FMath::Clamp(PlayerRows, 0, FMath::Max(0, Rows - 1)));
+	// The preceding row can project a health bar into the middle of the mark.
+	// Search from the centre, keeping the seal off the two outer edges.
+	for (int32 Distance = 0; Distance <= FMath::Max(0, Columns / 2 - 1); ++Distance)
+	{
+		for (int32 X : {Middle.X - Distance, Middle.X + Distance})
+		{
+			if (!Occupied({X, Middle.Y}) && (Middle.Y == 0 || !Occupied({X, Middle.Y - 1})) &&
+				(Middle.Y + 1 >= Rows || !Occupied({X, Middle.Y + 1})))
+			{
+				return {X, Middle.Y};
+			}
+		}
+	}
+	return Middle;
 }

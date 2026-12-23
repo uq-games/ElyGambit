@@ -9,9 +9,12 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Layout/EGRootLayoutWidget.h"
 #include "Layout/EGScreen.h"
+#include "Screens/EGBoardScreens.h"
+#include "ViewModels/EGCombatViewModels.h"
 #include "Run/EGRunDirectorSubsystem.h"
 #include "Run/EGStigmataSubsystem.h"
 #include "ViewModels/EGMenuViewModels.h"
+#include "ViewModels/EGStigmataViewModel.h"
 #include "ViewModels/EGBoardViewModels.h"
 
 bool UEGViewModelSubsystem::IsAtTitle() const
@@ -63,13 +66,22 @@ void UEGViewModelSubsystem::RefreshInput()
 	Player()->SetBoardInput(bActive);
 }
 
+void UEGViewModelSubsystem::RestorePauseView()
+{
+	if (bPauseOwned && GetWorld())
+	{
+		GetWorld()->bIsCameraMoveableWhenPaused = bPreviousPausedCamera;
+	}
+	bPauseOwned = false;
+}
+
 void UEGViewModelSubsystem::ResumeOwnedPause()
 {
 	if (!bPauseOwned)
 	{
 		return;
 	}
-	bPauseOwned = false;
+	RestorePauseView();
 	if (GetWorld() && !GetWorld()->bIsTearingDown && GetWorld()->IsPaused())
 	{
 		UGameplayStatics::SetGamePaused(GetWorld(), false);
@@ -114,6 +126,10 @@ void UEGViewModelSubsystem::Back()
 	{
 		View->Skip();
 	}
+	else if (auto* HUD = Cast<UEGBoardHUD>(Root->Active(EGTags::UILayerGame)); HUD && HUD->ClosePressure())
+	{
+		PlayUI(TEXT("Cancel"));
+	}
 	else if (auto* Match = Model<UEGMatchViewModel>(); Match && Match->MapVisible != ESlateVisibility::Collapsed)
 	{
 		Match->ToggleStages();
@@ -138,9 +154,17 @@ void UEGViewModelSubsystem::Pause()
 		Player()->CancelDrag();
 	}
 	bPauseOwned = UGameplayStatics::SetGamePaused(GetWorld(), true);
-	if (bPauseOwned && !Show(TEXT("PauseMenu")))
+	if (bPauseOwned)
 	{
-		ResumeOwnedPause();
+		// Keep temporal render targets in their normal read/write cycle. Switching to
+		// read-only histories for one modal causes an extra transient heap on DX12.
+		// This flag does not tick the controller or grant any board input.
+		bPreviousPausedCamera = GetWorld()->bIsCameraMoveableWhenPaused;
+		GetWorld()->bIsCameraMoveableWhenPaused = true;
+		if (!Show(TEXT("PauseMenu")))
+		{
+			ResumeOwnedPause();
+		}
 	}
 }
 
@@ -185,7 +209,7 @@ void UEGViewModelSubsystem::MainMenu()
 	if (Scene()->ReturnToTitle())
 	{
 		bTravelling = true;
-		bPauseOwned = false;
+		RestorePauseView();
 		if (Player())
 		{
 			Player()->SetBoardInput(false);
@@ -212,8 +236,12 @@ void UEGViewModelSubsystem::SceneChanged()
 
 void UEGViewModelSubsystem::PhaseChanged(EEGRunPhase Previous, EEGRunPhase Next)
 {
+	if (!bClosing && Previous == EEGRunPhase::Reward && Next == EEGRunPhase::Preparation)
+	{
+		Model<UEGStigmataViewModel>()->RecordImprint();
+	}
 	bRequestSync = true;
-	if (Next != EEGRunPhase::Combat)
+	if (Next != EEGRunPhase::Combat && Next != EEGRunPhase::Settlement)
 	{
 		if (auto* Indicators = Model<UEGCombatFeedbackViewModel>())
 		{
@@ -272,14 +300,14 @@ void UEGViewModelSubsystem::Synchronize()
 	const auto Phase = Director().Phase();
 	const bool bSceneChange = Next != Displayed;
 	const bool bNewPhase = Phase != ShownPhase;
-	const bool bCut =
-		Next == EEGSceneState::Transformation || Next == EEGSceneState::Finale || Next == EEGSceneState::Opening;
+	const bool bCut = Next == EEGSceneState::Transformation || Next == EEGSceneState::Finale;
 	bHasTitle |= Next == EEGSceneState::Menu;
-	if (bSceneChange && Next != EEGSceneState::Board)
+	const bool bWaitingForStream = Displayed == EEGSceneState::Opening && Next == EEGSceneState::Loading;
+	if (bSceneChange && Next != EEGSceneState::Board && !bWaitingForStream)
 	{
 		ClearMenus();
 		Root->Clear(EGTags::UILayerOverlay);
-		if (Next != EEGSceneState::Transformation)
+		if (Next != EEGSceneState::Transformation && Next != EEGSceneState::Showdown)
 		{
 			Root->Clear(EGTags::UILayerGame);
 		}
@@ -303,9 +331,31 @@ void UEGViewModelSubsystem::Synchronize()
 			}
 		}
 	}
-	else if (Next == EEGSceneState::Loading || Next == EEGSceneState::Failed || Next == EEGSceneState::Dormant)
+	else if (Next == EEGSceneState::Opening || Next == EEGSceneState::Loading || Next == EEGSceneState::Failed ||
+			 Next == EEGSceneState::Dormant)
 	{
-		Show(TEXT("OpeningLoadingOverlay"));
+		if (auto* Loading = Show(TEXT("OpeningLoadingOverlay")))
+		{
+			Loading->SetRenderOpacity(1.f);
+		}
+	}
+	else if (Next == EEGSceneState::Showdown && bSceneChange)
+	{
+		Model<UEGMatchViewModel>()->Read();
+		Model<UEGBossStatusViewModel>()->Read();
+		if (auto* HUD = Cast<UEGBoardHUD>(Root->Active(EGTags::UILayerGame)))
+		{
+			HUD->EnterSettlement(true);
+		}
+		if (Director().Settlement().bEmptyBoard)
+		{
+			BannerAge = 0.f;
+			Model<UEGMatchViewModel>()->Notice(FText::FromString(TEXT("阵前无将　无人应战，本轮判负")), 1.85f);
+			if (auto* Banner = Show(TEXT("EncounterNotice")))
+			{
+				Banner->SetRenderOpacity(0.f);
+			}
+		}
 	}
 	else if (bCut)
 	{
@@ -313,16 +363,26 @@ void UEGViewModelSubsystem::Synchronize()
 	}
 	else if (Next == EEGSceneState::Board)
 	{
-		RemoveSceneOverlay();
+		const bool bFade = Displayed == EEGSceneState::Opening || Displayed == EEGSceneState::Loading;
+		if (!bFade)
+		{
+			RemoveSceneOverlay();
+		}
 		RefreshBoard();
 		if (bNewPhase)
 		{
 			ClearMenus();
-			Root->Clear(EGTags::UILayerOverlay);
+			if (!bFade)
+			{
+				Root->Clear(EGTags::UILayerOverlay);
+			}
 		}
 		if (Phase == EEGRunPhase::Preparation || Phase == EEGRunPhase::Combat)
 		{
-			Show(TEXT("BoardHUD"));
+			if (auto* HUD = Cast<UEGBoardHUD>(Show(TEXT("BoardHUD"))))
+			{
+				HUD->EnterSettlement(false);
+			}
 		}
 		else
 		{

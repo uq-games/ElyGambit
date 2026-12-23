@@ -1,0 +1,29 @@
+// All sprite diameters are specified in centimetres. Resize around the emitter,
+// then project the three stored rounds as genuinely offset gold satellites.
+float scale = length(GetLocalToWorld3x3(Parameters)[0]);
+float turn = 6.28318530718 * Gauge.z;
+float3 P = float3(0., 0., Motion.w);
+[branch] if (Design.x==8. && Motion.x>0.)
+{
+    // A small forward tilt separates the back plate from the owner's icon.
+    float a = turn + (Motion.x - 1.) * 2.094395 + .33;
+    float r = (203. + 13.*Gauge.y) * (1.-.33*(1.-Gauge.w));
+    P.xy = r * float2(cos(a),sin(a));
+    P.z += 17.*sin(a*2.+.31) + 6.*cos(a);
+}
+else if (Design.x==4. && Motion.x>0.)
+{
+    // Place the judgment seals along one shoulder, away from the health bar.
+    float d = Motion.x - 2.;
+    P = float3(225. - 19.*d*d, 28.*d, Motion.w + 76.*d + 6.*sin(turn*2. - d*.81));
+}
+else if (Design.x==1. && Motion.x<0.)
+{
+    // Put the three wounds slightly in front of the victim, clear of its hull.
+    P.xy=float2(-29.,-165.);
+}
+else if (Design.x<0.)
+{
+    P.z += -Design.x * sin(3.14159265*Age);
+}
+return (VertexWS-PivotWS)*(scale-1.) + P*scale;

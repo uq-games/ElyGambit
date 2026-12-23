@@ -1,0 +1,25 @@
+// Beam UV runs from caster to target along U. Preserve a razor-thin inner filament.
+float t=saturate(Age);
+float u=UV.x;
+float v=UV.y*2.-1.;
+float beat=floor(t*17.);
+float pos=u*15.;
+float cell=floor(pos);
+float z=frac(pos);
+float2 b=float2(cell,cell+1.)+beat*.914;
+float2 rng=frac(sin(b*13.792+17.75)*37132.18)-.5;
+float edge=saturate(u*10.)*saturate((1.-u)*10.);
+float offset=lerp(rng.x,rng.y,z)*1.21*edge;
+float fork=sin(17.*u+beat)*.36*edge;
+float branch=abs(v-offset*.7-fork);
+float track=abs(v-offset);
+float surge=exp2(-abs(u-frac(t*3.3))*13.);
+float core=exp2(-track*28.)+exp2(-branch*39.)*.41;
+float halo=exp2(-track*5.);
+float opacity=(1.7*core+.23*halo)*(1.-smoothstep(.7,.97,abs(v)));
+float gate=smoothstep(.0,.028,t)*(1.-smoothstep(.76,1.,t));
+float3 hue=lerp(Ink.rgb,Light.rgb,saturate(1.32*core+surge*.28));
+float4 signal = float4(hue*(1.+Ink.a*(.67*halo+core+surge)),saturate(opacity*Light.a*gate));
+// Thin, connected strands carry the direction of the hit.
+float safeEdge = .52 * smoothstep(.26,.81,core) * smoothstep(.19,.52,Clarity.z);
+#include "Readability.ush"

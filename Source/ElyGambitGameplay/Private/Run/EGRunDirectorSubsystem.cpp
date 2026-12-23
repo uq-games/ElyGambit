@@ -6,6 +6,7 @@
 #include "EGGameConfigDataAsset.h"
 #include "EGRunConfig.h"
 #include "Engine/World.h"
+#include "Engine/Engine.h"
 #include "GameFramework/WorldSettings.h"
 #include "Misc/CommandLine.h"
 #include "Run/EGEconomySubsystem.h"
@@ -28,6 +29,7 @@ void UEGRunDirectorSubsystem::Deinitialize()
 	OnPhaseChanged.Clear();
 	OnOpeningRequested.Clear();
 	OnClockChanged.Clear();
+	OnEmptyBoardForfeit.Clear();
 	OnFailure.Clear();
 	if (Economy)
 	{
@@ -48,6 +50,8 @@ void UEGRunDirectorSubsystem::StopRun()
 		return;
 	}
 	TGuardValue<bool> Lock(bChanging, true);
+	bCombatQueued = false;
+	CombatReadiness.Unbind();
 	RestoreSpeed();
 	if (Resources)
 	{
@@ -75,6 +79,187 @@ void UEGRunDirectorSubsystem::StopRun()
 	Clock = {};
 	CurrentPhase = EEGRunPhase::Inactive;
 }
+
+#if WITH_DEV_AUTOMATION_TESTS
+bool UEGRunDirectorSubsystem::PrepareBossReviewPIE()
+{
+	if (!GetWorld()->IsPlayInEditor() || !CanEditBoard() || StageNumber != 1 || !Rules ||
+		!Rules->Stage(UEGRunDataAsset::StageCount)) return false;
+	// Isolated macro review only. Production still plans, preloads, queues and spawns the encounter.
+	StageNumber = UEGRunDataAsset::StageCount;
+	RefreshEncounter();
+	Clock.Reset(CurrentPhase, *Rules->Stage(StageNumber), EGGameData::Balance());
+	return true;
+}
+
+bool UEGRunDirectorSubsystem::ExtendEffectReviewPIE()
+{
+	// Macro photography of an 80 ms projectile can take several real seconds. Use a private
+	// row copy for the review fixture only. No clocks or data assets are shared with normal runs.
+	if (!GetWorld()->IsPlayInEditor() || CurrentPhase != EEGRunPhase::Combat || StageNumber != 1 || !Rules)
+	{
+		return false;
+	}
+	auto ReviewStage = *Rules->Stage(StageNumber);
+	ReviewStage.Seconds = 240;
+	Clock.Reset(CurrentPhase, ReviewStage, EGGameData::Balance());
+	return true;
+}
+
+bool UEGRunDirectorSubsystem::SeedReviewPIE(const TArray<FName>& Forms, const TArray<FName>& Signets, int32 SkillTier)
+{
+	if (!GetWorld()->IsPlayInEditor() || !CanEditBoard() || StageNumber != 1 || !Rules || Forms.IsEmpty())
+	{
+		return false;
+	}
+	auto Inventory = Economy->Snapshot();
+	Inventory.Party.Records.Reset();
+	for (const FName Name : Forms)
+	{
+		UEGCardDataAsset* Found = nullptr;
+		for (UEGCardDataAsset* Card : Rules->CardPool)
+		{
+			if (Card && Card->HeroAsset && Card->HeroAsset->StatRowHandle.RowName == Name)
+			{
+				Found = Card;
+				break;
+			}
+			auto* Upgrade = Card ? Card->UpgradedCardAsset.Get() : nullptr;
+			if (Upgrade && Upgrade->HeroAsset && Upgrade->HeroAsset->StatRowHandle.RowName == Name)
+			{
+				Inventory.Party.Unlocked.Add(Card->CardTag, Upgrade);
+				Found = Card;
+				break;
+			}
+		}
+		if (!Found)
+		{
+			for (const auto Route : Rules->RewardIds(true))
+			{
+				auto* Card = Rules->Reward(Route)->GrantCard.Get();
+				if (Card && Card->HeroAsset && Card->HeroAsset->StatRowHandle.RowName == Name)
+				{
+					Found = Card;
+					break;
+				}
+			}
+		}
+		if (!Found) return false;
+		auto& Record = UEGEconomySubsystem::AddCard(Inventory, Found, 0);
+		if (SkillTier)
+		{
+			const auto* Row = Record.Hero() ? Record.Hero()->FindStats() : nullptr;
+			if (!Row || SkillTier < 0 || SkillTier > 2) return false;
+			Record.Level = FMath::Max(Record.Level, 1 + SkillTier * Row->SkillTierStep);
+		}
+	}
+	auto Chosen = RewardsService->Read();
+	Chosen.Acquired = Signets;
+	if (!UEGStigmataSubsystem::Validate(*Rules, Chosen) || !Economy->Install(FKey(), *Rules, RunIdentity, Inventory))
+	{
+		return false;
+	}
+	RewardsService->Publish(FKey(), MoveTemp(Chosen));
+	return true;
+}
+
+// Only for graphical review. Rebuild a legal stage-two or stage-six shop and use
+// the real weighted draw. No fake widget items or calls past Claim/PlanGrant.
+bool UEGRunDirectorSubsystem::OfferForReviewPIE(FName Requested)
+{
+	if (!CanEditBoard() || !GetWorld()->IsPlayInEditor() || !Rules || !Rules->Reward(Requested) || Battle->Running())
+	{
+		return false;
+	}
+	TGuardValue<bool> Guard(bChanging, true);
+	const auto& Choice = *Rules->Reward(Requested);
+	const bool bRoute = Choice.RouteType == EEGRewardType::Route;
+	const int32 Number = bRoute ? UEGRunDataAsset::StageCount - 1 : 2;
+	FEGInventory Stock;
+	if (!UEGEconomySubsystem::PlanOpening(*Rules, InitialSeed, OpeningGold, Stock))
+	{
+		return false;
+	}
+	for (int32 N = 2; N <= Number; ++N)
+	{
+		if (!UEGEconomySubsystem::PlanStage(*Rules, N, CorruptionValue, Stock))
+		{
+			return false;
+		}
+	}
+	Stock.Party.Records.Reset();
+	auto Add = [&](UEGCardDataAsset* Card)
+	{
+		const int32 Count = Stock.Party.Records.Num();
+		if (!Card || Count >= 3 || Stock.Party.Records.ContainsByPredicate(
+			[Card](const FEGUnitRecord& R){return R.BaseCard == Card;})) return;
+		UEGEconomySubsystem::AddCard(Stock, Card, 0);
+	};
+	for (UEGCardDataAsset* Card : Rules->CardPool)
+	{
+		if (Card && Card->HeroAsset && (Choice.Prerequisites.HasTagExact(Card->HeroAsset->HeroTag) ||
+			(Choice.Grant == EEGRunGrant::Promote && Choice.GrantCard.Get() == Card))) Add(Card);
+	}
+	for (const FName Name : {FName(TEXT("Elysia")), FName(TEXT("Sakura")), FName(TEXT("Mobius"))})
+	{
+		for (auto& Card : Rules->CardPool)
+		{
+			if (Card && Card->HeroAsset && Card->HeroAsset->StatRowHandle.RowName == Name) Add(Card);
+		}
+	}
+	if (!Economy->PlanReviewPIE(Stock) || !UEGStigmataSubsystem::IsEffective(Choice, Stock.Party)) return false;
+	FEGStigmataSnapshot Owned;
+	if (bRoute) Owned.Acquired = {TEXT("Gold"), TEXT("Wisdom")};
+	FEGRewardOffer Options;
+	for (int32 Seed = 1; Seed <= 2048; ++Seed)
+	{
+		Owned.Random.Initialize(Seed);
+		if (!UEGStigmataSubsystem::Draw(*Rules, Stock.Party, Number, RunIdentity, Owned, Options)) return false;
+		if (Options.Ids.Contains(Requested) && (bRoute || Options.Ids[1] == Requested)) break;
+	}
+	if (!Options.Ids.Contains(Requested) || !UEGStigmataSubsystem::Validate(*Rules, Owned) ||
+		!Economy->Install(FKey(), *Rules, RunIdentity, Stock)) return false;
+	StageNumber = Number;
+	Pending = {};
+	RewardsService->Publish(FKey(), MoveTemp(Owned), MoveTemp(Options));
+	ChangePhase(EEGRunPhase::Reward);
+	return true;
+}
+
+// Only the starting roster, offers and owned rewards are fixed. All actions use production transactions.
+bool UEGRunDirectorSubsystem::SeedSignetPIE()
+{
+	if (!CanEditBoard() || !GetWorld()->IsPlayInEditor() || StageNumber != 1 || !Rules)
+	{
+		return false;
+	}
+	auto Initial = Economy->Snapshot();
+	Initial.Party.Records.Reset();
+	Initial.Wallet.Gold = 16;
+	int32 Index = 0;
+	for (FName Name : {FName(TEXT("Pardo")), FName(TEXT("Sakura")), FName(TEXT("Aponia"))})
+	{
+		const auto* Card = Rules->CardPool.FindByPredicate([Name](const UEGCardDataAsset* Item)
+		{
+			return Item && Item->HeroAsset && Item->HeroAsset->StatRowHandle.RowName == Name;
+		});
+		if (!Card || !Initial.Wallet.Shop.IsValidIndex(Index))
+		{
+			return false;
+		}
+		UEGEconomySubsystem::AddCard(Initial, *Card, 0);
+		Initial.Wallet.Shop[Index++] = *Card;
+	}
+	auto Chosen = RewardsService->Read();
+	Chosen.Acquired = {TEXT("DuskStreet"), TEXT("Setsuna"), TEXT("Wisdom"), TEXT("Helix"), TEXT("Infinity")};
+	if (!UEGStigmataSubsystem::Validate(*Rules, Chosen) || !Economy->Install(FKey(), *Rules, RunIdentity, Initial))
+	{
+		return false;
+	}
+	RewardsService->Publish(FKey(), MoveTemp(Chosen));
+	return true;
+}
+#endif
 
 bool UEGRunDirectorSubsystem::StartCampaign()
 {
@@ -176,7 +361,7 @@ void UEGRunDirectorSubsystem::ChangePhase(EEGRunPhase Next)
 	CurrentPhase = Next;
 	if (auto* Board = GetWorld()->GetSubsystem<UEGBoardNavigationSubsystem>()->Board())
 	{
-		Board->SetPlanning(Next == EEGRunPhase::Preparation);
+		Board->SetPlanning(false);
 	}
 	if (Next == EEGRunPhase::Preparation)
 	{
@@ -209,24 +394,48 @@ void UEGRunDirectorSubsystem::RefreshEncounter()
 	}
 }
 
-bool UEGRunDirectorSubsystem::CanTrade() const
+bool UEGRunDirectorSubsystem::CanEditBoard() const
 {
-	return !bChanging && CurrentPhase == EEGRunPhase::Preparation && !GetWorld()->bIsTearingDown &&
+	return CurrentPhase == EEGRunPhase::Preparation && CanTradeShop();
+}
+
+bool UEGRunDirectorSubsystem::CanTradeShop() const
+{
+	return !bChanging && !bCombatQueued && (CurrentPhase == EEGRunPhase::Preparation || CurrentPhase == EEGRunPhase::Combat) &&
+		   GetWorld() && !GetWorld()->bIsTearingDown &&
 		   !GetWorld()->IsPaused() && GetWorld()->GetNetMode() == NM_Standalone;
 }
 
 bool UEGRunDirectorSubsystem::BeginCombat()
 {
-	if (!CanTrade() || !Rules || !Resources->IsReady())
+	if (!CanEditBoard() || !Rules || !Resources->IsReady())
 	{
 		return false;
 	}
 	TGuardValue<bool> Scope(bChanging, true);
 	const auto Before = Economy->Snapshot();
 	auto Candidate = Before;
-	if (Candidate.Party.Count(EEGLocation::Board) == 0 || !UEGEconomySubsystem::PlanOverflow(*Rules, Candidate))
+	if (!UEGEconomySubsystem::PlanOverflow(*Rules, Candidate))
 	{
 		return false;
+	}
+	if (Candidate.Party.Count(EEGLocation::Board) == 0)
+	{
+		if (Battle->RoundId().IsValid() || !Economy->Install(FKey(), *Rules, RunIdentity, Candidate))
+		{
+			return false;
+		}
+		const auto Receipt = Battle->EmptyDefeat(FKey(), StageNumber);
+		Settle(Receipt);
+		OnEmptyBoardForfeit.Broadcast(Receipt.RoundId);
+		return true;
+	}
+	// The same accepted request covers the HUD, keyboard and automatic timeout.
+	// Do not install inventory, consume encounter RNG or start the clock while waiting.
+	if (CombatReadiness.IsBound() && !CombatReadiness.Execute())
+	{
+		bCombatQueued = true;
+		return true;
 	}
 	TArray<FEGUnitSpec> Enemies;
 	auto Random = EncounterRandom;
@@ -277,12 +486,28 @@ void UEGRunDirectorSubsystem::ReceiveResult(const FEGRoundReceipt& Result)
 		return;
 	}
 	TGuardValue<bool> Guard(bChanging, true);
+	Settle(Result);
+}
+
+void UEGRunDirectorSubsystem::Settle(const FEGRoundReceipt& Result)
+{
+	check(bChanging && Result.RoundId.IsValid() && Result.RoundId == Battle->RoundId() && Result.Stage == StageNumber);
 	RestoreSpeed();
 	Pending = Result;
 	const auto* StageRow = Rules->Stage(StageNumber);
 	Pending.CorruptionChange = StageRow->CorruptionDelta * (Result.bWon ? -1 : 1);
 	Pending.Gold = StageRow->Income;
 	ChangePhase(EEGRunPhase::Settlement);
+}
+
+int32 UEGRunDirectorSubsystem::ProjectedCorruption() const
+{
+	if (CurrentPhase != EEGRunPhase::Settlement)
+	{
+		return CorruptionValue;
+	}
+	return int32(FMath::Clamp<int64>(int64(CorruptionValue) + Pending.CorruptionChange, 0,
+									 EGGameData::Balance().MaxCorruption));
 }
 
 bool UEGRunDirectorSubsystem::FinishSettlement(FGuid RoundId)
@@ -297,13 +522,13 @@ bool UEGRunDirectorSubsystem::FinishSettlement(FGuid RoundId)
 	auto Inventory = Economy->Snapshot();
 	auto Rewards = RewardsService->Read();
 	const int32 Limit = EGGameData::Balance().MaxCorruption;
-	const int32 After = int32(FMath::Clamp<int64>(int64(CorruptionValue) + Pending.CorruptionChange, 0, Limit));
+	const int32 After = ProjectedCorruption();
 	const bool bFinal = StageNumber == UEGRunDataAsset::StageCount;
 	const bool bEnds = bFinal || After >= Limit;
 	const bool bReward = !bEnds && (Row->bOfferRoute || Row->bOfferSignet);
 	FEGRewardOffer Offer;
 	if (!UEGEconomySubsystem::Credit(Inventory, Pending.Gold) ||
-		!UEGEconomySubsystem::Credit(Inventory, Pending.TotalBonusGold()))
+		!UEGEconomySubsystem::Credit(Inventory, Pending.TotalBonusGold() - Pending.PaidGold))
 	{
 		return false;
 	}
@@ -324,7 +549,13 @@ bool UEGRunDirectorSubsystem::FinishSettlement(FGuid RoundId)
 	{
 		return false;
 	}
-	if (!bReward && !bEnds && !UEGEconomySubsystem::PlanStage(*Rules, StageNumber + 1, Inventory))
+	// Cleanse before publishing a reward or taking the stage-six checkpoint.
+	// A subsequent increase never re-infects an already locked shop.
+	if (EGGameData::Balance().PollutionChance(After) == 0)
+	{
+		Inventory.Wallet.ContaminatedSlot = INDEX_NONE;
+	}
+	if (!bReward && !bEnds && !UEGEconomySubsystem::PlanStage(*Rules, StageNumber + 1, After, Inventory))
 	{
 		return false;
 	}
@@ -360,7 +591,7 @@ bool UEGRunDirectorSubsystem::FinishSettlement(FGuid RoundId)
 
 bool UEGRunDirectorSubsystem::Advance(FEGInventory Next, FEGStigmataSnapshot Rewards)
 {
-	if (!UEGEconomySubsystem::PlanStage(*Rules, StageNumber + 1, Next) ||
+	if (!UEGEconomySubsystem::PlanStage(*Rules, StageNumber + 1, CorruptionValue, Next) ||
 		!Economy->Install(FKey(), *Rules, RunIdentity, Next))
 	{
 		return false;
@@ -406,8 +637,11 @@ bool UEGRunDirectorSubsystem::ValidateCheckpoint(const FEGRunCheckpoint& Candida
 	if (!Rules || !Candidate.RunId.IsValid() || Candidate.RunId != RunIdentity || Candidate.Campaign != Rules ||
 		Candidate.Stage != UEGRunDataAsset::StageCount - 1 || !Rules->Stage(Candidate.Stage)->bOfferRoute ||
 		Candidate.Corruption < 0 || Candidate.Corruption >= EGGameData::Balance().MaxCorruption ||
+		(Candidate.Inventory.Wallet.ContaminatedSlot != INDEX_NONE &&
+		 EGGameData::Balance().PollutionChance(Candidate.Corruption) == 0) ||
 		Candidate.Inventory.Wallet.PreparationStage != Candidate.Stage || Candidate.History.Num() != Candidate.Stage ||
-		!Candidate.Stigmata.Route.IsNone() || Candidate.Inventory.Party.Count(EEGLocation::Board) < 1 ||
+		!Candidate.Stigmata.Route.IsNone() ||
+		(Candidate.Inventory.Party.Count(EEGLocation::Board) == 0) != Candidate.History.Last().bEmptyBoard ||
 		!UEGStigmataSubsystem::Validate(*Rules, Candidate.Stigmata) || !Economy->Validate(*Rules, Candidate.Inventory))
 	{
 		return false;
@@ -421,13 +655,19 @@ bool UEGRunDirectorSubsystem::ValidateCheckpoint(const FEGRunCheckpoint& Candida
 	for (int32 I = 0; I < Candidate.History.Num(); ++I)
 	{
 		const auto& Result = Candidate.History[I];
+		if (Result.bEmptyBoard &&
+			(Result.bWon || Result.Time != 0.f || Result.Survivors || Result.Fallen || !Result.BonusGold.IsEmpty() ||
+			 !Result.Totals.IsEmpty() || !Result.RewardStats.IsEmpty() || !Result.RewardContributions.IsEmpty()))
+		{
+			return false;
+		}
 		if (!Result.RoundId.IsValid() || Rounds.Contains(Result.RoundId) || Result.Stage != I + 1)
 		{
 			return false;
 		}
 		const auto* Row = Rules->Stage(Result.Stage);
 		if (!Row || !FMath::IsFinite(Result.Time) || Result.Time < 0.f || Result.Gold != Row->Income ||
-			Result.TotalBonusGold() < 0 || Result.Survivors < 0 || Result.Fallen < 0)
+			Result.PaidGold < 0 || Result.TotalBonusGold() < Result.PaidGold || Result.Survivors < 0 || Result.Fallen < 0)
 		{
 			return false;
 		}
@@ -561,6 +801,19 @@ void UEGRunDirectorSubsystem::Tick(float DeltaSeconds)
 	{
 		return;
 	}
+	if (bCombatQueued)
+	{
+		if (CombatReadiness.IsBound() && !CombatReadiness.Execute())
+		{
+			return;
+		}
+		bCombatQueued = false;
+		if (!BeginCombat())
+		{
+			Fail(TEXT("Queued combat could not start"));
+		}
+		return;
+	}
 	if (CurrentPhase == EEGRunPhase::Combat && GetWorld()->GetSubsystem<UEGBattleSubsystem>()->Suspended())
 	{
 		return;
@@ -572,15 +825,22 @@ void UEGRunDirectorSubsystem::Tick(float DeltaSeconds)
 	}
 	const auto* Settings = GetWorld()->GetWorldSettings();
 	const float Rate = Settings ? Settings->GetEffectiveTimeDilation() : 1.f;
+	if (CurrentPhase == EEGRunPhase::Settlement && GEngine &&
+		Clock.Time() < EGGameData::Balance().TotalSettlementSeconds())
+	{
+		// Defer only the ordinary periodic sweep for one frame during the finite presentation.
+		GEngine->DelayGarbageCollection();
+	}
 	const bool bExpired = Clock.Advance(DeltaSeconds / FMath::Max(.001f, Rate));
 	const auto View = Time();
-	if (View.bOvertime && View.Speed > 1.f && !PreviousDilation.IsSet() && Settings)
+	const bool bBeginOvertime = View.bOvertime && View.Speed > 1.f && !PreviousDilation.IsSet() && Settings;
+	if (bBeginOvertime)
 	{
 		PreviousDilation = Settings->TimeDilation;
 		GetWorld()->GetWorldSettings()->SetTimeDilation(PreviousDilation.GetValue() * View.Speed);
 	}
 	const int32 NewSecond = FMath::CeilToInt(View.Remaining);
-	if (DisplayedSecond != NewSecond)
+	if (bBeginOvertime || DisplayedSecond != NewSecond)
 	{
 		DisplayedSecond = NewSecond;
 		const auto ClockPhase = CurrentPhase;
@@ -590,7 +850,7 @@ void UEGRunDirectorSubsystem::Tick(float DeltaSeconds)
 			return;
 		}
 	}
-	if (CurrentPhase == EEGRunPhase::Settlement && Clock.Time() >= EGGameData::Balance().SettlementRealSeconds)
+	if (CurrentPhase == EEGRunPhase::Settlement && Clock.Time() >= EGGameData::Balance().TotalSettlementSeconds())
 	{
 		if (!FinishSettlement(Pending.RoundId))
 		{
@@ -599,13 +859,16 @@ void UEGRunDirectorSubsystem::Tick(float DeltaSeconds)
 	}
 	else if (bExpired && CurrentPhase == EEGRunPhase::Combat)
 	{
-		Concede();
+		if (!Concede())
+		{
+			Fail(TEXT("Combat timeout could not settle"));
+		}
 	}
 	else if (bExpired && CurrentPhase == EEGRunPhase::Preparation)
 	{
 		if (!BeginCombat())
 		{
-			Clock.Reset(CurrentPhase, *Rules->Stage(StageNumber), EGGameData::Balance());
+			Fail(TEXT("Failed to commit preparation timeout"));
 		}
 	}
 }

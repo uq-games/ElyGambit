@@ -1,0 +1,3 @@
+// Motion.x is the inward travel in world units. Keep the surface within the source mesh bounds.
+float t=saturate((Age-Motion.w)/max(.02,1.-Motion.w));
+return -normalize(Direction)*Motion.x*pow(1.-saturate(1.7*t),3.);

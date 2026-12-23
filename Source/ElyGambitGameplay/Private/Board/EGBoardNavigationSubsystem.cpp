@@ -190,8 +190,9 @@ bool UEGBoardNavigationSubsystem::IsOpen(FIntPoint Cell, const AEGChessUnit* Ign
 	{
 		const auto* Other = Entry.Unit.Get();
 		FIntPoint At;
-		if (Other && Other != Ignore && Other->IsFighting() && Grid->WorldToCell(Other->GroundPosition(), At) &&
-			At == Cell)
+		if (Other && Other != Ignore && Other->IsFighting() &&
+			(Entry.From == Cell || Entry.Next == Cell || Entry.Destination == Cell ||
+			 (Grid->WorldToCell(Other->GroundPosition(), At) && At == Cell)))
 		{
 			return false;
 		}
@@ -260,6 +261,7 @@ bool UEGBoardNavigationSubsystem::Relocate(AEGChessUnit& Unit, FVector Location)
 		return false;
 	}
 	Stop(Unit);
+	Release(Unit);
 	Unit.Warp(TEGWriteKey<UEGBoardNavigationSubsystem>(), Grid->CellToWorld(Cell));
 	FEGCombatEffects::Cue(Unit, Unit, EGTags::GameplayCueBoardTeleport, 1.f, Unit.GroundPosition());
 	return true;
@@ -289,32 +291,18 @@ void UEGBoardNavigationSubsystem::RegisterAgent(AEGChessUnit& Unit)
 	}
 	auto& Agent = Agents.AddDefaulted_GetRef();
 	Agent.Unit = &Unit;
-	Agent.LastProgress = Unit.GroundPosition();
 }
 
 void UEGBoardNavigationSubsystem::UnregisterAgent(AEGChessUnit& Unit)
 {
 	Release(Unit);
 	Agents.RemoveAll([&](const FAgent& Entry) { return !Entry.Unit.IsValid() || Entry.Unit.Get() == &Unit; });
-}
-
-void UEGBoardNavigationSubsystem::Pursue(AEGChessUnit& Unit, AEGChessUnit& Target, float StopDistance)
-{
-	if (&Unit == &Target || Unit.Round() != Target.Round() || !Target.CanBeTargeted())
+	for (auto& Agent : Agents)
 	{
-		Stop(Unit);
-		return;
-	}
-	if (auto* Agent = Find(Unit))
-	{
-		if (Agent->Target.Get() != &Target)
+		if (Agent.Target.Get() == &Unit)
 		{
-			Agent->Stalled = 0;
+			Agent.Destination = FIntPoint::NoneValue;
 		}
-		Agent->Target = &Target;
-		Agent->bTracking = true;
-		Agent->Range = FMath::Max(StopDistance, Unit.Radius() + Target.Radius());
-		Agent->bActive = true;
 	}
 }
 
@@ -322,10 +310,9 @@ void UEGBoardNavigationSubsystem::MoveTo(AEGChessUnit& Unit, FVector Position, f
 {
 	if (auto* Agent = Find(Unit); Agent && Grid.IsValid() && !Position.ContainsNaN())
 	{
-		Agent->Target.Reset();
+		Agent->ClearRoute();
 		Agent->Goal = Grid->ClampToSurface(Position, Unit.Radius());
 		Agent->Range = FMath::Max(0.f, StopDistance);
-		Agent->bTracking = false;
 		Agent->bActive = true;
 	}
 }
@@ -334,88 +321,21 @@ void UEGBoardNavigationSubsystem::Stop(AEGChessUnit& Unit)
 {
 	if (auto* Agent = Find(Unit))
 	{
-		Agent->Target.Reset();
-		Agent->bActive = false;
-		Agent->Stalled = 0;
+		Agent->ClearRoute();
 	}
-	Release(Unit);
+	// Ability landings are owned by Reserve/Release, not by a locomotion stop.
 }
 
-FVector UEGBoardNavigationSubsystem::Preferred(FAgent& Agent, AEGChessUnit& Unit, float Dt) const
+FVector UEGBoardNavigationSubsystem::Preferred(const FAgent& Agent, const AEGChessUnit& Unit, float Dt) const
 {
 	if (!Agent.bActive || !Unit.CanMove())
 	{
 		return FVector::ZeroVector;
 	}
-	if (Agent.bTracking)
-	{
-		if (!Agent.Target.IsValid() || !Agent.Target->CanBeTargeted())
-		{
-			Agent.bActive = false;
-			return FVector::ZeroVector;
-		}
-		Agent.Goal = Contact(Unit, *Agent.Target.Get());
-	}
-	const FVector Origin = Unit.GroundPosition();
-	FVector Delta = Agent.Goal - Origin;
+	const FVector Delta = Agent.Goal - Unit.GroundPosition();
 	const double Gap = Delta.Size2D() - Agent.Range;
-	if (Gap < 1.)
-	{
-		Agent.Stalled = 0;
-		return FVector::ZeroVector;
-	}
-	if (FVector::DistSquared2D(Origin, Agent.LastProgress) > FMath::Square(Unit.Radius() * .3))
-	{
-		Agent.LastProgress = Origin;
-		Agent.Stalled = 0;
-	}
-	else
-	{
-		Agent.Stalled += Dt;
-	}
-
-	// ORCA is local. A stationary device or several units in a doorway may need a grid detour.
-	FIntPoint Start, End;
-	if (Grid->WorldToCell(Origin, Start) && Grid->WorldToCell(Agent.Goal, End) && Start != End)
-	{
-		TSet<FIntPoint> Blocked;
-		for (const auto& Other : Agents)
-		{
-			AEGChessUnit* Actor = Other.Unit.Get();
-			if (!Actor || Actor == &Unit || Actor == Agent.Target.Get())
-			{
-				continue;
-			}
-			FIntPoint Cell;
-			if ((!Actor->CanMove() || Agent.Stalled > .35f) && Grid->WorldToCell(Actor->GroundPosition(), Cell) &&
-				Cell != Start && Cell != End)
-			{
-				Blocked.Add(Cell);
-			}
-		}
-		for (const auto& Claim : Claims)
-		{
-			if (Claim.Value.IsValid() && Claim.Value.Get() != &Unit && Claim.Key != End && Claim.Key != Start)
-			{
-				Blocked.Add(Claim.Key);
-			}
-		}
-		if (Blocked.Num())
-		{
-			TArray<FIntPoint> Path;
-			if (FindPath(Start, End, Blocked, Path) && Path.Num() > 1)
-			{
-				Delta = Grid->CellToWorld(Path[0]) - Origin;
-			}
-		}
-	}
-	FVector Direction = Delta.GetSafeNormal2D();
-	if (Agent.Stalled > .65f)
-	{
-		const float Side = (Unit.Id().A & 1u) ? 1.f : -1.f;
-		Direction = (Direction + FVector(-Direction.Y, Direction.X, 0) * Side * .65).GetSafeNormal2D();
-	}
-	return Direction * FMath::Min(double(Unit.Attributes().GetMoveSpeed()), Gap / Dt);
+	return Gap <= .01 ? FVector::ZeroVector
+					  : Delta.GetSafeNormal2D() * FMath::Min(double(Unit.Attributes().GetMoveSpeed()), Gap / Dt);
 }
 
 void UEGBoardNavigationSubsystem::Step(float DeltaTime)
@@ -430,6 +350,11 @@ void UEGBoardNavigationSubsystem::Step(float DeltaTime)
 	{
 		auto& Entry = Agents[I];
 		auto& Actor = *Entry.Unit.Get();
+		if (Entry.Next != FIntPoint::NoneValue && !Actor.CanMove())
+		{
+			// Keep the two ends of a paused edge, but don't hoard a distant attack slot.
+			Entry.Destination = FIntPoint::NoneValue;
+		}
 		auto& A = Data.AddDefaulted_GetRef();
 		A.Position = FVector2D(Transform.InverseTransformPosition(Actor.GroundPosition()));
 		A.Velocity = FVector2D(Transform.InverseTransformVectorNoScale(Actor.Motion()));
@@ -459,11 +384,29 @@ void UEGBoardNavigationSubsystem::Step(float DeltaTime)
 	EGBoardORCA::ComputeVelocities(Data, Walls, DeltaTime, Velocity);
 	for (int32 I = 0; I < Agents.Num(); ++I)
 	{
-		auto& Actor = *Agents[I].Unit.Get();
+		auto& Entry = Agents[I];
+		auto& Actor = *Entry.Unit.Get();
+		const bool bStep = Entry.Next != FIntPoint::NoneValue;
+		if (bStep)
+		{
+			// Reserved edges cannot cross. Constrain avoidance to braking along this edge.
+			const FVector2D Desired = Data[I].PreferredVelocity;
+			const FVector2D Forward = Desired.GetSafeNormal();
+			Velocity[I] = Forward * FMath::Clamp(FVector2D::DotProduct(Velocity[I], Forward), 0., Desired.Size());
+		}
 		const FVector V = Transform.TransformVectorNoScale(FVector(Velocity[I], 0));
 		const auto Destination = Grid->ClampToSurface(Actor.GroundPosition() + V * DeltaTime, Actor.Radius());
 		const auto Safe = Constrain(Actor.Team(), Destination, Actor.Radius());
 		Actor.Advance(TEGWriteKey<UEGBoardNavigationSubsystem>(), Safe, (Safe - Actor.GroundPosition()) / DeltaTime);
+		if (bStep && FVector::DistSquared2D(Actor.GroundPosition(), Entry.Goal) < .01)
+		{
+			if (Entry.Destination == Entry.Next)
+			{
+				Entry.Destination = FIntPoint::NoneValue;
+			}
+			Entry.From = Entry.Next = FIntPoint::NoneValue;
+			Entry.bActive = false;
+		}
 	}
 }
 

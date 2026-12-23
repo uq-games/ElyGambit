@@ -1,0 +1,662 @@
+{
+  "RoseDraw": {
+    "package": "/Game/Assets/FXs/Shared/Showdown/NS_Showdown_RoseDraw",
+    "layers": [
+      {
+        "name": "Iris",
+        "material": "Prism",
+        "ink": [
+          0.96,
+          0.025,
+          0.205,
+          1.33
+        ],
+        "light": [
+          1.0,
+          0.56,
+          0.85,
+          0.89
+        ],
+        "design": [
+          0,
+          5,
+          -21,
+          1
+        ],
+        "motion": [
+          0,
+          0.43,
+          1.06,
+          0
+        ],
+        "count": 1,
+        "units": 945,
+        "life": 0.69,
+        "delay": 0,
+        "flight": false,
+        "loop": false,
+        "world": false
+      },
+      {
+        "name": "GoldThread",
+        "material": "Prism",
+        "ink": [
+          0.735,
+          0.1,
+          0.48,
+          0.95
+        ],
+        "light": [
+          1.0,
+          0.87,
+          0.64,
+          0.6468
+        ],
+        "design": [
+          12,
+          7,
+          24,
+          0.9
+        ],
+        "motion": [
+          0.15,
+          0.37,
+          -1.55,
+          0
+        ],
+        "count": 1,
+        "units": 642,
+        "life": 0.54,
+        "delay": 0.14,
+        "flight": false,
+        "loop": false,
+        "world": false
+      },
+      {
+        "name": "Feathers",
+        "material": "Motes",
+        "ink": [
+          0.9,
+          0.22,
+          0.48,
+          1.12
+        ],
+        "light": [
+          1.0,
+          0.86,
+          0.97,
+          0.896
+        ],
+        "design": [
+          1,
+          -2.5,
+          15,
+          0.88
+        ],
+        "motion": [
+          418,
+          307,
+          74,
+          1
+        ],
+        "count": 13,
+        "units": 118,
+        "life": 0.619,
+        "delay": 0.03,
+        "flight": false,
+        "loop": false,
+        "world": false
+      }
+    ]
+  },
+  "ThornDraw": {
+    "package": "/Game/Assets/FXs/Shared/Showdown/NS_Showdown_ThornDraw",
+    "layers": [
+      {
+        "name": "Seal",
+        "material": "Prism",
+        "ink": [
+          0.027,
+          0.002,
+          0.096,
+          0.9
+        ],
+        "light": [
+          0.51,
+          0.12,
+          1.0,
+          0.85
+        ],
+        "design": [
+          28,
+          9,
+          18,
+          0.96
+        ],
+        "motion": [
+          0,
+          0.44,
+          -0.79,
+          0
+        ],
+        "count": 1,
+        "units": 756,
+        "life": 0.6,
+        "delay": 0,
+        "flight": false,
+        "loop": false,
+        "world": false
+      },
+      {
+        "name": "Lid",
+        "material": "Prism",
+        "ink": [
+          0.002,
+          0.064,
+          0.075,
+          0.84
+        ],
+        "light": [
+          0.13,
+          1.0,
+          0.58,
+          0.83
+        ],
+        "design": [
+          26,
+          11,
+          4,
+          0.89
+        ],
+        "motion": [
+          0,
+          0.46,
+          0.71,
+          0
+        ],
+        "count": 1,
+        "units": 631,
+        "life": 0.54,
+        "delay": 0.137,
+        "flight": false,
+        "loop": false,
+        "world": false
+      },
+      {
+        "name": "Code",
+        "material": "Motes",
+        "ink": [
+          0.31,
+          0.021,
+          0.83,
+          1.18
+        ],
+        "light": [
+          0.88,
+          0.71,
+          1.0,
+          0.89
+        ],
+        "design": [
+          12,
+          1.72,
+          31,
+          0.74
+        ],
+        "motion": [
+          469,
+          349,
+          32,
+          1
+        ],
+        "count": 17,
+        "units": 115,
+        "life": 0.52,
+        "delay": 0.041,
+        "flight": false,
+        "loop": false,
+        "world": false
+      }
+    ]
+  },
+  "RoseHit": {
+    "package": "/Game/Assets/FXs/Shared/Showdown/NS_Showdown_RoseHit",
+    "layers": [
+      {
+        "name": "Penumbra",
+        "material": "Prism",
+        "ink": [
+          0.735,
+          0.1,
+          0.48,
+          0.95
+        ],
+        "light": [
+          1.0,
+          0.87,
+          0.64,
+          0.53
+        ],
+        "design": [
+          34,
+          7,
+          17,
+          1.0
+        ],
+        "motion": [
+          0,
+          0.62,
+          -1.03,
+          0
+        ],
+        "count": 1,
+        "units": 1328,
+        "life": 0.56,
+        "delay": 0,
+        "flight": false,
+        "loop": false,
+        "world": false
+      },
+      {
+        "name": "Calyx",
+        "material": "Prism",
+        "ink": [
+          0.96,
+          0.025,
+          0.205,
+          1.33
+        ],
+        "light": [
+          1.0,
+          0.56,
+          0.85,
+          0.51
+        ],
+        "design": [
+          15,
+          5,
+          26,
+          0.96
+        ],
+        "motion": [
+          0,
+          0.44,
+          0.71,
+          0
+        ],
+        "count": 1,
+        "units": 1015,
+        "life": 0.438,
+        "delay": 0.033,
+        "flight": false,
+        "loop": false,
+        "world": false
+      },
+      {
+        "name": "Diadem",
+        "material": "Crest",
+        "ink": [
+          1,
+          0.023,
+          0.261,
+          1.1
+        ],
+        "light": [
+          1.0,
+          0.68,
+          0.58,
+          0.88
+        ],
+        "design": [
+          0,
+          7,
+          15,
+          1
+        ],
+        "motion": [
+          0.36,
+          0.51,
+          -0.38,
+          0
+        ],
+        "count": 1,
+        "units": 1354,
+        "life": 0.771,
+        "delay": 0.036,
+        "flight": false,
+        "loop": false,
+        "world": false
+      },
+      {
+        "name": "Leaves",
+        "material": "Motes",
+        "ink": [
+          0.9,
+          0.22,
+          0.48,
+          1.12
+        ],
+        "light": [
+          1.0,
+          0.86,
+          0.97,
+          0.896
+        ],
+        "design": [
+          1,
+          -3.2,
+          5,
+          0.94
+        ],
+        "motion": [
+          875,
+          737,
+          532,
+          0
+        ],
+        "count": 22,
+        "units": 126,
+        "life": 1.208,
+        "delay": 0.065,
+        "flight": false,
+        "loop": false,
+        "world": false
+      },
+      {
+        "name": "Cinders",
+        "material": "Motes",
+        "ink": [
+          0.735,
+          0.1,
+          0.48,
+          0.95
+        ],
+        "light": [
+          1.0,
+          0.87,
+          0.64,
+          0.84
+        ],
+        "design": [
+          4,
+          1.91,
+          17,
+          1.02
+        ],
+        "motion": [
+          722,
+          678,
+          468,
+          0
+        ],
+        "count": 12,
+        "units": 78,
+        "life": 0.83,
+        "delay": 0.08,
+        "flight": false,
+        "loop": false,
+        "world": false
+      }
+    ]
+  },
+  "ThornHit": {
+    "package": "/Game/Assets/FXs/Shared/Showdown/NS_Showdown_ThornHit",
+    "layers": [
+      {
+        "name": "Hollow",
+        "material": "Prism",
+        "ink": [
+          0.027,
+          0.002,
+          0.096,
+          0.9
+        ],
+        "light": [
+          0.51,
+          0.12,
+          1.0,
+          0.65
+        ],
+        "design": [
+          27,
+          5,
+          14,
+          0.92
+        ],
+        "motion": [
+          0.0,
+          0.44,
+          0.44,
+          0
+        ],
+        "count": 1,
+        "units": 1290,
+        "life": 0.58,
+        "delay": 0,
+        "flight": false,
+        "loop": false,
+        "world": false
+      },
+      {
+        "name": "Break",
+        "material": "Prism",
+        "ink": [
+          0.002,
+          0.064,
+          0.075,
+          0.84
+        ],
+        "light": [
+          0.13,
+          1.0,
+          0.58,
+          0.58
+        ],
+        "design": [
+          15,
+          6,
+          11,
+          1.0
+        ],
+        "motion": [
+          0,
+          0.65,
+          0.46,
+          0
+        ],
+        "count": 1,
+        "units": 1037,
+        "life": 0.396,
+        "delay": 0.054,
+        "flight": false,
+        "loop": false,
+        "world": false
+      },
+      {
+        "name": "Archive",
+        "material": "Crest",
+        "ink": [
+          0.053,
+          0.003,
+          0.097,
+          0.99
+        ],
+        "light": [
+          0.26,
+          1,
+          0.77,
+          0.915
+        ],
+        "design": [
+          1,
+          13,
+          10,
+          1
+        ],
+        "motion": [
+          0.36,
+          0.51,
+          0.78,
+          0
+        ],
+        "count": 1,
+        "units": 1362,
+        "life": 0.752,
+        "delay": 0.015,
+        "flight": false,
+        "loop": false,
+        "world": false
+      },
+      {
+        "name": "Cuts",
+        "material": "Motes",
+        "ink": [
+          0.17,
+          0.002,
+          0.26,
+          0.87
+        ],
+        "light": [
+          0.84,
+          0.37,
+          1.0,
+          0.88
+        ],
+        "design": [
+          0,
+          1.88,
+          13,
+          0.71
+        ],
+        "motion": [
+          684,
+          541,
+          407,
+          0
+        ],
+        "count": 20,
+        "units": 140,
+        "life": 0.976,
+        "delay": 0.041,
+        "flight": false,
+        "loop": false,
+        "world": false
+      },
+      {
+        "name": "Leak",
+        "material": "Motes",
+        "ink": [
+          0.002,
+          0.064,
+          0.075,
+          0.84
+        ],
+        "light": [
+          0.13,
+          1.0,
+          0.58,
+          0.83
+        ],
+        "design": [
+          12,
+          -2.14,
+          38,
+          0.97
+        ],
+        "motion": [
+          771,
+          522,
+          579,
+          0
+        ],
+        "count": 14,
+        "units": 90,
+        "life": 0.947,
+        "delay": 0.087,
+        "flight": false,
+        "loop": false,
+        "world": false
+      }
+    ]
+  },
+  "RoseWake": {
+    "package": "/Game/Assets/FXs/Shared/Showdown/NS_Showdown_RoseWake",
+    "layers": [
+      {
+        "name": "Veins",
+        "material": "Crest",
+        "ink": [
+          0.99,
+          0.036,
+          0.226,
+          1.24
+        ],
+        "light": [
+          1.0,
+          0.832,
+          0.57,
+          0.92
+        ],
+        "design": [
+          2,
+          1,
+          0,
+          1
+        ],
+        "motion": [
+          0.36,
+          0.88,
+          -0.69,
+          0
+        ],
+        "count": 1,
+        "units": 1384,
+        "life": 0.87,
+        "delay": 0,
+        "flight": true,
+        "loop": false,
+        "world": false
+      }
+    ]
+  },
+  "ThornWake": {
+    "package": "/Game/Assets/FXs/Shared/Showdown/NS_Showdown_ThornWake",
+    "layers": [
+      {
+        "name": "Veins",
+        "material": "Crest",
+        "ink": [
+          0.024,
+          0.007,
+          0.13,
+          1.026
+        ],
+        "light": [
+          0.22,
+          1.0,
+          0.76,
+          0.89
+        ],
+        "design": [
+          3,
+          1,
+          0,
+          1
+        ],
+        "motion": [
+          0.36,
+          0.88,
+          -0.69,
+          0
+        ],
+        "count": 1,
+        "units": 1177,
+        "life": 0.87,
+        "delay": 0,
+        "flight": true,
+        "loop": false,
+        "world": false
+      }
+    ]
+  }
+}

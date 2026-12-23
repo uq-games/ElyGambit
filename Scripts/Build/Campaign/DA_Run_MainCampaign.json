@@ -11,7 +11,7 @@
   },
   "StartingGold": 6,
   "StartingCorruption": 50,
-  "HandLimit": 8,
+  "HandLimit": 10,
   "RandomOpeningCards": 1,
   "StartingCards": [
     {

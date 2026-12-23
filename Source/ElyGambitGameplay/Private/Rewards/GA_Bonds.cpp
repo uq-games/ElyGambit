@@ -64,7 +64,7 @@ void UGA_Reward_Daybreak::AfterDamage(AEGChessUnit& From, AEGChessUnit& To, cons
 	Track(To,
 		  FEGCombatEffects::Apply(From, To, UGE_Reward_Bleed::StaticClass(), EGTags::StateRewardBleed,
 								  Param(TEXT("DaybreakDamage")), Param(TEXT("DaybreakDuration")), false, Parameters()));
-	Signal(Param(TEXT("DaybreakDuration")), &To);
+	Signal(Param(TEXT("DaybreakDuration")), &To, Hit.Absorbed > 0.f || Hit.bShieldBroken);
 }
 
 void UGA_Reward_DuskStreet::Open()
@@ -75,13 +75,37 @@ void UGA_Reward_DuskStreet::Open()
 	}
 	auto& Actor = *Unit();
 	const float Shield = Actor.Attributes().GetMaxHealth() * Param(TEXT("DuskShield"));
-	Track(Actor, FEGCombatEffects::Shield(Actor, Actor, Shield, UGameplayEffect::INFINITE_DURATION,
-										  EGTags::StateRewardShield, false, nullptr, Parameters()));
+	const auto Handle = FEGCombatEffects::Shield(Actor, Actor, Shield, UGameplayEffect::INFINITE_DURATION,
+										  EGTags::StateRewardShield, false, nullptr, Parameters());
+	Track(Actor, Handle);
+	if (auto* Removed = Actor.GetAbilitySystemComponent()->OnGameplayEffectRemoved_InfoDelegate(Handle))
+	{
+		Removed->AddUObject(this, &UGA_Reward_DuskStreet::ShieldGone);
+		Bonus(UGE_EGHaste::StaticClass(), EGTags::StateRewardDuskSpeed, 1.f + Param(TEXT("DuskSpeed")));
+	}
+	Battle()->OnCombatResolved.AddUObject(this, &UGA_Reward_DuskStreet::Resolved);
 	if (!Actor.Spec().OwnerId.IsValid() && !Battle()->PendingGold().Contains(Id))
 	{
 		AwardGold(Id, FMath::RoundToInt(Param(TEXT("DuskGold"))));
 	}
 	Signal(Shield);
+}
+
+void UGA_Reward_DuskStreet::ShieldGone(const FGameplayEffectRemovalInfo&)
+{
+	if (InRound())
+	{
+		FEGCombatEffects::Revoke(*Unit(), *Unit(), EGTags::StateRewardDuskSpeed);
+	}
+}
+
+void UGA_Reward_DuskStreet::Resolved(AEGChessUnit& From, AEGChessUnit& Target, const FEGCombatResolution& Hit)
+{
+	if (Hit.bLethal && InRound() && From.Team() == Unit()->Team() && Target.Team() != From.Team() &&
+		Battle()->CollectFirstKill(TEGWriteKey<UGA_Reward_DuskStreet>(), Id, FMath::RoundToInt(Param(TEXT("DuskGold")))))
+	{
+		Signal(-1.f, &Target);
+	}
 }
 
 void UGA_Reward_Kindred::Open()
@@ -156,6 +180,7 @@ void UGA_Reward_LastBanquet::OnAction(AEGChessUnit& Actor, FGameplayTag Tag)
 			continue;
 		}
 		Mana(*Other, Other->Attributes().GetMaxMana() * Param(TEXT("BanquetMana")));
+		FEGCombatEffects::Cue(Actor, *Other, CueFor(TEXT("Trigger")), 1.f, Other->GroundPosition());
 	}
 	Signal();
 }

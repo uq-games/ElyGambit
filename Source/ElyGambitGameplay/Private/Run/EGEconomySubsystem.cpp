@@ -52,9 +52,15 @@ bool UEGEconomySubsystem::Protected(FGuid Id) const
 	return Entry && Rules && !CanSell(*Rules, *Entry);
 }
 
+int32 UEGEconomySubsystem::PollutedSlot() const
+{
+	const int32 Index = State.ContaminatedSlot;
+	return Rules && State.Shop.IsValidIndex(Index) && State.Shop[Index] ? Index : INDEX_NONE;
+}
+
 UEGCardDataAsset* UEGEconomySubsystem::ShopCard(int32 Index) const
 {
-	return State.Shop.IsValidIndex(Index) ? Party().Resolve(State.Shop[Index]) : nullptr;
+	return State.Shop.IsValidIndex(Index) && Index != PollutedSlot() ? Party().Resolve(State.Shop[Index]) : nullptr;
 }
 
 FGuid UEGEconomySubsystem::DeviceId(FGuid Id, int32 Part)
@@ -109,6 +115,7 @@ bool UEGEconomySubsystem::Validate(const UEGRunDataAsset& Campaign, const FEGInv
 	if (!Stage || W.Gold < 0 || W.FreeRefreshes < 0 || W.BonusRefreshes < 0 || W.PopulationFloor < 0 ||
 		W.Population != FMath::Max(Stage->Population, W.PopulationFloor) ||
 		P.Count(EEGLocation::Board) > W.Population || W.Shop.Num() != EGGameData::Balance().ShopSlots ||
+		(W.ContaminatedSlot != INDEX_NONE && (!W.Shop.IsValidIndex(W.ContaminatedSlot) || !W.Shop[W.ContaminatedSlot])) ||
 		P.LevelFloor < 1)
 	{
 		return false;
@@ -218,9 +225,21 @@ EEGOrderResult UEGEconomySubsystem::Execute(const FEGOrder& Order)
 	{
 		return EEGOrderResult::Occupied;
 	}
-	const auto* Service = Roster();
+	auto* Service = Roster();
 	const int32 FreeSlots = State.FreeRefreshes;
-	if (!Service || !Publish(*Rules, Service->GetRunId(), MoveTemp(Next)))
+	if (!Service)
+	{
+		return EEGOrderResult::SpawnFailed;
+	}
+	if (GetWorld()->GetSubsystem<UEGRunDirectorSubsystem>()->Phase() == EEGRunPhase::Combat)
+	{
+		// Plan only accepts stock and non-deployed records here. Publishing a board would
+		// re-prepare live actors, reset their ASCs and overwrite the battle's occupancy.
+		State = MoveTemp(Next.Wallet);
+		++Serial;
+		Service->Publish(TEGWriteKey<UEGEconomySubsystem>(), Service->GetRunId(), MoveTemp(Next.Party));
+	}
+	else if (!Publish(*Rules, Service->GetRunId(), MoveTemp(Next)))
 	{
 		return EEGOrderResult::SpawnFailed;
 	}
@@ -231,6 +250,18 @@ EEGOrderResult UEGEconomySubsystem::Execute(const FEGOrder& Order)
 	}
 	OnChanged.Broadcast(Serial, Order.Action);
 	return EEGOrderResult::Success;
+}
+
+bool UEGEconomySubsystem::Collect(TEGWriteKey<UEGBattleSubsystem>, int32 Amount)
+{
+	if (bCommitting || !Rules || Amount <= 0 || Amount > MAX_int32 - State.Gold)
+	{
+		return false;
+	}
+	TGuardValue<bool> Scope(bCommitting, true);
+	State.Gold += Amount;
+	OnChanged.Broadcast(++Serial, EEGOrder::Collect);
+	return true;
 }
 
 bool UEGEconomySubsystem::Install(TEGWriteKey<UEGRunDirectorSubsystem>, const UEGRunDataAsset& Campaign, FGuid RunId,

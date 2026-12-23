@@ -1,0 +1,23 @@
+// Spectral transformation. Use the original garment and weapon atlases on the animated surface.
+float visibility=1.-saturate(Retract);
+float3 base=max(0.,Paint.rgb);
+float3 n=normalize(Normal);
+float rim=pow(saturate(1.-abs(dot(normalize(Eye),n))),2.11);
+float3 v=VertexWS*.014;
+float ripples=sin(v.z*1.97+2.3*sin(v.x+.6*v.y))*.18+.26*cos(v.x*2.3+v.z*1.02)+.17*sin(1.25*v.y-v.z);
+float filaments=exp2(-34.*abs(ripples-.05));
+float luma=dot(base,float3(.26,.62,.12));
+float metal=smoothstep(.01,.27,base.r-base.b);
+float luminous=saturate(base.g-base.r);
+float3 tint=float3(.02,.38,.25);
+float3 emerald=float3(.39,1.,.51);
+float3 surface=base*(.90+.42*metal)+float3(.003,.029,.024)*(1.-luma);
+surface+=tint*(.41*filaments+.21*rim)+emerald*(.38*rim*rim+.48*luminous);
+surface+=float3(.25,.29,.13)*pow(saturate(n.z),3.)*(.21+.77*metal);
+float front=visibility-.47+(.39*ripples);
+float foam=exp2(-18.*abs(front))*smoothstep(.03,.22,Retract);
+surface+=foam*float3(.26,.65,.34);
+surface=lerp(dot(surface,float3(.25,.63,.12)).xxx,surface,.69);
+float alpha=(.825+.12*rim+.052*metal)*smoothstep(-.26,.24,front);
+return float4(surface,alpha*saturate(visibility*5.));
+

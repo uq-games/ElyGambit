@@ -1,0 +1,28 @@
+// UV0 supplies pearlescent filigree. UV1 is a signed limb field bound to the
+// skinned positions. Keep the colour wave continuous across a split in a vane.
+float radius = max(0.0, Field.r - .492);
+float feather = clamp(.28 * fwidth(Field.r), .008, .024);
+float thread = 1.0 - smoothstep(.05,.32, Field.r);
+float edge = 1.0 - smoothstep(.005, .026 + feather, radius);
+float inner = 1.0 - smoothstep(.009, .018 + feather, abs(radius-.087));
+float across = Field.g;
+float z = Field.b;
+float grazing = pow(1.0 - saturate(abs(dot(Eye,Normal))), 2.0);
+float foil = smoothstep(.38, .99, Paint.r * Paint.g * Paint.b);
+float tide = .5 + .5*cos(5.2*z + 1.23);
+float traverse = .5 + .5*cos(17.2*z - Clock*5.5);
+float sparkle = pow(traverse, 18.0);
+float swirl = across + .22*sin(11.*z + .25) - .49;
+// Cut the hairline at the forks instead of allowing edge derivatives to
+// inflate into an opaque band on a narrow triangle.
+float seam = 1. - smoothstep(.017,.06+min(.028, .3*fwidth(swirl)),abs(swirl));
+seam *= smoothstep(.09,.15,radius) * (1.-smoothstep(.28,.65,fwidth(across)));
+float3 deep = lerp(float3(.009,.045,.22), float3(.11,.012,.27), tide);
+float3 azure = lerp(float3(.01,.51,1.22), float3(.91,.11,.73),tide);
+float3 rim = lerp(float3(.068,.84,1.76),float3(1.35,.27,1.01),tide);
+float3 ocean = lerp(deep,azure,saturate(foil*.34+.22*grazing+.084+.12*sparkle));
+float3 lit = lerp(ocean,rim,saturate(.72*edge + .79*seam + inner*.19));
+lit += (edge+.4*seam)*sparkle*float3(.29,.39,.40);
+float opacity = saturate(.135 + .085*foil + .18*grazing + .345*edge +
+                         .29*seam + .065*inner + .02*sparkle);
+return float4(lerp(lit, float3(.93,.27,.91), thread), lerp(opacity,.54,thread));

@@ -66,7 +66,8 @@ enum class EEGOrder : uint8
 	Sell,
 	Reorder,
 	Refresh,
-	LockShop
+	LockShop,
+	Collect
 };
 
 UENUM(BlueprintType)
@@ -86,7 +87,8 @@ enum class EEGOrderResult : uint8
 	Protected,
 	ArithmeticOverflow,
 	InvalidCatalog,
-	SpawnFailed
+	SpawnFailed,
+	Contaminated
 };
 
 /** Optimistic revision is captured on pointer-down. Slots can be reused, identities cannot. */
@@ -185,6 +187,14 @@ struct ELYGAMBITGAMEPLAY_API FEGEconomySnapshot
 	int32 PreparationStage = 0;
 	UPROPERTY()
 	TArray<TObjectPtr<UEGCardDataAsset>> Shop;
+	/** Changes only when the entire stock is dealt, independently of transaction revisions. */
+	UPROPERTY()
+	uint32 StockGeneration = 0;
+	/** Sampled once with new stock. Never reevaluate a lock, hover or purchase. */
+	UPROPERTY()
+	int32 ContaminatedSlot = INDEX_NONE;
+	UPROPERTY()
+	FRandomStream PollutionRandom;
 	UPROPERTY()
 	FRandomStream Random;
 };
@@ -271,6 +281,13 @@ struct ELYGAMBITGAMEPLAY_API FEGRoundReceipt
 	UPROPERTY(BlueprintReadOnly)
 	bool bWon = false;
 	UPROPERTY(BlueprintReadOnly)
+	bool bEmptyBoard = false;
+	// Copied at resolution. No retained victim, actor reference or gameplay effect.
+	UPROPERTY(BlueprintReadOnly)
+	bool bFinalElimination = false;
+	UPROPERTY(BlueprintReadOnly)
+	FVector LastDefeatPoint = FVector::ZeroVector;
+	UPROPERTY(BlueprintReadOnly)
 	float Time = 0.f;
 	UPROPERTY(BlueprintReadOnly)
 	TMap<FName, FEGRewardTotals> RewardStats;
@@ -288,6 +305,8 @@ struct ELYGAMBITGAMEPLAY_API FEGRoundReceipt
 	TMap<FName, float> RewardContributions;
 	UPROPERTY(BlueprintReadOnly)
 	TMap<FName, int32> BonusGold;
+	UPROPERTY()
+	int32 PaidGold = 0;
 	int32 TotalBonusGold() const;
 };
 

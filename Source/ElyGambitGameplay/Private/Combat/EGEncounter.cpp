@@ -20,14 +20,19 @@ bool UEGBattleSubsystem::PlanEncounter(const UEGRunDataAsset& Run, int32 Stage, 
 	const auto& Rules = EGGameData::Balance();
 	auto Stream = Random;
 	auto SpawnPoints = Formation->Enemies;
-	const bool bLow = Corruption<Rules.LowCorruption, bHigh = Corruption> Rules.HighCorruption;
+	const int32 TierIndex = Rules.CorruptionTierIndex(Corruption);
+	if (!Rules.CorruptionTiers.IsValidIndex(TierIndex))
+	{
+		return false;
+	}
+	const auto& Tier = Rules.CorruptionTiers[TierIndex];
 	if (Row->Encounter != EEGEncounterType::Boss)
 	{
-		if (bLow && SpawnPoints.IsValidIndex(Formation->RemoveIndex))
+		if (Corruption < Rules.LowCorruption && SpawnPoints.IsValidIndex(Formation->RemoveIndex))
 		{
 			SpawnPoints.RemoveAt(Formation->RemoveIndex);
 		}
-		if (bHigh)
+		if (Rules.HasReinforcements(Corruption))
 		{
 			SpawnPoints.Add(Formation->Extra);
 		}
@@ -81,9 +86,7 @@ bool UEGBattleSubsystem::PlanEncounter(const UEGRunDataAsset& Run, int32 Stage, 
 			Pool.RemoveAt(Pick);
 			Enemy.Definition = Source.Hero();
 			Enemy.bAwakened = Source.IsAwakened();
-			const int32 Bonus = bLow	? Rules.CopyLevelBonusLow
-								: bHigh ? Rules.CopyLevelBonusHigh
-										: Rules.CopyLevelBonusMid;
+			const int32 Bonus = Rules.CopyBonus(Corruption);
 			const int32 Upper = FMath::Max3(Source.Level, Rules.CopyLevelCap, Row->CopyMinimumLevel);
 			Enemy.Level = int32(
 				FMath::Clamp<int64>(int64(Source.Level) + Row->CopyExtraLevel + Bonus, Row->CopyMinimumLevel, Upper));
@@ -99,6 +102,7 @@ bool UEGBattleSubsystem::PlanEncounter(const UEGRunDataAsset& Run, int32 Stage, 
 		Enemy.Stats =
 			Enemy.Definition->EvaluateStats(Enemy.Level, Enemy.bEliteCopy ? Row->CopyHealthScale : Row->HealthScale,
 											Enemy.bEliteCopy ? Row->CopyAttackScale : Row->AttackScale);
+		Tier.Apply(Enemy.Stats);
 		if (!Enemy.IsValid())
 		{
 			return false;
@@ -153,6 +157,7 @@ bool UEGBattleSubsystem::PlanEncounter(const UEGRunDataAsset& Run, int32 Stage, 
 			Part.Part = I;
 			Part.bInheritsVitals = true;
 			Part.Stats = Device->EvaluateStats(Part.Level);
+			Tier.Apply(Part.Stats);
 			Plan.Add(Part);
 		}
 	}
@@ -245,7 +250,8 @@ bool UEGBattleSubsystem::PrepareEncounter(TArray<FEGUnitSpec>& Enemies)
 		const auto& Was = Unit->Spec();
 		if (Was.Id != Spec.Id || Was.Level != Spec.Level || Was.OwnerId != Spec.OwnerId ||
 			Was.CreditId != Spec.CreditId || Was.bAwakened != Spec.bAwakened || Was.bEliteCopy != Spec.bEliteCopy ||
-			Was.Stats.MaxHealth != Spec.Stats.MaxHealth || Was.Stats.AttackPower != Spec.Stats.AttackPower)
+			Was.Stats.Defense != Spec.Stats.Defense || Was.Stats.MaxHealth != Spec.Stats.MaxHealth ||
+		    Was.Stats.AttackPower != Spec.Stats.AttackPower)
 		{
 			Unit->Prepare(TEGWriteKey<UEGBattleSubsystem>(), Spec, Grid->CellToWorld(Spec.Cell));
 		}

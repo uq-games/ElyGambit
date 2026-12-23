@@ -6,13 +6,14 @@
 #include "EGSettlementDirector.generated.h"
 
 class AEGChessBoard;
-class ALevelSequenceActor;
+class UAudioComponent;
 class FEGAvatarRig;
 class UAbilitySystemComponent;
 class UEGHeroDataAsset;
 class UEGAudioSubsystem;
-class ULevelSequencePlayer;
+class UNiagaraComponent;
 class USkeletalMeshComponent;
+class UStaticMeshComponent;
 class UAnimSequence;
 struct FEGRoundReceipt;
 
@@ -24,7 +25,8 @@ enum class EEGSettlementState : uint8
 	InFlight,
 	Impact,
 	Recover,
-	Complete
+	Complete,
+	Hold
 };
 
 /** Two cosmetic chess masters. A receipt is immutable, the scene cannot change its result. */
@@ -39,11 +41,15 @@ public:
 	virtual void Tick(float Seconds) override;
 	bool SetStage(const AEGChessBoard& Board);
 	void Reveal();
+	bool EvaluateStandby();
 	USkeletalMeshComponent* StationBody(bool bPlayer) const;
 	void Expose(bool bPlayer, bool bArrivalEffect);
 	bool Play(const FEGRoundReceipt& Result);
 	void Stop();
 	bool Skip();
+	bool CanSkip() const;
+	float ImpactAge() const;
+	double SceneTime() const { return Age; }
 	EEGSettlementState State() const { return Current; }
 	void Address(UAnimSequence* Animation);
 	FVector Focus() const;
@@ -57,28 +63,50 @@ private:
 		TWeakObjectPtr<USkeletalMeshComponent> Body;
 		TWeakObjectPtr<UEGHeroDataAsset> Form;
 		float Height() const;
-		void Update(bool bAttacking);
+		void Update(float Seconds);
+		FVector Hand() const;
+		FVector Torso() const;
+		void Release(double Elapsed, double StartRate);
+		void Draw(float Rate, float Offset);
+		void Rest();
 		void PlayClip(UAnimSequence* Clip);
 	};
 	bool Bind(FMaster& Out, USkeletalMeshComponent& Mesh, UEGHeroDataAsset* Form, FVector Point, FVector Aim);
 	void Launch();
+	void MoveFlight();
+	void ClearFlight();
 	void Strike();
-	void ReleasePlayer();
-	UFUNCTION()
-	void Complete();
+	void Advance(double Now);
+	UNiagaraComponent* Burst(FName Key, const FVector& Point, const FRotator& Aim = FRotator::ZeroRotator,
+							  bool bFlight = false);
 	void Effect(FGameplayTag Tag, const FVector& Point, USceneComponent* Anchor = nullptr);
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<USkeletalMeshComponent> PlayerBody;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<USkeletalMeshComponent> OpponentBody;
 	UPROPERTY(VisibleAnywhere)
-	TObjectPtr<USceneComponent> Projectile;
-	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UAbilitySystemComponent> Effects;
-	UPROPERTY(Transient)
-	TObjectPtr<ULevelSequencePlayer> Sequence;
-	UPROPERTY(Transient)
-	TObjectPtr<ALevelSequenceActor> SequenceActor;
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Payload;
+	TWeakObjectPtr<UNiagaraComponent> KillLight;
+	TWeakObjectPtr<UNiagaraComponent> Gather;
+	TWeakObjectPtr<UNiagaraComponent> CenterHit;
+	TWeakObjectPtr<UNiagaraComponent> Wake;
+	TWeakObjectPtr<UNiagaraComponent> Flight;
+	TWeakObjectPtr<UNiagaraComponent> Charge;
+	TArray<TWeakObjectPtr<UNiagaraComponent>> EffectsInScene;
+	TWeakObjectPtr<UAudioComponent> Voice;
+	double Age = 0.;
+	double DrawAt = 0.;
+	double DrawRate = 1.;
+	double DrawStart = 0.;
+	float PlayRate = 1.f;
+	static constexpr double Rise = 375.;
+	bool bDrew = false;
+	bool bGathered = false;
+	bool bMeasured = false;
+	bool bFlashed = false;
+	bool bResponse = false;
 	FMaster Friendly;
 	FMaster Hostile;
 	TWeakObjectPtr<UEGAudioSubsystem> Audio;
