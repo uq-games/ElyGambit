@@ -20,8 +20,10 @@
 
 C++ 将战役、战斗表现和界面分开。GAS 负责技能与伤害结算，GameplayCue 驱动动作和 Niagara 特效，CommonUI 与 MVVM 显示商店、棋盘和战报。
 
+上方两个下载入口都对应 `v1.0.0-ue59-final`。试玩版发布后，`main` 重构了商店合成、棋盘移动、技能取消和界面切换逻辑。
+
 <details>
-<summary>五个模块的依赖与本机实测</summary>
+<summary>五个模块的依赖与各版本测试结果</summary>
 
 ```mermaid
 flowchart LR
@@ -36,11 +38,13 @@ flowchart LR
     Gameplay --> Core
 ```
 
-| 检查项 | 结果 |
-| --- | --- |
-| UE 自动化 | 153 / 153 通过 |
-| Win64 Shipping | Cook 零错误，2,086 个必需包全部通过校验 |
-| 七场战斗 | 平均 59.99 FPS，P99 帧间隔 18.043 ms |
+| 版本 | 检查项 | 本机结果 |
+| --- | --- | --- |
+| [重构后源码](Docs/DEVELOPMENT.md#回归测试) | UE 无渲染自动化 | 170 / 170 通过，含 17 个新增用例 |
+| 重构后源码 | 编辑器实战 | 七关通关，部分帧耗时与结算时序超标 |
+| Windows 试玩版 | UE 自动化 | 153 / 153 通过 |
+| Windows 试玩版 | Win64 Shipping | Cook 零错误，2,086 个必需包全部通过校验 |
+| Windows 试玩版 | 七场战斗 | 平均 59.99 FPS，P99 帧间隔 18.043 ms |
 
 战斗数据来自 RTX 4050 Laptop、D3D12、1080p 窗口下的一次独立版通关，按游戏线程帧间隔统计。
 

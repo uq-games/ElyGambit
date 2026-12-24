@@ -21,6 +21,18 @@
 
 PIE 中 Escape 先交给 CommonUI 返回操作。要结束 PIE，可使用编辑器工具栏的停止按钮。棋盘输入依赖 Enhanced Input，弹窗激活时会阻止部署操作。
 
+## 回归测试
+
+2026 年 12 月 23 日，[重构后的源码](https://github.com/uq-games/ElyGambit/commit/1e244cea21b01b790ae5806f438e668e88d301f2)在完整工程中通过了 27 项[架构检查](../Scripts/Build/check_architecture.py)和 170 项 UE 无渲染自动化测试。原有 153 项用例全部保留，新增 17 项。脚本会把引擎实际运行的测试与[预期用例清单](../Scripts/Build/Get-UE59ContractFilters.ps1)逐项比对，检查是否漏跑。
+
+| 回归用例 | 实现 | 预期行为 |
+| --- | --- | --- |
+| [升阶后从商店合成](../Source/ElyGambitGameplay/Private/Tests/EGShopPreviewContract.cpp) | [订单规划](../Source/ElyGambitGameplay/Private/Run/EGEconomyPlanning.cpp) | 预览按基础卡匹配目标，不扣款。成交时按升阶后的价格扣款一次，过期订单无法再次提交 |
+| [提交技能时取消](../Source/ElyGambitGameplay/Private/Tests/EGCastCancellationContract.cpp) | [技能施放](../Source/ElyGambitGameplay/Private/GAS/EGGameplayAbility.cpp) | 在扣费或提交回调中取消技能时，退还实际消耗的法力。技能释放后不退款 |
+| [切换世界时重建界面](../Source/ElyGambitUI/Private/Tests/EGModelRegistryContract.cpp) | [视图模型注册](../Source/ElyGambitUI/Private/Layout/EGModelRegistry.cpp) | 注册冲突会回滚。旧世界延迟清理时保留新世界的模型 |
+
+图形 PIE 单独计时。`OriginFlower` 路线完成七关、重新开局和返回主菜单。准备阶段有 4 帧超过 100 ms，第五关结算投射物到达顶点的时间为 1.6149 秒，超出[时序检查](../Scripts/Build/verify_showdown.py)上限 4.9 ms。这轮严格计时未通过。
+
 ## 本地复现
 
 在完整工程根目录使用 PowerShell 7。关闭本项目编辑器，再运行下列命令。脚本接受 `-EngineRoot` 和新的 `-OutputDirectory`。Python 需要安装 LivePatch 校验脚本使用的依赖。
@@ -29,7 +41,7 @@ PIE 中 Escape 先交给 CommonUI 返回操作。要结束 PIE，可使用编辑
 ./Scripts/Build/Test-UE59.ps1 -DataValidation -PIE
 ```
 
-脚本先执行 `python Scripts/Build/check_architecture.py --final` 和签名校验，分别以非统一编译构建 Editor、Game 的 Win64 Development 目标，再跑无渲染公开契约。预期的刻印和动作测试从正式目录推导。缺失测试、未完成项和失败项都会中止流程。`-DataValidation` 额外调用引擎资产校验。`-PIE` 在 DX12 下依次启动四轮独立的图形验证。
+[测试脚本](../Scripts/Build/Test-UE59.ps1)先执行 `python Scripts/Build/check_architecture.py --final`，再检查签名、飘字和刻印数据。随后以非统一编译构建 Editor、Game 的 Win64 Development 目标，运行无渲染自动化测试。缺失测试、未完成项和失败项都会中止流程。`-DataValidation` 额外调用引擎资产校验。`-PIE` 在 DX12 下依次启动四轮独立的图形验证。
 
 | Scenario | 从界面操作到结果的检查 |
 | --- | --- |
@@ -43,6 +55,9 @@ PIE 中 Escape 先交给 CommonUI 返回操作。要结束 PIE，可使用编辑
 ```powershell
 ./Scripts/Build/Test-CampaignPIE.ps1 -Scenario Natural -Seed 110500 -Route Unity
 ./Scripts/Build/Test-CampaignPIE.ps1 -Scenario Retry -Seed 110500 -Route OriginFlower
+
+# 复现上面的七关计时，关闭截图采集
+./Scripts/Build/Test-CampaignPIE.ps1 -Scenario Natural -Seed 110500 -Route OriginFlower -TimingOnly
 ```
 
 结果默认位于 `Saved/UE59`。查看各轮的 `Automation/index.json`、`outcome.json`、日志与截图。图形 PIE 只验证当前工程的编辑器运行路径。
