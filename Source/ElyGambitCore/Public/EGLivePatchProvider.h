@@ -4,6 +4,8 @@
 #include "UObject/Interface.h"
 #include "EGLivePatchProvider.generated.h"
 
+class UTexture2D;
+
 // A value copy belongs to one run. Absence of an override preserves the authored rule.
 struct ELYGAMBITCORE_API FEGRunConfigSnapshot
 {
@@ -35,6 +37,9 @@ struct ELYGAMBITCORE_API FEGLivePatchStatus
 	EEGManifestState State = EEGManifestState::Unavailable;
 	bool bCanConfirm = false;
 	bool bBaselineVerified = false;
+	// Presentation data is deliberately absent from the campaign snapshot.
+	TWeakObjectPtr<UTexture2D> TitlePicture;
+	TWeakObjectPtr<UTexture2D> OfferedPicture;
 	static constexpr const TCHAR* Version = TEXT("1.0");
 };
 

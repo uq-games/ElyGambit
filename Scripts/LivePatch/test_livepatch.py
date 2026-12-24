@@ -2,13 +2,16 @@ from __future__ import annotations
 
 import json
 import tempfile
+import threading
 import unittest
+from http.client import HTTPConnection
 from pathlib import Path
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519
 
 import livepatch as lp
+from preview_server import Catalog, Publication, listen, locations, STAR, REUSE, RESET
 
 
 class SignedSnapshot(unittest.TestCase):
@@ -103,6 +106,78 @@ class Ed25519Snapshot(SignedSnapshot):
             for invalid in ["", generated + "\n", generated[:-1], lp.b64(bytes(33))]:
                 with self.assertRaises(ValueError):
                     lp.verify(envelope, invalid)
+
+
+class TitleRelease(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.folder, cls.pins, _ = locations()
+        cls.catalog = Catalog(cls.folder, cls.pins)
+        cls.key = (cls.pins / "manifest.pub").read_text("ascii")
+
+    def test_signed_artwork_and_separate_issuer(self):
+        offer = self.catalog.offers[1]
+        message = lp.verify(offer.body, self.key)
+        self.assertEqual(message, lp.payload(1, 8, lp.artwork(self.catalog.png)))
+        with self.assertRaises(InvalidSignature):
+            lp.verify(offer.body, (lp.RESOURCES / "manifest.pub").read_text("ascii"))
+        with self.assertRaises(InvalidSignature):
+            lp.verify((lp.RESOURCES / "base.json").read_bytes(), self.key)
+
+    def test_limits_and_content_contract(self):
+        png = self.catalog.png
+        digest, size = lp.artwork(png)
+        self.assertEqual(size, len(png))
+        for invalid in [b"", png[:32], png[:-1], png[:16] + b"\xff" * 4 + png[20:], png + bytes(lp.IMAGE_LIMIT)]:
+            with self.assertRaises(ValueError):
+                lp.artwork(invalid)
+        for bad in [("..", size), (digest.upper(), size), (digest, True), (digest, lp.IMAGE_LIMIT + 1)]:
+            with self.assertRaises(ValueError):
+                lp.payload(3, 8, bad)
+        with self.assertRaises(ValueError):
+            lp.payload(0, None, (digest, size))
+        key = ed25519.Ed25519PrivateKey.generate()
+        self.assertEqual(lp.verify(lp.sign(key, 5, 8, png), lp.public_key(key)), lp.payload(5, 8, (digest, size)))
+
+    def test_publisher_round_trip(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            path = Path(scratch) / "active"
+            publication = Publication(self.catalog, path)
+            with listen(publication, 0) as server:
+                thread = threading.Thread(target=server.serve_forever, args=(.05,), daemon=True)
+                thread.start()
+                def fetch(endpoint):
+                    client = HTTPConnection(*server.server_address, timeout=5)
+                    try:
+                        client.request("GET", endpoint)
+                        result = client.getresponse()
+                        return result.status, result.read()
+                    finally:
+                        client.close()
+                try:
+                    self.assertEqual(fetch("/manifest.json"), (204, b""))
+                    self.assertEqual(fetch("/images/../offers.jsonl")[0], 404)
+                    cache = {}
+                    for index, mode in enumerate([STAR, REUSE, RESET, STAR], 1):
+                        offer = publication.publish(mode)
+                        status, body = fetch("/manifest.json")
+                        self.assertEqual((status, body), (200, offer.body))
+                        doc = lp.verify(body, self.key)
+                        self.assertEqual(doc["revision"], index)
+                        self.assertEqual(doc["gold"], 8 if mode == STAR else 6)
+                        if mode == RESET:
+                            self.assertNotIn("art", doc)
+                            self.assertEqual(fetch(self.catalog.image_path)[0], 404)
+                        elif doc["art"] not in cache:
+                            status, png = fetch(self.catalog.image_path)
+                            self.assertEqual(status, 200)
+                            self.assertEqual(lp.artwork(png), (doc["art"], doc["bytes"]))
+                            cache[doc["art"]] = png
+                        self.assertEqual(Publication(self.catalog, path).current, offer)
+                    self.assertEqual(len(cache), 1)
+                finally:
+                    server.shutdown()
+                    thread.join()
 
 
 if __name__ == "__main__":

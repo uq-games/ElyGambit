@@ -7,6 +7,8 @@
 class UImage;
 class USlider;
 class UTexture;
+class SImage;
+class UTexture2D;
 
 UCLASS(Abstract)
 class ELYGAMBITUI_API UEGMainMenu : public UEGScreen
@@ -14,8 +16,11 @@ class ELYGAMBITUI_API UEGMainMenu : public UEGScreen
 	GENERATED_BODY()
 public:
 	virtual bool CanDismiss() const override { return false; }
+	void SetTitlePicture(UTexture2D* Texture);
+	virtual void ReleaseSlateResources(bool bReleaseChildren) override;
 
 protected:
+	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeOnInitialized() override;
 	virtual UWidget* NativeGetDesiredFocusTarget() const override { return OpeningStart; }
 	UPROPERTY(BlueprintReadOnly, Category = "Controls", meta = (BindWidget))
@@ -24,6 +29,11 @@ protected:
 	TObjectPtr<UEGActionButton> OpeningSettings;
 	UPROPERTY(BlueprintReadOnly, Category = "Controls", meta = (BindWidget))
 	TObjectPtr<UEGActionButton> OpeningQuit;
+
+private:
+	UPROPERTY(Transient)
+	FSlateBrush TitleBrush;
+	TSharedPtr<SImage> Background;
 };
 
 UCLASS(Abstract)

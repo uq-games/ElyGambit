@@ -6,8 +6,54 @@
 #include "Components/Slider.h"
 #include "CommonTextBlock.h"
 #include "Engine/Texture.h"
+#include "Engine/Texture2D.h"
 #include "Layout/EGViewModelSubsystem.h"
 #include "ViewModels/EGMenuViewModels.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Layout/SScaleBox.h"
+#include "Widgets/SOverlay.h"
+
+TSharedRef<SWidget> UEGMainMenu::RebuildWidget()
+{
+	// The authored WBP still owns all controls and focus. The removable layer cannot intercept a click.
+	auto Controls = Super::RebuildWidget();
+	return SNew(SOverlay)
+		+ SOverlay::Slot()
+		[
+			SNew(SScaleBox)
+			.Stretch(EStretch::ScaleToFill)
+			.Clipping(EWidgetClipping::ClipToBounds)
+			.Visibility(EVisibility::HitTestInvisible)
+			[
+				SAssignNew(Background, SImage)
+				.Image(&TitleBrush)
+				.Visibility(TitleBrush.GetResourceObject() ? EVisibility::HitTestInvisible : EVisibility::Collapsed)
+			]
+		]
+		+ SOverlay::Slot()[Controls];
+}
+
+void UEGMainMenu::SetTitlePicture(UTexture2D* Texture)
+{
+	if (Texture == TitleBrush.GetResourceObject())
+	{
+		return;
+	}
+	TitleBrush.SetResourceObject(Texture);
+	TitleBrush.DrawAs = ESlateBrushDrawType::Image;
+	TitleBrush.SetImageSize(Texture ? FVector2f(Texture->GetSizeX(), Texture->GetSizeY()) : FVector2f::ZeroVector);
+	if (Background)
+	{
+		Background->SetVisibility(Texture ? EVisibility::HitTestInvisible : EVisibility::Collapsed);
+		Background->Invalidate(EInvalidateWidgetReason::Layout | EInvalidateWidgetReason::Paint);
+	}
+}
+
+void UEGMainMenu::ReleaseSlateResources(bool bReleaseChildren)
+{
+	Super::ReleaseSlateResources(bReleaseChildren);
+	Background.Reset();
+}
 
 void UEGMainMenu::NativeOnInitialized()
 {

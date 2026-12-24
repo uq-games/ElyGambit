@@ -10,6 +10,7 @@
 #include "Layout/EGRootLayoutWidget.h"
 #include "Layout/EGScreen.h"
 #include "Screens/EGBoardScreens.h"
+#include "Screens/EGMenuScreens.h"
 #include "ViewModels/EGCombatViewModels.h"
 #include "Run/EGRunDirectorSubsystem.h"
 #include "Run/EGStigmataSubsystem.h"
@@ -265,6 +266,13 @@ void UEGViewModelSubsystem::OnPatchChanged()
 		return;
 	}
 	const auto* PatchModel = Model<UEGLivePatchViewModel>();
+	if (Root && PatchModel)
+	{
+		if (auto* Menu = Cast<UEGMainMenu>(Root->Active(EGTags::UILayerGameMenu)))
+		{
+			Menu->SetTitlePicture(PatchModel->TitlePicture());
+		}
+	}
 	if (PatchModel && PatchModel->bCanApply && PatchModel->OfferedRevision() > ShownPatch)
 	{
 		bRequestSync = true;

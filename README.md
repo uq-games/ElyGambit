@@ -2,6 +2,22 @@
 
 基于 Unreal Engine 5.9 的单机自走棋，《崩坏3》往世乐土非官方同人作品。
 
+## 星海棋局 · 局间热更新演示
+
+在第一局备战时发布「星海棋局」。这局的 6 点初始崩坏能保持不变。返回主菜单确认更新后，庭院换成星海棋盘，下一局从 **8 点** 开始，游戏全程无需重启。
+
+| Python 内容发布台 | UE 5.9 主菜单实机 |
+| :---: | :---: |
+| ![选取星海棋局，显示本次 HTTP 传输量](Docs/Showcase/11-publisher.png) | ![确认更新后的星海开局界面](Docs/Showcase/12-starfall.png) |
+
+发布「只调补给」可保留星海画面并调回 6 点。客户端按图片摘要复用缓存，本机 PIE 实测该次 PNG 请求为 **0 次**。发布「重返庭院」可恢复原来的 3D 菜单。
+
+[演示步骤与验证记录](Scripts/LivePatch/README.md) · [签名清单与缓存](Plugins/EGLivePatch/Source/EGLivePatch/Private/) · [游戏内回归测试](Source/ElyGambitEditor/Private/Tests/EGTitlePatchPIE.cpp)
+
+本分支可单独运行发布台。联动演示需要用本分支的完整工程编译客户端，启动时加 `-EGTitlePreview`。下方历史试玩版不含这项演示。
+
+## 原版试玩下载
+
 **Windows 试玩版 · 711.52 MiB**　·　[版本说明与校验](https://github.com/uq-games/ElyGambit/releases/tag/v1.0.0-ue59-final)　·　[实机图集](Docs/Showcase/README.md)
 
 **[百度网盘下载](https://pan.baidu.com/s/19d8ZcpJkX-KEdlIiVwzMOQ?pwd=87vz)**（提取码 `87vz`）　·　[GitHub 直接下载](https://github.com/uq-games/ElyGambit/releases/download/v1.0.0-ue59-final/ElyGambit-1.0.0-ue59-final-Win64.zip)
@@ -20,7 +36,7 @@
 
 C++ 将战役、战斗表现和界面分开。GAS 负责技能与伤害结算，GameplayCue 驱动动作和 Niagara 特效，CommonUI 与 MVVM 显示商店、棋盘和战报。
 
-上方两个下载入口都对应 `v1.0.0-ue59-final`。试玩版发布后，`main` 重构了商店合成、棋盘移动、技能取消和界面切换逻辑。
+上方两个下载入口都对应 `v1.0.0-ue59-final`。试玩版发布后，`main` 重构了商店合成、棋盘移动、技能取消和界面切换逻辑。此分支在该版本基础上增加了开局画面与补给更新。
 
 <details>
 <summary>五个模块的依赖与各版本测试结果</summary>

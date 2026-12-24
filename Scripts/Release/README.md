@@ -58,7 +58,7 @@ python Scripts/Release/check_release.py --player $player --report "$out/staged.j
 
 `-VerifyPackages` 会读取同目录的 global.utoc，用 UnrealPak IoStore -Describe 核对完整包名，逐字对照 UFS 暂存清单，并运行同名 Pak 的 -Verify。目录索引复用相同文件名时可能显示不同的大小写，报告单列这些路径，包头和 UFS 都要求大小写完全一致。
 
-`-VerifyPatch` 会从同名 Pak 中单独提取发布基线与公钥至报告旁的 .channel 目录。要求仅有这两份通道输入，逐一与已验签源文件比对 SHA-256。
+`-VerifyPatch` 从同名 Pak 提取正式和演示通道的两套基线与公钥至报告旁的 .channel 目录。仅允许这四份输入，逐一与已验签源文件比对 SHA-256，并检查两个通道使用不同的公钥。
 
 检测期间使用正常玩家输入。脚本只启动游戏并等候退出，不向游戏写入回合、种子或操作。第一局用窗口化 D3D12 1920×1080，保持窗口不变。通过商店和拖放组队，按顺序经历七关、两次选印和终局抉择，看完终局演出，胜利后返回庭院并正常退出。其他游戏或编辑器实例会干扰测量，请分开运行。每次测量使用新目录。
 

@@ -121,8 +121,10 @@ public:
 	void Apply();
 	int32 OfferedRevision() const { return Candidate; }
 	int32 Revision() const { return Current; }
+	UTexture2D* TitlePicture() const;
 
 private:
+	TWeakObjectPtr<UTexture2D> ActivePicture;
 	int32 Current = 0;
 	int32 Candidate = INDEX_NONE;
 	FDelegateHandle Handle;

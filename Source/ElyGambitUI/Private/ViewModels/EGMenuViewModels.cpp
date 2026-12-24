@@ -1,6 +1,7 @@
 #include "ViewModels/EGMenuViewModels.h"
 
 #include "Engine/Texture.h"
+#include "Engine/Texture2D.h"
 #include "Layout/EGViewModelSubsystem.h"
 #include "Run/EGRunDirectorSubsystem.h"
 #include "Run/EGRunResourceSubsystem.h"
@@ -182,26 +183,33 @@ void UEGLivePatchViewModel::Disconnect()
 	Handle.Reset();
 }
 
+UTexture2D* UEGLivePatchViewModel::TitlePicture() const
+{
+	return ActivePicture.Get();
+}
+
 void UEGLivePatchViewModel::Read()
 {
 	const auto* Provider = Session().Patch();
 	const auto State = Provider ? Provider->ReadPatchStatus() : FEGLivePatchStatus{};
+	ActivePicture = State.TitlePicture;
 	Current = State.Active.Revision;
 	Candidate = State.Pending ? State.Pending->Revision : INDEX_NONE;
 	const bool bBusy = State.State == EEGManifestState::Polling;
-	const bool bOffer = State.Pending.IsSet() && State.bCanConfirm;
+	const bool bOffer = State.Pending.IsSet() && Session().IsAtTitle();
 	const bool bEnabled = Provider && !bBusy && Session().IsAtTitle();
 	const TCHAR* Text = TEXT("暂时无法检查更新，当前配置仍可使用。");
 	switch (State.State)
 	{
 		case EEGManifestState::Current:
-			Text = TEXT("已是最新配置，可以离线游玩。");
+			Text = ActivePicture.IsValid() ? TEXT("星海棋局已启用，可以离线游玩。") : TEXT("已是最新配置，可以离线游玩。");
 			break;
 		case EEGManifestState::Polling:
 			Text = TEXT("正在检查配置…");
 			break;
 		case EEGManifestState::Available:
-			Text = TEXT("已验证新的局间配置。");
+			Text = State.OfferedPicture.IsValid() ? TEXT("星海棋局  ·  更新开局画面与补给")
+				: ActivePicture.IsValid() ? TEXT("重返庭院  ·  恢复原开局画面") : TEXT("已验证新的局间配置。");
 			break;
 		case EEGManifestState::Rejected:
 			Text = TEXT("配置未通过校验，已保留当前版本。");
@@ -215,12 +223,14 @@ void UEGLivePatchViewModel::Read()
 	UE_MVVM_SET_PROPERTY_VALUE(
 		Version, FText::FromString(FString::Printf(TEXT("版本 %s　配置 %d"), FEGLivePatchStatus::Version, Current)));
 	UE_MVVM_SET_PROPERTY_VALUE(Summary, FText::FromString(Text));
-	const auto Details = bOffer ? FString::Printf(TEXT("配置 %d  将下一局的初始崩坏能调整为 %d。"), Candidate,
+	const auto Details = bOffer ? FString::Printf(TEXT("确认后立即生效，下一局初始崩坏能为 %d。"),
 												  State.Pending->StartingGold.Get(0))
-								: FString(TEXT("配置只在主菜单确认后生效，不影响进行中的对局。"));
+		: State.Active.StartingGold.IsSet()
+			? FString::Printf(TEXT("当前初始崩坏能为 %d，已开始的对局不受影响。"), State.Active.StartingGold.GetValue())
+			: FString(TEXT("配置只在主菜单确认后生效，不影响进行中的对局。"));
 	UE_MVVM_SET_PROPERTY_VALUE(NextRun, FText::FromString(Details));
 	UE_MVVM_SET_PROPERTY_VALUE(bCanCheck, bEnabled);
-	UE_MVVM_SET_PROPERTY_VALUE(bCanApply, bEnabled && bOffer);
+	UE_MVVM_SET_PROPERTY_VALUE(bCanApply, bEnabled && bOffer && State.bCanConfirm);
 	UE_MVVM_SET_PROPERTY_VALUE(ApplyVisible, bOffer ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 	Session().OnPatchChanged();
 }

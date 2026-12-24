@@ -24,11 +24,10 @@ namespace EGManifest
 {
 	namespace
 	{
-		bool CheckSignature(const TArray<uint8>& Data, const TArray<uint8>& Key, TArray<uint8>& Signature,
-							const FString& Digest)
+		bool CheckDigest(TConstArrayView<uint8> Data, const FString& Digest, uint8 (&Result)[32])
 		{
 #if PLATFORM_WINDOWS
-			if (Signature.Num() != 64 || Data.IsEmpty())
+			if (Data.IsEmpty())
 			{
 				return false;
 			}
@@ -50,14 +49,27 @@ namespace EGManifest
 			{
 				BCryptDestroyHash(Hash);
 			};
-			uint8 Result[32];
 			if (BCryptHashData(Hash, const_cast<uint8*>(Data.GetData()), Data.Num(), 0) < 0 ||
 				BCryptFinishHash(Hash, Result, sizeof(Result), 0) < 0 ||
 				!Digest.Equals(BytesToHex(Result, sizeof(Result)).ToLower(), ESearchCase::CaseSensitive))
 			{
 				return false;
 			}
+			return true;
+#else
+			return false;
+#endif
+		}
 
+		bool CheckSignature(const TArray<uint8>& Data, const TArray<uint8>& Key, TArray<uint8>& Signature,
+							const FString& Digest)
+		{
+#if PLATFORM_WINDOWS
+			uint8 Result[32];
+			if (Signature.Num() != 64 || !CheckDigest(Data, Digest, Result))
+			{
+				return false;
+			}
 			// The envelope checksum is independent of the Ed25519 signature. Verify
 			// the entire canonical payload once, using the engine's OpenSSL library.
 			if (Key.Num() == 32)
@@ -138,10 +150,33 @@ namespace EGManifest
 		}
 	} // namespace
 
-	bool ReadBaseline(FString& PublicKey, TArray<uint8>& Body)
+	bool FPicture::IsValid() const
+	{
+		if (Size < 45 || Size > MaxPictureBytes || Digest.Len() != 64)
+		{
+			return false;
+		}
+		for (const TCHAR C : Digest)
+		{
+			if (!(C >= '0' && C <= '9') && !(C >= 'a' && C <= 'f'))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	bool FPicture::Matches(TConstArrayView<uint8> Data) const
+	{
+		uint8 Result[32];
+		return IsValid() && Size == Data.Num() && CheckDigest(Data, Digest, Result);
+	}
+
+	bool ReadBaseline(FString& PublicKey, TArray<uint8>& Body, bool bPreview)
 	{
 		const FString Root =
-			FPaths::Combine(FPaths::ProjectPluginsDir(), TEXT("EGLivePatch"), TEXT("Resources"), TEXT("Ed25519"));
+			FPaths::Combine(FPaths::ProjectPluginsDir(), TEXT("EGLivePatch"), TEXT("Resources"),
+							bPreview ? TEXT("Preview") : TEXT("Ed25519"));
 		TArray<uint8> Encoded, Raw;
 		if (!ReadFile(Root / TEXT("manifest.pub"), Encoded) || Encoded.Num() != PublicKeyChars)
 		{
@@ -156,7 +191,7 @@ namespace EGManifest
 		return true;
 	}
 
-	bool Verify(TConstArrayView<uint8> Body, const FString& Key, FEGRunConfigSnapshot& Out)
+	static bool VerifyRelease(TConstArrayView<uint8> Body, const FString& Key, FRelease& Out)
 	{
 		FString Raw, Payload, Digest, Signature;
 		TSharedPtr<FJsonObject> Outer;
@@ -185,7 +220,7 @@ namespace EGManifest
 
 		FString Plain;
 		TSharedPtr<FJsonObject> Fields;
-		FEGRunConfigSnapshot Parsed;
+		FRelease Parsed;
 		if (!ParseFlat(Data, Plain, Fields) || !Fields->TryGetNumberField(TEXT("revision"), Parsed.Revision))
 		{
 			return false;
@@ -203,9 +238,23 @@ namespace EGManifest
 				return false;
 			}
 			Parsed.StartingGold = Gold;
-			Expected =
-				FString::Printf(TEXT("{\"gold\":%d,\"product\":\"ElyGambit\",\"revision\":%d,\"version\":\"1.0\"}"),
-								Gold, Parsed.Revision);
+			if (Fields->HasField(TEXT("art")))
+			{
+				auto& Picture = Parsed.Picture;
+				if (Key.Len() != PublicKeyChars || !Fields->TryGetStringField(TEXT("art"), Picture.Digest) ||
+					!Fields->TryGetNumberField(TEXT("bytes"), Picture.Size) || !Picture.IsValid())
+				{
+					return false;
+				}
+				Expected = FString::Printf(
+					TEXT("{\"art\":\"%s\",\"bytes\":%d,\"gold\":%d,\"product\":\"ElyGambit\",\"revision\":%d,\"version\":\"1.1\"}"),
+					*Picture.Digest, Picture.Size, Gold, Parsed.Revision);
+			}
+			else
+			{
+				Expected = FString::Printf(
+					TEXT("{\"gold\":%d,\"product\":\"ElyGambit\",\"revision\":%d,\"version\":\"1.0\"}"), Gold, Parsed.Revision);
+			}
 		}
 		if (!Parsed.IsValid() || !Plain.Equals(Expected, ESearchCase::CaseSensitive))
 		{
@@ -215,9 +264,20 @@ namespace EGManifest
 		return true;
 	}
 
-	bool FChannel::Open(const FString& PublicKey, TConstArrayView<uint8> Base, TConstArrayView<uint8> Saved)
+	bool Verify(TConstArrayView<uint8> Body, const FString& Key, FEGRunConfigSnapshot& Out)
 	{
-		if (Ready() || bApplying || !Verify(Base, PublicKey, Applied) || Applied.Revision != 0)
+		FRelease Release;
+		if (!VerifyRelease(Body, Key, Release) || Release.Picture.IsSet())
+		{
+			return false;
+		}
+		Out = Release;
+		return true;
+	}
+
+	bool FChannel::Open(const FString& PublicKey, TConstArrayView<uint8> Base, TConstArrayView<uint8> Saved, FLoad Load)
+	{
+		if (Ready() || bApplying || !VerifyRelease(Base, PublicKey, Applied) || Applied.Revision != 0)
 		{
 			if (!Ready())
 			{
@@ -230,8 +290,10 @@ namespace EGManifest
 		{
 			return true;
 		}
-		FEGRunConfigSnapshot Last;
-		if (!Verify(Saved, Key, Last) || Last.Revision <= 0)
+		TGuardValue<bool> Guard(bApplying, true);
+		FRelease Last;
+		if (!VerifyRelease(Saved, Key, Last) || Last.Revision <= 0 ||
+			(Last.Picture.IsSet() && (!Load || !Load(Last.Picture))))
 		{
 			return false;
 		}
@@ -239,17 +301,40 @@ namespace EGManifest
 		return true;
 	}
 
-	bool FChannel::Offer(TConstArrayView<uint8> Body)
+	bool FChannel::Inspect(TConstArrayView<uint8> Body, FRelease& Out) const
 	{
-		FEGRunConfigSnapshot Next;
-		if (!Ready() || bApplying || !Verify(Body, Key, Next))
+		FRelease Next;
+		if (!Ready() || bApplying || !VerifyRelease(Body, Key, Next))
 		{
 			return false;
 		}
 		const auto& Latest = Pending.IsSet() ? Pending.GetValue() : Applied;
-		if (Next.Revision <= Latest.Revision)
+		if (Next.Revision < Latest.Revision ||
+			(Next.Revision == Latest.Revision &&
+			 (Next.StartingGold != Latest.StartingGold || Next.Picture.Size != Latest.Picture.Size ||
+			  !Next.Picture.Digest.Equals(Latest.Picture.Digest, ESearchCase::CaseSensitive))))
 		{
-			return Next.Revision == Latest.Revision && Next.StartingGold == Latest.StartingGold;
+			return false;
+		}
+		Out = MoveTemp(Next);
+		return true;
+	}
+
+	bool FChannel::Offer(TConstArrayView<uint8> Body, FLoad Load)
+	{
+		FRelease Next;
+		if (!Inspect(Body, Next))
+		{
+			return false;
+		}
+		if (Next.Revision == LatestRevision())
+		{
+			return true;
+		}
+		TGuardValue<bool> Guard(bApplying, true);
+		if (Next.Picture.IsSet() && (!Load || !Load(Next.Picture)))
+		{
+			return false;
 		}
 		Pending = Next;
 		Envelope.Reset();
@@ -275,12 +360,12 @@ namespace EGManifest
 		return true;
 	}
 
-	bool ReadFile(const FString& Path, TArray<uint8>& Out)
+	bool ReadFile(const FString& Path, TArray<uint8>& Out, int32 Limit)
 	{
 		Out.Reset();
 		auto& Files = IFileManager::Get();
 		const int64 Size = Files.FileSize(*Path);
-		if (Size < 1 || Size > MaxBytes)
+		if (Size < 1 || Size > Limit)
 		{
 			return false;
 		}
@@ -294,9 +379,9 @@ namespace EGManifest
 		return Reader->Close() && !Reader->IsError();
 	}
 
-	bool StoreFile(const FString& Path, TConstArrayView<uint8> Data)
+	bool StoreFile(const FString& Path, TConstArrayView<uint8> Data, int32 Limit)
 	{
-		if (Data.IsEmpty() || Data.Num() > MaxBytes)
+		if (Data.IsEmpty() || Data.Num() > Limit)
 		{
 			return false;
 		}

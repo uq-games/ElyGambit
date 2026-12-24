@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Containers/Ticker.h"
+#include "Async/Future.h"
 #include "EGLivePatchProvider.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "EGLivePatchSubsystem.generated.h"
@@ -9,6 +10,7 @@ class IHttpRequest;
 namespace EGManifest
 {
 	class FChannel;
+	struct FTitleJob;
 }
 
 /** Polling is optional. A blank endpoint still permits local, signed files in Saved/LivePatch. */
@@ -41,7 +43,18 @@ private:
 	bool AtTitle() const;
 	bool Poll(float DeltaSeconds);
 	void Publish(EEGManifestState Next);
+	bool InspectManifest(TArray<uint8> Body, const FString& URL);
+	bool Download(const FString& URL, TSharedPtr<EGManifest::FTitleJob> Picture = {});
+	void Prepare(TSharedPtr<EGManifest::FTitleJob> Picture, TArray<uint8> Data = {});
+	void OfferPicture(const EGManifest::FTitleJob& Picture);
+	void PublishReady();
 	FString Location(const TCHAR* Name) const;
+	bool bPreview = false;
+	TFuture<void> PictureTask;
+	UPROPERTY(Transient)
+	TObjectPtr<UTexture2D> ActiveTitle;
+	UPROPERTY(Transient)
+	TObjectPtr<UTexture2D> PendingTitle;
 	TSharedPtr<EGManifest::FChannel> Channel;
 	TSharedPtr<IHttpRequest, ESPMode::ThreadSafe> InFlight;
 	FTSTicker::FDelegateHandle TickHandle;

@@ -103,11 +103,11 @@ if ($VerifyPackages) {
 }
 $patchReceipt = $null
 if ($VerifyPatch) {
-    # The two signed channel inputs are loose UFS files in the companion Pak, not IoStore packages.
+    # Both channels have their own pinned public key and revision-zero base, never private keys or artwork.
     $pak = [IO.Path]::ChangeExtension($container, '.pak')
     if (!(Test-Path -LiteralPath $pak -PathType Leaf)) { throw "Expected companion Pak: $pak" }
     $projectRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-    $baseline = Join-Path $projectRoot 'Plugins/EGLivePatch/Resources/Ed25519'
+    $resources = Join-Path $projectRoot 'Plugins/EGLivePatch/Resources'
     $folder = [IO.Path]::ChangeExtension($ReportPath, '.channel')
     if (Test-Path -LiteralPath $folder) { throw "Duplicate inspection: $folder" }
     $null = New-Item -ItemType Directory -Path $folder
@@ -115,22 +115,29 @@ if ($VerifyPatch) {
     $extractResult = $LASTEXITCODE
     if ($extractResult) { throw "UnrealPak could not extract the channel inputs. Inspect $folder/unpack.txt" }
     $files = @(Get-ChildItem -LiteralPath $folder -File -Recurse | Where-Object FullName -ne (Join-Path $folder 'unpack.txt'))
-    if ($files.Count -ne 2) { throw "Expected exactly two packaged channel inputs. Inspect $folder" }
+    if ($files.Count -ne 4) { throw "Expected exactly four packaged channel inputs. Inspect $folder" }
     $pins = [ordered]@{}
-    foreach ($name in 'base.json','manifest.pub') {
-        $matching = @($files | Where-Object { $_.FullName.Replace('\','/').EndsWith('/EGLivePatch/Resources/Ed25519/' + $name) })
-        if ($matching.Count -ne 1) { throw "Missing or duplicate Ed25519 input $name" }
-        $expected = (Get-FileHash -LiteralPath (Join-Path $baseline $name) -Algorithm SHA256).Hash
-        $pins[$name] = (Get-FileHash -LiteralPath $matching[0].FullName -Algorithm SHA256).Hash
-        if ($pins[$name] -ne $expected) { throw "Packaged Ed25519 input differs: $name" }
+    $channels = [ordered]@{}
+    foreach ($issuer in 'Ed25519','Preview') {
+        $baseline = Join-Path $resources $issuer
+        foreach ($name in 'base.json','manifest.pub') {
+            $entry = "$issuer/$name"
+            $matching = @($files | Where-Object { $_.FullName.Replace('\','/').EndsWith('/EGLivePatch/Resources/' + $entry) })
+            if ($matching.Count -ne 1) { throw "Missing or duplicate channel input $entry" }
+            $expected = (Get-FileHash -LiteralPath (Join-Path $baseline $name) -Algorithm SHA256).Hash
+            $pins[$entry] = (Get-FileHash -LiteralPath $matching[0].FullName -Algorithm SHA256).Hash
+            if ($pins[$entry] -ne $expected) { throw "Packaged channel input differs: $entry" }
+        }
+        $verified = & python (Join-Path $projectRoot 'Scripts/LivePatch/livepatch.py') verify --public "$baseline/manifest.pub" --manifest "$baseline/base.json"
+        if ($LASTEXITCODE) { throw "Invalid signed baseline for $issuer" }
+        $channel = $verified | ConvertFrom-Json
+        if ($channel.version -ne '1.0' -or $channel.revision -ne 0 -or $channel.product -ne 'ElyGambit') {
+            throw 'Unexpected LivePatch channel.'
+        }
+        $channels[$issuer] = $channel
     }
-    $verified = & python (Join-Path $projectRoot 'Scripts/LivePatch/livepatch.py') verify
-    if ($LASTEXITCODE) { throw 'LivePatch baseline verification failed.' }
-    $channel = $verified | ConvertFrom-Json
-    if ($channel.version -ne '1.0' -or $channel.revision -ne 0 -or $channel.product -ne 'ElyGambit') {
-        throw 'Unexpected LivePatch channel.'
-    }
-    $patchReceipt = [ordered]@{pak=$pak; extractExitCode=$extractResult; sourceVerified=$channel; matchedSha256=$pins}
+    if ($pins['Ed25519/manifest.pub'] -eq $pins['Preview/manifest.pub']) { throw 'Preview needs a separate issuer.' }
+    $patchReceipt = [ordered]@{pak=$pak; extractExitCode=$extractResult; sourceVerified=$channels.Ed25519; previewVerified=$channels.Preview; matchedSha256=$pins}
 }
 $report = [ordered]@{
     checkedUtc=[DateTimeOffset]::UtcNow.ToString('o')

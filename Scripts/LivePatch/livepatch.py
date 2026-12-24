@@ -1,4 +1,4 @@
-"""Build and check a signed 1.0 rules snapshot. Only run the signing command on the publisher."""
+"""Sign rules (1.0) or a rules + title PNG release (1.1) on the publisher."""
 from __future__ import annotations
 
 import argparse
@@ -6,6 +6,8 @@ import base64
 import hashlib
 import json
 import os
+import re
+import struct
 import tempfile
 from pathlib import Path
 
@@ -18,6 +20,7 @@ LEGACY = ROOT / "Plugins" / "EGLivePatch" / "Resources"
 RESOURCES = LEGACY / "Ed25519"
 SigningKey = ed25519.Ed25519PrivateKey | ec.EllipticCurvePrivateKey
 LIMIT = 4096
+IMAGE_LIMIT = 4 * 1024 * 1024
 
 
 def canonical(fields: dict) -> bytes:
@@ -37,7 +40,20 @@ def decode(text: str, size: int | None = None) -> bytes:
     return raw
 
 
-def payload(revision: int, gold: int | None) -> dict:
+def artwork(png: bytes) -> tuple[str, int]:
+    """Only a bounded, 8-bit, opaque RGB title. The client decodes it before offering the release."""
+    if not 45 <= len(png) <= IMAGE_LIMIT or png[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR":
+        raise ValueError("expected a title PNG up to 4 MiB")
+    w, h, depth, mode, compression, filtering, interlace = struct.unpack(">IIBBBBB", png[16:29])
+    if (not 320 <= w <= 2560 or not 180 <= h <= 1440 or not 1.55 <= w / h <= 2.05 or
+            (depth, mode, compression, filtering, interlace) != (8, 2, 0, 0, 0)):
+        raise ValueError("expected landscape RGB8 PNG, 320x180 to 2560x1440, non-interlaced")
+    if not png.endswith(b"\x00\x00\x00\x00IEND\xaeB\x60\x82"):
+        raise ValueError("incomplete PNG")
+    return hashlib.sha256(png).hexdigest(), len(png)
+
+
+def payload(revision: int, gold: int | None, picture: tuple[str, int] | None = None) -> dict:
     if type(revision) is not int or not 0 <= revision <= 0x7FFFFFFF:
         raise ValueError("revision must be a non-negative int32")
     fields = {"product": "ElyGambit", "revision": revision, "version": "1.0"}
@@ -48,6 +64,12 @@ def payload(revision: int, gold: int | None) -> dict:
         fields["gold"] = gold
     else:
         raise ValueError("a positive revision requires gold in 0..99")
+    if picture is not None:
+        digest, size = picture
+        if (revision == 0 or not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest)
+                or type(size) is not int or not 45 <= size <= IMAGE_LIMIT):
+            raise ValueError("invalid title picture metadata")
+        fields.update(version="1.1", art=digest, bytes=size)
     return fields
 
 
@@ -61,8 +83,10 @@ def public_key(key: SigningKey) -> str:
     return b64(point.x.to_bytes(32, "big") + point.y.to_bytes(32, "big"))
 
 
-def sign(key: SigningKey, revision: int, gold: int | None) -> bytes:
-    plain = canonical(payload(revision, gold))
+def sign(key: SigningKey, revision: int, gold: int | None, png: bytes | None = None) -> bytes:
+    if png is not None and not isinstance(key, ed25519.Ed25519PrivateKey):
+        raise ValueError("title releases require Ed25519")
+    plain = canonical(payload(revision, gold, artwork(png) if png is not None else None))
     if isinstance(key, ed25519.Ed25519PrivateKey):
         signature = key.sign(plain)
     else:
@@ -96,7 +120,10 @@ def verify(envelope: bytes, pinned_key: str) -> dict:
     else:
         raise ValueError("unsupported verification key")
     fields = json.loads(plain.decode("ascii"))
-    if not isinstance(fields, dict) or canonical(payload(fields.get("revision"), fields.get("gold"))) != plain:
+    if not isinstance(fields, dict):
+        raise ValueError("invalid payload")
+    image = (fields.get("art"), fields.get("bytes")) if fields.get("version") == "1.1" else None
+    if (image and len(raw) != 32) or canonical(payload(fields.get("revision"), fields.get("gold"), image)) != plain:
         raise ValueError("invalid product, version or fields")
     return fields
 
@@ -136,6 +163,7 @@ def main() -> None:
     build.add_argument("--private", type=Path, required=True)
     build.add_argument("--revision", type=int, required=True)
     build.add_argument("--gold", type=int)
+    build.add_argument("--title", type=Path, help="publish a landscape RGB8 PNG beside the manifest in images/")
     build.add_argument("--output", type=Path, required=True)
     build.add_argument("--public", type=Path, help="write the verification key when building revision zero")
     check = cmds.add_parser("verify")
@@ -153,7 +181,16 @@ def main() -> None:
             key = serialization.load_pem_private_key(path.read_bytes(), password=None)
             if not isinstance(key, ed25519.Ed25519PrivateKey):
                 raise ValueError("release manifests require an Ed25519 signing key")
-            body = sign(key, args.revision, args.gold)
+            png = None
+            if args.title:
+                with args.title.open("rb") as stream:
+                    png = stream.read(IMAGE_LIMIT + 1)
+            body = sign(key, args.revision, args.gold, png)
+            if png is not None:
+                asset = args.output.parent / "images" / (artwork(png)[0] + ".png")
+                if asset.resolve() in {path, args.output.resolve()} or args.output.resolve() == args.title.resolve():
+                    raise ValueError("do not overwrite signing or input files")
+                save(asset, png)
             if args.public:
                 save(args.public, public_key(key).encode("ascii"))
             save(args.output, body)

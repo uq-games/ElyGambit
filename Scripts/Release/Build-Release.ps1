@@ -32,11 +32,17 @@ foreach ($path in @($projectFile, $versionConfig, $runtimeManifest,
     $sourcePins[[IO.Path]::GetFileName($path)] = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
 }
 
+foreach ($inputName in 'base.json','manifest.pub') {
+    $sourcePins["Preview/$inputName"] = (Get-FileHash -LiteralPath (Join-Path $projectRoot "Plugins/EGLivePatch/Resources/Preview/$inputName") -Algorithm SHA256).Hash
+}
 function Test-ReleaseSources {
     & python $sourceProof
     if ($LASTEXITCODE -ne 0) { throw 'The IoStore manifest differs from source assets.' }
     & python $patchTool verify
     if ($LASTEXITCODE -ne 0) { throw 'Invalid signed LivePatch 1.0 baseline.' }
+    $preview = Join-Path $projectRoot 'Plugins/EGLivePatch/Resources/Preview'
+    & python $patchTool verify --manifest "$preview/base.json" --public "$preview/manifest.pub"
+    if ($LASTEXITCODE -ne 0) { throw 'Invalid signed preview baseline.' }
 }
 
 function Write-Utf8File([string]$Path, [string]$Value) {
